@@ -2,11 +2,13 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { roadWidth, selectCanopy } from './map.js';
 import canopy from '../assets/canopy.json';
+import { paintArrival } from './arrival.js';
+import { drawHeritage, drawLotus } from './heritage.js';
 
 function randomSource(seed) {
   return () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
 }
-function paintMap(canvas, map, satellite) {
+function paintMap(canvas, map, satellite, arrival) {
   const { left, right, top, bottom, features } = map;
   const c = canvas.getContext('2d');
   c.setTransform(canvas.width / (right - left), 0, 0, canvas.height / (bottom - top), 0, 0);
@@ -46,9 +48,9 @@ function paintMap(canvas, map, satellite) {
         flecks(Math.round(w * h / 4), [x, z, w, h], kind === 'water' ? '#a4c7b9' : '#87a372', kind === 'water' ? 2.6 : 1);
         c.restore();
       }
-      c.globalAlpha = satellite ? .82 : 1;
     }
   }
+  c.globalAlpha = satellite ? .82 : 1;
   const roads = features.filter(f => f.kind === 'road');
   for (const outline of [true, false]) for (const f of roads) {
     const foot = ['footway', 'track'].includes(f.highway);
@@ -61,6 +63,7 @@ function paintMap(canvas, map, satellite) {
     c.beginPath(); path(f.points[0]); c.fillStyle = '#a48262'; c.fill();
   }
   c.globalAlpha = 1;
+  paintArrival(c, arrival);
 }
 
 function roofOf(ring, height) {
@@ -79,7 +82,7 @@ function roofOf(ring, height) {
   return g;
 }
 
-export function buildLandscape(scene, renderer, map, satellite) {
+export function buildLandscape(scene, renderer, map, satellite, arrival) {
   const { left, right, top, bottom, features } = map;
   if (map.bbox.some((value, i) => value !== canopy.bbox[i])
     || satellite.naturalWidth !== canopy.rgbSize[0] || satellite.naturalHeight !== canopy.rgbSize[1]) {
@@ -89,7 +92,7 @@ export function buildLandscape(scene, renderer, map, satellite) {
   const scale = Math.min(4096, renderer.capabilities.maxTextureSize) / Math.max(right - left, bottom - top);
   canvas.width = Math.round((right - left) * scale);
   canvas.height = Math.round((bottom - top) * scale);
-  paintMap(canvas, map, satellite);
+  paintMap(canvas, map, satellite, arrival);
   const texture = new T.CanvasTexture(canvas);
   texture.colorSpace = T.SRGBColorSpace;
   texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
@@ -102,9 +105,11 @@ export function buildLandscape(scene, renderer, map, satellite) {
   const groups = new Map(), rand = randomSource(91);
   function group(color, g) {
     if (!groups.has(color)) groups.set(color, []);
+    g.deleteAttribute('uv');
     groups.get(color).push(g);
   }
   for (const f of features.filter(f => f.kind === 'building')) {
+    if (drawHeritage(f, group)) continue;
     const ring = f.points[0], height = 2.9 + rand() * 1.5;
     const shape = new T.Shape(ring.slice(0, -1).map(([x, z]) => new T.Vector2(x, -z)));
     const wall = new T.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false }).rotateX(-Math.PI / 2);
@@ -113,6 +118,7 @@ export function buildLandscape(scene, renderer, map, satellite) {
     if (roof) group(f.id === 'way/241936043' ? '#a78550' : rand() > .5 ? '#b38561' : '#b59672', roof);
     else group('#aa896e', new T.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(0, height + .02, 0));
   }
+  drawLotus(map,group);
   for (const [color, geometries] of groups) {
     const mesh = new T.Mesh(mergeGeometries(geometries), new T.MeshLambertMaterial({ color, side: T.DoubleSide }));
     mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
@@ -144,7 +150,7 @@ export function buildLandscape(scene, renderer, map, satellite) {
   leaves.castShadow = trunks.castShadow = true;
   scene.add(trunks, leaves);
   return { canvas, setSatellite(enabled) {
-    paintMap(canvas, map, enabled ? satellite : null);
+    paintMap(canvas, map, enabled ? satellite : null, arrival);
     texture.needsUpdate = true;
   } };
 }

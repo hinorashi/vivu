@@ -1,11 +1,47 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
-import { project, unproject, readMap, selectCanopy } from '../src/map.js';
+import { project, unproject, readMap, selectCanopy, inside } from '../src/map.js';
+import { readArrival, onPath } from '../src/arrival.js';
+import { createVisitors } from '../src/visitors.js';
+import { Scene, Matrix4 } from 'three';
 import { readPlaces } from '../src/places.js';
 
 const map = readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json', import.meta.url))));
 const stops = readPlaces(map);
+
+test('arrival starts on QL46, turns at the real junction, ends inside parking and stays on roads', () => {
+  const {route,loop} = readArrival(map);
+  const way = id => map.features.find(f=>f.id===`way/${id}`);
+  assert.equal(way(52674269).ref, 'QL.46');
+  assert.ok(way(52674269).points.includes(route.points[0]));
+  const junction=project([105.5651961,18.6849095]);
+  assert.ok(route.points.some(p=>p.every((v,i)=>v===junction[i])));
+  assert.ok(inside(route.points.at(-1),way(428480343).points[0]));
+  assert.ok(route.length>1970 && route.length<2010);
+  assert.deepEqual(loop.points[0],loop.points.at(-1));
+  for(const path of [route,loop]) for(let d=0;d<path.length;d+=3){
+    const {x,z,dx,dz}=onPath(path,d);
+    for (const offset of [.85,.94,1.25]) assert.ok(map.canWalk(x-dz*offset,z+dx*offset));
+  }
+});
+
+test('cars, motorcycles and bicycles advance independently and pause at zero elapsed time', () => {
+  const scene=new Scene(),visitors=createVisitors(scene,readArrival(map));
+  for(const kind of ['car','motorbike','bicycle']){
+    const mesh=scene.getObjectByName(`visitors-${kind}`),a=new Matrix4(),b=new Matrix4();
+    mesh.getMatrixAt(0,a);visitors.update(.2);mesh.getMatrixAt(0,b);
+    assert.ok(!a.equals(b)); visitors.update(0);mesh.getMatrixAt(0,a);assert.ok(a.equals(b));
+  }
+});
+
+test('illustrated đình and ancestral hall have solid footprints and outdoor viewpoints',()=>{
+  for(const id of ['dinh-lang-sen','nha-tho-nguyen-sinh']){
+    const stop=stops.find(s=>s.id===id);
+    assert.equal(map.canWalk(...stop.anchor),false);
+    assert.ok(map.canWalk(...stop.eye));
+  }
+});
 
 test('a point north and east of the shared pin has metre-scale offsets and round-trips', () => {
   const point = [105.5564976, 18.6757468];

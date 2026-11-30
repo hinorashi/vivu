@@ -23,7 +23,9 @@ for (const w of ways.values()) {
     : t.landuse === 'grass' ? 'garden' : t.landuse === 'farmyard' ? 'yard'
     : t.amenity === 'parking' ? 'parking' : t.highway && t.area === 'yes' ? 'plaza' : null;
   if (kind) add(w, kind, 'Polygon', [ring(w)], t.name ? { name: t.name } : {});
-  else if (t.highway) add(w, 'road', 'LineString', line(w), { highway: t.highway });
+  else if (t.highway) add(w, 'road', 'LineString', line(w), {
+    highway: t.highway, ...Object.fromEntries(['name', 'ref', 'junction', 'oneway'].filter(k => t[k]).map(k => [k, t[k]]))
+  });
   else if (t.natural === 'tree_row') add(w, 'trees', 'LineString', line(w), { height: Number(t.height) || 4 });
 }
 for (const e of osm.elements) {

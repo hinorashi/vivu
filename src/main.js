@@ -5,6 +5,8 @@ import satelliteUrl from '../assets/sentinel.png';
 import { readMap, unproject } from './map.js';
 import { readPlaces } from './places.js';
 import { buildLandscape } from './landscape.js';
+import { readArrival } from './arrival.js';
+import { createVisitors } from './visitors.js';
 
 const $ = selector => document.querySelector(selector);
 const canvas = $('#scene'), status = $('#status'), about = $('#about');
@@ -20,6 +22,7 @@ async function start() {
   if (!res.ok) throw new Error(`Không tải được dữ liệu bản đồ (${res.status}).`);
   const map = readMap(await res.json());
   const stops = readPlaces(map);
+  const arrival = readArrival(map);
   const scene = new T.Scene();
   scene.background = new T.Color('#d9e3cd');
   scene.fog = new T.Fog('#d9e3cd', 265, 850);
@@ -29,7 +32,7 @@ async function start() {
   renderer.shadowMap.type = T.PCFShadowMap;
   renderer.shadowMap.autoUpdate = false;
   renderer.shadowMap.needsUpdate = true;
-  const camera = new T.PerspectiveCamera(54, 1, .12, 1800);
+  const camera = new T.PerspectiveCamera(54, 1, .12, 12000);
   camera.rotation.order = 'YXZ';
   scene.add(new T.HemisphereLight('#fff8e4', '#b8c5a6', 1.65));
   const sun = new T.DirectionalLight('#fff2d6', 1.65);
@@ -38,7 +41,8 @@ async function start() {
   sun.shadow.camera.updateProjectionMatrix(); sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.normalBias = .12;
   scene.add(sun);
-  const landscape = buildLandscape(scene, renderer, map, satellite);
+  const landscape = buildLandscape(scene, renderer, map, satellite, arrival);
+  const visitors = createVisitors(scene, arrival);
   const orbit = new OrbitControls(camera, canvas);
   orbit.enablePan = false; orbit.minDistance = 25; orbit.maxDistance = 520;
   orbit.maxPolarAngle = Math.PI * .46;
@@ -52,6 +56,39 @@ async function start() {
     fly: touch ? 'Vuốt để nhìn · ＋ / − để đổi độ cao' : 'WASD để bay · E lên / Q xuống · Kéo để nhìn · Esc về toàn cảnh'
   };
   let mode = 'overview', selected = 0, drag = null, dirty = true;
+  const localFog=scene.fog, routeButton=$('#arrival-view'), trafficButton=$('#traffic');
+  let wide=false, moving=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const roadLabels=[...arrival.labels,{text:'Khu di tích Kim Liên · cụm Làng Sen',point:[-100,-92]}].map(({text,point})=>{
+    const b=document.createElement('span');b.className='road-label';b.textContent=text;
+    $('#road-labels').append(b);return {b,anchor:new T.Vector3(point[0],3,point[1])};
+  });
+  const routeLength=(arrival.route.length/1000).toLocaleString('vi-VN',{maximumFractionDigits:1});
+  routeButton.title=`Xem toàn tuyến ${routeLength} km đến bãi xe`;
+  routeButton.disabled=trafficButton.disabled=false;
+  function showTrafficState(){
+    trafficButton.setAttribute('aria-pressed',String(moving));
+    trafficButton.textContent=moving?'Ⅱ Dừng xe':'▷ Cho xe chạy';
+  }
+  showTrafficState();
+  trafficButton.onclick=()=>{moving=!moving;showTrafficState();dirty=true;};
+  function wideState(value){
+    wide=value;scene.fog=value?null:localFog;orbit.maxDistance=value?11000:520;
+    routeButton.setAttribute('aria-pressed',String(value));
+    $('#road-labels').hidden=!value; $('#markers').hidden=value||mode!=='overview';
+    $('#place-detail').hidden=value;
+  }
+  function fitArrival(){
+    const pts=arrival.route.points.concat(arrival.zone);
+    const xs=pts.map(p=>p[0]),zs=pts.map(p=>p[1]), west=Math.min(...xs),east=Math.max(...xs),north=Math.min(...zs),south=Math.max(...zs);
+    orbit.target.set((east+west)/2,0,(north+south)/2);
+    const height=1.28*Math.max((east-west)/camera.aspect,south-north)/(2*Math.tan(camera.fov*Math.PI/360));
+    camera.position.copy(orbit.target).add(new T.Vector3(0,height,height*.06)); orbit.update();dirty=true;
+  }
+  routeButton.onclick=()=>{
+    const open=!wide;setMode('overview');
+    if(open){wideState(true);fitArrival();$('#hint').textContent=`Quốc lộ 46 → vòng xuyến → bãi xe · ${routeLength} km`;}
+    canvas.focus();
+  };
   orbit.addEventListener('change', () => { dirty = true; });
   const layer = $('#layer'), placeSelect = $('#place'), photoLink = $('#photo-link'), sourceLink = $('#source-link');
   layer.disabled = placeSelect.disabled = false;
@@ -69,7 +106,7 @@ async function start() {
     $('#markers').append(b); buttons.push(b);
   }
   function setOverview(close) {
-    const a = close ? anchors[selected] : new T.Vector3(-61, 0, 9);
+    const a = close ? anchors[selected] : new T.Vector3(-50, 0, 27);
     orbit.target.set(a.x, 0, a.z);
     const offset = close ? new T.Vector3(45, 70, 72) : new T.Vector3(100, 177, -152);
     offset.multiplyScalar(clamp(1.05 / camera.aspect, 1, 2));
@@ -90,6 +127,7 @@ async function start() {
     buttons.forEach((b, i) => b.setAttribute('aria-current', String(i === selected)));
   }
   function chooseStop(i, fromList) {
+    if(wide) setMode('overview');
     selected = i;
     showSelection();
     if (fromList && stops[i].photoUrl && mode !== 'walk') setMode('walk');
@@ -114,6 +152,7 @@ async function start() {
   function setMode(next) {
     const prev = mode;
     mode = next; document.body.dataset.mode = mode;
+    wideState(false);
     orbit.enabled = mode === 'overview';
     keys.clear(); drag = null; dirty = true;
     if (mode === 'overview') setOverview(false);
@@ -167,6 +206,8 @@ async function start() {
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
     renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    $('#route-ink').width=w;$('#route-ink').height=h;
+    if(wide) fitArrival();
     dirty = true;
   }
   new ResizeObserver(resize).observe(canvas); resize(); setMode('overview'); showSelection();
@@ -179,7 +220,36 @@ async function start() {
     $('.compass b').style.transform = `rotate(${heading}rad)`;
     const [lon, lat] = unproject([p.x, p.z]);
     $('#coords').textContent = `${lat.toFixed(5)}° B   ${lon.toFixed(5)}° Đ${orbit.enabled ? '' : `   ·   ${camera.position.y.toFixed(1)} m`}`;
-    if (orbit.enabled) {
+    if(wide){
+      const ink=$('#route-ink'),pen=ink.getContext('2d'),w=ink.width,h=ink.height;
+      pen.clearRect(0,0,w,h);pen.lineJoin=pen.lineCap='round';
+      function trace(points,close){
+        pen.beginPath();
+        for(const [i,[x,z]] of points.entries()){
+          projected.set(x,.1,z).project(camera);
+          if(Math.abs(projected.z)>1) return false;
+          const sx=(1+projected.x)*w/2,sy=(1-projected.y)*h/2;
+          if(i) pen.lineTo(sx,sy);else pen.moveTo(sx,sy);
+        }
+        if(close) pen.closePath();return true;
+      }
+      if(trace(arrival.zone,true)){
+        pen.fillStyle='#ffcb4e40';pen.fill();pen.lineWidth=2;pen.strokeStyle='#ffdc78';pen.stroke();
+      }
+      if(trace(arrival.route.points,false)){
+        pen.lineWidth=5;pen.strokeStyle='#fff0c8';pen.stroke();pen.lineWidth=2.8;pen.strokeStyle='#dc5729';pen.stroke();
+      }
+      const used=[];
+      for(const {b,anchor} of roadLabels){
+        projected.copy(anchor).project(camera);
+        b.hidden=Math.abs(projected.x)>1||Math.abs(projected.y)>1||Math.abs(projected.z)>1;
+        if(b.hidden)continue;
+        const half=b.offsetWidth/2,x=clamp((1+projected.x)*w/2,half+3,w-half-3);
+        let y=clamp((1-projected.y)*h/2,27,h-4);
+        while(y>30&&used.some(p=>Math.abs(p.x-x)<p.half+half+4&&Math.abs(p.y-y)<23)) y-=23;
+        used.push({x,y,half});b.style.left=`${x}px`;b.style.top=`${y}px`;
+      }
+    }else if (orbit.enabled) {
       const placed = [];
       for (let offset = 0; offset < buttons.length; offset++) {
         const i = (selected + offset) % buttons.length;
@@ -194,7 +264,7 @@ async function start() {
         placed.push([x, y]);
       }
     }
-    const w = mini.width, h = mini.height, span = orbit.enabled ? 440 : 140, scale = w / span;
+    const w = mini.width, h = mini.height, span = wide ? 2800 : orbit.enabled ? 440 : 140, scale = w / span;
     mc.setTransform(scale, 0, 0, scale, w / 2 - p.x * scale, h / 2 - p.z * scale);
     mc.fillStyle = '#e9e9d8'; mc.fillRect(p.x - span / 2, p.z - h / (2 * scale), span, h / scale);
     mc.drawImage(landscape.canvas, map.left, map.top, map.right - map.left, map.bottom - map.top);
@@ -202,16 +272,20 @@ async function start() {
     mc.beginPath(); mc.moveTo(0,-14); mc.lineTo(8,8); mc.lineTo(0,5); mc.lineTo(-8,8); mc.closePath();
     mc.fillStyle = '#344f3c'; mc.fill(); mc.strokeStyle = '#fff9df'; mc.lineWidth = 2; mc.stroke();
   }
-  let last = performance.now();
+  let last = performance.now(), lastTraffic=last;
   renderer.setAnimationLoop(time => {
     if (!orbit.enabled && !about.open && keys.size) {
       move(Math.min(.05, Math.max(0, (time - last) / 1000)));
       dirty = true;
     }
     last = time;
-    if (!dirty) return;
+    const animate=moving&&!document.hidden&&!about.open;
+    if(!animate) lastTraffic=time;
+    const tick=animate&&time-lastTraffic>=1000/25;
+    if(tick){visitors.update(Math.min(.15,(time-lastTraffic)/1000));lastTraffic=time;}
+    if (!dirty&&!tick) return;
     renderer.render(scene, camera);
-    drawHUD(); dirty = false;
+    if(dirty) drawHUD(); dirty = false;
   });
   status.hidden = true;
 }

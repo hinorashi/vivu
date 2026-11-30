@@ -1,4 +1,4 @@
-import { origin, project, unproject } from './map.js';
+import { heritagePins, origin, project, unproject } from './map.js';
 
 const places = [
   { id: 'way/241936043', name: 'Nhà cụ Nguyễn Sinh Sắc', eye: [-25, -44],
@@ -7,16 +7,20 @@ const places = [
   { id: 'way/428480330', name: 'Lối hàng cây', eye: [-178, 72] },
   { id: 'ao-sen', name: 'Ao sen · góc ảnh', position: [105.5546, 18.6742], target: [-112, 73],
     photoUrl: 'https://maps.app.goo.gl/4wQ4gyhwBeeghNCP7' },
-  { id: 'nha-tuong-niem', name: 'Nhà tưởng niệm · góc ảnh', position: [105.555484, 18.675311], target: [-21, -71],
+  { id: 'nha-tuong-niem', name: 'Nhà tưởng niệm · góc ảnh', position: [105.555484, 18.675311], target: [-5, -85],
     photoUrl: 'https://maps.app.goo.gl/PazvvMdET4MSbN766' },
-  { id: 'dinh-lang-sen', name: 'Đình làng Sen', position: [105.555890, 18.675357], eye: [29, -72],
+  { id: 'dinh-lang-sen', name: 'Đình làng Sen', position: heritagePins.dinh, eye: [29, -72],
     source: 'https://dulichnamdan.nghean.gov.vn/vi/dinhlangsen' },
-  { id: 'nha-tho-nguyen-sinh', name: 'Nhà thờ họ Nguyễn Sinh', position: [105.554022, 18.677194], eye: [-144, -257],
+  { id: 'nha-tho-nguyen-sinh', name: 'Nhà thờ họ Nguyễn Sinh', position: heritagePins.nhatho, eye: [-144, -257],
     source: 'https://dulichnamdan.nghean.gov.vn/vi/nhathonguyensinh' },
   { id: 'way/446762236', name: 'Nhà văn hóa Kim Liên', eye: [387, 394],
     note: 'OSM đánh dấu khuôn viên, chưa có mặt bằng của riêng tòa nhà.' },
   { id: 'lang-sen', name: 'Làng Sen Quê Bác', position: origin, eye: [0, 16],
-    mapsUrl: 'https://maps.app.goo.gl/6HNV7NbQZ4jLYAFt6', note: 'Ghim địa danh Làng Sen được chia sẻ trên Google Maps.' }
+    mapsUrl: 'https://maps.app.goo.gl/6HNV7NbQZ4jLYAFt6', note: 'Ghim địa danh Làng Sen được chia sẻ trên Google Maps.' },
+  { id: 'nut-re-ql46', name: 'Nút rẽ Quốc lộ 46', position: [105.5651961,18.6849095], eye: [1013,-1121],
+    note: 'Nút nối Quốc lộ 46 với đường vào khu di tích, theo OSM.' },
+  { id: 'bai-xe', name: 'Bãi xe Làng Sen', position: [105.5553694,18.673063], eye: [-15,178], target: [-8,202],
+    note: 'Điểm kết thúc tuyến màu cam. Từ đây có thể đi bộ vào cụm tham quan.' }
 ];
 
 export function readPlaces(map) {
@@ -33,7 +37,7 @@ export function readPlaces(map) {
     } else if (place.photoUrl) {
       note = 'Ghim ảnh, không phải tâm công trình. Hướng nhìn minh họa.';
     } else if (source) {
-      note = 'Ghim từ Cổng du lịch Nam Đàn, chưa phải mô hình kiến trúc khảo sát.';
+      note = 'Ghim từ Cổng du lịch Nam Đàn. Kiến trúc phỏng dựng từ ảnh, kích thước và hướng là ước tính.';
     }
 
     const anchor = project(position), eye = place.eye ?? anchor;
