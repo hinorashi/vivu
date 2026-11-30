@@ -1,0 +1,45 @@
+import { origin, project, unproject } from './map.js';
+
+const places = [
+  { id: 'way/241936043', name: 'Nhà cụ Nguyễn Sinh Sắc', eye: [-25, -44],
+    note: 'Vị trí theo OSM, khác ghim của Cổng du lịch Nam Đàn; cần xác minh.' },
+  { id: 'way/428481683', name: 'Cụm ao phía đông', eye: [44, -20] },
+  { id: 'way/428480330', name: 'Lối hàng cây', eye: [-178, 72] },
+  { id: 'ao-sen', name: 'Ao sen · góc ảnh', position: [105.5546, 18.6742], target: [-112, 73],
+    photoUrl: 'https://maps.app.goo.gl/4wQ4gyhwBeeghNCP7' },
+  { id: 'nha-tuong-niem', name: 'Nhà tưởng niệm · góc ảnh', position: [105.555484, 18.675311], target: [-21, -71],
+    photoUrl: 'https://maps.app.goo.gl/PazvvMdET4MSbN766' },
+  { id: 'dinh-lang-sen', name: 'Đình làng Sen', position: [105.555890, 18.675357], eye: [29, -72],
+    source: 'https://dulichnamdan.nghean.gov.vn/vi/dinhlangsen' },
+  { id: 'nha-tho-nguyen-sinh', name: 'Nhà thờ họ Nguyễn Sinh', position: [105.554022, 18.677194], eye: [-144, -257],
+    source: 'https://dulichnamdan.nghean.gov.vn/vi/nhathonguyensinh' },
+  { id: 'way/446762236', name: 'Nhà văn hóa Kim Liên', eye: [387, 394],
+    note: 'OSM đánh dấu khuôn viên, chưa có mặt bằng của riêng tòa nhà.' },
+  { id: 'lang-sen', name: 'Làng Sen Quê Bác', position: origin, eye: [0, 16],
+    mapsUrl: 'https://maps.app.goo.gl/6HNV7NbQZ4jLYAFt6', note: 'Ghim địa danh Làng Sen được chia sẻ trên Google Maps.' }
+];
+
+export function readPlaces(map) {
+  return places.map(place => {
+    let position = place.position, labelHeight = 2, source = place.source, note = place.note;
+    if (!position) {
+      const f = map.features.find(f => f.id === place.id);
+      if (!f) throw new Error(`Thiếu đối tượng OSM cho ${place.name}.`);
+      const points = f.kind === 'trees' ? f.points : f.points[0].slice(0, -1);
+      position = unproject([0, 1].map(i => points.reduce((sum, p) => sum + p[i], 0) / points.length));
+      if (f.kind === 'building') labelHeight = 6.5;
+      source = `https://www.openstreetmap.org/${f.id}`;
+      note ??= 'Điểm cảnh quan theo mặt bằng OpenStreetMap.';
+    } else if (place.photoUrl) {
+      note = 'Ghim ảnh, không phải tâm công trình. Hướng nhìn minh họa.';
+    } else if (source) {
+      note = 'Ghim từ Cổng du lịch Nam Đàn, chưa phải mô hình kiến trúc khảo sát.';
+    }
+
+    const anchor = project(position), eye = place.eye ?? anchor;
+    if (!map.canWalk(...eye)) throw new Error(`Điểm đứng tại ${place.name} không nằm trên đất trống.`);
+    const [lon, lat] = position;
+    const mapsUrl = place.mapsUrl ?? `https://www.google.com/maps/search/?api=1&query=${lat.toFixed(7)},${lon.toFixed(7)}`;
+    return { ...place, position, eye, anchor, target: place.target ?? anchor, labelHeight, mapsUrl, source, note };
+  });
+}

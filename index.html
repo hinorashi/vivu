@@ -1,0 +1,74 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f5ee">
+    <title>Làng Sen · Vi Vu</title>
+    <link rel="icon" type="image/svg+xml" href="./lotus.svg">
+    <link rel="stylesheet" href="./src/style.css">
+  </head>
+  <body data-mode="overview">
+    <svg class="sprite" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+      <symbol id="map-icon" viewBox="0 0 24 24"><path d="m3 5 6-2 6 3 6-2v15l-6 2-6-3-6 2zM9 3v15m6-12v15"/></symbol>
+      <symbol id="walk-icon" viewBox="0 0 24 24"><circle cx="14" cy="4" r="2"/><path d="m5 13 4-2 2-4 4 1 2 4 4 1m-9-5-2 7 4 3 1 4M10 15l-4 7"/></symbol>
+      <symbol id="fly-icon" viewBox="0 0 24 24"><path d="m2 12 20-9-7 19-4-7-9-3Zm9 3L22 3"/></symbol>
+      <symbol id="info-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></symbol>
+      <symbol id="pin-icon" viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2"/></symbol>
+    </svg>
+    <header>
+      <div class="brand"><img src="./lotus.svg" width="38" height="38" alt=""><b>Vi Vu</b></div>
+      <span class="collection">TẬP BẢN ĐỒ DI SẢN</span>
+      <button id="info" class="info"><svg><use href="#info-icon"/></svg><span>Về bản đồ</span></button>
+    </header>
+    <main>
+      <canvas id="scene" tabindex="0" aria-label="Không gian 3D Làng Sen"></canvas>
+      <section class="title">
+        <div class="eyebrow"><i></i> ĐỊA ĐIỂM 01 <span>/</span> NGHỆ AN</div>
+        <h1>Làng Sen</h1>
+        <p><svg><use href="#pin-icon"/></svg> Xã Kim Liên, Nghệ An, Việt Nam</p>
+        <div class="map-tools">
+          <label>Nền <select id="layer" aria-label="Lớp nền" disabled><option value="satellite">Vệ tinh</option><option value="plan">Sơ đồ</option></select></label>
+          <label>Điểm đến <select id="place" aria-label="Điểm đến" disabled></select></label>
+        </div>
+        <aside class="place-detail" id="place-detail" aria-label="Thông tin điểm đã chọn" hidden>
+          <small id="place-note"></small>
+          <div><a id="maps-link" target="_blank" rel="noopener noreferrer">Mở Google Maps ↗</a>
+          <a id="photo-link" target="_blank" rel="noopener noreferrer" hidden>Mở ảnh gốc ↗</a>
+          <a id="source-link" target="_blank" rel="noopener noreferrer" hidden>Nguồn vị trí ↗</a></div>
+        </aside>
+      </section>
+      <div class="compass" aria-label="La bàn"><b>B</b><svg id="needle" viewBox="0 0 36 42"><path fill="#935534" d="m18 2 6 20-6-3Z"/><path fill="#bf7c52" d="m18 2-6 20 6-3Z"/><path fill="#8a9686" d="m18 40-6-18 6-3Z"/><path fill="#526452" d="m18 40 6-18-6-3Z"/></svg></div>
+      <div id="markers" aria-label="Điểm tham quan"></div>
+      <div class="inset">
+        <div class="inset-title">SƠ ĐỒ VỊ TRÍ <span>B ↑</span></div>
+        <canvas id="mini" width="300" height="180" aria-label="Sơ đồ hướng bắc và vị trí quan sát"></canvas>
+      </div>
+      <div class="controls">
+        <div id="hint"></div>
+        <nav aria-label="Chế độ tham quan">
+          <button data-view="overview" aria-pressed="true"><svg><use href="#map-icon"/></svg>Toàn cảnh</button>
+          <button data-view="walk" aria-pressed="false"><svg><use href="#walk-icon"/></svg>Đi bộ</button>
+          <button data-view="fly" aria-pressed="false"><svg><use href="#fly-icon"/></svg>Bay</button>
+        </nav>
+      </div>
+      <div id="pad" aria-label="Di chuyển">
+        <button data-key="KeyW" aria-label="Tiến">↑</button><button data-key="KeyA" aria-label="Sang trái">←</button><button data-key="KeyS" aria-label="Lùi">↓</button><button data-key="KeyD" aria-label="Sang phải">→</button>
+        <button class="vertical" data-key="KeyE" aria-label="Bay lên">＋</button><button class="vertical" data-key="KeyQ" aria-label="Hạ thấp">−</button>
+      </div>
+      <p id="status" role="status">Đang dựng bản đồ…</p>
+    </main>
+    <footer><span class="draft"><i></i> BẢN DỰNG SƠ BỘ</span><output id="coords"></output><span class="credits">Sentinel‑2 · Meta/WRI · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap contributors</a></span></footer>
+    <dialog id="about">
+      <div class="eyebrow"><i></i> THUYẾT MINH</div>
+      <h2>Về bản đồ</h2>
+      <p>Bản tham quan Làng Sen, quê nội Chủ tịch Hồ Chí Minh, được dựng từ mặt bằng 2D của <a id="download" download="lang-sen.geo.json">OpenStreetMap (GeoJSON)</a> theo <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>. <a href="https://maps.app.goo.gl/6HNV7NbQZ4jLYAFt6" target="_blank" rel="noreferrer">Ghim Google Maps</a> chỉ dùng để định vị.</p>
+      <p><strong>Nền vệ tinh:</strong> ảnh màu <a href="https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2C_T48QWF_20260407T034116_L2A">Sentinel‑2C ngày 07/04/2026</a>, 10 m/pixel, đã cắt và chiếu lại; đường, ao và sân được phủ thêm từ OSM. Contains modified Copernicus Sentinel data (2026).</p>
+      <p><strong>Tán cây:</strong> vị trí và chiều cao ước tính từ <a href="https://registry.opendata.aws/dataforgood-fb-forests/">Meta/WRI High Resolution Canopy Height Maps</a> (2024, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; ảnh nguồn © 2016 Maxar), lọc theo chỉ số thực vật Sentinel‑2 và mặt bằng OSM. Đây không phải kiểm kê từng cây.</p>
+      <p><strong>Điểm đến:</strong> chọn nhãn hoặc chọn từ danh sách để mở địa điểm trên Google Maps. Đình làng Sen và Nhà thờ họ Nguyễn Sinh có ghim từ Cổng du lịch Nam Đàn, không phải khối nhà đã khảo sát. Ao sen và Nhà tưởng niệm dùng tọa độ của ảnh được chia sẻ, có liên kết ảnh riêng. Hướng nhìn chỉ minh họa.</p>
+      <p class="legend"><span>Đường / sân</span><span>Ao</span><span>Vườn</span><span>Nhà</span></p>
+      <form method="dialog"><button>Trở lại bản đồ</button></form>
+    </dialog>
+    <script type="module" src="./src/main.js"></script>
+  </body>
+</html>

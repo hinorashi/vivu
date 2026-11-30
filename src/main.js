@@ -1,0 +1,223 @@
+import * as T from 'three';
+import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
+import dataUrl from '../lang-sen.geo.json?url';
+import satelliteUrl from '../assets/sentinel.png';
+import { readMap, unproject } from './map.js';
+import { readPlaces } from './places.js';
+import { buildLandscape } from './landscape.js';
+
+const $ = selector => document.querySelector(selector);
+const canvas = $('#scene'), status = $('#status'), about = $('#about');
+const viewButtons = [...document.querySelectorAll('[data-view]')];
+$('#download').href = dataUrl;
+$('#info').onclick = () => about.showModal();
+const clamp = T.MathUtils.clamp;
+
+async function start() {
+  const satellite = new Image();
+  satellite.src = satelliteUrl;
+  const [res] = await Promise.all([fetch(dataUrl), satellite.decode()]);
+  if (!res.ok) throw new Error(`Không tải được dữ liệu bản đồ (${res.status}).`);
+  const map = readMap(await res.json());
+  const stops = readPlaces(map);
+  const scene = new T.Scene();
+  scene.background = new T.Color('#d9e3cd');
+  scene.fog = new T.Fog('#d9e3cd', 265, 850);
+  const renderer = new T.WebGLRenderer({ canvas, antialias: true, powerPreference: 'high-performance' });
+  renderer.setPixelRatio(Math.min(devicePixelRatio, 2));
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
+  const camera = new T.PerspectiveCamera(54, 1, .12, 1800);
+  camera.rotation.order = 'YXZ';
+  scene.add(new T.HemisphereLight('#fff8e4', '#b8c5a6', 1.65));
+  const sun = new T.DirectionalLight('#fff2d6', 1.65);
+  sun.position.set(-170, 230, -110); sun.castShadow = true;
+  Object.assign(sun.shadow.camera, { left: -245, right: 245, top: 245, bottom: -245, near: 1, far: 640 });
+  sun.shadow.camera.updateProjectionMatrix(); sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.normalBias = .12;
+  scene.add(sun);
+  const landscape = buildLandscape(scene, renderer, map, satellite);
+  const orbit = new OrbitControls(camera, canvas);
+  orbit.enablePan = false; orbit.minDistance = 25; orbit.maxDistance = 520;
+  orbit.maxPolarAngle = Math.PI * .46;
+  orbit.enableDamping = false;
+  const mini = $('#mini'), mc = mini.getContext('2d');
+  const buttons = [], anchors = [];
+  const keys = new Set(), touch = matchMedia('(pointer:coarse)').matches;
+  const hints = {
+    overview: touch ? 'Vuốt để xoay · Chụm để thu phóng' : 'Kéo để xoay · Cuộn để thu phóng',
+    walk: touch ? 'Vuốt để nhìn · Dùng phím mũi tên để đi' : 'WASD / ↑↓←→ để đi · Kéo để nhìn · Esc về toàn cảnh',
+    fly: touch ? 'Vuốt để nhìn · ＋ / − để đổi độ cao' : 'WASD để bay · E lên / Q xuống · Kéo để nhìn · Esc về toàn cảnh'
+  };
+  let mode = 'overview', selected = 0, drag = null, dirty = true;
+  orbit.addEventListener('change', () => { dirty = true; });
+  const layer = $('#layer'), placeSelect = $('#place'), photoLink = $('#photo-link'), sourceLink = $('#source-link');
+  layer.disabled = placeSelect.disabled = false;
+  layer.onchange = () => { landscape.setSatellite(layer.value === 'satellite'); dirty = true; };
+  placeSelect.onchange = () => chooseStop(placeSelect.selectedIndex, true);
+  for (const [i, stop] of stops.entries()) {
+    anchors.push(new T.Vector3(stop.anchor[0], stop.labelHeight, stop.anchor[1]));
+    const number = String(i + 1).padStart(2, '0');
+    placeSelect.add(new Option(`${number} · ${stop.name}`, stop.id));
+    const b = document.createElement('button'), n = document.createElement('b'), name = document.createElement('span');
+    b.className = 'marker'; n.textContent = number; name.textContent = stop.name; b.append(n, name);
+    b.setAttribute('aria-label', stop.name);
+    b.title = `Xem ${stop.name} từ trên cao`;
+    b.onclick = () => chooseStop(i, false);
+    $('#markers').append(b); buttons.push(b);
+  }
+  function setOverview(close) {
+    const a = close ? anchors[selected] : new T.Vector3(-61, 0, 9);
+    orbit.target.set(a.x, 0, a.z);
+    const offset = close ? new T.Vector3(45, 70, 72) : new T.Vector3(100, 177, -152);
+    offset.multiplyScalar(clamp(1.05 / camera.aspect, 1, 2));
+    camera.position.copy(orbit.target).add(offset);
+    orbit.update();
+  }
+  function showSelection() {
+    const stop = stops[selected];
+    placeSelect.value = stop.id;
+    $('#maps-link').href = stop.mapsUrl;
+    $('#maps-link').setAttribute('aria-label', `Mở Google Maps: ${stop.name}`);
+    for (const [link, url] of [[photoLink, stop.photoUrl], [sourceLink, stop.source]]) {
+      link.hidden = !url;
+      if (url) link.href = url; else link.removeAttribute('href');
+    }
+    $('#place-note').textContent = stop.note;
+    $('#place-detail').hidden = false;
+    buttons.forEach((b, i) => b.setAttribute('aria-current', String(i === selected)));
+  }
+  function chooseStop(i, fromList) {
+    selected = i;
+    showSelection();
+    if (fromList && stops[i].photoUrl && mode !== 'walk') setMode('walk');
+    if (mode === 'overview') setOverview(true); else lookAtStop();
+    keys.clear(); dirty = true; canvas.focus();
+  }
+  function lookAtStop() {
+    const stop = stops[selected];
+    if (mode === 'walk') camera.position.set(stop.eye[0], 1.65, stop.eye[1]);
+    else camera.position.set(stop.eye[0] + 8, 35, stop.eye[1] + 34);
+    camera.lookAt(stop.target[0], mode === 'walk' ? 1.65 : 0, stop.target[1]);
+  }
+  function land() {
+    const { x, z } = camera.position;
+    if (map.canWalk(x, z)) { camera.position.y = 1.65; return; }
+    for (let r = 1; r <= 80; r++) for (let j = 0; j < 16; j++) {
+      const a = j * Math.PI / 8, px = x + r * Math.cos(a), pz = z + r * Math.sin(a);
+      if (map.canWalk(px, pz)) { camera.position.set(px, 1.65, pz); return; }
+    }
+    lookAtStop();
+  }
+  function setMode(next) {
+    const prev = mode;
+    mode = next; document.body.dataset.mode = mode;
+    orbit.enabled = mode === 'overview';
+    keys.clear(); drag = null; dirty = true;
+    if (mode === 'overview') setOverview(false);
+    else if (prev === 'overview') lookAtStop();
+    else if (mode === 'walk') { land(); camera.rotation.x = 0; }
+    else if (mode === 'fly' && prev === 'walk') camera.position.y = 8;
+    viewButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === mode)));
+    $('#hint').textContent = hints[mode]; $('#markers').hidden = !orbit.enabled;
+  }
+  viewButtons.forEach(b => b.onclick = () => {
+    if (mode !== b.dataset.view || mode === 'overview') setMode(b.dataset.view);
+    canvas.focus();
+  });
+  canvas.addEventListener('pointerdown', e => {
+    if (orbit.enabled || drag !== null || e.button !== 0) return;
+    drag = e.pointerId; canvas.setPointerCapture(drag); canvas.focus();
+  });
+  canvas.addEventListener('pointermove', e => {
+    if (drag !== e.pointerId || orbit.enabled) return;
+    camera.rotation.y -= e.movementX * .004;
+    camera.rotation.x = clamp(camera.rotation.x - e.movementY * .004, -1.48, 1.48);
+    dirty = true;
+  });
+  canvas.addEventListener('lostpointercapture', () => { drag = null; });
+  const movement = new Set(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyQ','KeyE','ShiftLeft','ShiftRight']);
+  window.addEventListener('keydown', e => {
+    if (about.open || orbit.enabled || e.target instanceof HTMLSelectElement || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.code === 'Escape') { setMode('overview'); return; }
+    if (movement.has(e.code)) { e.preventDefault(); keys.add(e.code); }
+  });
+  window.addEventListener('keyup', e => keys.delete(e.code));
+  window.addEventListener('blur', () => keys.clear());
+  document.addEventListener('visibilitychange', () => keys.clear());
+  $('#info').addEventListener('click', () => keys.clear());
+  for (const b of document.querySelectorAll('[data-key]')) {
+    b.onpointerdown = e => { e.preventDefault(); b.setPointerCapture(e.pointerId); keys.add(b.dataset.key); };
+    b.onlostpointercapture = () => keys.delete(b.dataset.key);
+  }
+  function move(dt) {
+    const held = (...codes) => Number(codes.some(c => keys.has(c)));
+    const f = held('KeyW','ArrowUp') - held('KeyS','ArrowDown'), s = held('KeyD','ArrowRight') - held('KeyA','ArrowLeft');
+    const u = mode === 'fly' ? held('KeyE') - held('KeyQ') : 0;
+    const speed = (mode === 'fly' ? 27 : 3.3) * (held('ShiftLeft','ShiftRight') ? 2 : 1);
+    const d = speed * dt / Math.max(1, Math.hypot(f, s, u)), yaw = camera.rotation.y;
+    const p = camera.position, x = clamp(p.x + d * (s * Math.cos(yaw) - f * Math.sin(yaw)), map.left + 1, map.right - 1);
+    const z = clamp(p.z + d * (-s * Math.sin(yaw) - f * Math.cos(yaw)), map.top + 1, map.bottom - 1);
+    if (mode === 'fly' || map.canWalk(x, p.z)) p.x = x;
+    if (mode === 'fly' || map.canWalk(p.x, z)) p.z = z;
+    if (mode === 'fly') p.y = clamp(p.y + d * u, 1.65, 220);
+  }
+  function resize() {
+    const w = canvas.clientWidth, h = canvas.clientHeight;
+    renderer.setSize(w, h, false); camera.aspect = w / h; camera.updateProjectionMatrix();
+    dirty = true;
+  }
+  new ResizeObserver(resize).observe(canvas); resize(); setMode('overview'); showSelection();
+  const projected = new T.Vector3(), dir = new T.Vector3();
+  function drawHUD() {
+    const p = orbit.enabled ? orbit.target : camera.position;
+    camera.getWorldDirection(dir);
+    const heading = Math.atan2(dir.x, -dir.z);
+    $('.compass').style.transform = `rotate(${-heading}rad)`;
+    $('.compass b').style.transform = `rotate(${heading}rad)`;
+    const [lon, lat] = unproject([p.x, p.z]);
+    $('#coords').textContent = `${lat.toFixed(5)}° B   ${lon.toFixed(5)}° Đ${orbit.enabled ? '' : `   ·   ${camera.position.y.toFixed(1)} m`}`;
+    if (orbit.enabled) {
+      const placed = [];
+      for (let offset = 0; offset < buttons.length; offset++) {
+        const i = (selected + offset) % buttons.length;
+        const b = buttons[i];
+        projected.copy(anchors[i]).project(camera);
+        b.hidden = Math.abs(projected.x) > .98 || Math.abs(projected.y) > .96 || Math.abs(projected.z) > 1;
+        if (b.hidden) continue;
+        const x = (projected.x + 1) / 2 * canvas.clientWidth, y = (1 - projected.y) / 2 * canvas.clientHeight;
+        b.style.left = `${x}px`; b.style.top = `${y}px`;
+        const compact = placed.some(([px, py]) => Math.abs(x - px) < 160 && Math.abs(y - py) < 32);
+        b.classList.toggle('compact', compact);
+        placed.push([x, y]);
+      }
+    }
+    const w = mini.width, h = mini.height, span = orbit.enabled ? 440 : 140, scale = w / span;
+    mc.setTransform(scale, 0, 0, scale, w / 2 - p.x * scale, h / 2 - p.z * scale);
+    mc.fillStyle = '#e9e9d8'; mc.fillRect(p.x - span / 2, p.z - h / (2 * scale), span, h / scale);
+    mc.drawImage(landscape.canvas, map.left, map.top, map.right - map.left, map.bottom - map.top);
+    mc.setTransform(1,0,0,1,w/2,h/2); mc.rotate(heading);
+    mc.beginPath(); mc.moveTo(0,-14); mc.lineTo(8,8); mc.lineTo(0,5); mc.lineTo(-8,8); mc.closePath();
+    mc.fillStyle = '#344f3c'; mc.fill(); mc.strokeStyle = '#fff9df'; mc.lineWidth = 2; mc.stroke();
+  }
+  let last = performance.now();
+  renderer.setAnimationLoop(time => {
+    if (!orbit.enabled && !about.open && keys.size) {
+      move(Math.min(.05, Math.max(0, (time - last) / 1000)));
+      dirty = true;
+    }
+    last = time;
+    if (!dirty) return;
+    renderer.render(scene, camera);
+    drawHUD(); dirty = false;
+  });
+  status.hidden = true;
+}
+
+start().catch(error => {
+  console.error(error);
+  status.textContent = `Không mở được bản đồ 3D: ${error.message} Hãy kiểm tra dữ liệu cục bộ và WebGL 2 rồi tải lại trang.`;
+  viewButtons.forEach(b => { b.disabled = true; });
+});

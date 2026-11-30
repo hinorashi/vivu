@@ -1,0 +1,56 @@
+// East is +X, south is +Z. One scene unit is one metre.
+export const origin = [105.5554976, 18.6747468];
+const metres = Math.PI * 6371008.8 / 180;
+const east = metres * Math.cos(origin[1] * Math.PI / 180);
+export const project = ([lon, lat]) => [(lon - origin[0]) * east, (origin[1] - lat) * metres];
+export const unproject = ([x, z]) => [origin[0] + x / east, origin[1] - z / metres];
+const roadWidths = { secondary: 8, tertiary: 6.5, residential: 4.5, service: 3.2, footway: 1.8, track: 2.8 };
+export const roadWidth = highway => roadWidths[highway] ?? 4;
+
+export function inside([x, z], ring) {
+  let hit = false;
+  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
+    const [a, b] = ring[i], [c, d] = ring[j];
+    if ((b > z) !== (d > z) && x < (c - a) * (z - b) / (d - b) + a) hit = !hit;
+  }
+  return hit;
+}
+
+export function readMap(data) {
+  const [west, south, east, north] = data.bbox;
+  const [left, top] = project([west, north]), [right, bottom] = project([east, south]);
+  const features = data.features.map(({ id, properties, geometry }) => ({
+    id, ...properties,
+    points: geometry.type === 'Polygon' ? geometry.coordinates.map(r => r.map(project))
+      : geometry.type === 'LineString' ? geometry.coordinates.map(project) : project(geometry.coordinates)
+  }));
+  const obstacles = features.filter(f => ['building', 'water'].includes(f.kind));
+  function canWalk(x, z) {
+    return x >= left + 1 && x <= right - 1 && z >= top + 1 && z <= bottom - 1
+      && !obstacles.some(f => inside([x, z], f.points[0]));
+  }
+  return { bbox: data.bbox, left, right, top, bottom, features, canWalk };
+}
+
+// Keep OSM trees; do not place a second inferred trunk there or in a mapped obstacle.
+export function selectCanopy(map, candidates, mappedTrees) {
+  const hardscape = map.features.filter(f => ['parking', 'plaza'].includes(f.kind));
+  const segments = map.features.filter(f => f.kind === 'road').flatMap(f =>
+    f.points.slice(1).map(([x, z], i) => {
+      const [a, b] = f.points[i], dx = x - a, dz = z - b;
+      return { a, b, dx, dz, len2: dx * dx + dz * dz, radius: roadWidth(f.highway) / 2 + .5 };
+    }));
+  const trees = [];
+  for (const [lon, lat, h] of candidates) {
+    const p = project([lon, lat]), [x, z] = p;
+    if (!map.canWalk(x, z) || hardscape.some(f => inside(p, f.points[0]) && !f.points.slice(1).some(r => inside(p, r)))) continue;
+    if (mappedTrees.some(([a, b]) => (x - a)**2 + (z - b)**2 < 9)) continue;
+    if (segments.some(({ a, b, dx, dz, len2, radius }) => {
+      const t = len2 ? Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / len2)) : 0;
+      return (x - a - t * dx)**2 + (z - b - t * dz)**2 < radius**2;
+    })) continue;
+    trees.push([x, z, h]);
+  }
+  return trees;
+}
+
