@@ -79,13 +79,21 @@ Phân biệt ba mức sử dụng:
 
 Do đó, việc “không kết nối business portfolio” khi tạo app không đồng nghĩa “không cần Business Verification khi phát hành công khai”. Câu trả lời chính xác cho cấu hình hiện tại là: không bắt buộc portfolio để phát triển/test; có thể bắt buộc verification khi Meta yêu cầu Advanced Access để đưa login cho người dùng bên ngoài app roles. Mỗi app có thể hiển thị yêu cầu khác nhau, nên luôn lấy trạng thái trong **Use cases → Facebook Login → Quyền và tính năng** làm chuẩn.
 
-Trong Supabase **Authentication → Providers → Facebook**, dán App ID vào Client ID và App Secret vào Client Secret. App Secret chỉ nằm trong Supabase Dashboard; callback cần dùng đúng giá trị `https://<project-ref>.supabase.co/auth/v1/callback` trong Facebook **Facebook Login → Settings → Valid OAuth Redirect URIs**.
+Trong Supabase **Authentication → Providers → Facebook**, dán App ID vào Client ID và App Secret vào Client Secret. App Secret chỉ nằm trong Supabase Dashboard. Cần cấu hình hai trường riêng biệt trong đúng app Meta:
+
+- **Settings → Basic → App Domains:** chỉ thêm hostname có tên miền cấp cao nhất, không có scheme, path hoặc port, gồm `hinorashi.github.io` và `<project-ref>.supabase.co`. Không thêm `localhost` hoặc `127.0.0.1`; Meta từ chối cả hai ở App Domains.
+- **Facebook Login → Settings → Valid OAuth Redirect URIs:** thêm đúng `https://<project-ref>.supabase.co/auth/v1/callback`, không có trailing slash. Không thêm URL GitHub Pages hoặc `localhost:5173` vào trường này vì Facebook chỉ gọi lại Supabase; Supabase mới quay về Vi Vu.
+
+Trước khi kiểm tra, xác nhận trang **Settings → Basic** đang thuộc chính App ID xuất hiện trong `client_id` của URL đăng nhập. Lưu thay đổi ở cả hai màn hình và chờ vài phút nếu Meta chưa áp dụng cấu hình mới.
+
+Để test Facebook local, `http://localhost:5173/` vẫn phải nằm trong **Supabase Authentication → URL Configuration → Redirect URLs**, nhưng không được thêm vào Meta App Domains. Nếu Meta vẫn chặn URL quay về local, kiểm tra flow trên bản deploy production trước; khi cần hoàn tất đăng nhập ngay trong dev server, dùng một HTTPS tunnel có tên miền hợp lệ hoặc tạm cấu hình `redirectTo` về production.
 
 Thông tin bắt buộc cho Facebook Basic Settings:
 
 - **App icon 1024×1024:** [app-icon-1024.png](./assets/app-icon-1024.png)
 - **Privacy Policy URL:** `https://hinorashi.github.io/vivu/privacy.html`
 - **User Data Deletion URL:** `https://hinorashi.github.io/vivu/data-deletion.html`
+- **Terms of Service URL:** `https://hinorashi.github.io/vivu/terms.html`
 - **Category:** chọn **Education**; nếu dashboard có mục **Travel and Local**, có thể chọn mục đó vì bản đồ di sản. Với mô tả hiện tại, không chọn Games, Business hay Shopping.
 
 Hai URL pháp lý cần được deploy qua GitHub Pages trước khi Facebook kiểm tra. Trang xóa dữ liệu xác thực lại người dùng và gọi `delete_my_data`; migration bổ sung nằm trong [20261201224500_user_data_deletion.sql](./supabase/migrations/20261201224500_user_data_deletion.sql).
@@ -106,7 +114,7 @@ Google là lựa chọn phù hợp để cho người dùng công chúng đăng 
 3. Mở **Clients**, tạo **OAuth client ID** loại **Web application**.
 4. Thêm **Authorized JavaScript origins**:
    - `https://hinorashi.github.io`
-   - `http://127.0.0.1:5173` khi phát triển cục bộ
+   - `http://localhost:5173` khi phát triển cục bộ
 5. Thêm **Authorized redirect URI** bằng callback lấy trực tiếp từ Supabase **Authentication → Providers → Google**:
    - dạng production: `https://<project-ref>.supabase.co/auth/v1/callback`
 6. Copy Google Client ID và Client Secret, rồi bật Google provider trong Supabase và dán hai giá trị đó tại **Authentication → Providers → Google**.

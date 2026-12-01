@@ -153,7 +153,6 @@ async function start() {
       if (url) link.href = url; else link.removeAttribute('href');
     }
     $('#place-note').textContent = stop.note;
-    $('#graph-link').href=`./graph.html?place=${encodeURIComponent(stop.id)}`;
     feedback.setSelectedPlace(stop);
     const references=graph.references(stop.id),referenceList=$('#reference-list');
     $('#reference-summary').textContent=`Nguồn đối chiếu · ${references.length} góc / ${new Set(references.map(item=>item.node.provider)).size} tour`;

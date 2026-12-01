@@ -156,9 +156,9 @@ Redirect URLs:
   <production-root>
   <production-root>admin.html
   <production-root>data-deletion.html
-  http://127.0.0.1:5173/
-  http://127.0.0.1:5173/admin.html
-  http://127.0.0.1:5173/data-deletion.html
+  http://localhost:5173/
+  http://localhost:5173/admin.html
+  http://localhost:5173/data-deletion.html
 
 Nếu dùng một port local khác, hãy thêm đúng root và admin.html của port đó.
 '@
@@ -166,7 +166,7 @@ Show-Stage 4 'Cấu hình URL redirect trong Supabase' $stageSummary
 $productionRoot = Normalize-RootUrl $ProductionUrl
 $productionAdmin = "$($productionRoot.TrimEnd('/'))/admin.html"
 $productionDeletion = "$($productionRoot.TrimEnd('/'))/data-deletion.html"
-$localRoot = Normalize-RootUrl (Read-PublicValue 'Local Vite URL' 'http://127.0.0.1:5173/')
+$localRoot = Normalize-RootUrl (Read-PublicValue 'Local Vite URL' 'http://localhost:5173/')
 $localAdmin = "$($localRoot.TrimEnd('/'))/admin.html"
 $localDeletion = "$($localRoot.TrimEnd('/'))/data-deletion.html"
 $stageText = @"
@@ -192,8 +192,14 @@ $stageSummary = @'
    Không chọn “Facebook Login for Business”, Manage Pages hoặc quản lý tài sản doanh nghiệp.
 3. Ở bước Business, chọn “I don't want to connect a business portfolio yet”.
 4. Đảm bảo chỉ có public_profile và email. Hai quyền này đủ cho Vi Vu.
-5. Vào Facebook Login -> Settings.
-6. Nhập Valid OAuth Redirect URI:
+5. Vào Settings -> Basic -> App Domains.
+   Chỉ thêm hostname có tên miền cấp cao nhất, không có scheme, path hoặc port:
+   - <production-domain>
+   - <supabase-domain>
+
+   Không dùng localhost hoặc 127.0.0.1 trong App Domains; Meta từ chối cả hai.
+6. Vào Facebook Login -> Settings.
+7. Nhập đúng một Valid OAuth Redirect URI:
    <supabase-callback>
 
 Không nhập URL GitHub Pages trực tiếp ở đây. Facebook chỉ gọi lại Supabase;
@@ -210,6 +216,8 @@ App type và use case không thể đổi sau khi tạo; hãy tạo app Consumer
 '@
 Show-Stage 5 'Tạo Facebook app' $stageSummary
 $facebookCallback = "$($supabaseUrl.TrimEnd('/'))/auth/v1/callback"
+$productionDomain = ([Uri]$productionRoot).Host
+$supabaseDomain = ([Uri]$supabaseUrl).Host
 Write-Host "Supabase callback: $facebookCallback" -ForegroundColor White
 if (Copy-Text $facebookCallback) {
   Write-Host 'Đã copy callback vào clipboard để dán vào Facebook Login Settings.' -ForegroundColor Green
@@ -220,7 +228,10 @@ $facebookAppId = Read-PublicValue 'Facebook App ID (chỉ giữ tạm trong wiza
 Open-Url "https://developers.facebook.com/apps/$facebookAppId/settings/basic/"
 Write-Host ''
 Write-Host 'Ở Settings -> Basic:' -ForegroundColor White
-Write-Host '  - điền App Domain/Privacy Policy/User Data Deletion nếu Facebook yêu cầu.'
+Write-Host "  - App Domains: $productionDomain, $supabaseDomain"
+Write-Host '  - App Domains không có scheme, path hoặc port; không dùng localhost/127.0.0.1.'
+Write-Host "  - App ID trên trang phải khớp $facebookAppId trong URL OAuth/Supabase."
+Write-Host '  - điền Privacy Policy/User Data Deletion/Terms nếu Facebook yêu cầu.'
 Write-Host '  - giữ App Secret bí mật; chưa dán vào terminal.'
 Write-Host ''
 Pause-Step 'Mở được Basic Settings, rồi nhấn Enter'
@@ -229,6 +240,7 @@ Write-Host 'Điền các trường bắt buộc của Facebook Basic Settings:' 
 Write-Host "  - App icon 1024 x 1024: $repoRoot\assets\app-icon-1024.png"
 Write-Host "  - Privacy Policy URL: $($ProductionUrl.TrimEnd('/'))/privacy.html"
 Write-Host "  - User Data Deletion URL: $($ProductionUrl.TrimEnd('/'))/data-deletion.html"
+Write-Host "  - Terms of Service URL: $($ProductionUrl.TrimEnd('/'))/terms.html"
 Write-Host '  - Category: Education (hoặc Travel and Local nếu menu đó có sẵn)'
 Write-Host ''
 Pause-Step 'Sau khi điền đủ 4 trường, nhấn Enter'

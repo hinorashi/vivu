@@ -12,6 +12,7 @@ const config = {
   key: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() ?? ''
 };
 const categoryLabels = Object.fromEntries(feedbackCategories.map(item => [item.id, item.label]));
+const authReturnKey = 'vivu-feedback-auth-return';
 
 const escapeHtml = value => String(value ?? '')
   .replaceAll('&', '&amp;')
@@ -75,8 +76,10 @@ export function createFeedbackMap({
     state.client.auth.onAuthStateChange((_event, session) => {
       state.session = session;
       renderPanel();
+      if (session) restoreAuthReturn();
     });
     await loadFeedback();
+    if (state.session) restoreAuthReturn();
     state.client
       .channel('vivu-feedback')
       .on('postgres_changes', {
@@ -398,7 +401,7 @@ export function createFeedbackMap({
     `).join('');
     const identity = state.session
       ? `<div class="feedback-signed-in"><span>${escapeHtml(state.session.user.user_metadata?.full_name || 'Đã đăng nhập')}</span><button type="button" data-feedback-action="logout">Đăng xuất</button></div>`
-      : `<div class="feedback-login"><span>Đăng nhập để trả lời</span><button type="button" data-feedback-auth="google">Google</button><button type="button" data-feedback-auth="facebook">Facebook</button></div>`;
+      : authButtons('Đăng nhập để trả lời');
     return `
       <div class="feedback-panel-heading">
         <button type="button" class="feedback-back" data-feedback-action="back">←</button>
@@ -430,10 +433,25 @@ export function createFeedbackMap({
     return 'Toàn hệ thống';
   }
 
+  function authButtons(action) {
+    return `
+      <div class="feedback-login">
+        <span>${escapeHtml(action)}</span>
+        <button class="auth-google" type="button" data-feedback-auth="google">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285f4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.56c2.08-1.92 3.28-4.74 3.28-8.09Z"/><path fill="#34a853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.76c-.98.66-2.23 1.06-3.72 1.06-2.86 0-5.29-1.93-6.16-4.53H2.17v2.85A11 11 0 0 0 12 23Z"/><path fill="#fbbc05" d="M5.84 14.11A6.6 6.6 0 0 1 5.5 12c0-.73.12-1.44.34-2.11V7.04H2.17A11 11 0 0 0 1 12c0 1.78.43 3.46 1.17 4.96l3.67-2.85Z"/><path fill="#ea4335" d="M12 5.36c1.62 0 3.07.56 4.21 1.64l3.16-3.16A10.57 10.57 0 0 0 12 1 11 11 0 0 0 2.17 7.04l3.67 2.85C6.71 7.29 9.14 5.36 12 5.36Z"/></svg>
+          Google
+        </button>
+        <button class="auth-facebook" type="button" data-feedback-auth="facebook">
+          <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.7 22v-9h3l.45-3.5H13.7V7.27c0-1.01.28-1.7 1.73-1.7h1.85V2.44c-.32-.04-1.42-.13-2.7-.13-2.67 0-4.5 1.63-4.5 4.62V9.5H7.06V13h3.02v9h3.62Z"/></svg>
+          Facebook
+        </button>
+      </div>`;
+  }
+
   function renderComposer() {
     const identity = state.session
       ? `<div class="feedback-signed-in"><span>${escapeHtml(state.session.user.user_metadata?.full_name || 'Đã đăng nhập')}</span><button type="button" data-feedback-action="logout">Đăng xuất</button></div>`
-      : `<div class="feedback-login"><span>Đăng nhập để gửi</span><button type="button" data-feedback-auth="google">Google</button><button type="button" data-feedback-auth="facebook">Facebook</button></div>`;
+      : authButtons('Đăng nhập để gửi');
     return `
       <div class="feedback-panel-heading">
         <button type="button" class="feedback-back" data-feedback-action="back">←</button>
@@ -470,6 +488,7 @@ export function createFeedbackMap({
   }
 
   function renderPanel() {
+    const currentDraft = capturePanelDraft();
     const markup = state.view === 'thread'
       ? renderThread()
       : state.view === 'compose'
@@ -477,6 +496,104 @@ export function createFeedbackMap({
         : renderFeed();
     panel.innerHTML = markup;
     bindPanel();
+    restorePanelDraft(currentDraft);
+  }
+
+  function capturePanelDraft() {
+    const composeForm = panel.querySelector('#feedback-compose-form');
+    if (composeForm) {
+      const form = new FormData(composeForm);
+      return {
+        view: 'compose',
+        title: form.get('title'),
+        body: form.get('body'),
+        category: form.get('category'),
+        visibility: form.get('visibility'),
+        anonymous: form.has('anonymous')
+      };
+    }
+    const commentForm = panel.querySelector('#feedback-comment-form');
+    if (commentForm) {
+      const form = new FormData(commentForm);
+      return {
+        view: 'thread',
+        comment: form.get('body'),
+        anonymousComment: form.has('anonymous')
+      };
+    }
+    return null;
+  }
+
+  function restorePanelDraft(draft) {
+    if (!draft) return;
+    const form = panel.querySelector(draft.view === 'compose'
+      ? '#feedback-compose-form'
+      : '#feedback-comment-form');
+    if (!form) return;
+    if (draft.view === 'compose') {
+      form.elements.title.value = draft.title ?? '';
+      form.elements.body.value = draft.body ?? '';
+      form.elements.category.value = draft.category ?? 'general';
+      form.elements.visibility.value = draft.visibility ?? 'public';
+      form.elements.anonymous.checked = Boolean(draft.anonymous);
+      const selectedCategory = form.querySelector(`[data-feedback-category="${CSS.escape(String(draft.category ?? ''))}"]`);
+      if (selectedCategory && draft.category !== 'general') selectedCategory.setAttribute('aria-pressed', 'true');
+      const visibilityToggle = form.querySelector('[data-feedback-visibility]');
+      if (draft.visibility === 'private' && visibilityToggle) {
+        visibilityToggle.setAttribute('aria-pressed', 'true');
+        form.querySelector('[data-feedback-visibility-label]').textContent = 'Chỉ gửi riêng cho quản trị viên';
+      }
+    } else {
+      form.elements.body.value = draft.comment ?? '';
+      form.elements.anonymous.checked = Boolean(draft.anonymousComment);
+    }
+  }
+
+  function rememberAuthReturn() {
+    const draft = capturePanelDraft();
+    sessionStorage.setItem(authReturnKey, JSON.stringify({
+      view: state.view,
+      compose: state.compose,
+      selectedId: state.selected?.id ?? null,
+      draft
+    }));
+  }
+
+  function restoreAuthReturn() {
+    const raw = sessionStorage.getItem(authReturnKey);
+    if (!raw) return;
+    let saved;
+    try {
+      saved = JSON.parse(raw);
+    } catch {
+      sessionStorage.removeItem(authReturnKey);
+      return;
+    }
+    sessionStorage.removeItem(authReturnKey);
+    if (saved.view === 'compose' && saved.compose) {
+      if (saved.compose.scope === 'location') {
+        onFocusFeedback?.(saved.compose);
+      } else if (saved.compose.scope === 'place') {
+        onFocusFeedback?.({ scope: 'place', place_id: saved.compose.placeId });
+      }
+      state.compose = saved.compose;
+      state.view = 'compose';
+      if (saved.compose.scope === 'location') {
+        const [x, z] = project([saved.compose.longitude, saved.compose.latitude]);
+        state.previewPosition = new Vector3(x, 1.5, z);
+      }
+      openPanel();
+      renderPanel();
+      restorePanelDraft(saved.draft);
+      onFrame();
+      return;
+    }
+    if (saved.view === 'thread' && saved.selectedId) {
+      const feedback = state.feedback.find(item => item.id === saved.selectedId);
+      if (feedback) {
+        openThread(feedback).then(() => restorePanelDraft(saved.draft));
+      }
+    }
   }
 
   function bindPanel() {
@@ -530,11 +647,15 @@ export function createFeedbackMap({
       showNotice('Chưa cấu hình Supabase; không thể đăng nhập.', true);
       return;
     }
+    rememberAuthReturn();
     const { error } = await state.client.auth.signInWithOAuth({
       provider,
-      options: { redirectTo: new URL('./', location.href).href }
+      options: { redirectTo: new URL(location.pathname, location.origin).href }
     });
-    if (error) showNotice(`Không đăng nhập được: ${error.message}`, true);
+    if (error) {
+      sessionStorage.removeItem(authReturnKey);
+      showNotice(`Không đăng nhập được: ${error.message}`, true);
+    }
   }
 
   async function submitFeedback(event) {

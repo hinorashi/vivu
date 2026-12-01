@@ -10,7 +10,7 @@
 
 ## Lệnh
 
-- `npm run dev` — dev server Vite (`http://127.0.0.1:5173/`).
+- `npm run dev` — dev server Vite (`http://localhost:5173/`).
 - `npm test` — `node --test` (thư mục `test/`).
 - `npm run build` — build production (cảnh báo bundle > 500 KB là đã biết).
 - `node scripts/import-osm.mjs <map.osm.json>` — làm mới `lang-sen.geo.json`.
