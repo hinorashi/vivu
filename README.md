@@ -28,7 +28,7 @@ Pin công khai được project vào cùng camera/tọa độ của bản đồ.
 
 ### Supabase
 
-GitHub Pages chỉ phục vụ frontend. [Supabase migration](./supabase/migrations/20261201140000_feedback.sql) tạo các bảng `profiles`, `admins`, `feedback`, `feedback_comments`, `feedback_events`, trigger tạo profile/giới hạn spam và toàn bộ RLS.
+GitHub Pages chỉ phục vụ frontend. [Supabase migration](./supabase/migrations/20261201140000_feedback.sql) tạo các bảng `profiles`, `admins`, `feedback`, `feedback_comments`, `feedback_events`, trigger tạo profile/cập nhật thời gian/ghi audit log và toàn bộ RLS.
 
 1. Tạo một project Supabase.
 2. Chạy nội dung migration trong SQL Editor, hoặc áp bằng Supabase CLI.
@@ -104,6 +104,8 @@ Google là lựa chọn phù hợp để cho người dùng công chúng đăng 
 Google Client Secret chỉ lưu trong Supabase Dashboard. Không đưa secret này vào `.env.local`, GitHub Actions Variables hoặc mã nguồn. Client ID cũng không cần đưa vào frontend vì `supabase.auth.signInWithOAuth({ provider: 'google' })` gọi flow qua Supabase.
 
 Publishable key thiết kế để dùng ở browser và được RLS bảo vệ. Tuyệt đối không đưa `service_role` key, database password, OAuth client secret hay provider secret vào biến `VITE_*`, GitHub Variables hoặc mã nguồn. Trang admin không có secret riêng: mỗi thao tác vẫn phải vượt qua RLS và `is_feedback_admin()`.
+
+Không áp cooldown theo tài khoản trong trigger Postgres: người dùng được gửi/bình luận nhiều lần hợp lệ mà không phải chờ một phút. Chống lạm dụng hiện dựa trên OAuth + RLS, giới hạn độ dài, trạng thái pending và kiểm duyệt. Supabase Auth Rate Limits bảo vệ các endpoint đăng nhập; cấu hình tại **Authentication → Rate Limits** thay vì chặn nghiệp vụ góp ý. Nếu lưu lượng tăng tới mức cần quota cho Postgres REST/Reatime, ưu tiên bật giám sát/log, CAPTCHA hoặc dùng Edge Function + rate limiter theo IP/người dùng; không đặt giới hạn giây cứng trong bảng nghiệp vụ. Migration [20261202010500_remove_feedback_write_cooldowns.sql](./supabase/migrations/20261202010500_remove_feedback_write_cooldowns.sql) gỡ các trigger cooldown khỏi project đã triển khai.
 
 Kế hoạch hiện tại đủ dùng với Supabase Free ở quy mô nhỏ: unlimited API requests, 50.000 MAU, 500 MB database, 5 GB egress và 1 GB file storage. Dự án Free có thể tạm dừng sau một tuần không hoạt động; vì vậy cần Pro khi yêu cầu là luôn nóng hoặc dự án đã có lượng truy cập ổn định. Theo dõi dashboard thay vì mở rộng kiến trúc sớm.
 

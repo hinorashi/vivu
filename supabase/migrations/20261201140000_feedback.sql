@@ -143,44 +143,6 @@ create trigger feedback_updated_at
 before update on public.feedback
 for each row execute function public.touch_feedback();
 
-create or replace function public.prevent_feedback_flood()
-returns trigger
-language plpgsql
-security definer
-set search_path = public
-as $$
-begin
-  if TG_TABLE_NAME = 'feedback' then
-    if exists (
-      select 1
-      from public.feedback
-      where author_id = new.author_id
-        and created_at > now() - interval '60 seconds'
-    ) then
-      raise exception 'Hãy đợi một phút trước khi gửi phản hồi tiếp theo.';
-    end if;
-  elsif exists (
-      select 1
-      from public.feedback_comments
-      where author_id = new.author_id
-        and created_at > now() - interval '10 seconds'
-    ) then
-      raise exception 'Hãy đợi 10 giây trước khi bình luận tiếp.';
-  end if;
-  return new;
-end;
-$$;
-
-drop trigger if exists feedback_flood_control on public.feedback;
-create trigger feedback_flood_control
-before insert on public.feedback
-for each row execute function public.prevent_feedback_flood();
-
-drop trigger if exists comment_flood_control on public.feedback_comments;
-create trigger comment_flood_control
-before insert on public.feedback_comments
-for each row execute function public.prevent_feedback_flood();
-
 create or replace function public.log_feedback_status()
 returns trigger
 language plpgsql
