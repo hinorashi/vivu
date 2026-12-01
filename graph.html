@@ -9,10 +9,25 @@
     <link rel="stylesheet" href="./src/graph.css">
   </head>
   <body>
-    <header><a class="brand" href="./">Vi Vu · Làng Sen</a><a href="./graph.html">Graph nguồn tham khảo</a></header>
+    <header>
+      <a class="brand" href="./"><img src="./lotus.svg" width="34" height="34" alt="">Vi Vu · Quản trị</a>
+      <nav class="header-nav" aria-label="Điều hướng chính">
+        <a href="./">Bản đồ</a>
+        <a href="./admin.html">Quản trị góp ý</a>
+      </nav>
+    </header>
     <main>
-      <h1>Địa điểm ↔ góc tham chiếu</h1>
-      <p>Tra cứu hai chiều giữa Vi Vu, VR360 và StarGlobal. Chỉ lưu metadata và liên kết, không chứa ảnh tour.</p>
+      <div class="admin-title">
+        <div><small>QUẢN TRỊ DỮ LIỆU</small><h1>Graph nguồn tham chiếu</h1></div>
+        <a class="title-action" href="./admin.html">← Về góp ý cộng đồng</a>
+      </div>
+      <nav class="admin-tabs" aria-label="Quản trị">
+        <a href="./admin.html?view=feedback">Hàng chờ</a>
+        <a href="./admin.html?view=comments">Bình luận</a>
+        <a href="./admin.html?view=graph">Tổng quan graph</a>
+        <a href="./graph.html" aria-current="page">Màn graph</a>
+      </nav>
+      <p class="intro">Tra cứu hai chiều giữa điểm Vi Vu, góc chụp VR360 và StarGlobal. Trang chỉ lưu metadata và liên kết, không chứa ảnh tour.</p>
       <p class="notice">GPS là vị trí chụp, không phải tâm công trình. “Đã đối chiếu” không có nghĩa model đã chính xác về kích thước. Quan hệ “cùng khu vực” và “tham khảo hình dáng” không đồng nhất địa điểm.</p>
       <form id="filters" role="search">
         <label>Tìm tên hoặc ID<input id="search" type="search" placeholder="Ví dụ: hồ phun nước, node54" autocomplete="off"></label>

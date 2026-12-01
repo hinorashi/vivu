@@ -26,6 +26,15 @@ const formatDate = value => {
   return Number.isNaN(date.valueOf()) ? '' : date.toLocaleDateString('vi-VN');
 };
 
+const sessionDisplayName = session => {
+  const user = session?.user;
+  const metadata = user?.user_metadata ?? {};
+  const name = metadata.full_name || metadata.name || metadata.preferred_username
+    || user?.email?.split('@')[0]
+    || 'bạn';
+  return String(name).trim() || 'bạn';
+};
+
 export function createFeedbackMap({
   canvas,
   camera,
@@ -488,6 +497,12 @@ export function createFeedbackMap({
   }
 
   function renderPanel() {
+    const sessionGroup = $('#header-session');
+    const greeting = $('#header-greeting');
+    if (sessionGroup) sessionGroup.hidden = !state.session;
+    if (greeting) {
+      greeting.textContent = state.session ? `Xin chào ${sessionDisplayName(state.session)}` : '';
+    }
     const currentDraft = capturePanelDraft();
     const markup = state.view === 'thread'
       ? renderThread()
@@ -748,6 +763,16 @@ export function createFeedbackMap({
       canvas.focus();
     }
   });
+  window.addEventListener('pointerdown', event => {
+    if (panel.hidden || state.picking || event.button !== 0) return;
+    const target = event.target;
+    if (!(target instanceof Element)) return;
+    if (panel.contains(target)
+      || target.closest('#feedback-general-link, #map-feedback-link, #place-feedback-link, #feedback-markers')) {
+      return;
+    }
+    dismiss();
+  });
   $('#feedback-general-link').addEventListener('click', () => openFeed());
   $('#map-feedback-link').addEventListener('click', event => {
     const place = event.currentTarget.feedbackPlace;
@@ -757,6 +782,7 @@ export function createFeedbackMap({
     const place = event.currentTarget.feedbackPlace;
     if (place) openPlace(place);
   });
+  $('#header-logout').addEventListener('click', () => state.client?.auth.signOut());
 
   renderPanel();
   connect().catch(error => {

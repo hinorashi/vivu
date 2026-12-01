@@ -3,7 +3,15 @@ const config = {
   url: import.meta.env.VITE_SUPABASE_URL?.trim() ?? '',
   key: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() ?? ''
 };
-const state = { client: null, session: null, feedback: [], comments: [], view: 'feedback' };
+const requestedView = new URLSearchParams(location.search).get('view');
+const validViews = new Set(['feedback', 'comments', 'graph']);
+const state = {
+  client: null,
+  session: null,
+  feedback: [],
+  comments: [],
+  view: validViews.has(requestedView) ? requestedView : 'feedback'
+};
 
 const escapeHtml = value => String(value ?? '')
   .replaceAll('&', '&amp;')
@@ -49,18 +57,32 @@ async function init() {
       state.view = button.dataset.view;
       document.querySelectorAll('[data-view]').forEach(item =>
         item.setAttribute('aria-current', String(item === button)));
+      const url = new URL(location.href);
+      url.searchParams.set('view', state.view);
+      history.replaceState(null, '', url);
       render();
     };
   });
+  document.querySelectorAll('[data-view]').forEach(button =>
+    button.setAttribute('aria-current', String(button.dataset.view === state.view)));
   renderAuth();
   await verifyAdmin();
 }
 
 function renderAuth() {
   $('#admin-session').replaceChildren();
+  $('#admin-session').removeAttribute('tabindex');
+  $('#admin-session').removeAttribute('aria-label');
   if (!state.session) return;
+  $('#admin-session').tabIndex = 0;
+  $('#admin-session').setAttribute('aria-label', 'Tài khoản quản trị');
   const name = document.createElement('span');
-  name.textContent = state.session.user.user_metadata?.full_name || state.session.user.email || 'Đã đăng nhập';
+  const displayName = state.session.user.user_metadata?.full_name
+    || state.session.user.user_metadata?.name
+    || state.session.user.user_metadata?.preferred_username
+    || state.session.user.email?.split('@')[0]
+    || 'bạn';
+  name.textContent = `Xin chào ${displayName}`;
   const logout = document.createElement('button');
   logout.type = 'button';
   logout.textContent = 'Đăng xuất';
