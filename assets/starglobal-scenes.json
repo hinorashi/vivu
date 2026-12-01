@@ -1,0 +1,988 @@
+{
+  "source": "https://sanpham.starglobal3d.com/smart-heritage-3d/kdt-kim-lien/",
+  "retrieved": "2026-12-01",
+  "note": "Metadata từ danh mục scene đang hoạt động của krpano; không chứa ảnh. GPS là điểm chụp, không phải công trình. null nghĩa là nguồn không công bố hoặc chưa phân loại.",
+  "scenes": [
+    {
+      "id": "scene_flycam-view_(1)",
+      "title": null,
+      "position": [
+        105.55416611,
+        18.67367556
+      ],
+      "aerial": true
+    },
+    {
+      "id": "scene_03_khu_hoi_truong_trung_tam_du_lieu_va_nha_luu_niem_cua_nuoc_cong_hoa_dan_chu_nhan_dan_lao",
+      "title": "Khu hội trường trung tâm dữ liệu và nhà lưu niệm của nước Cộng Hòa Dân Chủ Nhân Dân Lào",
+      "position": [
+        105.55466583,
+        18.67448861
+      ],
+      "aerial": null
+    },
+    {
+      "id": "scene_04_khu_tuong_niem_chu_tich_hcm",
+      "title": "Khu tưởng niệm chủ tịch Hồ Chí Minh",
+      "position": [
+        105.5550825,
+        18.67499722
+      ],
+      "aerial": null
+    },
+    {
+      "id": "scene_05_khu_vuc_ho_lang_gieng",
+      "title": "Khu vực hộ láng giềng",
+      "position": [
+        105.55450556,
+        18.675135
+      ],
+      "aerial": null
+    },
+    {
+      "id": "scene_06_nha_cu_pho_bang_nguyen_sinh_sac_va_cu_vuong_thuc_quy",
+      "title": "Nhà cụ Phó bảng Nguyễn Sinh Sắc và cụ Vương Thúc Quý",
+      "position": [
+        105.55428806,
+        18.67589861
+      ],
+      "aerial": null
+    },
+    {
+      "id": "scene_07_nha_cu_nguyen_sinh_nham",
+      "title": "Nhà cụ Nguyễn Sinh Nhậm",
+      "position": [
+        105.55558333,
+        18.67624056
+      ],
+      "aerial": null
+    },
+    {
+      "id": "scene_08_khu_vuc_nha_tho_ho_nguyen_sinh_va_cac_diem_xung_quanh",
+      "title": "Cây đa, sân vận động",
+      "position": [
+        105.552735,
+        18.67750111
+      ],
+      "aerial": null
+    },
+    {
+      "id": "scene_2_khuon_vien_(2)",
+      "title": "Khuôn viên 2",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_2_khuon_vien_(3)",
+      "title": "Khuôn viên 3",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_2_khuon_vien_(4)",
+      "title": "Khuôn viên 4",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_2_khuon_vien_(5)",
+      "title": "Khuôn viên 5",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_ao-ca-bac-ho-view_(1)",
+      "title": "Ao cá Bác Hồ 1",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_ao-ca-bac-ho-view_(2)",
+      "title": "Ao cá Bác Hồ 2",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_ao-ca-bac-ho-view_(3)",
+      "title": "Ao cá Bác Hồ 3",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_ao-ca-bac-ho-view_(4)",
+      "title": "Ao cá Bác Hồ 4",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_ao-ca-bac-ho-view_(5)",
+      "title": "Ao cá Bác Hồ 5",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_ao-ca-bac-ho-view_(6)",
+      "title": "Ao cá Bác Hồ 6",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_ao-ca-bac-ho-view_(7)",
+      "title": "Ao cá Bác Hồ 7",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_gieng-coc-view_(1)",
+      "title": "Giếng Cốc 1",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_gieng-coc-view_(2)",
+      "title": "Giếng Cốc 2",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_gieng-coc-view_(4)",
+      "title": "Giếng Cốc 4",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_gieng-coc-view_(5)",
+      "title": "Giếng Cốc 5",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_ho-lang-gieng-nguyen-danh-khai-view_(1)",
+      "title": "Hộ láng giềng Nguyễn Danh Khai 1",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_ho-lang-gieng-nguyen-danh-khai-view_(2)",
+      "title": "Hộ láng giềng Nguyễn Danh Khai 2",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_ho-lang-gieng-nguyen-danh-khai-view_(3)",
+      "title": "Hộ láng giềng Nguyễn Danh Khai 3",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_ho-lang-gieng-nguyen-danh-khai-view_(4)",
+      "title": "Hộ láng giềng Nguyễn Danh Khai 4",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_ho-lang-gieng-nguyen-danh-khai-view_(5)",
+      "title": "Hộ láng giềng Nguyễn Danh Khai 5",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_ho-lang-gieng-nguyen-danh-khai-view_(6)",
+      "title": "Hộ láng giềng Nguyễn Danh Khai 6",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_ho-lang-gieng-nguyen-danh-khai-view_(7)",
+      "title": "Hộ láng giềng Nguyễn Danh Khai 7",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_1_nha_tranh_(1)",
+      "title": "Hộ láng giềng Nguyễn Danh Khai 8",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_1_nha_tranh_(2)",
+      "title": "Hộ láng giềng Nguyễn Danh Khai 9",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_1_nha_tranh_(3)",
+      "title": "Hộ láng giềng Nguyễn Danh Khai 10",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_ho-lang-gieng-vuong-hoang-my-view_(1)",
+      "title": "Hộ láng giềng Vương Hoàng Mỹ 1",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_ho-lang-gieng-vuong-hoang-my-view_(3)",
+      "title": "Hộ láng giềng Vương Hoàng Mỹ 3",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_ho-lang-gieng-vuong-hoang-my-view_(5)",
+      "title": "Hộ láng giềng Vương Hoàng Mỹ 5",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_ho-lang-gieng-vuong-hoang-my-view_(6)",
+      "title": "Hộ láng giềng Vương Hoàng Mỹ 6",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_ho-lang-gienh-hoang-xuan-tien-view_(1)",
+      "title": "Hộ láng giềng Hoàng Xuân Tiệng 1",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_ho-lang-gienh-hoang-xuan-tien-view_(10)",
+      "title": "Hộ láng giềng Hoàng Xuân Tiệng 10",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_ho-lang-gienh-hoang-xuan-tien-view_(2)",
+      "title": "Hộ láng giềng Hoàng Xuân Tiệng 2",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_ho-lang-gienh-hoang-xuan-tien-view_(3)",
+      "title": "Hộ láng giềng Hoàng Xuân Tiệng 3",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_ho-lang-gienh-hoang-xuan-tien-view_(4)",
+      "title": "Hộ láng giềng Hoàng Xuân Tiệng 4",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_ho-lang-gienh-hoang-xuan-tien-view_(5)",
+      "title": "Hộ láng giềng Hoàng Xuân Tiệng 5",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_ho-lang-gienh-hoang-xuan-tien-view_(6)",
+      "title": "Hộ láng giềng Hoàng Xuân Tiệng 6",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_ho-lang-gienh-hoang-xuan-tien-view_(7)",
+      "title": "Hộ láng giềng Hoàng Xuân Tiệng 7",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_ho-lang-gienh-hoang-xuan-tien-view_(8)",
+      "title": "Hộ láng giềng Hoàng Xuân Tiệng 8",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_ho-lang-gienh-hoang-xuan-tien-view_(9)",
+      "title": "Hộ láng giềng Hoàng Xuân Tiệng 9",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_ho-sen-view_(1)",
+      "title": "Hồ sen 1",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_ho-sen-view_(2)",
+      "title": "Hồ sen 2",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_ho-sen-view_(3)",
+      "title": "Hồ sen 3",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_khu-vuc-cong-ra-vao-view_(1)",
+      "title": "Khu vực cổng ra vào 1",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_khu-vuc-cong-ra-vao-view_(10)",
+      "title": "Khu vực cổng ra vào 10",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_khu-vuc-cong-ra-vao-view_(2)",
+      "title": "Khu vực cổng ra vào 2",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_khu-vuc-cong-ra-vao-view_(3)",
+      "title": "Khu vực cổng ra vào 3",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_khu-vuc-cong-ra-vao-view_(4)",
+      "title": "Khu vực cổng ra vào 4",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_khu-vuc-cong-ra-vao-view_(5)",
+      "title": "Khu vực cổng ra vào 5",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_khu-vuc-cong-ra-vao-view_(6)",
+      "title": "Khu vực cổng ra vào 6",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_khu-vuc-cong-ra-vao-view_(7)",
+      "title": "Khu vực cổng ra vào 7",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_khu-vuc-cong-ra-vao-view_(8)",
+      "title": "Khu vực cổng ra vào 8",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_khu-vuc-cong-ra-vao-view_(9)",
+      "title": "Khu vực cổng ra vào 9",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_lo-ren-co-dien_(1)",
+      "title": "Lò rèn Cố Điền 1",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_lo-ren-co-dien_(10)",
+      "title": "Lò rèn Cố Điền 10",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_lo-ren-co-dien_(2)",
+      "title": "Lò rèn Cố Điền 2",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_lo-ren-co-dien_(3)",
+      "title": "Lò rèn Cố Điền 3",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_lo-ren-co-dien_(4)",
+      "title": "Lò rèn Cố Điền 4",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_lo-ren-co-dien_(5)",
+      "title": "Lò rèn Cố Điền 5",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_lo-ren-co-dien_(6)",
+      "title": "Lò rèn Cố Điền 6",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_lo-ren-co-dien_(7)",
+      "title": "Lò rèn Cố Điền 7",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_lo-ren-co-dien_(8)",
+      "title": "Lò rèn Cố Điền 8",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_lo-ren-co-dien_(9)",
+      "title": "Lò rèn Cố Điền 9",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-cu-nguyen-sinh-nham-view__(1)",
+      "title": "Nhà cụ Nguyễn Sinh Nhậm 1",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-cu-nguyen-sinh-nham-view__(2)",
+      "title": "Nhà cụ Nguyễn Sinh Nhậm 2",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-cu-nguyen-sinh-nham-view__(3)",
+      "title": "Nhà cụ Nguyễn Sinh Nhậm 3",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-cu-nguyen-sinh-nham-view__(5)",
+      "title": "Nhà cụ Nguyễn Sinh Nhậm 5",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-cu-nguyen-sinh-nham-view__(4)",
+      "title": "Nhà cụ Nguyễn Sinh Nhậm 4",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-cu-nguyen-sinh-nham-view__(6)",
+      "title": "Nhà cụ Nguyễn Sinh Nhậm 6",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-cu-pho-bang-nguyen-sinh-sac-view_(1)",
+      "title": "Nhà cụ Phó bảng Nguyễn Sinh Sắc 1",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-cu-pho-bang-nguyen-sinh-sac-view_(2)",
+      "title": "Nhà cụ Phó bảng Nguyễn Sinh Sắc 2",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-cu-pho-bang-nguyen-sinh-sac-view_(6)",
+      "title": "Nhà cụ Phó bảng Nguyễn Sinh Sắc 6",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-cu-pho-bang-nguyen-sinh-sac-view_(7)",
+      "title": "Nhà cụ Phó bảng Nguyễn Sinh Sắc 7",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-cu-pho-bang-nguyen-sinh-sac-view_(8)",
+      "title": "Nhà cụ Phó bảng Nguyễn Sinh Sắc 8",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-cu-pho-bang-nguyen-sinh-sac-view_(9)",
+      "title": "Nhà cụ Phó bảng Nguyễn Sinh Sắc 9",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-cu-pho-bang-nguyen-sinh-sac-view_(10)",
+      "title": "Nhà cụ Phó bảng Nguyễn Sinh Sắc 10",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-khach-don-bac-ve-tham-view__(7)",
+      "title": "Nhà cụ Phó bảng Nguyễn Sinh Sắc 11",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-cu-vuong-thuc-quy-view_(1)",
+      "title": "Nhà cụ Vương Thúc Quý 1",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-cu-vuong-thuc-quy-view_(2)",
+      "title": "Nhà cụ Vương Thúc Quý 2",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-cu-vuong-thuc-quy-view_(3)",
+      "title": "Nhà cụ Vương Thúc Quý 3",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-cu-vuong-thuc-quy-view_(4)",
+      "title": "Nhà cụ Vương Thúc Quý 4",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-cu-vuong-thuc-quy-view_(5)",
+      "title": "Nhà cụ Vương Thúc Quý 5",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_2_khuon_vien_(1)",
+      "title": "Khuôn viên Nhà Khách đón Bác về thăm",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-khach-don-bac-ve-tham-view__(2)",
+      "title": "Nhà khách đón Bác về thăm 2",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-khach-don-bac-ve-tham-view__(3)",
+      "title": "Nhà khách đón Bác về thăm 3",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-khach-don-bac-ve-tham-view__(4)",
+      "title": "Nhà khách đón Bác về thăm 4",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-khach-don-bac-ve-tham-view__(5)",
+      "title": "Nhà khách đón Bác về thăm 5",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-khach-don-bac-ve-tham-view__(6)",
+      "title": "Nhà khách đón Bác về thăm 6",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-luu-niem-nuoc-chnd-lao-view_(1)",
+      "title": "Nhà lưu niệm nước CHND Lào 1",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-luu-niem-nuoc-chnd-lao-view_(2)",
+      "title": "Nhà lưu niệm nước CHND Lào 2",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-luu-niem-nuoc-chnd-lao-view_(3)",
+      "title": "Nhà lưu niệm nước CHND Lào 3",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-luu-niem-nuoc-chnd-lao-view_(4)",
+      "title": "Nhà lưu niệm nước CHND Lào 4",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-tho-ho-nguyen-sinh-view_(1)",
+      "title": "Nhà thờ họ Nguyễn Sinh 1",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-tho-ho-nguyen-sinh-view_(2)",
+      "title": "Nhà thờ họ Nguyễn Sinh 2",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-tho-ho-nguyen-sinh-view_(3)",
+      "title": "Nhà thờ họ Nguyễn Sinh 3",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-tho-ho-nguyen-sinh-view_(4)",
+      "title": "Nhà thờ họ Nguyễn Sinh 4",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-trung-bay-so-1-view_(1)",
+      "title": "Nhà trưng bày số 1 1",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-trung-bay-so-1-view_(10)",
+      "title": "Nhà trưng bày số 1 10",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-trung-bay-so-1-view_(11)",
+      "title": "Nhà trưng bày số 1 11",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-trung-bay-so-1-view_(12)",
+      "title": "Nhà trưng bày số 1 12",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-trung-bay-so-1-view_(13)",
+      "title": "Nhà trưng bày số 1 13",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-trung-bay-so-1-view_(2)",
+      "title": "Nhà trưng bày số 1 2",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-trung-bay-so-1-view_(3)",
+      "title": "Nhà trưng bày số 1 3",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-trung-bay-so-1-view_(4)",
+      "title": "Nhà trưng bày số 1 4",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-trung-bay-so-1-view_(5)",
+      "title": "Nhà trưng bày số 1 5",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-trung-bay-so-1-view_(6)",
+      "title": "Nhà trưng bày số 1 6",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-trung-bay-so-1-view_(7)",
+      "title": "Nhà trưng bày số 1 7",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-trung-bay-so-1-view_(8)",
+      "title": "Nhà trưng bày số 1 8",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-trung-bay-so-1-view_(9)",
+      "title": "Nhà trưng bày số 1 9",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-trung-bay-so-2-view_(1)",
+      "title": "Nhà trưng bày số 2 1)",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-trung-bay-so-2-view_(10)",
+      "title": "Nhà trưng bày số 2 10",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-trung-bay-so-2-view_(11)",
+      "title": "Nhà trưng bày số 2 11",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-trung-bay-so-2-view_(12)",
+      "title": "Nhà trưng bày số 2 12",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-trung-bay-so-2-view_(13)",
+      "title": "Nhà trưng bày số 2 13",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-trung-bay-so-2-view_(2)",
+      "title": "Nhà trưng bày số 2 2",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-trung-bay-so-2-view_(3)",
+      "title": "Nhà trưng bày số 2 3",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-trung-bay-so-2-view_(4)",
+      "title": "Nhà trưng bày số 2 4",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-trung-bay-so-2-view_(5)",
+      "title": "Nhà trưng bày số 2 5",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-trung-bay-so-2-view_(6)",
+      "title": "Nhà trưng bày số 2 6",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-trung-bay-so-2-view_(7)",
+      "title": "Nhà trưng bày số 2 7",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-trung-bay-so-2-view_(8)",
+      "title": "Nhà trưng bày số 2 8",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-trung-bay-so-2-view_(9)",
+      "title": "Nhà trưng bày số 2 9",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-tuong-niem-ho-chi-minh-view_(1)",
+      "title": "Nhà tưởng niệm Hồ Chí Minh 1",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_5_nha_ruong",
+      "title": "Nhà tưởng niệm Hồ Chí Minh 9",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-tuong-niem-ho-chi-minh-view_(10)",
+      "title": "Nhà tưởng niệm Hồ Chí Minh 10",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-tuong-niem-ho-chi-minh-view_(11)",
+      "title": "Nhà tưởng niệm Hồ Chí Minh 11",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-tuong-niem-ho-chi-minh-view_(12)",
+      "title": "Nhà tưởng niệm Hồ Chí Minh 12",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-tuong-niem-ho-chi-minh-view_(13)",
+      "title": "Nhà tưởng niệm Hồ Chí Minh 13",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-tuong-niem-ho-chi-minh-view_(14)",
+      "title": "Nhà tưởng niệm Hồ Chí Minh 14",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-tuong-niem-ho-chi-minh-view_(2)",
+      "title": "Nhà tưởng niệm Hồ Chí Minh 2",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-tuong-niem-ho-chi-minh-view_(3)",
+      "title": "Nhà tưởng niệm Hồ Chí Minh 3",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-tuong-niem-ho-chi-minh-view_(4)",
+      "title": "Nhà tưởng niệm Hồ Chí Minh 4",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-tuong-niem-ho-chi-minh-view_(5)",
+      "title": "Nhà tưởng niệm Hồ Chí Minh 5",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-tuong-niem-ho-chi-minh-view_(6)",
+      "title": "Nhà tưởng niệm Hồ Chí Minh 6",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-tuong-niem-ho-chi-minh-view_(7)",
+      "title": "Nhà tưởng niệm Hồ Chí Minh 7",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-tuong-niem-ho-chi-minh-view_(8)",
+      "title": "Nhà tưởng niệm Hồ Chí Minh 8",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-tuong-niem-ho-chi-minh-view_(9)",
+      "title": "Nhà tưởng niệm Hồ Chí Minh 9",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_phong-tiep-khach-va-hoi-truong-view_(1)",
+      "title": "Phòng tiếp khách và Hội trường 1",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_phong-tiep-khach-va-hoi-truong-view_(2)",
+      "title": "Phòng tiếp khách và Hội trường 2",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_phong-tiep-khach-va-hoi-truong-view_(3)",
+      "title": "Phòng tiếp khách và Hội trường 3",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_phong-tiep-khach-va-hoi-truong-view_(4)",
+      "title": "Phòng tiếp khách và Hội trường 4",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_phong-tiep-khach-va-hoi-truong-view_(5)",
+      "title": "Phòng tiếp khách và Hội trường 5",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_phong-tiep-khach-va-hoi-truong-view_(6)",
+      "title": "Phòng tiếp khách và Hội trường 6",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_san-van-dong-cay-da-den-sen-view_(1)",
+      "title": "Sân vận động cây đa đền Sen 1",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_san-van-dong-cay-da-den-sen-view_(2)",
+      "title": "Sân vận động cây đa đền Sen 2",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_san-van-dong-cay-da-den-sen-view_(3)",
+      "title": "Sân vận động cây đa đền Sen 3",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_san-van-dong-cay-da-den-sen-view_(4)",
+      "title": "Sân vận động cây đa đền Sen 4",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_san-van-dong-cay-da-den-sen-view_(5)",
+      "title": "Sân vận động cây đa đền Sen 5",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_san-van-dong-cay-da-den-sen-view_(6)",
+      "title": "Sân vận động cây đa đền Sen 6",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_khu-vuc-cong-ra-vao-view_(11)",
+      "title": "Khu vực cổng ra vào 11",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_khu-vuc-cong-ra-vao-view_(12)",
+      "title": "Khu vực cổng ra vào 12",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-luu-niem-nuoc-chnd-lao-view_(5)",
+      "title": "Nhà lưu niệm nước CHND Lào 5",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_nha-luu-niem-nuoc-chnd-lao-view_(6)",
+      "title": "Nhà lưu niệm nước CHND Lào 6",
+      "position": null,
+      "aerial": null
+    },
+    {
+      "id": "scene_tong-hop-can-gio-trung-tam-tp",
+      "title": "Nhà cụ phó bảng",
+      "position": null,
+      "aerial": null
+    }
+  ]
+}

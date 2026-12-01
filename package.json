@@ -8,7 +8,9 @@
     "build": "vite build",
     "preview": "vite preview --host 127.0.0.1",
     "test": "node --test",
-    "blender": "node scripts/blender.mjs"
+    "blender": "node scripts/blender.mjs",
+    "graph:build": "node scripts/build-place-graph.mjs",
+    "graph:check": "node scripts/build-place-graph.mjs --check"
   },
   "dependencies": {
     "three": "0.187.0"

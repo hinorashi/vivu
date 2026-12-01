@@ -64,9 +64,9 @@ Hình học không chứa tọa độ Làng Sen. Các factory trả về `THREE.
 - [Cây và đồ vật](./src/models/scenery.js): `createPalm`, `createBamboo`, `createBanyan` (cây đa có bia đá, bồn bó vỉa), `createPitch` (sân bóng, khung thành), `createFountain(radius, basin)` (vòi phun, có hoặc không bể lan can), `createVillageWell`, `createKiosk`, `createSign`, `createGate` (cổng tam quan, kèm `gateBlocks` để tạo va chạm mà vẫn đi qua ba cửa), `createFlowerBed` (bồn hoa chữ + cột cờ), `createFlag` (quốc kỳ tỉ lệ 2:3, sao vàng chính giữa, bán kính bằng 1/5 chiều dài; sóng gió chạy trên GPU theo đồng hồ `wind` và dừng cùng nút **Dừng xe** hoặc khi trình duyệt yêu cầu giảm chuyển động), `createBonsai`. Biển hỗ trợ xuống dòng; cần Canvas 2D của trình duyệt.
 - [Mặt nước và nền](./src/models/water.js): `createPond(rings, { lotus, seed, lotusStyle })` nhận đa giác X/Z, vòng đầu là bờ ngoài, các vòng sau là đảo; `lotusStyle: 'detailed'` dùng mẫu sen mới, mặc định `classic` giữ mẫu cũ. Cùng `createGroundGeometry(bounds, holes)` để khoét miệng giếng mà giữ UV đúng với bản đồ.
 - [Hoa sen](./src/models/lotus.js): `createLotus(stage)` có hoa nở (`open`, 27 cánh cong ba lớp, màu chuyển từ hồng nhạt tới đầu cánh, nhị và đài sen), nụ (`bud`) và gương (`seedpod`); `createLotusLeaf()` có phiến lá lõm, mép lượn và gân tỏa tia. `createLotusPatch(sites)` ghép các vị trí, tỉ lệ và góc xoay thành `InstancedMesh`, dùng chung hình học thay vì tạo mesh cho từng bông. Đây là tạo hình thủ tục minh họa, không phải quét thực vật.
-- [Hồ phun nước](./src/models/fountain-garden.js): `createFountainGarden(width, depth)` là phiên bản mới, giữ lại `createFountain` cũ. Mặt bằng dùng [OSM way 428166830](https://www.openstreetmap.org/way/428166830), hoa sen bốn cánh, lan can, hoa lá và sân lát tham khảo VR360 node66 và node158. Lòng hồ, độ sâu, kết cấu và các phần khuất là phỏng dựng, không phải số đo; nền được khoét theo mặt bằng và hồ chặn đi bộ. Sóng và tia nước dừng cùng nút **Dừng xe** hoặc khi yêu cầu giảm chuyển động.
+- [Hồ phun nước](./src/models/fountain-garden.js): `createFountainGarden(width, depth, { planting, paving })` giữ lại `createFountain` cũ; `paving: 'ivory'` dùng gạch ngà sáng, mặc định `classic` giữ sân lát cũ. Mặt bằng dùng [OSM way 428166830](https://www.openstreetmap.org/way/428166830), hoa sen bốn cánh, lan can, hoa lá và sân lát tham khảo VR360 node66 và node158. Lòng hồ, độ sâu, kết cấu và các phần khuất là phỏng dựng, không phải số đo; nền được khoét theo mặt bằng và hồ chặn đi bộ. Sóng và tia nước dừng cùng nút **Dừng xe** hoặc khi yêu cầu giảm chuyển động.
 - [Cây khuôn viên](./src/models/garden-trees.js): `createGardenTree(species, height, seed)` có bàng (`bang`, tán phân tầng), phượng (`phuong`, tán rộng có hoa), đại (`dai`, thân phân nhánh thấp, hoa trắng) và cau (`cau`, tái sử dụng `createPalm`). Các bản sao dùng chung geometry/material, khác kích thước, góc xoay và dáng tán theo seed cố định. Cụm hồ, lối vào và hàng quán dùng 22 vị trí bất quy tắc, có va chạm thân cây và lọc cây nền trùng chỗ. Tham khảo StarGlobal các góc cổng ra vào [1](https://sanpham.starglobal3d.com/smart-heritage-3d/kdt-kim-lien/?startscene=scene_khu-vuc-cong-ra-vao-view_(1)), [8](https://sanpham.starglobal3d.com/smart-heritage-3d/kdt-kim-lien/?startscene=scene_khu-vuc-cong-ra-vao-view_(8)), [9](https://sanpham.starglobal3d.com/smart-heritage-3d/kdt-kim-lien/?startscene=scene_khu-vuc-cong-ra-vao-view_(9)), [10](https://sanpham.starglobal3d.com/smart-heritage-3d/kdt-kim-lien/?startscene=scene_khu-vuc-cong-ra-vao-view_(10)); chủng loại và từng vị trí là **minh họa**, không phải kiểm kê thực vật. Hồ đang dùng `{ planting: 'lotus-v2' }` với sen mới dày theo cụm, bụi hoa cao thấp ngẫu nhiên có seed; hai mẫu `classic` (mặc định) và `lush` vẫn dựng được.
-- [Lối hồ – cổng tam quan](./src/models/entrance-garden.js): `createPavedPath(points, width)` lát đá theo đường gấp khúc trong hệ local; `createEntranceProp(kind, label)` tạo bảng khung đỏ (`exhibit`), biển chỉ hướng (`direction`), ghế đá (`bench`) và bồn hoa (`planter`). Tuyến bám [đường OSM 428165938](https://www.openstreetmap.org/way/428165938), nối vào cổng đã định vị; kiểu sân đá, tán cây và khung bảng tham khảo [VR360 node54](https://vr360.com.vn/projects/ditich-langkimlien-vr360/#node54). Bổ sung sáu cây lớn nhỏ không đối xứng, bốn bảng chữ, hai biển hướng, hai ghế và sáu bồn hoa, có va chạm và giữ lối đi liên tục rộng ít nhất 2,8 m. **Vị trí, chủng loại, đồ trang trí và nội dung chữ là minh họa**; không sao chép ảnh triển lãm trong tour. Mẫu cũ của cổng và biển vẫn được giữ.
+- [Lối hồ – cổng tam quan](./src/models/entrance-garden.js): `createPavedPath(points, width, { style })` lát theo đường gấp khúc trong hệ local. `style: 'ivory'` dùng gạch chữ nhật ngà sáng, lát so le nửa viên, ron sáng khoảng 4 mm; tuyến hồ–cổng, sân tưởng niệm và sân quanh hồ dùng mẫu này. Mặc định `classic` vẫn giữ thiết kế cũ. `createEntranceProp(kind, label)` tạo bảng khung đỏ (`exhibit`), biển chỉ hướng (`direction`), ghế đá (`bench`) và bồn hoa (`planter`). Tuyến bám [đường OSM 428165938](https://www.openstreetmap.org/way/428165938), nối vào cổng đã định vị; kiểu sân đá, tán cây và khung bảng tham khảo [VR360 node54](https://vr360.com.vn/projects/ditich-langkimlien-vr360/#node54). Bổ sung sáu cây lớn nhỏ không đối xứng, bốn bảng chữ, hai biển hướng, hai ghế và sáu bồn hoa, có va chạm và giữ lối đi liên tục rộng ít nhất 2,8 m. **Vị trí, chủng loại, đồ trang trí và nội dung chữ là minh họa**; không sao chép ảnh triển lãm trong tour. Mẫu cũ của cổng và biển vẫn được giữ.
 - [Cổng, tường và sân tưởng niệm](./src/models/memorial-garden.js): các factory mới `createMemorialGate`, `createMemorialFence(length)`, `createGardenBorder(length)`, `createCourtPlanter('bonsai' | 'lotus', seed)`, `createCourtLamp` và `createMemorialFlowerBed(width, depth)` giữ nguyên các mẫu cổng, chậu và bồn hoa cũ. Cổng đá có ba lối mở, cánh cửa đỏ mở vào trong, ô trang trí nổi và mái ngói thấp xanh xám; tường chia ô và nắp trụ tham khảo [VR360 node54](https://vr360.com.vn/projects/ditich-langkimlien-vr360/#node54). Các đoạn tường bên, phía sau **phỏng dựng theo khoảng bao sân OSM**, không phải ranh giới hành chính hay hàng rào đã khảo sát của toàn Khu di tích Kim Liên. Bốn lối mở bên/sau giữ thông tuyến, gồm lối theo [OSM way 428481339](https://www.openstreetmap.org/way/428481339).
 - **Sân chính:** lát các khoảng sân và đường bên bồn cây, không phủ lên nhà hoặc vườn OSM. Bốn bồn có bó vỉa và hàng cây thấp chặn đi xuyên; đi vòng theo hai lối bên rộng thông thoáng ít nhất 2,8 m, điểm đứng bồn hoa được chuyển ra lối ngang. Bổ sung chậu men xanh viền vàng, bonsai nhiều tầng, chậu sen, hai ghế, sáu đèn cầu và bảy cây khác loài/kích thước; bồn hoa có sen trang trí và cờ dùng lại hiệu ứng gió. Kiểu dáng tham khảo [VR360 node60](https://vr360.com.vn/projects/ditich-langkimlien-vr360/#node60), vị trí từng cây, đồ vật, họa tiết và tỉ lệ vẫn là minh họa. Bản sao chậu/cây dùng chung geometry và material.
 - [Cây đa phiên bản mới](./src/models/banyan-v2.js): `createBanyanV2(seed)` có thân nhiều gân, rễ bạnh, cành cong, rễ buông bất quy tắc và tán lệch theo seed cố định; thêm bồn tròn, viền đá, bia và biển xanh theo [VR360 node176](https://vr360.com.vn/projects/ditich-langkimlien-vr360/#node176). Bồn/rễ chặn đi bộ, vành lát bên ngoài vẫn đi được. Dáng cây, vị trí và kích thước là phỏng dựng; nội dung bia tự viết, không sao chép văn bản trên ảnh. `createBanyan` cũ vẫn dựng được.
@@ -93,6 +93,57 @@ scene.add(createPond([[[-8,-5],[8,-5],[8,5],[-8,5],[-8,-5]]], { lotus: true }));
 
 Thêm mesh vào cảnh không tự tạo va chạm: khi bố trí nhà/ao mới, phải khai báo mặt bằng tương ứng trước khi tạo danh sách chướng ngại trong bản đồ. Khi chỉ xóa một bản sao, không `dispose()` geometry/material đang được các bản sao khác dùng chung. `npm test` kiểm tra tái sử dụng mô hình, đảo trong ao, miệng giếng, UV nền và các luồng tham quan hiện có.
 
+## Knowledge graph nguồn tham chiếu
+
+Mở **Graph nguồn** trên thanh đầu trang, hoặc **Tra cứu graph nguồn** ở từng điểm đến. [Trang graph](./graph.html) tìm tên có/không dấu và ID, lọc nguồn/mức chắc chắn, liệt kê điểm chưa ánh xạ; chọn node để tra ngược từ một góc tour về các điểm Vi Vu sử dụng nó. Sơ đồ lân cận hiển thị tối đa 24 quan hệ cho dễ đọc, danh sách bằng chứng bên dưới luôn đầy đủ. Bộ lọc chỉ áp dụng danh sách kết quả; **Chưa ánh xạ** xét riêng nguồn đang chọn. Có thể trở lại cảnh bằng `?place=<ID điểm đến>`.
+
+Chọn **JSON** thay SQLite/WAL vì ứng dụng được phục vụ tĩnh, danh mục còn nhỏ và cần xem lịch sử/diff trong Git; không cần máy chủ hay dependency mới. Tham khảo pipeline trích xuất → phân giải → truy vấn của [CodeGraph](https://github.com/colbymchenry/codegraph) và mô hình node/edge + nguồn/bằng chứng của [Graphify](https://github.com/Graphify-Labs/graphify/blob/main/ARCHITECTURE.md), không sao chép hoặc cài hai công cụ.
+
+- **Dữ liệu đầu vào:** danh mục Vi Vu từ [places](./src/places.js), 147 điểm chụp [VR360](./assets/panoramas.json), 160 scene đang hoạt động của [StarGlobal](./assets/starglobal-scenes.json). Chỉ lưu ID, tiêu đề, GPS điểm chụp, ngày lấy metadata và liên kết; không tải ảnh/tile. `null` ghi rõ dữ liệu nguồn không công bố/chưa phân loại.
+- **Biên tập:** sửa [place-links.json](./assets/place-links.json), không sửa trực tiếp kết quả sinh. Mỗi ánh xạ chỉ rõ địa điểm, tour, `scenes` hoặc `prefix`, quan hệ, mức chắc chắn, cách trích xuất và bằng chứng. Prefix chọn nhóm góc do nguồn đặt tên, không xác nhận mọi ảnh đều thấy toàn bộ công trình. Tên kỹ thuật có thể cũ hoặc sai: scene có ID nhắc nhà thờ nhưng tiêu đề lại là cây đa; không ghép chỉ bằng ID hoặc GPS gần nhất.
+- **Kết quả:** [place-graph.json](./assets/place-graph.json) gồm `version`, `nodes`, `edges`. Node có ID ổn định `vivu:<placeId>`, `vr360:<nodeId>`, `starglobal:<sceneId>` hoặc `tour:<provider>`. Quan hệ `depicts` thể hiện địa điểm, `nearby` chỉ cùng khu vực, `appearance_reference` chỉ tham khảo hình dáng, `part_of` nối điểm chụp vào tour. Ghim ảnh được giữ riêng với vai trò `photo_pin`, không biến thành tâm công trình.
+- **Độ chắc chắn:** `confirmed` = đã đối chiếu, `approximate` = ước lượng, `unverified` = cần xác minh. `EXTRACTED` / `INFERRED` mô tả **cách tạo quan hệ**, độc lập mức chắc chắn: một liên kết `tour360` được trích từ mã nguồn chưa tự chứng minh đúng mọi chi tiết trong ảnh. Mỗi edge có `evidence`, `sourceFile`, `sourceLocator` để truy lại nguồn.
+- [Module graph](./src/place-graph.js) kiểm tra ID, đầu quan hệ, GPS và deep-link; cung cấp tìm kiếm, lân cận, nguồn của điểm đến và đường liên hệ ngắn nhất. Đường qua node tour chỉ nói hai điểm dùng cùng nguồn, không phải chúng là cùng địa điểm hoặc có đường đi thực địa.
+
+Sau khi sửa danh mục, ánh xạ hoặc mặt bằng:
+
+```sh
+npm run graph:build
+npm run graph:check
+npm test
+```
+
+Kết quả sinh có thứ tự ổn định; `graph:check` và test phát hiện graph cũ, đầu liên kết bị mất, ID trùng hoặc bằng chứng thiếu. Lưu cả dữ liệu nguồn lẫn JSON kết quả trong cùng thay đổi.
+
+Để làm mới VR360, chạy importer đã nêu bên dưới. Với StarGlobal, mở tour, chờ tải xong rồi chạy trong **DevTools Console của tour** đoạn sau; lưu nội dung clipboard thành [starglobal-scenes.json](./assets/starglobal-scenes.json), kiểm tra diff trước khi sinh lại graph. Đọc danh mục **đang hoạt động** vì XML thô chứa cả scene đã bị tour gỡ:
+
+```js
+const k = document.querySelector('#panorama');
+const scenes = Array.from({ length: Number(k.get('scene.count')) }, (_, i) => {
+  const read = key => k.get(`scene[${i}].${key}`);
+  const id = read('name'), lat = read('lat'), lng = read('lng');
+  return {
+    id, title: read('title') || null,
+    position: lat != null && lat !== '' && lng != null && lng !== '' ? [Number(lng), Number(lat)] : null,
+    aerial: id.includes('flycam') ? true : null
+  };
+});
+copy(JSON.stringify({
+  source: 'https://sanpham.starglobal3d.com/smart-heritage-3d/kdt-kim-lien/',
+  retrieved: new Date().toISOString().slice(0, 10),
+  note: 'Metadata krpano; không chứa ảnh. GPS là điểm chụp; null là chưa rõ.',
+  scenes
+}, null, 2));
+```
+
+## Deploy GitHub Pages
+
+[Workflow](./.github/workflows/deploy.yml) chạy khi push `main` hoặc bấm **Run workflow**: `npm ci` → test → kiểm tra graph → build → upload `dist` → deploy bằng OIDC, không cần PAT. Quyền ghi Pages chỉ cấp cho job deploy; chỉ deploy nhánh `main`.
+
+Repo đích: [hinorashi/vivu](https://github.com/hinorashi/vivu). Trong **Settings → Pages → Build and deployment**, chọn **Source: GitHub Actions**, rồi push thay đổi khi sẵn sàng. Địa chỉ dự kiến sau lần deploy thành công: **https://hinorashi.github.io/vivu/**. Việc thêm workflow không tự xuất bản trang.
+
+[Cấu hình Vite](./vite.config.js) build cả bản đồ và graph, dùng base tương đối để tài nguyên hoạt động ở `/vivu/` lẫn máy chủ cục bộ.
+
 ## Nguồn và độ chính xác
 
 [Dữ liệu GeoJSON](./lang-sen.geo.json): © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), theo giấy phép [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Bản trích lấy ngày 01/12/2026 (giờ Việt Nam) từ [OSM Map API](https://api.openstreetmap.org/api/0.6/map.json?bbox=105.5509,18.6705,105.5688,18.6865). Để tạo lại, lưu kết quả API dưới dạng JSON rồi chạy `node scripts/import-osm.mjs <đường-dẫn-tệp>`. Bộ chuyển đổi giữ hình học, tên, số hiệu, chiều đường và các thuộc tính cần để hiển thị, bỏ thông tin tài khoản người đóng góp.
@@ -104,7 +155,7 @@ Mỗi đơn vị trong cảnh tương ứng một mét. Đường, ao, mảng v�
 Hai tour công khai được dùng để **quan sát và gắn liên kết**, không tải ảnh/tile vào repo:
 
 - [VR360 – Di tích Kim Liên](https://vr360.com.vn/projects/ditich-langkimlien-vr360/) (Pano2VR): `node scripts/import-panoramas.mjs` đọc `pano.xml` và ghi [danh sách điểm chụp](./assets/panoramas.json) gồm mã node, tiêu đề, kinh/vĩ độ, hướng và cờ `aerial` (ảnh drone; tọa độ đó là vị trí máy bay, không phải công trình). Điểm đến có trường `tour360` hiện nút **Xem 360°**. Tour luôn bắt đầu từ ảnh flycam sau nút “Bắt đầu tham quan”; bấm nút đó trong tab 360° rồi bấm lại **Tới điểm này trong tab 360°** ở Vi Vu để nhảy đúng điểm (Vi Vu dùng lại cùng tab và đổi hash).
-- [StarGlobal Smart Heritage 3D](https://sanpham.starglobal3d.com/smart-heritage-3d/kdt-kim-lien/) (krpano): chỉ dùng để xem sơ đồ quy hoạch và góc flycam.
+- [StarGlobal Smart Heritage 3D](https://sanpham.starglobal3d.com/smart-heritage-3d/kdt-kim-lien/) (krpano): xem sơ đồ quy hoạch, góc flycam và ảnh mặt đất quanh hồ/lối vào; danh mục metadata và ánh xạ được theo dõi trong graph nêu trên.
 
 Tọa độ VR360 là ước lượng, lệch 10–40 m giữa các ảnh cùng một nhà; dùng để nhận diện dấu nhà OSM, không dùng làm số đo.
 

@@ -2,12 +2,13 @@ import * as T from 'three';
 import { modelBuilder } from './builder.js';
 import { wind } from './scenery.js';
 import { createLotusPatch } from './lotus.js';
+import { createPavedPath } from './entrance-garden.js';
 
 // Rectangular lotus pond and stone balustrade, based on VR360 nodes 66 and 158.
 // Dimensions, water depth and obscured details are illustrative.
-export function createFountainGarden(width, depth, {planting='classic',seed=9103}={}) {
+export function createFountainGarden(width, depth, {planting='classic',seed=9103,paving='classic'}={}) {
   if (!Number.isFinite(width) || !Number.isFinite(depth) || width<8 || depth<8
-    || !['classic','lush','lotus-v2'].includes(planting) || !Number.isInteger(seed)) {
+    || !['classic','lush','lotus-v2'].includes(planting) || !['classic','ivory'].includes(paving) || !Number.isInteger(seed)) {
     throw new Error('Kích thước hồ phun nước không hợp lệ.');
   }
   const {part,box,beam,finish}=modelBuilder();
@@ -22,10 +23,12 @@ export function createFountainGarden(width, depth, {planting='classic',seed=9103
     box(light,s*(w-.15),.08,0,.3,.16,depth);
     box(light,0,.08,s*(d-.15),width,.16,.3);
     // Paved walkways with regularly spaced stone joints.
-    box('#cbbfa9',s*(w+1.3),.015,0,2.4,.03,depth+5);
-    box('#cbbfa9',0,.015,s*(d+1.3),width,.03,2.4);
-    for (let z=-d-2;z<=d+2;z+=1.2) box('#aca492',s*(w+1.3),.034,z,2.4,.012,.025);
-    for (let x=-w;x<=w;x+=1.2) box('#aca492',x,.034,s*(d+1.3),.025,.012,2.4);
+    if (paving==='classic') {
+      box('#cbbfa9',s*(w+1.3),.015,0,2.4,.03,depth+5);
+      box('#cbbfa9',0,.015,s*(d+1.3),width,.03,2.4);
+      for (let z=-d-2;z<=d+2;z+=1.2) box('#aca492',s*(w+1.3),.034,z,2.4,.012,.025);
+      for (let x=-w;x<=w;x+=1.2) box('#aca492',x,.034,s*(d+1.3),.025,.012,2.4);
+    }
   }
 
   // Continuous low stone balustrades, with inset openings and square piers.
@@ -153,6 +156,12 @@ export function createFountainGarden(width, depth, {planting='classic',seed=9103
   const jets=new T.Points(droplets,spray);
   jets.name='jets'; jets.position.y=waterY; jets.frustumCulled=false;
   root.add(jets);
+  if (paving==='ivory') for (const side of [-1,1]) {
+    const along=createPavedPath([[0,-d-2.5],[0,d+2.5]],2.4,{style:'ivory'});
+    along.name='ivory-paving'; along.position.x=side*(w+1.3); root.add(along);
+    const across=createPavedPath([[0,-w],[0,w]],2.4,{style:'ivory'});
+    across.name='ivory-paving'; across.rotation.y=Math.PI/2; across.position.z=side*(d+1.3); root.add(across);
+  }
   return root;
 }
 

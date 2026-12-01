@@ -52,7 +52,7 @@ export function drawVillage(scene,map,assets) {
   place(createMemorialGate(),gate.id,scene,...gate.center,gate.yaw);
   place(createMemorialFlowerBed(flowerBed.width,flowerBed.depth),flowerBed.id,scene,...flowerBed.center,flowerBed.yaw);
   for (const paving of memorialGarden.paving) {
-    place(createPavedPath([[0,-paving.length/2],[0,paving.length/2]],paving.width),
+    place(createPavedPath([[0,-paving.length/2],[0,paving.length/2]],paving.width,{style:'ivory'}),
       paving.id,scene,...paving.center,paving.yaw);
   }
   for (const fence of memorialGarden.fences) {
@@ -86,9 +86,9 @@ export function drawVillage(scene,map,assets) {
   const pond=map.features.find(f=>f.id===fountainSite.pond), [a,b,c,d]=pond.points[0];
   const width=Math.hypot(b[0]-a[0],b[1]-a[1]), depth=Math.hypot(c[0]-b[0],c[1]-b[1]);
   const center=[(a[0]+b[0]+c[0]+d[0])/4,(a[1]+b[1]+c[1]+d[1])/4];
-  place(createFountainGarden(width,depth,{planting:'lotus-v2'}),fountainSite.id,scene,...center,Math.atan2(a[1]-b[1],b[0]-a[0]));
+  place(createFountainGarden(width,depth,{planting:'lotus-v2',paving:'ivory'}),fountainSite.id,scene,...center,Math.atan2(a[1]-b[1],b[0]-a[0]));
   const [startX,startZ]=entranceGarden.path[0];
-  place(createPavedPath(entranceGarden.path.map(([x,z])=>[x-startX,z-startZ]),entranceGarden.width),
+  place(createPavedPath(entranceGarden.path.map(([x,z])=>[x-startX,z-startZ]),entranceGarden.width,{style:'ivory'}),
     'model/entrance-path',scene,startX,startZ);
   for (const prop of entranceGarden.props) {
     place(createEntranceProp(prop.kind,prop.label),prop.id,scene,...prop.center,prop.yaw);

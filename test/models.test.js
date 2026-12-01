@@ -216,6 +216,40 @@ test('entrance furniture renders, collides off the path and preserves a 2.8m wal
   assert.throws(()=>createPavedPath([[0,0],[0,0]]),/quá ngắn/);
 });
 
+test('ivory paving is brighter, closely grouted and staggered while classic paving remains available',()=>{
+  const points=[[0,0],[0,6]], classic=createPavedPath(points,3.6),ivory=createPavedPath(points,3.6,{style:'ivory'});
+  function surfaces(root) {
+    let grout=0,tiles=0,luminance=0;
+    root.traverse(mesh=>{
+      if(!mesh.isMesh)return;
+      const p=mesh.geometry.attributes.position,index=mesh.geometry.index;
+      for(let i=0;i<(index?.count??p.count);i+=3){
+        const vertices=[0,1,2].map(j=>new T.Vector3().fromBufferAttribute(p,index?index.getX(i+j):i+j));
+        const [a,b,c]=vertices,area=new T.Vector3().subVectors(b,a).cross(new T.Vector3().subVectors(c,a)).length()/2;
+        if(a.y<.045)grout+=area;
+        else{
+          tiles+=area;const color=mesh.material.color;luminance+=area*(color.r*.2126+color.g*.7152+color.b*.0722);
+        }
+      }
+    });
+    return {coverage:tiles/grout,luminance:luminance/tiles};
+  }
+  const before=surfaces(classic),after=surfaces(ivory);
+  assert.ok(after.luminance>.8&&after.luminance>before.luminance+.25);
+  assert.ok(after.coverage>.98&&after.coverage<1);
+  ivory.updateMatrixWorld(true);
+  const height=(x,z)=>new T.Raycaster(new T.Vector3(x,1,z),new T.Vector3(0,-1,0)).intersectObject(ivory)[0].point.y;
+  assert.ok(height(-.9,.3)<.045&&height(-.9,.9)>.045);
+  assert.ok(height(-1.35,.3)>.045&&height(-1.35,.9)<.045);
+  const bent=[[0,0],[0,4],[2,8]];
+  assert.deepEqual(new T.Box3().setFromObject(createPavedPath(bent,3.6,{style:'ivory'})),
+    new T.Box3().setFromObject(createPavedPath(bent,3.6)));
+  const garden=createFountainGarden(12,10,{planting:'lotus-v2',paving:'ivory'});
+  assert.equal(garden.children.filter(child=>child.name==='ivory-paving').length,4);
+  assert.throws(()=>createPavedPath(points,3,{style:'unknown'}),/không hợp lệ/);
+  assert.throws(()=>createFountainGarden(12,10,{paving:'unknown'}),/không hợp lệ/);
+});
+
 test('species tree factories render at varied heights and their reused placements avoid paths and obstacles',()=>{
   for (const species of gardenTreeSpecies) {
     for (const height of [4,11]) {

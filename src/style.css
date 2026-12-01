@@ -31,6 +31,7 @@ h1{font-size:clamp(44px,6.6vw,92px);line-height:1.08;margin:7px 0;color:#253f2e}
 #route-ink{position:absolute;inset:0;width:100%;height:100%}
 .place-detail{position:relative;z-index:1;pointer-events:auto;background:#fbfaf1f0;border-left:2px solid #879779;border-radius:0 6px 6px 0;margin-top:5px;padding:6px 9px;width:fit-content;max-width:min(330px,85vw);font-size:12px}
 .place-detail small{display:block;color:#4f614d;font-size:11px}.place-detail div{display:flex;flex-wrap:wrap;gap:12px;margin-top:4px}.place-detail a{font-weight:650;color:var(--ink)}
+.graph-nav{font-size:12px;color:var(--ink)}#place-references{margin-top:7px}#place-references summary{cursor:pointer;font-weight:650}#reference-list{max-height:160px;overflow:auto;padding-left:17px;margin:7px 0 0}#reference-list li{margin-bottom:8px}
 .marker.compact:not(:hover):not(:focus-visible){padding:3px}.marker.compact:not(:hover):not(:focus-visible) span{display:none}.marker:focus-visible,.marker:hover{z-index:2}
 .compass{position:absolute;right:clamp(16px,3vw,44px);top:26px;display:grid;justify-items:center;gap:0;pointer-events:none;border:1px solid #52634e4d;border-radius:50%;width:56px;height:56px;background:#fcfaebbb}
 .compass b{font-size:9px;position:absolute;top:3px}

@@ -1,0 +1,231 @@
+{
+  "version": 1,
+  "note": "Ánh xạ biên tập; không suy ra đồng nhất địa điểm chỉ từ GPS hoặc tên gần giống. Prefix chọn các góc cùng nhóm do nguồn đặt tên, không xác nhận mọi ảnh đều thấy toàn bộ công trình.",
+  "mappings": [
+    {
+      "place": "model/cong-tam-quan",
+      "provider": "vr360",
+      "scenes": ["node54"],
+      "relation": "depicts",
+      "confidence": "confirmed",
+      "method": "EXTRACTED",
+      "evidence": "Đã xem ảnh mặt đất node54: cổng đá ba lối, cửa đỏ và tường chia ô."
+    },
+    {
+      "place": "model/bon-hoa",
+      "provider": "vr360",
+      "scenes": ["node60"],
+      "relation": "depicts",
+      "confidence": "confirmed",
+      "method": "EXTRACTED",
+      "evidence": "Đã xem hai hướng node60: sân trước nhà bái đường, chậu men xanh, bồn cây và cột cờ."
+    },
+    {
+      "place": "model/ho-phun-nuoc",
+      "provider": "vr360",
+      "scenes": ["node158"],
+      "relation": "depicts",
+      "confidence": "confirmed",
+      "method": "EXTRACTED",
+      "evidence": "Đã xem node158 mặt đất: hồ, lan can, viền hoa sen bốn cánh và vòi phun."
+    },
+    {
+      "place": "cay-da",
+      "provider": "vr360",
+      "scenes": ["node176"],
+      "relation": "depicts",
+      "confidence": "confirmed",
+      "method": "EXTRACTED",
+      "evidence": "Đã xem node176: thân cây đa, rễ buông, bia và bồn tròn cạnh sân vận động."
+    },
+    {
+      "place": "model/ho-phun-nuoc",
+      "provider": "starglobal",
+      "scenes": ["scene_khu-vuc-cong-ra-vao-view_(1)", "scene_khu-vuc-cong-ra-vao-view_(8)", "scene_khu-vuc-cong-ra-vao-view_(9)", "scene_khu-vuc-cong-ra-vao-view_(10)"],
+      "relation": "appearance_reference",
+      "confidence": "confirmed",
+      "method": "EXTRACTED",
+      "evidence": "Các góc đã dùng đối chiếu cây và cảnh quan quanh hồ trong đợt phục dựng; đây là nguồn hình dáng, không phải ghim tâm hồ."
+    },
+    {
+      "place": "model/cong-tam-quan",
+      "provider": "starglobal",
+      "scenes": ["scene_khu-vuc-cong-ra-vao-view_(1)", "scene_khu-vuc-cong-ra-vao-view_(8)"],
+      "relation": "nearby",
+      "confidence": "approximate",
+      "method": "INFERRED",
+      "evidence": "Nhóm cổng ra vào và lối tiếp cận; chưa xác nhận đây là góc trực diện cổng tam quan bên trong. Không đồng nhất hai cổng."
+    },
+    {
+      "place": "model/bon-hoa",
+      "provider": "starglobal",
+      "scenes": ["scene_04_khu_tuong_niem_chu_tich_hcm"],
+      "relation": "nearby",
+      "confidence": "approximate",
+      "method": "INFERRED",
+      "evidence": "Tiêu đề nguồn chỉ cả khu tưởng niệm, không chỉ riêng bồn hoa."
+    },
+    {
+      "place": "way/241936043",
+      "provider": "starglobal",
+      "scenes": ["scene_04_khu_tuong_niem_chu_tich_hcm"],
+      "relation": "nearby",
+      "confidence": "approximate",
+      "method": "INFERRED",
+      "evidence": "Cảnh tổng thể khu tưởng niệm; nhà bái đường nhận diện riêng bằng VR360 node9 và dấu nhà OSM."
+    },
+    {
+      "place": "way/428165586",
+      "provider": "starglobal",
+      "prefix": "scene_nha-trung-bay-so-1-view_",
+      "relation": "depicts",
+      "confidence": "approximate",
+      "method": "INFERRED",
+      "evidence": "Ghép theo nhóm tiêu đề Nhà trưng bày số 1 của StarGlobal; chưa đối chiếu độc lập mọi góc."
+    },
+    {
+      "place": "way/428165582",
+      "provider": "starglobal",
+      "prefix": "scene_nha-trung-bay-so-2-view_",
+      "relation": "depicts",
+      "confidence": "approximate",
+      "method": "INFERRED",
+      "evidence": "Ghép theo nhóm tiêu đề Nhà trưng bày số 2 của StarGlobal; chưa đối chiếu độc lập mọi góc."
+    },
+    {
+      "place": "way/428165580",
+      "provider": "starglobal",
+      "prefix": "scene_nha-tuong-niem-ho-chi-minh-view_",
+      "relation": "depicts",
+      "confidence": "approximate",
+      "method": "INFERRED",
+      "evidence": "Ghép theo nhóm tiêu đề Nhà tưởng niệm Hồ Chí Minh; nhận diện dấu nhà dựa thêm VR360, không dùng GPS flycam làm tâm."
+    },
+    {
+      "place": "nha-tuong-niem",
+      "provider": "starglobal",
+      "scenes": ["scene_nha-tuong-niem-ho-chi-minh-view_(1)"],
+      "relation": "appearance_reference",
+      "confidence": "approximate",
+      "method": "INFERRED",
+      "evidence": "Điểm Vi Vu này là ghim ảnh chia sẻ, không phải footprint; dùng nhóm ảnh để đối chiếu kiến trúc."
+    },
+    {
+      "place": "model/nha-cu-sac",
+      "provider": "starglobal",
+      "prefix": "scene_nha-cu-pho-bang-nguyen-sinh-sac-view_",
+      "relation": "depicts",
+      "confidence": "approximate",
+      "method": "INFERRED",
+      "evidence": "Theo nhóm tên nhà cụ Phó bảng; vị trí model Vi Vu vẫn là phỏng dựng từ VR360 vì OSM chưa có footprint."
+    },
+    {
+      "place": "model/gieng-coc",
+      "provider": "starglobal",
+      "prefix": "scene_gieng-coc-view_",
+      "relation": "depicts",
+      "confidence": "approximate",
+      "method": "INFERRED",
+      "evidence": "Theo nhóm tên Giếng Cốc; hình dáng đã tham khảo nhưng chưa xác nhận riêng từng góc trong nhóm."
+    },
+    {
+      "place": "model/nha-ong-tieng",
+      "provider": "starglobal",
+      "prefix": "scene_ho-lang-gienh-hoang-xuan-tien-view_",
+      "relation": "depicts",
+      "confidence": "approximate",
+      "method": "INFERRED",
+      "evidence": "ID nguồn viết gienh/tien, tiêu đề nguồn ghi Hoàng Xuân Tiệng; giữ nguyên ID gốc."
+    },
+    {
+      "place": "model/nha-ong-danh-khai",
+      "provider": "starglobal",
+      "prefix": "scene_ho-lang-gieng-nguyen-danh-khai-view_",
+      "relation": "depicts",
+      "confidence": "approximate",
+      "method": "INFERRED",
+      "evidence": "Theo nhóm tiêu đề hộ Nguyễn Danh Khai, không tự gộp các scene có tên kỹ thuật khác."
+    },
+    {
+      "place": "model/nha-ong-hoang-my",
+      "provider": "starglobal",
+      "prefix": "scene_ho-lang-gieng-vuong-hoang-my-view_",
+      "relation": "depicts",
+      "confidence": "approximate",
+      "method": "INFERRED",
+      "evidence": "Theo nhóm tiêu đề hộ Vương Hoàng Mỹ; chưa đối chiếu độc lập mọi góc."
+    },
+    {
+      "place": "model/lo-ren-co-dien",
+      "provider": "starglobal",
+      "prefix": "scene_lo-ren-co-dien_",
+      "relation": "depicts",
+      "confidence": "approximate",
+      "method": "INFERRED",
+      "evidence": "Theo nhóm tiêu đề Lò rèn Cố Điền; model chưa phải bản quét thực địa."
+    },
+    {
+      "place": "model/nha-cu-nham",
+      "provider": "starglobal",
+      "prefix": "scene_nha-cu-nguyen-sinh-nham-view_",
+      "relation": "depicts",
+      "confidence": "approximate",
+      "method": "INFERRED",
+      "evidence": "Theo nhóm tiêu đề Nhà cụ Nguyễn Sinh Nhậm; chưa đối chiếu độc lập mọi góc."
+    },
+    {
+      "place": "model/nha-thay-vuong-thuc-quy",
+      "provider": "starglobal",
+      "prefix": "scene_nha-cu-vuong-thuc-quy-view_",
+      "relation": "depicts",
+      "confidence": "approximate",
+      "method": "INFERRED",
+      "evidence": "Theo nhóm tiêu đề Nhà cụ Vương Thúc Quý; vị trí model Vi Vu là ước tính."
+    },
+    {
+      "place": "nha-tho-nguyen-sinh",
+      "provider": "starglobal",
+      "prefix": "scene_nha-tho-ho-nguyen-sinh-view_",
+      "relation": "depicts",
+      "confidence": "approximate",
+      "method": "INFERRED",
+      "evidence": "Theo nhóm tiêu đề Nhà thờ họ Nguyễn Sinh; không nhầm với nhà cụ Sắc."
+    },
+    {
+      "place": "way/428165593",
+      "provider": "starglobal",
+      "prefix": "scene_nha-luu-niem-nuoc-chnd-lao-view_",
+      "relation": "depicts",
+      "confidence": "approximate",
+      "method": "INFERRED",
+      "evidence": "Theo nhóm tiêu đề Nhà lưu niệm nước CHND Lào; không tự gộp nhà hội trường/trung tâm dữ liệu."
+    },
+    {
+      "place": "cay-da",
+      "provider": "starglobal",
+      "prefix": "scene_san-van-dong-cay-da-den-sen-view_",
+      "relation": "nearby",
+      "confidence": "approximate",
+      "method": "INFERRED",
+      "evidence": "Nhóm bao gồm sân vận động, cây đa và đền Sen; chưa xác định góc nào thấy rõ riêng cây đa."
+    },
+    {
+      "place": "model/den-lang-sen",
+      "provider": "starglobal",
+      "prefix": "scene_san-van-dong-cay-da-den-sen-view_",
+      "relation": "nearby",
+      "confidence": "unverified",
+      "method": "INFERRED",
+      "evidence": "Ứng viên theo tên nhóm; cần xem ảnh để xác nhận đền và góc đứng. Không đồng nhất đền với đình làng Sen."
+    },
+    {
+      "place": "ao-sen",
+      "provider": "starglobal",
+      "prefix": "scene_ho-sen-view_",
+      "relation": "appearance_reference",
+      "confidence": "approximate",
+      "method": "INFERRED",
+      "evidence": "Nguồn tham khảo sen; điểm Vi Vu là ghim ảnh, chưa đồng nhất vị trí với hồ trong StarGlobal."
+    }
+  ]
+}

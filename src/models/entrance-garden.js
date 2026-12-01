@@ -44,8 +44,9 @@ export function createEntranceProp(kind,label='') {
   return finish();
 }
 
-export function createPavedPath(points,width=3.2) {
+export function createPavedPath(points,width=3.2,{style='classic'}={}) {
   if (!Number.isFinite(width)||width<=0||points.length<2
+    ||!['classic','ivory'].includes(style)
     ||points.some(p=>p.length!==2||!p.every(Number.isFinite))) throw new Error('Lối lát không hợp lệ.');
   const normals=points.slice(1).map(([x,z],i)=>{
     const dx=x-points[i][0], dz=z-points[i][1], length=Math.hypot(dx,dz);
@@ -69,12 +70,25 @@ export function createPavedPath(points,width=3.2) {
   }
   for (let i=0;i<points.length-1;i++) {
     const length=Math.hypot(points[i+1][0]-points[i][0],points[i+1][1]-points[i][1]);
-    const rows=Math.ceil(length/.75), cols=Math.max(2,Math.round(width/.8));
+    const rows=Math.ceil(length/(style==='ivory'?.6:.75));
+    const cols=Math.max(2,Math.round(width/(style==='ivory'?.9:.8)));
     function at(u,v) {
       return [0,1].map(k=>(1-u)*(edges[i][0][k]*(1-v)+edges[i][1][k]*v)
         +u*(edges[i+1][0][k]*(1-v)+edges[i+1][1][k]*v));
     }
-    quad('#807e70',[at(0,0),at(0,1),at(1,1),at(1,0)],.04);
+    quad(style==='ivory'?'#e4dcc7':'#807e70',[at(0,0),at(0,1),at(1,1),at(1,0)],.04);
+    if (style==='ivory') {
+      const gap=.002, offset=row=>row%2*.5;
+      for (let row=0;row<rows;row++) for (let col=-1;col<cols;col++) {
+        const left=Math.max(0,(col+offset(row))/cols),right=Math.min(1,(col+1+offset(row))/cols);
+        if (right-left<=gap*2/width) continue;
+        const a=row/rows+gap/length,b=(row+1)/rows-gap/length,c=left+gap/width,d=right-gap/width;
+        if (b<=a) continue;
+        quad(['#f4eedc','#f1e9d5','#f6f0e2'][(row*7+col+cols)%3],
+          [at(a,c),at(a,d),at(b,d),at(b,c)],.048);
+      }
+      continue;
+    }
     for (let row=0;row<rows;row++) for (let col=0;col<cols;col++) {
       const a=(row+.018)/rows,b=(row+.982)/rows,c=(col+.012)/cols,d=(col+.988)/cols;
       quad(['#b9b29f','#c6beaa','#b0aa98'][(row*7+col*3+Math.floor(row/3))%3],

@@ -11,6 +11,9 @@ import { createVisitors } from './visitors.js';
 import { panOverview } from './navigation.js';
 import { wind } from './models/scenery.js';
 import { openTour } from './tour-link.js';
+import graphData from '../assets/place-graph.json';
+import { createPlaceGraph,confidenceLabels,relationLabels } from './place-graph.js';
+import { captureLink } from './reference-links.js';
 
 const $ = selector => document.querySelector(selector);
 const canvas = $('#scene'), status = $('#status'), about = $('#about');
@@ -26,6 +29,9 @@ async function start() {
   if (!res.ok) throw new Error(`Không tải được dữ liệu bản đồ (${res.status}).`);
   const map = readMap(await res.json());
   const stops = readPlaces(map);
+  const graph = createPlaceGraph(graphData), requestedPlace=new URLSearchParams(location.search).get('place');
+  const initialStop=requestedPlace===null?0:stops.findIndex(stop=>stop.id===requestedPlace);
+  if (initialStop<0) throw new Error(`Không tìm thấy điểm đến “${requestedPlace}”. Bỏ tham số place để mở bản đồ chung.`);
   const arrival = readArrival(map);
   const scene = new T.Scene();
   scene.background = new T.Color('#d9e3cd');
@@ -60,7 +66,7 @@ async function start() {
     walk: touch ? 'Vuốt để nhìn · Dùng phím mũi tên để đi' : 'WASD / ↑↓←→ để đi · Kéo để nhìn · Esc về toàn cảnh',
     fly: touch ? 'Vuốt để nhìn · ＋ / − để đổi độ cao' : 'WASD để bay · E lên / Q xuống · Kéo để nhìn · Esc về toàn cảnh'
   };
-  let mode = 'overview', selected = 0, drag = null, dirty = true;
+  let mode = 'overview', selected = initialStop, drag = null, dirty = true;
   const localFog=scene.fog, routeButton=$('#arrival-view'), trafficButton=$('#traffic');
   let wide=false, moving=!matchMedia('(prefers-reduced-motion: reduce)').matches;
   const roadLabels=[...arrival.labels,{text:'Khu di tích Kim Liên · cụm Làng Sen',point:[-100,-92]}].map(({text,point})=>{
@@ -132,6 +138,18 @@ async function start() {
       if (url) link.href = url; else link.removeAttribute('href');
     }
     $('#place-note').textContent = stop.note;
+    $('#graph-link').href=`./graph.html?place=${encodeURIComponent(stop.id)}`;
+    const references=graph.references(stop.id),referenceList=$('#reference-list');
+    $('#reference-summary').textContent=`Nguồn đối chiếu · ${references.length} góc / ${new Set(references.map(item=>item.node.provider)).size} tour`;
+    referenceList.replaceChildren();
+    for (const {node,edge} of references) {
+      const li=document.createElement('li'),note=document.createElement('small');
+      note.textContent=`${relationLabels[edge.relation]} · ${confidenceLabels[edge.confidence]}`;
+      li.append(captureLink(node),note);li.title=edge.evidence;referenceList.append(li);
+    }
+    if (!references.length) {
+      const li=document.createElement('li');li.textContent='Chưa ánh xạ với hai tour. Xem nguồn vị trí riêng của điểm đến.';referenceList.append(li);
+    }
     $('#place-detail').hidden = false;
     buttons.forEach((b, i) => b.setAttribute('aria-current', String(i === selected)));
   }
@@ -225,6 +243,7 @@ async function start() {
     dirty = true;
   }
   new ResizeObserver(resize).observe(canvas); resize(); setMode('overview'); showSelection();
+  if (requestedPlace!==null) setOverview(true);
   const projected = new T.Vector3(), dir = new T.Vector3();
   function drawHUD() {
     const p = orbit.enabled ? orbit.target : camera.position;
