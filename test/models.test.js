@@ -3,7 +3,8 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as T from 'three';
 import { createBuilding } from '../src/models/buildings.js';
-import { createBonsai, createFlowerBed, createGate, createKiosk, createVillageWell, gateBlocks } from '../src/models/scenery.js';
+import { createBonsai, createFlowerBed, createGate, createKiosk, createVillageWell, gateBlocks, starPoints } from '../src/models/scenery.js';
+import { tourOpener } from '../src/tour-link.js';
 import { createGroundGeometry, createPond } from '../src/models/water.js';
 import { readMap } from '../src/map.js';
 import { readPlaces } from '../src/places.js';
@@ -80,7 +81,7 @@ test('pond factories retain islands and keep lotus geometry inside a non-origin 
 
 test('memorial-complex modules: new variants keep old styles, gate opens in the middle', () => {
   const oldDocument=globalThis.document, labels=[];
-  globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(text){labels.push(text);}})})};
+  globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(text){labels.push(text);},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){}})})};
   try {
     const resources=assets();
     for (const style of ['memorial','memorial-v2','baiduong','trungbay','thatch','kitchen']) {
@@ -93,6 +94,8 @@ test('memorial-complex modules: new variants keep old styles, gate opens in the 
     assert.ok(gate.getObjectByName('gate-roof') && gate.getObjectByName('side-roof'));
     assert.ok(Math.min(...gateBlocks.map(([x,,w])=>Math.abs(x)-w/2))>1.9);
     createFlowerBed(); createBonsai(resources);
+    const bed=createFlowerBed(), flag=bed.getObjectByName('flag'), size=new T.Box3().setFromObject(flag).getSize(new T.Vector3());
+    assert.ok(Math.abs(size.y/size.x-2/3)<1e-6 && bed.getObjectByName('sign').rotation.x===-1);
     for (const text of ['KHÔNG CÓ GÌ QUÝ HƠN','LÀNG SEN QUÊ BÁC','NHÀ TƯỞNG NIỆM','NHÀ TRƯNG BÀY']) assert.ok(labels.includes(text),text);
     assert.throws(()=>createGate({}),/Thiếu/);
     assert.throws(()=>createBonsai({}),/Thiếu/);
@@ -121,4 +124,23 @@ test('kiosk modules render on the mapped shops, with distinct signs and a clear 
     if (oldDocument===undefined) delete globalThis.document;
     else globalThis.document=oldDocument;
   }
+});
+
+test('Vietnamese flag star: centred, tip radius = 1/5 flag length, one tip straight up',()=>{
+  const points=starPoints(384,256,768/5), tips=points.filter((_,i)=>i%2===0);
+  for (const [x,y] of tips) assert.ok(Math.abs(Math.hypot(x-384,y-256)-153.6)<1e-9);
+  assert.ok(Math.abs(points[0][0]-384)<1e-9 && points[0][1]<256);
+  const inner=Math.hypot(points[1][0]-384,points[1][1]-256)/153.6;
+  assert.ok(Math.abs(inner-.381966)<1e-5);
+});
+
+test('VR360 opener reuses one tab and always sends a new hash so the tour jumps',()=>{
+  const tab={closed:false,location:{href:''},focus(){}}, calls=[];
+  const open=tourOpener((url,name)=>{calls.push([url,name]);return tab;});
+  const base='https://vr360.com.vn/projects/ditich-langkimlien-vr360/';
+  open(base+'#node60'); open(base+'#node60'); open(base+'#node9');
+  assert.deepEqual(calls,[[base+'#node60','vivu-vr360']]);
+  assert.equal(tab.location.href,base+'#node9,vivu2');
+  tab.closed=true; open(base+'#node47');
+  assert.equal(calls.length,2);
 });

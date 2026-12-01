@@ -69,10 +69,56 @@ export function createFlowerBed(width=9, depth=4.5) {
   sign('LÀNG SEN QUÊ BÁC',0,.95,0,width*.78,.8,'#3d6b35','#f7e08c');
   beam('#ddd9cf',[0,0,-depth/2-1.2],[0,11,-depth/2-1.2],.09);
   box('#a6a08f',0,.2,-depth/2-1.2,1.1,.4,1.1);
-  sign('★',1.25,10.1,-depth/2-1.2,2.4,1.6,'#d0202a','#ffde00');
   const root=finish();
   root.getObjectByName('sign').rotation.x=-1;
+  const flag=createFlag(2.4);
+  flag.position.set(.09,10.1,-depth/2-1.2);
+  root.add(flag);
   return root;
+}
+
+// Shared wind clock (seconds); the render loop advances it so every flag waves in sync.
+export const wind={value:0};
+
+// Five-pointed star outline, first point straight up (canvas Y grows downward).
+export function starPoints(cx,cy,radius) {
+  const inner=radius*Math.sin(Math.PI/10)/Math.sin(3*Math.PI/10);
+  return Array.from({length:10},(_,i)=>{
+    const a=-Math.PI/2+i*Math.PI/5, r=i%2?inner:radius;
+    return [cx+Math.cos(a)*r,cy+Math.sin(a)*r];
+  });
+}
+
+// Vietnamese national flag (Hiến pháp 2013, Điều 13): height = 2/3 length, centred yellow star,
+// centre-to-tip = 1/5 length. Hoist edge sits at local X=0, the fly extends along +X facing +Z.
+export function createFlag(length=2.4) {
+  const height=length*2/3, canvas=document.createElement('canvas');
+  canvas.width=768; canvas.height=512;
+  const context=canvas.getContext('2d');
+  context.fillStyle='#da251d'; context.fillRect(0,0,canvas.width,canvas.height);
+  context.fillStyle='#ffff00'; context.beginPath();
+  starPoints(canvas.width/2,canvas.height/2,canvas.width/5).forEach(([x,y],i)=>i?context.lineTo(x,y):context.moveTo(x,y));
+  context.closePath(); context.fill();
+  const texture=new T.CanvasTexture(canvas); texture.colorSpace=T.SRGBColorSpace;
+  const material=new T.MeshBasicMaterial({map:texture,side:T.DoubleSide});
+  material.onBeforeCompile=shader=>{
+    shader.uniforms.uWind=wind; shader.uniforms.uLength={value:length};
+    const head='#include <common>\nuniform float uWind;\nuniform float uLength;\nvarying float vShade;';
+    shader.vertexShader=shader.vertexShader.replace('#include <common>',head).replace('#include <begin_vertex>',`
+      vec3 transformed=vec3(position);
+      float u=clamp(position.x/uLength,0.,1.);
+      float phase=7.*u-uWind*4.5+position.y/uLength*1.5;
+      transformed.z+=sin(phase)*.12*uLength*u;
+      transformed.x-=.03*uLength*u*(1.+cos(phase));
+      transformed.y-=.04*uLength*u*u;
+      vShade=1.-.22*u*cos(phase);`);
+    shader.fragmentShader=shader.fragmentShader.replace('#include <common>',head)
+      .replace('#include <map_fragment>','#include <map_fragment>\ndiffuseColor.rgb*=vShade;');
+  };
+  material.customProgramCacheKey=()=>'waving-flag';
+  const mesh=new T.Mesh(new T.PlaneGeometry(length,height,24,8).translate(length/2,0,0),material);
+  mesh.name='flag'; mesh.frustumCulled=false;
+  return mesh;
 }
 
 // Clipped ornamental tree in a glazed pot, as lined along the memorial courtyard.

@@ -9,6 +9,8 @@ import { loadHeritageAssets } from './heritage-assets.js';
 import { readArrival } from './arrival.js';
 import { createVisitors } from './visitors.js';
 import { panOverview } from './navigation.js';
+import { wind } from './models/scenery.js';
+import { openTour } from './tour-link.js';
 
 const $ = selector => document.querySelector(selector);
 const canvas = $('#scene'), status = $('#status'), about = $('#about');
@@ -97,6 +99,10 @@ async function start() {
   layer.disabled = placeSelect.disabled = false;
   layer.onchange = () => { landscape.setSatellite(layer.value === 'satellite'); dirty = true; };
   placeSelect.onchange = () => chooseStop(placeSelect.selectedIndex, true);
+  tourLink.onclick = event => {
+    if (!openTour(tourLink.href)) return;
+    event.preventDefault(); tourLink.textContent = 'Tới điểm này trong tab 360° ↗';
+  };
   for (const [i, stop] of stops.entries()) {
     anchors.push(new T.Vector3(stop.anchor[0], stop.labelHeight, stop.anchor[1]));
     const number = String(i + 1).padStart(2, '0');
@@ -287,7 +293,7 @@ async function start() {
     const animate=moving&&!document.hidden&&!about.open;
     if(!animate) lastTraffic=time;
     const tick=animate&&time-lastTraffic>=1000/25;
-    if(tick){visitors.update(Math.min(.15,(time-lastTraffic)/1000));lastTraffic=time;}
+    if(tick){visitors.update(Math.min(.15,(time-lastTraffic)/1000));wind.value=time/1000%3600;lastTraffic=time;}
     if (!dirty&&!tick) return;
     renderer.render(scene, camera);
     if(dirty) drawHUD(); dirty = false;

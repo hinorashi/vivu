@@ -49,12 +49,19 @@ Một ảnh chia sẻ có ích để đối chiếu kiểu mái, cửa và vật
 
 Để làm mô hình sát thực hơn, chụp nhiều góc quanh cùng một công trình (khi được phép), giữ các phần kề nhau chồng lấn khoảng 70–80% và đo ít nhất một kích thước thật để đặt tỷ lệ. Dùng [COLMAP](https://colmap.github.io/tutorial.html) hoặc Meshroom để khớp ảnh và dựng lưới, kiểm tra lại kích thước độc lập, sửa các phần khuất trong Blender, rồi xuất GLB theo mét cho Three.js. Với ao sen, mặt nước phản chiếu và lá chuyển động khó khớp ảnh; nên đo đường bờ, dùng ảnh để đối chiếu thực vật thay vì coi mặt nước là một vật thể tĩnh.
 
+### Blender
+
+1. Kiểm tra: `npm run blender -- --check` in phiên bản và xuất thử khối lập phương thành GLB hợp lệ. Script tìm Blender theo biến môi trường `BLENDER`, rồi `C:\Program Files\Blender Foundation\Blender *\blender.exe`, rồi PATH.
+2. Dựng theo quy ước: 1 unit = 1 m, đáy đặt ở Z=0 của Blender, mặt tiền hướng −Y của Blender (thành +Z sau khi exporter đổi trục sang +Y lên). Áp dụng scale/rotation (Ctrl+A) trước khi xuất.
+3. Xuất: `npm run blender -- model.blend assets/ten-mau-v1.glb` (chạy [blender-export.py](./scripts/blender-export.py) không giao diện, áp modifier, bỏ camera/đèn, không nén Draco vì bộ nạp không cấu hình Draco). Tệp GLB đã có sẽ không bị ghi đè; đổi thiết kế thì xuất tên `-v2`.
+4. Tích hợp: import URL GLB trong [bộ nạp tài nguyên](./src/heritage-assets.js), dùng `model(...)` của bộ dựng trong một factory/variant mới ở `src/models/*`, thêm test render và ghi giấy phép.
+
 ## Module mô hình tái sử dụng
 
 Hình học không chứa tọa độ Làng Sen. Các factory trả về `THREE.Group` theo mét, nền ở Y=0, mặt trước hướng +Z; có thể đặt, xoay, thu phóng hoặc `clone(true)` trong cảnh khác.
 
 - [Nhà cửa](./src/models/buildings.js): `createBuilding(style, width, depth, assets)` với các mẫu `thatch`, `kitchen`, `memorial`, `dinh`, `nhatho`, `vanhoa`, `baiduong`, `trungbay`, `memorial-v2` (danh sách `buildingStyles`). Khi đổi thiết kế, thêm biến thể mới (vd. `memorial-v2`) thay vì sửa hay xóa mẫu cũ.
-- [Cây và đồ vật](./src/models/scenery.js): `createPalm`, `createBamboo`, `createVillageWell`, `createKiosk`, `createSign`, `createGate` (cổng tam quan, kèm `gateBlocks` để tạo va chạm mà vẫn đi qua ba cửa), `createFlowerBed` (bồn hoa chữ + cột cờ), `createBonsai`. Biển hỗ trợ xuống dòng; cần Canvas 2D của trình duyệt.
+- [Cây và đồ vật](./src/models/scenery.js): `createPalm`, `createBamboo`, `createVillageWell`, `createKiosk`, `createSign`, `createGate` (cổng tam quan, kèm `gateBlocks` để tạo va chạm mà vẫn đi qua ba cửa), `createFlowerBed` (bồn hoa chữ + cột cờ), `createFlag` (quốc kỳ tỉ lệ 2:3, sao vàng chính giữa, bán kính bằng 1/5 chiều dài; sóng gió chạy trên GPU theo đồng hồ `wind` và dừng cùng nút **Dừng xe** hoặc khi trình duyệt yêu cầu giảm chuyển động), `createBonsai`. Biển hỗ trợ xuống dòng; cần Canvas 2D của trình duyệt.
 - [Mặt nước và nền](./src/models/water.js): `createPond(rings, { lotus, seed })` nhận đa giác X/Z, vòng đầu là bờ ngoài, các vòng sau là đảo; cùng `createGroundGeometry(bounds, holes)` để khoét miệng giếng mà giữ UV đúng với bản đồ.
 - [Bộ dựng nội bộ](./src/models/builder.js) gộp hình học màu và dùng chung material. GLB được nạp một lần bằng [bộ nạp tài nguyên](./src/heritage-assets.js); các bản sao phên/chậu dùng chung geometry và material.
 - [Bố trí địa điểm](./src/heritage.js) và [dữ liệu bố trí](./src/village-layout.js) mới biết tọa độ, hướng nhìn và dấu nhà OSM. Va chạm được tạo trong [bản đồ](./src/map.js), không phụ thuộc việc đổi hình thức mô hình.
@@ -89,7 +96,7 @@ Mỗi đơn vị trong cảnh tương ứng một mét. Đường, ao, mảng v�
 
 Hai tour công khai được dùng để **quan sát và gắn liên kết**, không tải ảnh/tile vào repo:
 
-- [VR360 – Di tích Kim Liên](https://vr360.com.vn/projects/ditich-langkimlien-vr360/) (Pano2VR): `node scripts/import-panoramas.mjs` đọc `pano.xml` và ghi [danh sách điểm chụp](./assets/panoramas.json) gồm mã node, tiêu đề, kinh/vĩ độ, hướng và cờ `aerial` (ảnh drone; tọa độ đó là vị trí máy bay, không phải công trình). Điểm đến có trường `tour360` hiện nút **Xem 360°** mở thẳng node tương ứng.
+- [VR360 – Di tích Kim Liên](https://vr360.com.vn/projects/ditich-langkimlien-vr360/) (Pano2VR): `node scripts/import-panoramas.mjs` đọc `pano.xml` và ghi [danh sách điểm chụp](./assets/panoramas.json) gồm mã node, tiêu đề, kinh/vĩ độ, hướng và cờ `aerial` (ảnh drone; tọa độ đó là vị trí máy bay, không phải công trình). Điểm đến có trường `tour360` hiện nút **Xem 360°**. Tour luôn bắt đầu từ ảnh flycam sau nút “Bắt đầu tham quan”; bấm nút đó trong tab 360° rồi bấm lại **Tới điểm này trong tab 360°** ở Vi Vu để nhảy đúng điểm (Vi Vu dùng lại cùng tab và đổi hash).
 - [StarGlobal Smart Heritage 3D](https://sanpham.starglobal3d.com/smart-heritage-3d/kdt-kim-lien/) (krpano): chỉ dùng để xem sơ đồ quy hoạch và góc flycam.
 
 Tọa độ VR360 là ước lượng, lệch 10–40 m giữa các ảnh cùng một nhà; dùng để nhận diện dấu nhà OSM, không dùng làm số đo.
