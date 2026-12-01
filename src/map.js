@@ -4,6 +4,7 @@ import { entrancePropSizes } from './models/entrance-garden.js';
 import { courtyardDetailSizes } from './models/courtyard-details.js';
 import { litterBinSize, pondRailDepth } from './models/pond-garden.js';
 import { inside } from './polygon.js';
+import { houseEntrances, houseHeightAt, housePoint } from './house-access.js';
 export { inside } from './polygon.js';
 
 // East is +X, south is +Z. One scene unit is one metre.
@@ -56,6 +57,12 @@ export function readMap(data) {
     ['nha-cu-sac',sacHouse.width,sacHouse.depth,sacHouse.yaw,sacHouse.center]
   ]) features.push({id:`model/${kind}`, kind:'building', points:[rect(center,yaw,w,d)]});
   for (const h of villageHouses) features.push({id:h.id,kind:'building',points:[rect(h.center,h.yaw,h.width,h.depth)]});
+  for(const h of houseEntrances) {
+    const feature=features.find(f=>f.id===h.id),w=h.width/2,d=h.depth/2,a=h.doorWidth/2;
+    feature.blocking=[[
+      [-w,d],[-a,d],[-a,h.back],[a,h.back],[a,d],[w,d],[w,-d],[-w,-d],[-w,d]
+    ].map(([x,z])=>housePoint(h,x,z))];
+  }
   for(const tree of readTreeSites(features)) {
     features.push({id:`model/tree-trunk/${tree.id}`,kind:'barrier',points:[rect(tree.position,0,.44,.44)]});
   }
@@ -130,9 +137,10 @@ export function readMap(data) {
   const obstacles = features.filter(f => ['building', 'water', 'barrier'].includes(f.kind));
   function canWalk(x, z) {
     return x >= left + 1 && x <= right - 1 && z >= top + 1 && z <= bottom - 1
-      && !obstacles.some(f => inside([x, z], f.points[0]));
+      && !obstacles.some(f => inside([x, z], (f.blocking??f.points)[0]));
   }
-  return { bbox: data.bbox, left, right, top, bottom, features, canWalk };
+  const heightAt=(x,z)=>Math.max(0,...houseEntrances.map(h=>houseHeightAt(h,x,z)));
+  return { bbox: data.bbox, left, right, top, bottom, features, canWalk, heightAt };
 }
 
 // Keep OSM trees; do not place a second inferred trunk there or in a mapped obstacle.

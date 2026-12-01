@@ -4,10 +4,11 @@ import { readFileSync } from 'node:fs';
 import { Matrix4, Scene } from 'three';
 import { readMap } from '../src/map.js';
 import { readWalkways } from '../src/walkways.js';
-import { readPeople, personPosition } from '../src/people-layout.js';
+import { readPeople, personCycle, personPosition } from '../src/people-layout.js';
 import { createPeople } from '../src/people.js';
 import { personVariants } from '../src/models/people.js';
 import { entranceGarden, lotusSite, memorialGarden } from '../src/village-layout.js';
+import { houseEntrances, houseHeightAt, housePoint } from '../src/house-access.js';
 
 const map=readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json',import.meta.url))));
 const layout=readPeople(map),walkways=readWalkways(map);
@@ -17,12 +18,13 @@ test('visitors stay on paved, obstacle-free ground through complete outward, ret
   for(const person of layout.filter(p=>p.role!=='seated')) {
     if(person.route&&routes.has(person.route))continue;
     if(person.route)routes.add(person.route);
-    const duration=person.route?2*(person.route.length/person.speed+1.4):0;
+    const duration=personCycle(person);
+    const scale=person.route?Math.max(...layout.filter(p=>p.route===person.route).map(p=>p.scale)):person.scale;
     for(let time=0;time<=duration;time+=.15) {
       const p=personPosition(person,time);
       assert.ok(map.canWalk(p.x,p.z)&&walkways.contains(p.x,p.z),person.id);
       for(let angle=0;angle<Math.PI*2;angle+=Math.PI/4) {
-        const x=p.x+Math.cos(angle)*.36*person.scale,z=p.z+Math.sin(angle)*.36*person.scale;
+        const x=p.x+Math.cos(angle)*.36*scale,z=p.z+Math.sin(angle)*.36*scale;
         assert.ok(map.canWalk(x,z)&&walkways.contains(x,z),`${person.id} body clearance`);
       }
     }
@@ -34,13 +36,64 @@ test('walkers turn and change segments continuously instead of teleporting acros
   for(const person of layout.filter(p=>p.route)) {
     if(routes.has(person.route))continue;routes.add(person.route);
     const p={...person,phase:0},travel=p.route.length/p.speed;
-    const times=[...p.route.ends.map(d=>d/p.speed),travel+1.4,2*travel+1.4,2*(travel+1.4)];
+    const dwell=p.dwell??0;
+    const times=[...p.route.ends.map(d=>d/p.speed),travel+1.4,travel+1.4+dwell,
+      ...p.route.ends.map(d=>travel+1.4+dwell+(p.route.length-d)/p.speed),personCycle(p)];
     for(const t of times.filter(t=>t>0)) {
       const a=personPosition(p,t-.00001),b=personPosition(p,t+.00001);
       assert.ok(Math.hypot(a.x-b.x,a.z-b.z)<.0001,`${person.id} at ${t}`);
       assert.ok(Math.cos(a.yaw-b.yaw)>.99999,'Heading must stay continuous at turns');
     }
   }
+});
+
+test('additional walkers cover the surrounding village, western houses, northern sites and cultural hall',()=>{
+  const routes=layout.filter(p=>p.id.startsWith('people/approach/')).map(p=>p.route);
+  const points=routes.flatMap(r=>r.points);
+  for(const [name,near] of [
+    ['western houses',([x,z])=>x<-300&&z<0],
+    ['northern sites',([x,z])=>x<-230&&z<-310],
+    ['cultural hall',([x,z])=>x>350&&z>350],
+    ['eastern village',([x,z])=>x>25&&z<-20],
+    ['parking approach',([x,z])=>x>-100&&z>100]
+  ])assert.ok(points.some(near),name);
+});
+
+test('house visitors enter the open doorway, rise with the steps, linger inside and walk back out',()=>{
+  for(const entrance of houseEntrances) {
+    const visitors=layout.filter(p=>p.entrance===entrance);
+    assert.ok(visitors.length>=2,entrance.id);
+    const person={...visitors[0],phase:0},travel=person.route.length/person.speed;
+    const start=personPosition(person,0),inside=personPosition(person,travel+1.5);
+    const waiting=personPosition(person,travel+2.5),outside=personPosition(person,personCycle(person));
+    assert.ok(start.walking&&!inside.walking&&outside.walking);
+    assert.deepEqual(inside,waiting,'Visitors stop moving while visiting inside');
+    assert.equal(inside.y,entrance.floor);assert.equal(start.y,0);
+    assert.ok(Math.hypot(outside.x-start.x,outside.z-start.z)<1e-8);
+    const facade=housePoint(entrance,0,entrance.facade);
+    const direction=[Math.sin(entrance.yaw),Math.cos(entrance.yaw)];
+    assert.ok((inside.x-facade[0])*direction[0]+(inside.z-facade[1])*direction[1]<-.3,'Body crosses the doorway');
+    const returning=personPosition(person,travel+1.4+person.dwell+travel*.6);
+    assert.ok(returning.walking&&Math.cos(returning.yaw-start.yaw)<-.9,'Return trip faces outside');
+    for(let time=0;time<personCycle(person);time+=.1) {
+      const p=personPosition(person,time);
+      assert.equal(p.y,houseHeightAt(entrance,p.x,p.z));
+      assert.equal(p.y,map.heightAt(p.x,p.z),'Camera and visitors share the stair height');
+    }
+  }
+});
+
+test('instanced house visitors stand on the raised floor while pausing inside',()=>{
+  const scene=new Scene(),people=createPeople(scene,map),visitor=layout.find(p=>p.entrance);
+  const time=visitor.route.length/visitor.speed+2;
+  const dt=(time-visitor.phase*personCycle(visitor)+personCycle(visitor))%personCycle(visitor);
+  people.update(dt);
+  const group=layout.filter(p=>p.role===visitor.role&&p.variant===visitor.variant),matrix=new Matrix4();
+  scene.getObjectByName(`people-walker-${visitor.variant}-0`).getMatrixAt(group.indexOf(visitor),matrix);
+  assert.ok(Math.abs(matrix.elements[13]-visitor.entrance.floor-.032)<1e-6);
+  const pose=matrix.clone();people.update(0);
+  scene.getObjectByName(`people-walker-${visitor.variant}-0`).getMatrixAt(group.indexOf(visitor),matrix);
+  assert.ok(matrix.equals(pose),'Pausing must preserve the raised-floor pose');
 });
 
 test('resting visitors use existing bench orientation and distinct seat slots',()=>{

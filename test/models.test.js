@@ -22,6 +22,7 @@ import { inside, project, readMap, roadWidth, selectCanopy, unproject } from '..
 import { readPlaces } from '../src/places.js';
 import { drawHeritage, drawVillage } from '../src/heritage.js';
 import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, onAxis, shopSites, stadiumSite, villageHouses, wellSite } from '../src/village-layout.js';
+import { houseEntrances, housePoint, thatchDoorway } from '../src/house-access.js';
 
 const map=readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json',import.meta.url))));
 test('visitor models have recognizable roles, grounded articulated feet and bench-height sitting poses',()=>{
@@ -96,6 +97,32 @@ function assets() {
   pot.add(new T.Mesh(new T.BoxGeometry(),material));
   return {panel,pot,thatch:material,bamboo:material,tile:material};
 }
+
+test('open thatched-house variant has a real doorway aligned with paving and collision while classic stays solid',()=>{
+  const resources=assets(),classic=createBuilding('thatch',10,5,resources),open=createBuilding('thatch-open',10,5,resources);
+  const ray=new T.Raycaster(new T.Vector3(),new T.Vector3(0,0,-1),0,3.55);
+  for(const model of [classic,open])model.updateMatrixWorld(true);
+  for(const x of [-.6,0,.6])for(const y of [.5,1.3,2.1]) {
+    ray.ray.origin.set(x,y,4.5);
+    assert.ok(ray.intersectObject(classic).length>0,'Classic facade remains closed');
+    assert.equal(ray.intersectObject(open).length,0,'Opening must not be a painted door');
+  }
+  ray.ray.origin.set(1.3,1.3,4.5);
+  assert.ok(ray.intersectObject(open).length>0,'Walls beside the doorway remain solid');
+  for(const h of houseEntrances) {
+    for(const z of [h.depth/2+.5,h.depth/2+.2,h.facade-.35]) {
+      const point=housePoint(h,0,z);
+      assert.ok(map.canWalk(...point),h.id);
+    }
+    assert.ok(!map.canWalk(...housePoint(h,h.doorWidth/2+.25,h.facade)),'Cannot enter through the wall');
+    assert.ok(!map.canWalk(...h.center),'The rest of the house remains blocked');
+  }
+  const {floor}=thatchDoorway(10,5);
+  for(const [z,y] of [[3.15,.08],[2.8,.16],[2.4,floor]]) {
+    ray.ray.origin.set(0,2,z);ray.ray.direction.set(0,-1,0);ray.far=3;
+    assert.ok(Math.abs(ray.intersectObject(open)[0].point.y-y)<1e-6,'Walkable height matches the physical stair');
+  }
+});
 
 test('building factories can be placed independently while sharing imported model geometry',()=>{
   const resources=assets();
@@ -710,8 +737,10 @@ test('memorial enclosure retains access, clear courtyard routes and uncovered OS
         vertex.set(0,0,0);
         for(let j=0;j<3;j++)vertex.add(new T.Vector3().fromBufferAttribute(position,i+j));
         vertex.multiplyScalar(1/3).applyMatrix4(part.matrixWorld);
-        assert.ok(!groundFeatures.some(f=>inside([vertex.x,vertex.z],f.points[0])
-          &&!f.points.slice(1).some(r=>inside([vertex.x,vertex.z],r))),part.name);
+        assert.ok(!groundFeatures.some(f=>{
+          const rings=f.blocking??f.points;
+          return inside([vertex.x,vertex.z],rings[0])&&!rings.slice(1).some(r=>inside([vertex.x,vertex.z],r));
+        }),part.name);
       }
     });
     const a=scene.getObjectByName(memorialGarden.planters[0].id),b=scene.getObjectByName(memorialGarden.planters[1].id);

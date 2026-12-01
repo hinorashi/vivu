@@ -112,11 +112,11 @@ export const sacHouse = { id:'model/nha-cu-sac', center:[-160,-143], width:14, d
 // Unmapped houses placed from geotagged VR360 ground nodes and the StarGlobal cluster map.
 // Footprints, sizes and orientation are reconstructions ("phỏng dựng"), not surveys.
 export const villageHouses = [
-  {id:'model/nha-ong-tieng',style:'thatch',center:[-86,-155],width:10,depth:5,yaw:0,eye:[-86,-140]},
+  {id:'model/nha-ong-tieng',style:'thatch-open',center:[-86,-155],width:10,depth:5,yaw:0,eye:[-86,-140]},
   {id:'model/bep-ong-tieng',style:'kitchen',center:[-72,-142],width:5,depth:3.6,yaw:Math.PI/2,eye:[-80,-140]},
-  {id:'model/nha-ong-danh-khai',style:'thatch',center:[-157,-97],width:10,depth:5,yaw:0,eye:[-155,-86]},
+  {id:'model/nha-ong-danh-khai',style:'thatch-open',center:[-157,-97],width:10,depth:5,yaw:0,eye:[-155,-86]},
   {id:'model/bep-ong-danh-khai',style:'kitchen',center:[-146,-99],width:5,depth:3.6,yaw:0,eye:[-148,-88]},
-  {id:'model/nha-ong-hoang-my',style:'thatch',center:[-161,-67],width:10,depth:5,yaw:0,eye:[-158,-55]},
+  {id:'model/nha-ong-hoang-my',style:'thatch-open',center:[-161,-67],width:10,depth:5,yaw:0,eye:[-158,-55]},
   {id:'model/bep-ong-hoang-my',style:'kitchen',center:[-173,-63],width:5,depth:3.6,yaw:0,eye:[-171,-53]},
   {id:'model/lo-ren-co-dien',style:'loren',center:[-63,-110],width:4.5,depth:3.4,yaw:0,eye:[-63,-100]},
   {id:'model/nha-cu-nham',style:'ngoi-tre',center:[38,-162],width:11,depth:5.5,yaw:0,eye:[34,-150]},

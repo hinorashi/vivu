@@ -1,9 +1,10 @@
 import * as T from 'three';
 import { modelBuilder } from './builder.js';
+import { thatchDoorway } from '../house-access.js';
 
 // Variants are additive: keep old styles and add e.g. `memorial-v2` when a design changes.
 export const buildingStyles = ['thatch','kitchen','memorial','dinh','nhatho','vanhoa',
-  'baiduong','trungbay','memorial-v2','ngoi-tre','nha-go','loren','lao','den'];
+  'baiduong','trungbay','memorial-v2','ngoi-tre','nha-go','loren','lao','den','thatch-open'];
 
 export function createBuilding(style, w, depth, assets) {
   if (!buildingStyles.includes(style)
@@ -11,7 +12,7 @@ export function createBuilding(style, w, depth, assets) {
     throw new Error('Kiểu hoặc kích thước mô hình nhà không hợp lệ.');
   }
   const {part,box,sign,textured,beam,roof:roofMesh,model,finish}=modelBuilder();
-  const thatch = ['thatch','kitchen','ngoi-tre'].includes(style), timber = thatch ? '#796044' : '#783d30';
+  const thatch = ['thatch','thatch-open','kitchen','ngoi-tre'].includes(style), timber = thatch ? '#796044' : '#783d30';
   const h = thatch ? 2.6 : style === 'memorial' ? 4.1 : 3.2;
   const front=depth/2;
   if (style === 'vanhoa') {
@@ -209,7 +210,14 @@ export function createBuilding(style, w, depth, assets) {
     woven(w-.6,h,0,h/2+.24,-depth*.45);
     woven(depth*.7,h,-w/2+.3,h/2+.24,-depth*.1,Math.PI/2);
     woven(depth*.7,h,w/2-.3,h/2+.24,-depth*.1,Math.PI/2);
-    box('#30271e',0,h*.45+.24,depth*.22,w-.65,h*.9,.12);
+    if(style==='thatch-open') {
+      const {doorWidth,facade,floor}=thatchDoorway(w,depth),side=(w-.65-doorWidth)/2,doorHeight=2.15;
+      for(const s of [-1,1])box('#30271e',s*(doorWidth/2+side/2),h*.45+floor,facade,side,h*.9,.12);
+      box('#30271e',0,floor+(h*.9+doorHeight)/2,facade,doorWidth,h*.9-doorHeight,.12);
+      for(const s of [-1,1])box(timber,s*(doorWidth/2+.04),floor+doorHeight/2,facade,.08,doorHeight,.16);
+      for(const [i,top] of [.16,.08].entries())
+        box('#aa9b82',0,top/2,front+.15+.16+i*.32,doorWidth,top,.32);
+    } else box('#30271e',0,h*.45+.24,depth*.22,w-.65,h*.9,.12);
     for(let i=0;i<=bays;i++) {
       const x=(i/bays-.5)*(w-.6);
       part(timber,new T.CylinderGeometry(.11,.14,h,10),x,h/2+.24,front-.35);

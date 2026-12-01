@@ -1,11 +1,12 @@
 import { roadWidth } from './map.js';
 import { inside } from './polygon.js';
 import { entranceGarden, lotusSite, memorialGarden, onAxis } from './village-layout.js';
+import { houseEntrances, housePoint } from './house-access.js';
 
 // OSM anchors and VR360 ground views 4, 14, 24, 32, 54, 57, 60, 176.
 // Widths, missing approaches and sidewalk extent are illustrative, not surveyed.
 const extent = [[-420,-460],[430,-460],[430,460],[-420,460],[-420,-460]];
-const approaches = [
+export const walkwayApproaches = [
   ['parking-gate',3.2,[[-68,145],[-98,125],[-114,89]]],
   ['pond-junction',3,[[-105.7,60],[-111,43],[-112,23],[-110.6,-20.8]]],
   ['well',2.4,[[-110.6,-20.8],[-95.3,-45.1],[-87,-76],[-106,-84],[-118,-92]]],
@@ -62,7 +63,7 @@ export function readWalkways(map) {
     pathRings(points,width,offset).forEach((ring,i)=>add(`${id}/${i}`,style,[ring],cutsLawn));
   }
   for(const f of map.features) {
-    if(['building','water','barrier','garden'].includes(f.kind))exclusions.push(f.points);
+    if(['building','water','barrier','garden'].includes(f.kind))exclusions.push(f.blocking??f.points);
     if(['plaza','parking'].includes(f.kind)||f.id==='way/446762236')add(f.id,f.kind==='plaza'?'ivory':'concrete',f.points);
     if(f.kind!=='road')continue;
     const b=bounds(f.points);
@@ -86,7 +87,9 @@ export function readWalkways(map) {
     const points=[-1,1].map(k=>[p.center[0]+k*p.length/2*s,p.center[1]+k*p.length/2*c]);
     path(p.id,'ivory',points,p.width);
   }
-  for(const p of approaches)path(p.id,p.id.includes('memorial')?'ivory':'concrete',p.points,p.width);
+  for(const p of walkwayApproaches)path(p.id,p.id.includes('memorial')?'ivory':'concrete',p.points,p.width);
+  for(const h of houseEntrances)path(`${h.id}/entry`,'concrete',
+    [h.eye,housePoint(h,0,h.depth/2+1.5),housePoint(h,0,h.facade-.35)],h.doorWidth);
   const ponds=map.features.filter(f=>lotusSite.ponds.includes(f.id));
   for(const pond of ponds) {
     const ring=pond.points[0],area=ring.slice(1).reduce((s,b,i)=>s+ring[i][0]*b[1]-b[0]*ring[i][1],0);

@@ -180,15 +180,26 @@ Open-Url "https://supabase.com/dashboard/project/$projectRef/auth/url-configurat
 Pause-Step
 
 $stageSummary = @'
-1. Tạo app dành cho Consumer hoặc loại phù hợp với đăng nhập web.
-2. Vào Use Cases -> Authentication and Account Creation.
-3. Đảm bảo public_profile và email đều Ready for testing.
-4. Vào Facebook Login -> Settings.
-5. Nhập Valid OAuth Redirect URI:
+1. Chọn app type Consumer, không chọn Business.
+2. Chọn use case “Authenticate and request data from users with Facebook Login”.
+   Không chọn “Facebook Login for Business”, Manage Pages hoặc quản lý tài sản doanh nghiệp.
+3. Ở bước Business, chọn “I don't want to connect a business portfolio yet”.
+4. Đảm bảo chỉ có public_profile và email. Hai quyền này đủ cho Vi Vu.
+5. Vào Facebook Login -> Settings.
+6. Nhập Valid OAuth Redirect URI:
    <supabase-callback>
 
 Không nhập URL GitHub Pages trực tiếp ở đây. Facebook chỉ gọi lại Supabase;
 Supabase mới chuyển người dùng về Vi Vu.
+
+Lựa chọn không kết nối portfolio chỉ phù hợp cho tạo app và test. Nếu muốn
+người dùng Facebook bên ngoài app roles đăng nhập khi app Live, hãy kiểm tra
+Use Cases -> Facebook Login -> Permissions and Features. Meta có thể yêu cầu
+Business Verification và App Review trước khi tăng access cho public_profile.
+Nếu không muốn xác minh business, dùng Google cho người dùng công chúng.
+
+Nếu bước Use Case không còn cho bỏ Business portfolio, app/use case đã bị chọn sai.
+App type và use case không thể đổi sau khi tạo; hãy tạo app Consumer mới.
 '@
 Show-Stage 5 'Tạo Facebook app' $stageSummary
 $facebookCallback = "$($supabaseUrl.TrimEnd('/'))/auth/v1/callback"

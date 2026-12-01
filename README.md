@@ -33,7 +33,7 @@ GitHub Pages chỉ phục vụ frontend. [Supabase migration](./supabase/migrati
 1. Tạo một project Supabase.
 2. Chạy nội dung migration trong SQL Editor, hoặc áp bằng Supabase CLI.
 3. Trong **Authentication → URL Configuration**, thêm URL GitHub Pages và URL phát triển vào Redirect URLs. Site URL nên là URL trang chủ chính thức.
-4. Bật Google/Facebook trong **Authentication → Providers**, lưu Client Secret chỉ trong Supabase Dashboard.
+4. Bật Google/Facebook trong **Authentication → Providers**, lưu Client Secret chỉ trong Supabase Dashboard. Cấu hình từng provider theo các mục bên dưới.
 5. Đăng nhập tài khoản quản trị một lần qua [trang admin](./admin.html), lấy UUID từ `auth.users`, rồi chạy:
 
    ```sql
@@ -52,6 +52,22 @@ powershell -ExecutionPolicy Bypass -File .\scripts\setup-facebook-supabase.ps1
 
 Wizard mở đúng dashboard, copy migration, viết hai biến công khai vào `.env.local`, và dùng `gh variable` nếu GitHub CLI đã đăng nhập. Facebook App Secret chỉ được dán trực tiếp trong Supabase Dashboard, không đi qua script hay repo.
 
+#### Facebook Login
+
+Ở bước tạo Facebook app, chọn **Consumer** và use case **Authenticate and request data from users with Facebook Login**. Không chọn “Facebook Login for Business”, quản lý Pages hay dữ liệu doanh nghiệp. Ở bước Business, có thể chọn **I don't want to connect a business portfolio yet**: thao tác này đúng cho quá trình tạo app và nghĩa là chưa gắn tài sản/doanh nghiệp, không có nghĩa app sẽ được phép phát hành cho người dùng ngoài app roles.
+
+Vi Vu chỉ yêu cầu `public_profile` và `email`; không yêu cầu dữ liệu khác trên Facebook. Nếu đã chọn sai app type/use case thì nên tạo Consumer app mới vì Meta không cho đổi hai lựa chọn này sau khi tạo.
+
+Phân biệt ba mức sử dụng:
+
+- **Chỉ tài khoản quản trị/tester:** giữ app ở Development Mode, thêm tài khoản vào **App Roles / Test Users**. Không cần hoàn tất Business Verification. `public_profile` ở trạng thái **Sẵn sàng thử nghiệm** đã đủ cho các tài khoản role/tester.
+- **Người dùng Facebook ngoài app roles, quy mô công khai:** app phải hoàn tất quá trình Meta yêu cầu để tăng/duyệt access rồi chuyển Live. Theo màn hình hiện tại của app Vi Vu, Meta yêu cầu **Business Verification** cho việc tăng `public_profile` lên mức phục vụ người dùng ngoài app roles, đồng thời cần hoàn tất các bước **App Review / Release** được dashboard hiển thị.
+- **Chỉ dùng Google cho công chúng:** Facebook có thể giữ ở Development Mode hoặc bỏ nút Facebook khỏi giao diện; không cần Business Verification để Google hoạt động.
+
+Do đó, việc “không kết nối business portfolio” khi tạo app không đồng nghĩa “không cần Business Verification khi phát hành công khai”. Câu trả lời chính xác cho cấu hình hiện tại là: không bắt buộc portfolio để phát triển/test; có thể bắt buộc verification khi Meta yêu cầu Advanced Access để đưa login cho người dùng bên ngoài app roles. Mỗi app có thể hiển thị yêu cầu khác nhau, nên luôn lấy trạng thái trong **Use cases → Facebook Login → Quyền và tính năng** làm chuẩn.
+
+Trong Supabase **Authentication → Providers → Facebook**, dán App ID vào Client ID và App Secret vào Client Secret. App Secret chỉ nằm trong Supabase Dashboard; callback cần dùng đúng giá trị `https://<project-ref>.supabase.co/auth/v1/callback` trong Facebook **Facebook Login → Settings → Valid OAuth Redirect URIs**.
+
 Thông tin bắt buộc cho Facebook Basic Settings:
 
 - **App icon 1024×1024:** [app-icon-1024.png](./assets/app-icon-1024.png)
@@ -60,6 +76,32 @@ Thông tin bắt buộc cho Facebook Basic Settings:
 - **Category:** chọn **Education**; nếu dashboard có mục **Travel and Local**, có thể chọn mục đó vì bản đồ di sản. Với mô tả hiện tại, không chọn Games, Business hay Shopping.
 
 Hai URL pháp lý cần được deploy qua GitHub Pages trước khi Facebook kiểm tra. Trang xóa dữ liệu xác thực lại người dùng và gọi `delete_my_data`; migration bổ sung nằm trong [20261201224500_user_data_deletion.sql](./supabase/migrations/20261201224500_user_data_deletion.sql).
+
+#### Google Login
+
+Google là lựa chọn phù hợp để cho người dùng công chúng đăng nhập mà không cần Meta Business Verification:
+
+1. Tạo hoặc chọn một project trong [Google Cloud Console](https://console.cloud.google.com/).
+2. Mở [Google Auth Platform](https://console.cloud.google.com/auth/overview):
+   - Cấu hình **Audience**.
+   - Ở chế độ Testing có thể thêm tối đa các tài khoản test cần thiết; khi cần người dùng công cộng, phát hành OAuth consent screen sang Production theo quy trình Google.
+   - Cấu hình **Branding** với tên ứng dụng, email hỗ trợ và các URL:
+     - Homepage: `https://hinorashi.github.io/vivu/`
+     - Privacy Policy: `https://hinorashi.github.io/vivu/privacy.html`
+   - Trong **Data Access/Scopes**, chỉ thêm `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile`.
+3. Mở **Clients**, tạo **OAuth client ID** loại **Web application**.
+4. Thêm **Authorized JavaScript origins**:
+   - `https://hinorashi.github.io`
+   - `http://127.0.0.1:5173` khi phát triển cục bộ
+5. Thêm **Authorized redirect URI** bằng callback lấy trực tiếp từ Supabase **Authentication → Providers → Google**:
+   - dạng production: `https://<project-ref>.supabase.co/auth/v1/callback`
+6. Copy Google Client ID và Client Secret, rồi bật Google provider trong Supabase và dán hai giá trị đó tại **Authentication → Providers → Google**.
+7. Trong Supabase **Authentication → URL Configuration**, giữ:
+   - Site URL: `https://hinorashi.github.io/vivu/`
+   - Redirect URLs: production root, `admin.html`, `data-deletion.html`, cùng các URL local tương ứng.
+8. Deploy Vi Vu và kiểm tra đăng nhập Google từ cả trang bản đồ và trang admin.
+
+Google Client Secret chỉ lưu trong Supabase Dashboard. Không đưa secret này vào `.env.local`, GitHub Actions Variables hoặc mã nguồn. Client ID cũng không cần đưa vào frontend vì `supabase.auth.signInWithOAuth({ provider: 'google' })` gọi flow qua Supabase.
 
 Publishable key thiết kế để dùng ở browser và được RLS bảo vệ. Tuyệt đối không đưa `service_role` key, database password, OAuth client secret hay provider secret vào biến `VITE_*`, GitHub Variables hoặc mã nguồn. Trang admin không có secret riêng: mỗi thao tác vẫn phải vượt qua RLS và `is_feedback_admin()`.
 
@@ -86,7 +128,7 @@ Mặc định hoàn toàn duyệt thủ công. Dữ liệu chưa duyệt chỉ n
 - **Tuyến từ QL46:** xem toàn bộ đường màu cam (~1,99 km, tính cả đoạn đầu trên quốc lộ) từ [QL.46](https://www.openstreetmap.org/way/52674269), rẽ tại [nút giao](https://www.openstreetmap.org/node/2495059885), qua [đường vào](https://www.openstreetmap.org/way/426084616) và vòng xuyến tới bãi xe. Bấm lại để về làng. Nhãn “Đường vào khu di tích” mô tả chức năng, không phải tên hành chính. Bản đồ không xác định ranh giới khu di tích.
 - **Chuyển động cảnh vật:** mặc định **bật chuyển động**. Bấm **Cảnh vật tĩnh** để đóng băng đồng thời người, xe, cờ, mặt nước và vòi phun; bấm **Bật chuyển động** để tiếp tục từ trạng thái đang dừng, không nhảy theo thời gian đã tạm dừng. Có thể chọn cảnh tĩnh khi cần giảm chuyển động. Khi ẩn tab hoặc mở hộp thuyết minh, hoạt cảnh cũng tạm dừng.
 - **Xe tham quan:** ô tô, xe máy và xe đạp di chuyển theo chiều đường trên một vòng khép kín quanh làng và trên tuyến vào bãi xe. Đây là hoạt cảnh minh họa, không phải dữ liệu giao thông trực tiếp hay chỉ dẫn lái xe.
-- **Người tham quan:** 61 nhân vật minh họa gồm 31 khách đi bộ, tám khách đứng nghe hai hướng dẫn viên cầm cờ hiệu, 14 người ngồi nghỉ trên 10 ghế có sẵn, bốn người giơ máy ảnh và hai sĩ quan an ninh đi tuần. Có thêm 15 mẫu: nữ áo dài; hai trẻ em nam, hai trẻ em nữ; hai thanh niên nam, hai thanh niên nữ; người cao tuổi nam/nữ; người trung niên bộ đội, bác sĩ, nông dân; sĩ quan an ninh. Các mẫu khác nhau về vóc dáng, tóc, quần áo và phụ kiện: nón lá, mũ lưỡi trai, kính, tai nghe, túi đeo, ống nghe… Người đi bộ theo năm tuyến đã kiểm tra trên mặt lát: hồ–cổng, sân trước, hai bên cây đa sân chính và đường giữa hai hồ sen; đi hai chiều, quay đầu và chuyển động tay/chân. Hai sĩ quan tuần tra sân trước và lối đông cây đa, không mang vũ khí. Người ngồi bám hướng và vị trí từng ghế; hướng dẫn viên có thẻ đeo và cử chỉ giới thiệu. Mẫu người do ứng dụng tự dựng, không đại diện cho cá nhân, đồng phục chính thức, nhân sự hay mật độ khách thực tế.
+- **Người tham quan:** 109 nhân vật minh họa gồm 73 khách đi bộ ngoài trời, sáu khách vào/ra nhà, tám khách đứng nghe hai hướng dẫn viên cầm cờ hiệu, 14 người ngồi nghỉ trên 10 ghế có sẵn, bốn người giơ máy ảnh và hai sĩ quan an ninh đi tuần. Có thêm 15 mẫu: nữ áo dài; hai trẻ em nam, hai trẻ em nữ; hai thanh niên nam, hai thanh niên nữ; người cao tuổi nam/nữ; người trung niên bộ đội, bác sĩ, nông dân; sĩ quan an ninh. Các mẫu khác nhau về vóc dáng, tóc, quần áo và phụ kiện: nón lá, mũ lưỡi trai, kính, tai nghe, túi đeo, ống nghe… Có 22 tuyến ngoài trời đã kiểm tra trên mặt lát, gồm hồ–cổng, sân chính, các lối tới giếng Cốc và nhà cổ, đình, nhà thờ, nhà Lào, cây đa–sân vận động, đền, bãi xe và nhà văn hóa. Những lối bị bồn cây/vật cản cắt ngang không được dùng làm tuyến đi thẳng. Sáu khách đi qua cửa mở của nhà ông Hoàng Xuân Tiệng, ông Nguyễn Danh Khai và ông Vương Hoàng Mỹ, bước lên nền cao 0,24 m, dừng trong nhà 8–12 giây rồi đi ra; đây là lối và hoạt cảnh minh họa, không xác nhận quy định mở cửa thực tế. Hai sĩ quan tuần tra sân trước và lối đông cây đa, không mang vũ khí. Người ngồi bám hướng và vị trí từng ghế; hướng dẫn viên có thẻ đeo và cử chỉ giới thiệu. Mẫu người do ứng dụng tự dựng, không đại diện cho cá nhân, đồng phục chính thức, nhân sự hay mật độ khách thực tế.
 - **Mở Google Maps** mở liên kết địa điểm đã biết hoặc ghim tọa độ của điểm được chọn, không phải tọa độ camera. **Mở ảnh gốc** là liên kết riêng tới [Ao sen](https://maps.app.goo.gl/4wQ4gyhwBeeghNCP7) hoặc [Nhà tưởng niệm](https://maps.app.goo.gl/PazvvMdET4MSbN766). Chỉ mở Google khi người xem bấm liên kết; không cần khóa API. Để thêm liên kết chia sẻ chính thức cho một điểm, đặt `mapsUrl` trong [danh mục điểm đến](./src/places.js); `photoUrl` chỉ dành cho ảnh.
 - **Nguồn vị trí:** [Đình làng Sen](https://dulichnamdan.nghean.gov.vn/vi/dinhlangsen) và [Nhà thờ họ Nguyễn Sinh](https://dulichnamdan.nghean.gov.vn/vi/nhathonguyensinh) dùng tọa độ công bố trên Cổng du lịch Nam Đàn. Đây là ghim tham quan, không phải ranh giới kiến trúc đã đo. Nhà văn hóa Kim Liên đánh dấu [khuôn viên theo OSM](https://www.openstreetmap.org/way/446762236); vị trí, kích thước và hình dáng nhà trong khuôn viên là ước tính, chưa xác minh từ ảnh thực địa. Nhà cụ Nguyễn Sinh Sắc ([cổng du lịch](https://dulichnamdan.nghean.gov.vn/vi/nhacunguyensinhsac)) được đặt theo tọa độ ảnh 360° bên trong nhà của VR360, vì OSM chưa có dấu nhà; sai số có thể vài chục mét.
 
@@ -142,9 +184,9 @@ Một ảnh chia sẻ có ích để đối chiếu kiểu mái, cửa và vật
 
 Hình học không chứa tọa độ Làng Sen. Các factory trả về `THREE.Group` theo mét, nền ở Y=0, mặt trước hướng +Z; có thể đặt, xoay, thu phóng hoặc `clone(true)` trong cảnh khác.
 
-- [Nhà cửa](./src/models/buildings.js): `createBuilding(style, width, depth, assets)` với các mẫu `thatch`, `kitchen`, `memorial`, `dinh`, `nhatho`, `vanhoa`, `baiduong`, `trungbay`, `memorial-v2`, `ngoi-tre` (khung phên tre mái ngói), `nha-go` (nhà gỗ mái ngói, hồi trát vữa), `loren` (lò rèn), `lao` (nhà sàn Lào hai tầng mái), `den` (đền nhỏ có tường sân, cổng sắt) — danh sách `buildingStyles`. Khi đổi thiết kế, thêm biến thể mới (vd. `memorial-v2`) thay vì sửa hay xóa mẫu cũ.
+- [Nhà cửa](./src/models/buildings.js): `createBuilding(style, width, depth, assets)` với các mẫu `thatch`, `thatch-open` (nhà tranh có cửa mở thật và hai bậc lên nền), `kitchen`, `memorial`, `dinh`, `nhatho`, `vanhoa`, `baiduong`, `trungbay`, `memorial-v2`, `ngoi-tre` (khung phên tre mái ngói), `nha-go` (nhà gỗ mái ngói, hồi trát vữa), `loren` (lò rèn), `lao` (nhà sàn Lào hai tầng mái), `den` (đền nhỏ có tường sân, cổng sắt) — danh sách `buildingStyles`. [Thông số cửa](./src/house-access.js) dùng chung cho hình học, hành lang va chạm, mặt lát và cao độ người/camera; chỉ hành lang cửa được mở, phần còn lại của nhà vẫn chặn đi bộ. Khi đổi thiết kế, thêm biến thể mới (vd. `memorial-v2`) thay vì sửa hay xóa mẫu cũ.
 - [Cây và đồ vật](./src/models/scenery.js): `createPalm`, `createBamboo`, `createBanyan` (cây đa có bia đá, bồn bó vỉa), `createPitch` (sân bóng, khung thành), `createFountain(radius, basin)` (vòi phun, có hoặc không bể lan can), `createVillageWell`, `createKiosk`, `createSign`, `createGate` (cổng tam quan, kèm `gateBlocks` để tạo va chạm mà vẫn đi qua ba cửa), `createFlowerBed` (bồn hoa chữ + cột cờ), `createFlag` (quốc kỳ tỉ lệ 2:3, sao vàng chính giữa, bán kính bằng 1/5 chiều dài; sóng gió chạy trên GPU theo đồng hồ `wind` và dừng cùng nút **Cảnh vật tĩnh**), `createBonsai`. Biển hỗ trợ xuống dòng; cần Canvas 2D của trình duyệt.
-- [Người tham quan](./src/models/people.js): `createPerson(role, variant = 'classic')` trả về mẫu độc lập với các vai `walker`, `guide`, `seated`, `photographer`; `personVariants` liệt kê mẫu gốc và 15 mẫu bổ sung. Mẫu `classic` giữ nguyên thiết kế cũ. `posePerson` điều khiển khớp chân/tay, giữ bàn chân nằm ngang khi bước; người cao tuổi bước nhẹ hơn, áo dài có hai tà chuyển động riêng. Trẻ em có chiều cao khoảng 1,3–1,4 m và đầu lớn hơn theo tỷ lệ. Các mẫu người cao tuổi cũng được đặt ngồi nghỉ đúng mặt ghế. [Bộ hoạt cảnh](./src/people.js) gom instancing theo vai và mẫu: 61 người trong 159 mesh, khoảng 56.000 tam giác, dùng chung vật liệu màu đỉnh; người ngồi/chụp ảnh được ghép thành mẫu tĩnh, không tạo từng mesh riêng cho từng người. Nhân vật không đổ bóng vào bản đồ bóng tĩnh để tránh bóng bị lưu tại vị trí cũ. Không cần thêm thư viện hoặc tài nguyên bên ngoài.
+- [Người tham quan](./src/models/people.js): `createPerson(role, variant = 'classic')` trả về mẫu độc lập với các vai `walker`, `guide`, `seated`, `photographer`; `personVariants` liệt kê mẫu gốc và 15 mẫu bổ sung. Mẫu `classic` giữ nguyên thiết kế cũ. `posePerson` điều khiển khớp chân/tay, giữ bàn chân nằm ngang khi bước; người cao tuổi bước nhẹ hơn, áo dài có hai tà chuyển động riêng. Trẻ em có chiều cao khoảng 1,3–1,4 m và đầu lớn hơn theo tỷ lệ. Các mẫu người cao tuổi cũng được đặt ngồi nghỉ đúng mặt ghế. [Bộ hoạt cảnh](./src/people.js) gom instancing theo vai và mẫu: 109 người trong 159 mesh, khoảng 101.000 tam giác, dùng chung vật liệu màu đỉnh; người ngồi/chụp ảnh được ghép thành mẫu tĩnh, không tạo từng mesh riêng cho từng người. [Bố trí tuyến](./src/people-layout.js) tái sử dụng lối tiếp cận đã lát, giữ hai chiều đi/quay đầu liên tục và có thời gian dừng riêng khi vào nhà. Nhân vật không đổ bóng vào bản đồ bóng tĩnh để tránh bóng bị lưu tại vị trí cũ. Không cần thêm thư viện hoặc tài nguyên bên ngoài.
 - [Mặt nước và nền](./src/models/water.js): `createPond(rings, { lotus, seed, lotusStyle })` nhận đa giác X/Z, vòng đầu là bờ ngoài, các vòng sau là đảo; `lotusStyle: 'detailed'` dùng mẫu sen mới, mặc định `classic` giữ mẫu cũ. Cùng `createGroundGeometry(bounds, holes)` để khoét miệng giếng mà giữ UV đúng với bản đồ.
 - [Hoa sen](./src/models/lotus.js): `createLotus(stage)` có hoa nở (`open`, 27 cánh cong ba lớp, màu chuyển từ hồng nhạt tới đầu cánh, nhị và đài sen), nụ (`bud`) và gương (`seedpod`); `createLotusLeaf()` có phiến lá lõm, mép lượn và gân tỏa tia. `createLotusPatch(sites)` ghép các vị trí, tỉ lệ và góc xoay thành `InstancedMesh`, dùng chung hình học thay vì tạo mesh cho từng bông. Đây là tạo hình thủ tục minh họa, không phải quét thực vật.
 - **Sen phủ hồ:** `createPond(rings, { lotus: true, lotusStyle: 'meadow' })` giữ hai kiểu `classic`/`detailed`, thêm thảm sen cao thấp dày, kiểm tra khoảng cách tới bờ và đảo trước khi trồng. `createRaisedLotusLeaf()` thêm cuống cong cho lá cao; `createLotusPatch(sites, { detail: 'field' })` giảm phân đoạn cho trồng đại trà nhưng giữ cánh ba lớp và gân lá, mặc định `full` giữ mẫu cũ. Mỗi hồ dùng tối đa 16 mesh cho toàn bộ cụm sen.

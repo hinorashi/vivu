@@ -184,10 +184,10 @@ async function start() {
   }
   function land() {
     const { x, z } = camera.position;
-    if (map.canWalk(x, z)) { camera.position.y = 1.65; return; }
+    if (map.canWalk(x, z)) { camera.position.y = 1.65+map.heightAt(x,z); return; }
     for (let r = 1; r <= 80; r++) for (let j = 0; j < 16; j++) {
       const a = j * Math.PI / 8, px = x + r * Math.cos(a), pz = z + r * Math.sin(a);
-      if (map.canWalk(px, pz)) { camera.position.set(px, 1.65, pz); return; }
+      if (map.canWalk(px, pz)) { camera.position.set(px, 1.65+map.heightAt(px,pz), pz); return; }
     }
     lookAtStop();
   }
@@ -259,6 +259,7 @@ async function start() {
     if (mode === 'fly' || map.canWalk(x, p.z)) p.x = x;
     if (mode === 'fly' || map.canWalk(p.x, z)) p.z = z;
     if (mode === 'fly') p.y = clamp(p.y + d * u, 1.65, 220);
+    else p.y = 1.65+map.heightAt(p.x,p.z);
   }
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;

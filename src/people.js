@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { createPerson, mergePersonGeometry, posePerson } from './models/people.js';
-import { readPeople, personPosition } from './people-layout.js';
+import { readPeople, personCycle, personPosition } from './people-layout.js';
 import { readWalkways } from './walkways.js';
 
 export function createPeople(scene,map) {
@@ -9,7 +9,7 @@ export function createPeople(scene,map) {
     walkways.contains(x+r*Math.cos(i*Math.PI/4),z+r*Math.sin(i*Math.PI/4)));
   for(const person of people) {
     if(person.role==='seated')continue;
-    const duration=person.route?2*(person.route.length/person.speed+1.4):0;
+    const duration=personCycle(person);
     for(let t=0;t<=duration;t+=.2) {
       const p=personPosition(person,t);
       if(!clear(p.x,p.z,.36*person.scale))throw new Error(`Lối đứng/đi của ${person.id} vướng vật cản hoặc ra khỏi mặt lát.`);
@@ -44,7 +44,7 @@ export function createPeople(scene,map) {
     for(const {role,template,actors,parts} of batches) {
       for(const [i,person] of actors.entries()) {
         const p=personPosition(person,clock),gait=clock*(person.speed??.9)*7+(person.phase??0)*20;
-        transform.position.set(p.x,role==='seated'?0:.032+(p.walking?.012*(1-Math.cos(gait*2)):0),p.z);
+        transform.position.set(p.x,p.y+(role==='seated'?0:.032+(p.walking?.012*(1-Math.cos(gait*2)):0)),p.z);
         transform.rotation.set(0,p.yaw,0);transform.scale.setScalar(person.scale);transform.updateMatrix();
         if(parts[0].bone) {
           posePerson(template,role,role==='walker'&&!p.walking?0:gait);
