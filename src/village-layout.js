@@ -56,10 +56,24 @@ export const memorialGarden={
   ].map((prop,i)=>({...prop,id:`model/court-prop/${i}`})),
   trees:[
     ['bang',59,0,12.4],['phuong',50,-20,10.2],['bang',68,-19,9.5],
-    ['dai',51,18,5.4],['phuong',69,17.5,10.7],['cau',82,-27,11.4],['cau',82,27,9.5]
+    ['dai',51,18,5.4],['phuong',69,17.5,10.7],['cau',82,-27,11.4],['cau',82,27,9.5],
+    ['dai',4,-27,4.6],['dai',5,27,4.2],['cau',-12,-29,10.5],['cau',-25,-28.5,9.3],
+    ['cau',-13,28.5,10.2],['cau',-29,28,10],['tung',42,-20,4.8],['tung',45,17.2,4.3],
+    ['dai',60,-21,5],['dai',64,17,4.4],['giay',72,-27.5,4.9],['giay',57,27.5,4.5],
+    ['cau',14,-29,10.8],['cau',22,29,9.8]
   ].map(([species,t,s,height],i)=>({
     id:`model/court-tree/${i}`,species,position:onAxis(t,s),height,seed:17+i%3,yaw:i*2.39996
-  }))
+  })),
+  // Positions estimated inside the OSM plaza, looks from VR360 nodes 60/62.
+  // Incense burner and extra side stair flights are speculative, not surveyed furnishings.
+  details:[
+    ...[-10.8,10.8].map(s=>({kind:'steps',center:onAxis(8.7,s)})),
+    {kind:'incense',center:onAxis(16,-4.8),confidence:'speculative'},
+    ...[[-35,-29],[-34,28],[-4,-29],[-2,29],[59,-29],[61,29]]
+      .map(([t,s])=>({kind:'lamp',center:onAxis(t,s)})),
+    ...[['dai',11,-20,3.6],['dai',11,20,3.2],['giay',85.5,-18.5,3.1],['tung',85.5,18.5,3.6]]
+      .map(([species,t,s,height],i)=>({kind:'planter',species,center:onAxis(t,s),height,seed:71+i}))
+  ].map((detail,i)=>({id:`model/court-detail/${i}`,yaw:axisYaw,confidence:'estimated',...detail}))
 };
 
 // Thatched house of Nguyễn Sinh Sắc near VR360 interior node27; the yard is not mapped in OSM.

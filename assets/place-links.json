@@ -3,6 +3,15 @@
   "note": "Ánh xạ biên tập; không suy ra đồng nhất địa điểm chỉ từ GPS hoặc tên gần giống. Prefix chọn các góc cùng nhóm do nguồn đặt tên, không xác nhận mọi ảnh đều thấy toàn bộ công trình.",
   "mappings": [
     {
+      "place": "model/bon-hoa",
+      "provider": "vr360",
+      "scenes": ["node62"],
+      "relation": "appearance_reference",
+      "confidence": "confirmed",
+      "method": "EXTRACTED",
+      "evidence": "Đã xem node62: chậu đa giác lớn viền vàng, cây hoa có cọc chống, vườn và bó vỉa. Kết hợp node60 để dựng cảnh quan sân trong; không xác nhận vị trí lư hương hoặc các bậc phụ minh họa."
+    },
+    {
       "place": "model/cong-tam-quan",
       "provider": "vr360",
       "scenes": ["node54"],

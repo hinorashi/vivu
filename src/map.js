@@ -1,6 +1,7 @@
 import { centerSite, entranceGarden, fountainSite, memorialGarden, sacHouse, stadiumSite, villageHouses, wellSite } from './village-layout.js';
 import { gardenBorderDepth, memorialFenceDepth, memorialGateBlocks } from './models/memorial-garden.js';
 import { entrancePropSizes } from './models/entrance-garden.js';
+import { courtyardDetailSizes } from './models/courtyard-details.js';
 import { inside } from './polygon.js';
 export { inside } from './polygon.js';
 
@@ -55,6 +56,10 @@ export function readMap(data) {
   }
   for (const planter of memorialGarden.planters) {
     features.push({id:planter.id,kind:'barrier',points:[rect(planter.center,0,2.1*planter.scale,2.1*planter.scale)]});
+  }
+  for (const detail of memorialGarden.details) {
+    const [width,depth]=courtyardDetailSizes[detail.kind];
+    features.push({id:detail.id,kind:'barrier',points:[rect(detail.center,detail.yaw,width,depth)]});
   }
   for (const fence of memorialGarden.fences) {
     features.push({id:fence.id,kind:'barrier',points:[rect(fence.center,fence.yaw,fence.length,memorialFenceDepth)]});

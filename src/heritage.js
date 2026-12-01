@@ -5,6 +5,7 @@ import { createCourtLamp, createCourtPlanter, createGardenBorder, createMemorial
 import { createFountainGarden } from './models/fountain-garden.js';
 import { createGardenTree } from './models/garden-trees.js';
 import { createEntranceProp, createPavedPath } from './models/entrance-garden.js';
+import { createCourtyardDetail } from './models/courtyard-details.js';
 import { createPond } from './models/water.js';
 import { centerSite, entranceGarden, fountainSite, gardenPlants, memorialGarden, onAxis, shopSites, stadiumSite, villageHouses, wellSite } from './village-layout.js';
 
@@ -70,6 +71,12 @@ export function drawVillage(scene,map,assets) {
   for (const prop of memorialGarden.props) {
     place(prop.kind==='lamp'?createCourtLamp():createEntranceProp(prop.kind),
       prop.id,scene,...prop.center,prop.yaw);
+  }
+  const detailModels=new Map();
+  for (const detail of memorialGarden.details) {
+    const key=`${detail.kind}/${detail.species||''}/${detail.height||''}/${detail.seed||''}`;
+    if (!detailModels.has(key)) detailModels.set(key,createCourtyardDetail(detail.kind,detail));
+    place(detailModels.get(key).clone(true),detail.id,scene,...detail.center,detail.yaw);
   }
   for (const f of map.features.filter(f=>f.kind==='water'&&!f.excavation)) {
     const ring=f.points[0], cx=ring.reduce((s,p)=>s+p[0]/ring.length,0), cz=ring.reduce((s,p)=>s+p[1]/ring.length,0);

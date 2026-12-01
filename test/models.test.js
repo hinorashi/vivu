@@ -11,6 +11,7 @@ import { createGardenTree, gardenTreeSpecies } from '../src/models/garden-trees.
 import { createLotus, createLotusLeaf } from '../src/models/lotus.js';
 import { createEntranceProp, createPavedPath, entrancePropSizes } from '../src/models/entrance-garden.js';
 import { createBanyanV2 } from '../src/models/banyan-v2.js';
+import { createCourtyardDetail } from '../src/models/courtyard-details.js';
 import { createCourtLamp, createCourtPlanter, createGardenBorder, createMemorialFence, createMemorialFlowerBed, createMemorialGate } from '../src/models/memorial-garden.js';
 import { wind } from '../src/models/scenery.js';
 import { inside, readMap, selectCanopy, unproject } from '../src/map.js';
@@ -404,8 +405,54 @@ test('refined memorial factories render detailed variants with three physically 
   }
 });
 
+test('courtyard details render hollow incense bowl, three risers, lanterns and species planters',()=>{
+  for (const [kind,minHeight,maxHeight] of [['incense',2.2,2.4],['steps',1.8,2],['lamp',4.7,4.9]]) {
+    const root=createCourtyardDetail(kind),bounds=new T.Box3().setFromObject(root);
+    assert.ok(bounds.min.y>=-1e-6&&bounds.max.y>minHeight&&bounds.max.y<maxHeight,kind);
+    let meshes=0;
+    root.traverse(mesh=>{
+      if(!mesh.isMesh)return;meshes++;
+      assert.ok(mesh.geometry.attributes.position.array.every(Number.isFinite));
+    });
+    assert.ok(meshes<18);
+  }
+  for(const species of ['dai','tung','giay']){
+    const root=createCourtyardDetail('planter',{species,height:3.4,seed:71});
+    const bounds=new T.Box3().setFromObject(root);
+    assert.ok(Math.abs(bounds.max.y-4.23)<1e-5&&bounds.min.y>=-1e-6,species);
+    assert.ok(root.getObjectByName('potted-tree'));
+  }
+  const steps=createCourtyardDetail('steps'),incense=createCourtyardDetail('incense');
+  steps.updateMatrixWorld(true);incense.updateMatrixWorld(true);
+  const top=(root,x,z)=>new T.Raycaster(new T.Vector3(x,5,z),new T.Vector3(0,-1,0)).intersectObject(root,true)[0].point.y;
+  for(const [z,y] of [[-.45,.7],[0,.7*2/3],[.45,.7/3]])assert.ok(Math.abs(top(steps,0,z)-y)<1e-6);
+  assert.ok(top(incense,.6,0)<top(incense,.87,0)-.2,'bowl is recessed below its rim');
+  assert.ok(incense.getObjectByName('incense-sticks'));
+  assert.throws(()=>createCourtyardDetail('unknown'),/không hợp lệ/);
+  assert.throws(()=>createCourtyardDetail('planter',{species:'unknown'}),/không hợp lệ/);
+});
+
+test('new courtyard furnishings remain inside the enclosure and clear of all other solid footprints',()=>{
+  for(const detail of memorialGarden.details){
+    const f=map.features.find(f=>f.id===detail.id);
+    assert.ok(f&&!map.canWalk(...detail.center),detail.id);
+    const others=map.features.filter(other=>other.id!==detail.id&&['building','water','barrier'].includes(other.kind));
+    for(let i=1;i<f.points[0].length;i++){
+      const a=f.points[0][i-1],b=f.points[0][i],length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+      for(let d=0;d<=length;d+=.15){
+        const p=[a[0]+(b[0]-a[0])*d/length,a[1]+(b[1]-a[1])*d/length];
+        assert.ok(!others.some(other=>inside(p,other.points[0])),detail.id);
+        const x=p[0]+18.75,z=p[1]+67,t=x*-.555+z*.832,s=x*.832+z*.555;
+        assert.ok(t>-46&&t<90&&Math.abs(s)<33,detail.id);
+      }
+    }
+  }
+  assert.ok(map.canWalk(...onAxis(21)),'Bái đường approach remains walkable');
+  for (const s of [-1.4,0,1.4]) for(let t=10;t<=35;t+=.25)assert.ok(map.canWalk(...onAxis(t,s)));
+});
+
 test('memorial enclosure retains access, clear courtyard routes and uncovered OSM garden beds',()=>{
-  const newIds=new Set([...memorialGarden.fences,...memorialGarden.planters,...memorialGarden.props,...memorialGarden.trees]
+  const newIds=new Set([...memorialGarden.fences,...memorialGarden.planters,...memorialGarden.props,...memorialGarden.trees,...memorialGarden.details]
     .map(item=>item.id));
   const obstacles=map.features.filter(f=>['building','water'].includes(f.kind));
   const roads=map.features.filter(f=>f.kind==='road');

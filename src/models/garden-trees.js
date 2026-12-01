@@ -2,7 +2,7 @@ import * as T from 'three';
 import { modelBuilder } from './builder.js';
 import { createPalm } from './scenery.js';
 
-export const gardenTreeSpecies=['bang','phuong','dai','cau'];
+export const gardenTreeSpecies=['bang','phuong','dai','cau','tung','giay'];
 
 // Illustrative species silhouettes; StarGlobal entrance views 1, 8, 9 and 10
 // show the canopy mix, not enough detail to identify each real tree.
@@ -19,6 +19,27 @@ export function createGardenTree(species, height=8, seed=17) {
   }
   const {part,beam,finish}=modelBuilder();
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  // Pruned evergreen and bougainvillea silhouettes seen around the VR360 courtyard.
+  if (species==='tung'||species==='giay') {
+    const evergreen=species==='tung';
+    beam('#88785d',[0,.1,0],[.12,6.6,0],.17);
+    part('#88785d',new T.CylinderGeometry(.18,.28,.3,8),0,.15,0);
+    for (let i=0;i<(evergreen?6:11);i++) {
+      const a=i*2.4+random()*.4,y=evergreen?2.3+i*.88:4.7+random()*1.8;
+      const r=evergreen?2.1-i*.23:1.3+random()*.8,tip=[Math.sin(a)*r,y,Math.cos(a)*r];
+      beam('#88785d',[.1,y-1.1,0],tip,.06);
+      part(i%2?'#426a41':'#648248',new T.IcosahedronGeometry(1,1)
+        .scale(evergreen?1.25:1,evergreen?.35:.6,evergreen?1.05:1),...tip);
+      if (!evergreen) for (let j=0;j<12;j++) {
+        const x=tip[0]+(random()-.5)*1.8,z=tip[2]+(random()-.5)*1.8;
+        part(['#d9638c','#e995a5','#eaac5c'][j%3],new T.IcosahedronGeometry(.16,0).scale(1,.6,1),
+          x,y+.35+random()*.3,z);
+      }
+    }
+    const root=finish();root.name=species;
+    root.scale.setScalar(height/new T.Box3().setFromObject(root).max.y);
+    return root;
+  }
   const bark=species==='dai'?'#9c9780':'#766b50';
   const lean=[(random()-.5)*.5,4.2,(random()-.5)*.5];
   beam(bark,[0,.2,0],lean,species==='dai'?.22:.27);
