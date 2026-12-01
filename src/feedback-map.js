@@ -29,6 +29,7 @@ const formatDate = value => {
 export function createFeedbackMap({ canvas, camera, map, stops, onHint, onFrame, onPickingChange }) {
   const panel = $('#feedback-panel');
   const markerLayer = $('#feedback-markers');
+  const cursorPin = $('#feedback-cursor-pin');
   const state = {
     client: null,
     session: null,
@@ -88,7 +89,7 @@ export function createFeedbackMap({ canvas, camera, map, stops, onHint, onFrame,
     if (!state.client) return;
     const { data, error } = await state.client
       .from('feedback')
-      .select('id,scope,place_id,latitude,longitude,category,title,body,status,is_anonymous,created_at,author:profiles(display_name,avatar_url)')
+      .select('id,scope,place_id,latitude,longitude,category,title,body,suggestion,status,is_anonymous,created_at,author:profiles(display_name,avatar_url)')
       .eq('visibility', 'public')
       .in('status', ['approved', 'resolved'])
       .order('created_at', { ascending: false })
@@ -222,6 +223,7 @@ export function createFeedbackMap({ canvas, camera, map, stops, onHint, onFrame,
     state.pointerStart = null;
     state.hint = $('#hint').textContent;
     document.body.classList.add('feedback-picking');
+    cursorPin.hidden = false;
     onPickingChange(true);
     onHint('Bấm vào bản đồ để chọn vị trí · Esc để hủy');
   }
@@ -230,6 +232,7 @@ export function createFeedbackMap({ canvas, camera, map, stops, onHint, onFrame,
     state.picking = false;
     state.pointerStart = null;
     document.body.classList.remove('feedback-picking');
+    cursorPin.hidden = true;
     onPickingChange(false);
     if (state.hint) onHint(state.hint);
     state.hint = '';
@@ -252,6 +255,14 @@ export function createFeedbackMap({ canvas, camera, map, stops, onHint, onFrame,
     }
     const [longitude, latitude] = unproject([point.x, point.z]);
     openComposer({ scope: 'location', latitude, longitude });
+  }
+
+  function moveCursorPin(event) {
+    if (!state.picking) return;
+    const rect = canvas.getBoundingClientRect();
+    cursorPin.style.left = `${event.clientX - rect.left}px`;
+    cursorPin.style.top = `${event.clientY - rect.top}px`;
+    cursorPin.hidden = false;
   }
 
   function openPanel() {
@@ -296,11 +307,11 @@ export function createFeedbackMap({ canvas, camera, map, stops, onHint, onFrame,
     `).join('');
     return `
       <div class="feedback-panel-heading">
-        <div><small>GÓP Ý CỘNG ĐỒNG</small><h2>${state.group ? 'Góp ý tại vị trí này' : 'Trên bản đồ Vi Vu'}</h2></div>
+        <div><small>GÓP Ý CỦA CỘNG ĐỒNG</small><h2>${state.group ? 'Góp ý tại vị trí này' : 'Trên bản đồ Vi Vu'}</h2></div>
         <button type="button" data-feedback-action="close" aria-label="Đóng">×</button>
       </div>
       <div class="feedback-actions">
-        <button type="button" class="primary" data-feedback-action="pick">＋ Thêm ghim</button>
+        <button type="button" class="primary" data-feedback-action="pick">＋ Góp ý trên bản đồ</button>
         <button type="button" data-feedback-action="system">Góp ý hệ thống</button>
       </div>
       <div class="feedback-tabs" role="tablist">
@@ -338,6 +349,7 @@ export function createFeedbackMap({ canvas, camera, map, stops, onHint, onFrame,
       <div class="feedback-thread-scroll">
         <span class="feedback-kind ${categoryClass(item.category)}">${escapeHtml(categoryLabels[item.category])}</span>
         <p class="feedback-thread-body">${escapeHtml(item.body)}</p>
+        ${item.suggestion ? `<div class="feedback-suggestion"><small>ĐỀ XUẤT</small><p>${escapeHtml(item.suggestion)}</p></div>` : ''}
         <div class="feedback-thread-meta">${escapeHtml(publicName(item))} · ${escapeHtml(formatDate(item.created_at))}</div>
         <h3>${comments.length ? `Bình luận · ${comments.length}` : 'Chưa có bình luận'}</h3>
         <div class="feedback-comments">${list}</div>
@@ -369,10 +381,17 @@ export function createFeedbackMap({ canvas, camera, map, stops, onHint, onFrame,
       </div>
       ${enabled ? identity : '<p class="feedback-config">Chưa cấu hình Supabase. Góp ý chưa được gửi.</p>'}
       <form id="feedback-compose-form" class="feedback-compose-form">
-        <label>Loại góp ý<select name="category">${feedbackCategories.map(item =>
-          `<option value="${item.id}">${item.label}</option>`).join('')}</select></label>
+        <fieldset class="feedback-category-picker">
+          <legend>Loại góp ý</legend>
+          <div>${feedbackCategories.filter(item => item.id !== 'general').map(item => `
+            <button type="button" class="${categoryClass(item.id)}" data-feedback-category="${item.id}" aria-pressed="false">${item.label}</button>
+          `).join('')}</div>
+          <small>Không chọn loại nào sẽ ghi là “Góp ý chung”.</small>
+          <input type="hidden" name="category" value="general">
+        </fieldset>
         <label>Tiêu đề<input name="title" minlength="3" maxlength="120" required placeholder="Mô tả ngắn điều bạn nhận thấy"></label>
-        <label>Chi tiết<textarea name="body" rows="5" minlength="10" maxlength="3000" required placeholder="Vị trí có gì? Phần nào cần bổ sung, sửa hoặc kiểm chứng? Có thể kèm liên kết nguồn."></textarea></label>
+        <label>Chi tiết<textarea name="body" rows="4" minlength="10" maxlength="3000" required placeholder="Vị trí có gì? Phần nào cần bổ sung, sửa hoặc kiểm chứng? Có thể kèm liên kết nguồn."></textarea></label>
+        <label>Đề xuất<textarea name="suggestion" rows="3" maxlength="2000" placeholder="Bạn đề nghị Vi Vu nên chỉnh, bổ sung hoặc kiểm chứng điều gì?"></textarea></label>
         <div class="feedback-compose-options">
           <label>Cách gửi<select name="visibility">${feedbackVisibilities.map(item =>
             `<option value="${item.id}">${item.label}</option>`).join('')}</select></label>
@@ -419,6 +438,14 @@ export function createFeedbackMap({ canvas, camera, map, stops, onHint, onFrame,
     panel.querySelectorAll('[data-feedback-auth]').forEach(button => {
       button.onclick = () => signIn(button.dataset.feedbackAuth);
     });
+    panel.querySelectorAll('[data-feedback-category]').forEach(button => {
+      button.onclick = () => {
+        const wasSelected = button.getAttribute('aria-pressed') === 'true';
+        panel.querySelectorAll('[data-feedback-category]').forEach(item =>
+          item.setAttribute('aria-pressed', String(!wasSelected && item === button)));
+        panel.querySelector('[name="category"]').value = wasSelected ? 'general' : button.dataset.feedbackCategory;
+      };
+    });
     panel.querySelector('#feedback-compose-form')?.addEventListener('submit', submitFeedback);
     panel.querySelector('#feedback-comment-form')?.addEventListener('submit', submitComment);
   }
@@ -448,6 +475,7 @@ export function createFeedbackMap({ canvas, camera, map, stops, onHint, onFrame,
         category: form.get('category'),
         title: form.get('title'),
         content: form.get('body'),
+        suggestion: form.get('suggestion'),
         visibility: form.get('visibility'),
         anonymous: form.has('anonymous')
       });
@@ -459,6 +487,7 @@ export function createFeedbackMap({ canvas, camera, map, stops, onHint, onFrame,
         category: feedback.category,
         title: feedback.title,
         body: feedback.content,
+        suggestion: feedback.suggestion,
         visibility: feedback.visibility,
         status: 'pending',
         is_anonymous: feedback.anonymous,
@@ -500,8 +529,9 @@ export function createFeedbackMap({ canvas, camera, map, stops, onHint, onFrame,
   }
 
   function categoryClass(category) {
-    if (['missing', 'position'].includes(category)) return 'feedback-orange';
-    if (category === 'source') return 'feedback-blue';
+    if (category === 'missing') return 'feedback-orange';
+    if (category === 'position') return 'feedback-blue';
+    if (category === 'source') return 'feedback-purple';
     if (category === 'bug') return 'feedback-red';
     return 'feedback-green';
   }
@@ -510,6 +540,8 @@ export function createFeedbackMap({ canvas, camera, map, stops, onHint, onFrame,
     if (!state.picking || event.button !== 0) return;
     state.pointerStart = { x: event.clientX, y: event.clientY };
   });
+  canvas.addEventListener('pointermove', moveCursorPin);
+  canvas.addEventListener('pointerenter', moveCursorPin);
   canvas.addEventListener('pointerup', pickPoint);
   canvas.addEventListener('click', event => {
     if (!state.picking || state.pointerStart) return;
@@ -523,7 +555,10 @@ export function createFeedbackMap({ canvas, camera, map, stops, onHint, onFrame,
     }
   });
   $('#feedback-general-link').addEventListener('click', () => openFeed());
-  $('#map-feedback-link').addEventListener('click', beginPick);
+  $('#map-feedback-link').addEventListener('click', event => {
+    const place = event.currentTarget.feedbackPlace;
+    if (place) openPlace(place);
+  });
   $('#place-feedback-link').addEventListener('click', event => {
     const place = event.currentTarget.feedbackPlace;
     if (place) openPlace(place);
@@ -547,6 +582,7 @@ export function createFeedbackMap({ canvas, camera, map, stops, onHint, onFrame,
     },
     setSelectedPlace: place => {
       $('#place-feedback-link').feedbackPlace = place;
+      $('#map-feedback-link').feedbackPlace = place;
     },
     cancelPick: stopPicking
   };

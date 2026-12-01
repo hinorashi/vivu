@@ -22,6 +22,7 @@ create table if not exists public.feedback (
     check (category in ('general', 'missing', 'position', 'model', 'source', 'bug')),
   title text not null check (char_length(title) between 3 and 120),
   body text not null check (char_length(body) between 10 and 3000),
+  suggestion text not null default '' check (char_length(suggestion) <= 2000),
   visibility text not null default 'public' check (visibility in ('public', 'private')),
   status text not null default 'pending' check (status in ('pending', 'approved', 'rejected', 'resolved')),
   is_anonymous boolean not null default false,

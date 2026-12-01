@@ -100,7 +100,7 @@ async function load() {
   const [feedback, comments] = await Promise.all([
     state.client
       .from('feedback')
-      .select('id,scope,place_id,latitude,longitude,category,title,body,visibility,status,is_anonymous,created_at,author:profiles(display_name)')
+      .select('id,scope,place_id,latitude,longitude,category,title,body,suggestion,visibility,status,is_anonymous,created_at,author:profiles(display_name)')
       .in('status', ['pending', 'approved', 'resolved', 'rejected'])
       .order('created_at', { ascending: false })
       .limit(300),
@@ -136,6 +136,7 @@ function renderFeedback() {
           <div class="review-meta"><span class="status ${item.status}">${escapeHtml(item.status)}</span><span>${escapeHtml(item.category)}</span><time>${escapeHtml(date(item.created_at))}</time></div>
           <h2>${escapeHtml(item.title)}</h2>
           <p>${escapeHtml(item.body)}</p>
+          ${item.suggestion ? `<div class="review-suggestion"><small>ĐỀ XUẤT</small><p>${escapeHtml(item.suggestion)}</p></div>` : ''}
           <div class="review-target"><b>${escapeHtml(target(item))}</b><span>${item.visibility === 'private' ? 'Riêng tư' : 'Công khai'} · ${item.is_anonymous ? 'Ẩn danh công khai' : escapeHtml(item.author?.display_name)}</span></div>
           ${item.scope === 'place' ? `<a href="./?place=${encodeURIComponent(item.place_id)}" target="_blank" rel="noreferrer">Mở điểm trong Vi Vu ↗</a>` : ''}
           <div class="review-actions">

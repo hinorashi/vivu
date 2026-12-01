@@ -5,10 +5,13 @@ import { createCourtyardBanyan } from './models/courtyard-banyan.js';
 import { createCourtLamp, createCourtPlanter, createGardenBorder, createMemorialFence, createMemorialFlowerBed, createMemorialGate } from './models/memorial-garden.js';
 import { createFountainGarden } from './models/fountain-garden.js';
 import { createGardenTree } from './models/garden-trees.js';
-import { createEntranceProp, createPavedPath } from './models/entrance-garden.js';
+import { createEntranceProp } from './models/entrance-garden.js';
 import { createCourtyardDetail } from './models/courtyard-details.js';
 import { createPond } from './models/water.js';
 import { createLitterBin, createPondLawn, createPondRail } from './models/pond-garden.js';
+import { createWalkwayPaving } from './models/paving.js';
+import { readWalkways } from './walkways.js';
+import { inside } from './polygon.js';
 import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, onAxis, shopSites, stadiumSite, villageHouses, wellSite } from './village-layout.js';
 
 // [style, eyeX, eyeZ]: the facade turns toward the eye point.
@@ -51,15 +54,13 @@ export function drawHeritage(f, scene, assets) {
 }
 
 export function drawVillage(scene,map,assets) {
+  const walkways=readWalkways(map);
+  scene.add(createWalkwayPaving(walkways));
   const {gate,flowerBed}=centerSite;
   place(createMemorialGate(),gate.id,scene,...gate.center,gate.yaw);
   place(createMemorialFlowerBed(flowerBed.width,flowerBed.depth),flowerBed.id,scene,...flowerBed.center,flowerBed.yaw);
   place(createCourtyardBanyan(courtyardBanyan.size,courtyardBanyan.seed),
     courtyardBanyan.id,scene,...courtyardBanyan.center,courtyardBanyan.yaw);
-  for (const paving of memorialGarden.paving) {
-    place(createPavedPath([[0,-paving.length/2],[0,paving.length/2]],paving.width,{style:'ivory'}),
-      paving.id,scene,...paving.center,paving.yaw);
-  }
   for (const fence of memorialGarden.fences) {
     place(createMemorialFence(fence.length),fence.id,scene,...fence.center,fence.yaw);
   }
@@ -91,7 +92,11 @@ export function drawVillage(scene,map,assets) {
   for(const rail of map.features.filter(f=>f.id.startsWith('model/lotus-rail/'))){
     place(createPondRail(rail.length),rail.id,scene,...rail.center,rail.yaw);
   }
-  for(const lawn of lotusSite.lawns)place(createPondLawn(lawn.width,lawn.depth,lawn.seed),lawn.id,scene,...lawn.center,lawn.yaw);
+  for(const lawn of lotusSite.lawns) {
+    const c=Math.cos(lawn.yaw),s=Math.sin(lawn.yaw);
+    const canPlant=(x,z)=>!walkways.contains(lawn.center[0]+x*c+z*s,lawn.center[1]-x*s+z*c);
+    place(createPondLawn(lawn.width,lawn.depth,lawn.seed,canPlant),lawn.id,scene,...lawn.center,lawn.yaw);
+  }
   const pondProps=new Map();
   for(const prop of lotusSite.props){
     const key=`${prop.kind}/${prop.label||''}`;
@@ -108,9 +113,6 @@ export function drawVillage(scene,map,assets) {
   const width=Math.hypot(b[0]-a[0],b[1]-a[1]), depth=Math.hypot(c[0]-b[0],c[1]-b[1]);
   const center=[(a[0]+b[0]+c[0]+d[0])/4,(a[1]+b[1]+c[1]+d[1])/4];
   place(createFountainGarden(width,depth,{planting:'lotus-v2',paving:'ivory'}),fountainSite.id,scene,...center,Math.atan2(a[1]-b[1],b[0]-a[0]));
-  const [startX,startZ]=entranceGarden.path[0];
-  place(createPavedPath(entranceGarden.path.map(([x,z])=>[x-startX,z-startZ]),entranceGarden.width,{style:'ivory'}),
-    'model/entrance-path',scene,startX,startZ);
   for (const prop of entranceGarden.props) {
     place(createEntranceProp(prop.kind,prop.label),prop.id,scene,...prop.center,prop.yaw);
   }
@@ -123,9 +125,13 @@ export function drawVillage(scene,map,assets) {
     place(model,tree.id,scene,...tree.position,tree.yaw);
   }
   for (const [i,plant] of gardenPlants.entries()) {
-    if (!map.canWalk(...plant.position)) throw new Error(`Cây minh họa ${i} nằm trong nhà hoặc ao.`);
+    if (map.features.some(f=>['building','water','barrier'].includes(f.kind)
+      &&f.id!==`model/garden-trunk/${i}`&&inside(plant.position,f.points[0]))) {
+      throw new Error(`Cây minh họa ${i} nằm trong nhà, ao hoặc vật cản khác.`);
+    }
     const model=plant.kind==='palm'?createPalm(plant.height):createBamboo(plant.height);
     place(model,`garden/${plant.kind}-${i}`,scene,...plant.position,i*1.7);
   }
   place(createSign('LÀNG SEN\nLối tham quan · minh họa',2.4),'village/wayfinding',scene,-36,125,-Math.PI/2);
+  return walkways;
 }

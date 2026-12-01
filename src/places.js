@@ -82,6 +82,7 @@ export function readPlaces(map) {
     if (!map.canWalk(...eye)) throw new Error(`Điểm đứng tại ${place.name} không nằm trên đất trống.`);
     const [lon, lat] = position;
     const mapsUrl = place.mapsUrl ?? `https://www.google.com/maps/search/?api=1&query=${lat.toFixed(7)},${lon.toFixed(7)}`;
+    if(place.id!=='nut-re-ql46'&&!place.photoUrl)note+=' Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa.';
     return { ...place, position, eye, anchor, target: place.target ?? anchor, labelHeight, mapsUrl, source, note };
   });
 }

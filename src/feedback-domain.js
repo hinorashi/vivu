@@ -55,11 +55,15 @@ export function validateFeedback(input) {
 
   const title = String(input.title ?? '').trim();
   const content = String(input.content ?? '').trim();
+  const suggestion = String(input.suggestion ?? '').trim();
   if (title.length < 3 || title.length > 120) {
     throw new FeedbackValidationError('title', 'Tiêu đề phải có từ 3 đến 120 ký tự.');
   }
   if (content.length < 10 || content.length > 3000) {
     throw new FeedbackValidationError('content', 'Nội dung phải có từ 10 đến 3000 ký tự.');
+  }
+  if (suggestion.length > 2000) {
+    throw new FeedbackValidationError('suggestion', 'Đề xuất không được quá 2000 ký tự.');
   }
 
   const feedback = {
@@ -68,6 +72,7 @@ export function validateFeedback(input) {
     category,
     title,
     content,
+    suggestion,
     anonymous: Boolean(input.anonymous),
     placeId: null,
     latitude: null,

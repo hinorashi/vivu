@@ -24,7 +24,8 @@ for (const w of ways.values()) {
     : t.amenity === 'parking' ? 'parking' : t.highway && t.area === 'yes' ? 'plaza' : null;
   if (kind) add(w, kind, 'Polygon', [ring(w)], t.name ? { name: t.name } : {});
   else if (t.highway) add(w, 'road', 'LineString', line(w), {
-    highway: t.highway, ...Object.fromEntries(['name', 'ref', 'junction', 'oneway'].filter(k => t[k]).map(k => [k, t[k]]))
+    highway: t.highway, ...Object.fromEntries(['name', 'ref', 'junction', 'oneway', 'surface', 'width', 'sidewalk', 'access', 'foot']
+      .filter(k => t[k]).map(k => [k, t[k]]))
   });
   else if (t.natural === 'tree_row') add(w, 'trees', 'LineString', line(w), { height: Number(t.height) || 4 });
 }

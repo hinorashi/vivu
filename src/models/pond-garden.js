@@ -33,8 +33,8 @@ export function createLitterBin() {
   return finish();
 }
 
-export function createPondLawn(width,depth,seed=57) {
-  if(![width,depth].every(n=>Number.isFinite(n)&&n>=1)||!Number.isInteger(seed)){
+export function createPondLawn(width,depth,seed=57,canPlant=()=>true) {
+  if(![width,depth].every(n=>Number.isFinite(n)&&n>=1)||!Number.isInteger(seed)||typeof canPlant!=='function'){
     throw new Error('Thảm cỏ ven hồ không hợp lệ.');
   }
   const random=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
@@ -66,6 +66,7 @@ export function createPondLawn(width,depth,seed=57) {
   for(let i=0;i<grass.count;i++){
     const x=(random()-.5)*(width-.14),z=(random()-.5)*(depth-.14);
     if(random()>Math.min(1,(width/2-Math.abs(x))/.7,(depth/2-Math.abs(z))/.7))continue;
+    if(!canPlant(x,z))continue;
     dummy.position.set(x,.02,z);
     dummy.rotation.y=random()*Math.PI*2;dummy.scale.set(1,.07+random()*.13,1);dummy.updateMatrix();
     grass.setMatrixAt(planted++,dummy.matrix);

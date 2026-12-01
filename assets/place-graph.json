@@ -13,7 +13,7 @@
     18.6753499
    ],
    "role": "landmark",
-   "note": "OSM ghi nhầm là nhà cụ Phó bảng; ảnh 360° node9 nằm trong mặt bằng này. Nhận diện theo tọa độ ảnh 360° của VR360; kiến trúc phỏng dựng từ ảnh, kích thước và chi tiết là ước tính."
+   "note": "OSM ghi nhầm là nhà cụ Phó bảng; ảnh 360° node9 nằm trong mặt bằng này. Nhận diện theo tọa độ ảnh 360° của VR360; kiến trúc phỏng dựng từ ảnh, kích thước và chi tiết là ước tính. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "vivu:way/428165586",
@@ -26,7 +26,7 @@
     18.675277700000002
    ],
    "role": "landmark",
-   "note": "Nhận diện theo tọa độ ảnh 360° của VR360; kiến trúc phỏng dựng từ ảnh, kích thước và chi tiết là ước tính."
+   "note": "Nhận diện theo tọa độ ảnh 360° của VR360; kiến trúc phỏng dựng từ ảnh, kích thước và chi tiết là ước tính. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "vivu:way/428165582",
@@ -39,7 +39,7 @@
     18.675076049999998
    ],
    "role": "landmark",
-   "note": "Nhận diện theo tọa độ ảnh 360° của VR360; kiến trúc phỏng dựng từ ảnh, kích thước và chi tiết là ước tính."
+   "note": "Nhận diện theo tọa độ ảnh 360° của VR360; kiến trúc phỏng dựng từ ảnh, kích thước và chi tiết là ước tính. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "vivu:model/bon-hoa",
@@ -52,7 +52,7 @@
     18.675027567817555
    ],
    "role": "landmark",
-   "note": "Nhận diện theo tọa độ ảnh 360° của VR360; kiến trúc phỏng dựng từ ảnh, kích thước và chi tiết là ước tính. Sân lát giữ các bồn cây OSM; cây đa sân chính có model riêng theo node62: thân chạc, cành ngang, rễ buông, cột chống và bồn vuông bó đá, viền cây cắt thấp. Không phải cây đa sân vận động node176. Chậu lớn, cây đại, hoa giấy và đèn cầu tham khảo node60/62; kích thước, trang trí và vị trí từng chi tiết là ước tính. Lư hương và hai bậc tam cấp phụ chưa xác minh ngoài thực địa. Giữ lối đi vòng hai bên bồn cây."
+   "note": "Nhận diện theo tọa độ ảnh 360° của VR360; kiến trúc phỏng dựng từ ảnh, kích thước và chi tiết là ước tính. Sân lát giữ các bồn cây OSM; cây đa sân chính có model riêng theo node62: thân chạc, cành ngang, rễ buông, cột chống và bồn vuông bó đá, viền cây cắt thấp. Không phải cây đa sân vận động node176. Chậu lớn, cây đại, hoa giấy và đèn cầu tham khảo node60/62; kích thước, trang trí và vị trí từng chi tiết là ước tính. Lư hương và hai bậc tam cấp phụ chưa xác minh ngoài thực địa. Giữ lối đi vòng hai bên bồn cây. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "vivu:model/cong-tam-quan",
@@ -65,7 +65,7 @@
     18.67467593355534
    ],
    "role": "landmark",
-   "note": "Nhận diện theo tọa độ ảnh 360° của VR360; kiến trúc phỏng dựng từ ảnh, kích thước và chi tiết là ước tính. Cổng đá, cửa mở và tường chia ô tham khảo node54. Tường bên và phía sau là phỏng dựng quanh cụm tưởng niệm, không phải ranh giới toàn khu di tích; chừa lối ngang và đường OSM. Cây, đồ trang trí và nội dung bảng là minh họa."
+   "note": "Nhận diện theo tọa độ ảnh 360° của VR360; kiến trúc phỏng dựng từ ảnh, kích thước và chi tiết là ước tính. Cổng đá, cửa mở và tường chia ô tham khảo node54. Tường bên và phía sau là phỏng dựng quanh cụm tưởng niệm, không phải ranh giới toàn khu di tích; chừa lối ngang và đường OSM. Cây, đồ trang trí và nội dung bảng là minh họa. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "vivu:model/nha-cu-sac",
@@ -78,7 +78,7 @@
     18.676032828120128
    ],
    "role": "landmark",
-   "note": "Đặt theo ảnh 360° bên trong nhà (node27); OSM chưa có dấu nhà. Nhà năm gian minh họa, vị trí sai số vài chục mét."
+   "note": "Đặt theo ảnh 360° bên trong nhà (node27); OSM chưa có dấu nhà. Nhà năm gian minh họa, vị trí sai số vài chục mét. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "vivu:way/428481683",
@@ -91,7 +91,7 @@
     18.675211424
    ],
    "role": "landmark",
-   "note": "Điểm cảnh quan theo mặt bằng OpenStreetMap."
+   "note": "Điểm cảnh quan theo mặt bằng OpenStreetMap. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "vivu:way/428480330",
@@ -104,7 +104,7 @@
     18.67409925
    ],
    "role": "landmark",
-   "note": "Điểm cảnh quan theo mặt bằng OpenStreetMap."
+   "note": "Điểm cảnh quan theo mặt bằng OpenStreetMap. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "vivu:ao-sen",
@@ -130,7 +130,7 @@
     18.67519887826087
    ],
    "role": "landmark",
-   "note": "Hai hồ theo mặt bằng OSM cạnh vị trí chụp node57. Lan can xanh kiểu tre giằng chéo, thùng rác xanh nắp vàng và lối đi rợp cây tham khảo ảnh 360°. Sen, lá nổi/lá cao, nụ và gương được tăng mật độ để minh họa mùa sen; không suy ra mật độ hoặc mùa hoa từ ảnh. Thảm cỏ, ghế đá, cây và vị trí từng tiện ích là phỏng dựng, không phải kiểm kê thực địa. Giữ nguyên ghim ảnh Google Maps riêng."
+   "note": "Hai hồ theo mặt bằng OSM cạnh vị trí chụp node57. Lan can xanh kiểu tre giằng chéo, thùng rác xanh nắp vàng và lối đi rợp cây tham khảo ảnh 360°. Sen, lá nổi/lá cao, nụ và gương được tăng mật độ để minh họa mùa sen; không suy ra mật độ hoặc mùa hoa từ ảnh. Thảm cỏ, ghế đá, cây và vị trí từng tiện ích là phỏng dựng, không phải kiểm kê thực địa. Giữ nguyên ghim ảnh Google Maps riêng. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "vivu:nha-tuong-niem",
@@ -156,7 +156,7 @@
     18.675522875
    ],
    "role": "landmark",
-   "note": "Ảnh 360° bên trong (node49, node50) nằm trong mặt bằng OSM này. Nhận diện theo tọa độ ảnh 360° của VR360; kiến trúc phỏng dựng từ ảnh, kích thước và chi tiết là ước tính."
+   "note": "Ảnh 360° bên trong (node49, node50) nằm trong mặt bằng OSM này. Nhận diện theo tọa độ ảnh 360° của VR360; kiến trúc phỏng dựng từ ảnh, kích thước và chi tiết là ước tính. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "vivu:model/gieng-coc",
@@ -169,7 +169,7 @@
     18.67546625629098
    ],
    "role": "landmark",
-   "note": "Vị trí theo tọa độ ảnh 360° node4–5 và sơ đồ StarGlobal (cạnh ao, gần nhà cụ Sắc); hình lòng chảo tham khảo ảnh Báo Nghệ An, kích thước và mực nước là ước tính."
+   "note": "Vị trí theo tọa độ ảnh 360° node4–5 và sơ đồ StarGlobal (cạnh ao, gần nhà cụ Sắc); hình lòng chảo tham khảo ảnh Báo Nghệ An, kích thước và mực nước là ước tính. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "vivu:way/428165589",
@@ -182,7 +182,7 @@
     18.674175175000002
    ],
    "role": "landmark",
-   "note": "Gian hàng và mặt hàng minh họa trên các dấu nhà OSM; chưa xác minh công năng từng nhà."
+   "note": "Gian hàng và mặt hàng minh họa trên các dấu nhà OSM; chưa xác minh công năng từng nhà. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "vivu:dinh-lang-sen",
@@ -195,7 +195,7 @@
     18.675357
    ],
    "role": "landmark",
-   "note": "Ghim từ Cổng du lịch Nam Đàn. Kiến trúc phỏng dựng từ ảnh, kích thước và hướng là ước tính."
+   "note": "Ghim từ Cổng du lịch Nam Đàn. Kiến trúc phỏng dựng từ ảnh, kích thước và hướng là ước tính. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "vivu:nha-tho-nguyen-sinh",
@@ -208,7 +208,7 @@
     18.677194
    ],
    "role": "landmark",
-   "note": "Ghim từ Cổng du lịch Nam Đàn. Kiến trúc phỏng dựng từ ảnh, kích thước và hướng là ước tính."
+   "note": "Ghim từ Cổng du lịch Nam Đàn. Kiến trúc phỏng dựng từ ảnh, kích thước và hướng là ước tính. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "vivu:model/nha-ong-tieng",
@@ -221,7 +221,7 @@
     18.676140746563775
    ],
    "role": "landmark",
-   "note": "Vị trí theo tọa độ ảnh 360° của VR360 và sơ đồ cụm di tích StarGlobal; OSM chưa có dấu nhà. Nhà phỏng dựng, kích thước và hướng là ước tính."
+   "note": "Vị trí theo tọa độ ảnh 360° của VR360 và sơ đồ cụm di tích StarGlobal; OSM chưa có dấu nhà. Nhà phỏng dựng, kích thước và hướng là ước tính. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "vivu:model/nha-ong-danh-khai",
@@ -234,7 +234,7 @@
     18.675619140752815
    ],
    "role": "landmark",
-   "note": "Vị trí theo tọa độ ảnh 360° của VR360 và sơ đồ cụm di tích StarGlobal; OSM chưa có dấu nhà. Nhà phỏng dựng, kích thước và hướng là ước tính."
+   "note": "Vị trí theo tọa độ ảnh 360° của VR360 và sơ đồ cụm di tích StarGlobal; OSM chưa có dấu nhà. Nhà phỏng dựng, kích thước và hướng là ước tính. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "vivu:model/nha-ong-hoang-my",
@@ -247,7 +247,7 @@
     18.675349344643696
    ],
    "role": "landmark",
-   "note": "Vị trí theo tọa độ ảnh 360° của VR360 và sơ đồ cụm di tích StarGlobal; OSM chưa có dấu nhà. Nhà phỏng dựng, kích thước và hướng là ước tính."
+   "note": "Vị trí theo tọa độ ảnh 360° của VR360 và sơ đồ cụm di tích StarGlobal; OSM chưa có dấu nhà. Nhà phỏng dựng, kích thước và hướng là ước tính. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "vivu:model/lo-ren-co-dien",
@@ -260,7 +260,7 @@
     18.675736052400097
    ],
    "role": "landmark",
-   "note": "Vị trí theo tọa độ ảnh 360° của VR360 và sơ đồ cụm di tích StarGlobal; OSM chưa có dấu nhà. Nhà phỏng dựng, kích thước và hướng là ước tính."
+   "note": "Vị trí theo tọa độ ảnh 360° của VR360 và sơ đồ cụm di tích StarGlobal; OSM chưa có dấu nhà. Nhà phỏng dựng, kích thước và hướng là ước tính. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "vivu:model/nha-cu-nham",
@@ -273,7 +273,7 @@
     18.676203698989234
    ],
    "role": "landmark",
-   "note": "Vị trí theo tọa độ ảnh 360° của VR360 và sơ đồ cụm di tích StarGlobal; OSM chưa có dấu nhà. Nhà phỏng dựng, kích thước và hướng là ước tính."
+   "note": "Vị trí theo tọa độ ảnh 360° của VR360 và sơ đồ cụm di tích StarGlobal; OSM chưa có dấu nhà. Nhà phỏng dựng, kích thước và hướng là ước tính. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "vivu:model/nha-thay-vuong-thuc-quy",
@@ -286,7 +286,7 @@
     18.675232432996413
    ],
    "role": "landmark",
-   "note": "Vị trí theo tọa độ ảnh 360° của VR360 và sơ đồ cụm di tích StarGlobal; OSM chưa có dấu nhà. Nhà phỏng dựng, kích thước và hướng là ước tính."
+   "note": "Vị trí theo tọa độ ảnh 360° của VR360 và sơ đồ cụm di tích StarGlobal; OSM chưa có dấu nhà. Nhà phỏng dựng, kích thước và hướng là ước tính. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "vivu:way/428165593",
@@ -299,7 +299,7 @@
     18.674030600000002
    ],
    "role": "landmark",
-   "note": "Nhận diện theo tọa độ ảnh 360° của VR360; kiến trúc phỏng dựng từ ảnh, kích thước và chi tiết là ước tính."
+   "note": "Nhận diện theo tọa độ ảnh 360° của VR360; kiến trúc phỏng dựng từ ảnh, kích thước và chi tiết là ước tính. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "vivu:cay-da",
@@ -312,7 +312,7 @@
     18.67765160477483
    ],
    "role": "landmark",
-   "note": "Thân nhiều gân, rễ bạnh, rễ buông, tán rộng và bia trong bồn tròn tham khảo VR360 node176; vị trí, kích thước và nội dung biển là phỏng dựng. Sân bóng theo node177, kích thước ước tính."
+   "note": "Thân nhiều gân, rễ bạnh, rễ buông, tán rộng và bia trong bồn tròn tham khảo VR360 node176; vị trí, kích thước và nội dung biển là phỏng dựng. Sân bóng theo node177, kích thước ước tính. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "vivu:model/den-lang-sen",
@@ -325,7 +325,7 @@
     18.67824515621489
    ],
    "role": "landmark",
-   "note": "Vị trí theo tọa độ ảnh 360° của VR360 và sơ đồ cụm di tích StarGlobal; OSM chưa có dấu nhà. Nhà phỏng dựng, kích thước và hướng là ước tính."
+   "note": "Vị trí theo tọa độ ảnh 360° của VR360 và sơ đồ cụm di tích StarGlobal; OSM chưa có dấu nhà. Nhà phỏng dựng, kích thước và hướng là ước tính. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "vivu:model/ho-phun-nuoc",
@@ -338,7 +338,7 @@
     18.67409928933812
    ],
    "role": "landmark",
-   "note": "Mặt bằng theo OSM; hoa sen bốn cánh và lan can theo VR360 node66, node158. Sen nhiều lớp cánh, nụ, gương và lá có gân là minh họa. Cây, hoa tham khảo các góc cổng ra vào 1, 8, 9, 10 của StarGlobal; chủng loại, vị trí từng cây và độ sâu hồ là phỏng dựng."
+   "note": "Mặt bằng theo OSM; hoa sen bốn cánh và lan can theo VR360 node66, node158. Sen nhiều lớp cánh, nụ, gương và lá có gân là minh họa. Cây, hoa tham khảo các góc cổng ra vào 1, 8, 9, 10 của StarGlobal; chủng loại, vị trí từng cây và độ sâu hồ là phỏng dựng. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "vivu:way/446762236",
@@ -351,7 +351,7 @@
     18.671215058333335
    ],
    "role": "landmark",
-   "note": "OSM chỉ đánh dấu khuôn viên; hình dáng và vị trí tòa nhà là phỏng dựng."
+   "note": "OSM chỉ đánh dấu khuôn viên; hình dáng và vị trí tòa nhà là phỏng dựng. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "vivu:lang-sen",
@@ -364,7 +364,7 @@
     18.6747468
    ],
    "role": "landmark",
-   "note": "Ghim địa danh Làng Sen được chia sẻ trên Google Maps."
+   "note": "Ghim địa danh Làng Sen được chia sẻ trên Google Maps. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "vivu:nut-re-ql46",
@@ -390,7 +390,7 @@
     18.673063
    ],
    "role": "landmark",
-   "note": "Điểm kết thúc tuyến màu cam. Từ đây có thể đi bộ vào cụm tham quan."
+   "note": "Điểm kết thúc tuyến màu cam. Từ đây có thể đi bộ vào cụm tham quan. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "tour:vr360",

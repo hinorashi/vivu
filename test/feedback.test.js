@@ -19,6 +19,7 @@ test('validates a public system feedback', () => {
   assert.deepEqual(validateFeedback(common), {
     ...common,
     category: 'general',
+    suggestion: '',
     placeId: null,
     latitude: null,
     longitude: null
@@ -51,4 +52,13 @@ test('keeps a valid location as a public target', () => {
 test('flags unsafe language for admin review', () => {
   assert.equal(moderateFeedback('Nội dung bình thường.').flagged, false);
   assert.deepEqual(moderateFeedback('đm đồ ngốc').reasons, ['tục tĩu', 'xúc phạm']);
+});
+
+test('keeps an optional suggestion and limits its length', () => {
+  const feedback = validateFeedback({ ...common, suggestion: 'Nên bổ sung nguồn đo thực địa.' });
+  assert.equal(feedback.suggestion, 'Nên bổ sung nguồn đo thực địa.');
+  assert.throws(
+    () => validateFeedback({ ...common, suggestion: 'a'.repeat(2001) }),
+    error => error instanceof FeedbackValidationError && error.field === 'suggestion'
+  );
 });

@@ -1,4 +1,4 @@
-import { centerSite, courtyardBanyan, entranceGarden, fountainSite, lotusSite, memorialGarden, sacHouse, stadiumSite, villageHouses, wellSite } from './village-layout.js';
+import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, sacHouse, stadiumSite, villageHouses, wellSite } from './village-layout.js';
 import { gardenBorderDepth, memorialFenceDepth, memorialGateBlocks } from './models/memorial-garden.js';
 import { entrancePropSizes } from './models/entrance-garden.js';
 import { courtyardDetailSizes } from './models/courtyard-details.js';
@@ -12,10 +12,23 @@ const metres = Math.PI * 6371008.8 / 180;
 const east = metres * Math.cos(origin[1] * Math.PI / 180);
 export const project = ([lon, lat]) => [(lon - origin[0]) * east, (origin[1] - lat) * metres];
 export const unproject = ([x, z]) => [origin[0] + x / east, origin[1] - z / metres];
-const roadWidths = { trunk: 11, secondary: 8, tertiary: 6.5, residential: 4.5, service: 3.2, footway: 1.8, track: 2.8 };
+const roadWidths = { trunk: 11, secondary: 8, tertiary: 6.5, residential: 4.5, service: 3.2, footway: 1.8, path: 1.8, pedestrian: 3.2, track: 2.8 };
 export const roadWidth = highway => roadWidths[highway] ?? 4;
 export const heritagePins = { dinh: [105.555890, 18.675357], nhatho: [105.554022, 18.677194] };
 export const meanPoint = points => [0, 1].map(i => points.reduce((sum, p) => sum + p[i], 0) / points.length);
+
+export function readTreeSites(features) {
+  const trees=[];
+  for(const f of features) {
+    if(f.kind==='tree')trees.push({id:f.id,position:f.points,height:f.height});
+    if(f.kind==='trees')for(let i=1;i<f.points.length;i++) {
+      const a=f.points[i-1],b=f.points[i],count=Math.max(1,Math.round(Math.hypot(b[0]-a[0],b[1]-a[1])/5));
+      for(let j=0;j<count;j++)trees.push({id:`${f.id}/${i}/${j}`,height:f.height,
+        position:a.map((v,k)=>v+(b[k]-v)*j/count)});
+    }
+  }
+  return trees;
+}
 
 export function readMap(data) {
   const [west, south, east, north] = data.bbox;
@@ -43,6 +56,13 @@ export function readMap(data) {
     ['nha-cu-sac',sacHouse.width,sacHouse.depth,sacHouse.yaw,sacHouse.center]
   ]) features.push({id:`model/${kind}`, kind:'building', points:[rect(center,yaw,w,d)]});
   for (const h of villageHouses) features.push({id:h.id,kind:'building',points:[rect(h.center,h.yaw,h.width,h.depth)]});
+  for(const tree of readTreeSites(features)) {
+    features.push({id:`model/tree-trunk/${tree.id}`,kind:'barrier',points:[rect(tree.position,0,.44,.44)]});
+  }
+  for(const [i,plant] of gardenPlants.entries()) {
+    const diameter=plant.kind==='bamboo'?1.2:.44;
+    features.push({id:`model/garden-trunk/${i}`,kind:'barrier',points:[rect(plant.position,0,diameter,diameter)]});
+  }
   for (const tree of fountainSite.trees.concat(entranceGarden.trees,memorialGarden.trees,lotusSite.trees)) {
     const diameter=.9*tree.height/8;
     features.push({id:tree.id,kind:'barrier',points:[rect(tree.position,0,diameter,diameter)]});

@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
-import { roadWidth, selectCanopy } from './map.js';
+import { readTreeSites, roadWidth, selectCanopy } from './map.js';
 import canopy from '../assets/canopy.json';
 import { paintArrival } from './arrival.js';
 import { drawHeritage, drawVillage } from './heritage.js';
@@ -119,27 +119,20 @@ export function buildLandscape(scene, renderer, map, satellite, arrival, heritag
     if (roof) group(f.id === 'way/241936043' ? '#a78550' : rand() > .5 ? '#b38561' : '#b59672', roof);
     else group('#aa896e', new T.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(0, height + .02, 0));
   }
-  drawVillage(scene,map,heritageAssets);
+  const walkways=drawVillage(scene,map,heritageAssets);
   for (const [color, geometries] of groups) {
     const mesh = new T.Mesh(mergeGeometries(geometries), new T.MeshLambertMaterial({ color, side: T.DoubleSide }));
     mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
     geometries.forEach(g => g.dispose());
   }
 
-  const trees = [];
-  for (const f of features) {
-    if (f.kind === 'tree') trees.push([...f.points, f.height]);
-    if (f.kind === 'trees') for (let i = 1; i < f.points.length; i++) {
-      const [x, z] = f.points[i - 1], dx = f.points[i][0] - x, dz = f.points[i][1] - z;
-      const count = Math.max(1, Math.round(Math.hypot(dx, dz) / 5));
-      for (let j = 0; j < count; j++) trees.push([x + dx * j / count, z + dz * j / count, f.height]);
-    }
-  }
+  const trees=readTreeSites(features).map(tree=>[...tree.position,tree.height]);
   const mappedTrees=trees.concat(gardenPlants.map(p=>[...p.position,p.height]));
   const fountainTrees=fountainSite.trees.concat(entranceGarden.trees,memorialGarden.trees,lotusSite.trees)
     .map(tree=>[...tree.position,tree.height]);
   fountainTrees.push([...stadiumSite.banyan,16]);
-  trees.push(...selectCanopy(map, canopy.crowns, mappedTrees.concat(fountainTrees)));
+  trees.push(...selectCanopy({...map,canWalk:(x,z)=>map.canWalk(x,z)&&!walkways.contains(x,z)},
+    canopy.crowns, mappedTrees.concat(fountainTrees)));
   const trunks = new T.InstancedMesh(new T.CylinderGeometry(.13, .22, 1, 6), new T.MeshLambertMaterial({ color: '#846b4e' }), trees.length);
   const leaves = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), new T.MeshLambertMaterial({ flatShading: true }), trees.length * 2);
   const obj = new T.Object3D(), greens = ['#76965e', '#87a361', '#648b66', '#a2ad6b'];

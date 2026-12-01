@@ -17,11 +17,12 @@ Mở địa chỉ Vite in trên terminal. `npm test` kiểm tra phép chiếu v�
 
 Góp ý là một lớp tương tác trong bản đồ, không phải form tách biệt. Khách chưa đăng nhập có thể đọc các ghim và bình luận đã duyệt. Người dùng đăng nhập qua Google hoặc Facebook có thể:
 
-1. Bấm **Cộng đồng** để đọc góp ý hệ thống hoặc thảo luận đã duyệt.
-2. Bấm **Ghim góp ý trên bản đồ**, rồi chọn trực tiếp vị trí trong cảnh 3D.
-3. Bấm **Góp ý về địa điểm này** trong chi tiết một điểm Vi Vu để tự gắn `place_id`.
-4. Gửi công khai sau duyệt, gửi riêng cho quản trị viên, hoặc chọn ẩn danh khi công khai.
-5. Trả lời một thread; bình luận mới cũng chờ duyệt để tránh spam và ngôn từ không phù hợp.
+1. Bấm **Góp ý** để đọc góp ý hệ thống hoặc thảo luận đã duyệt.
+2. Nút **Ghim góp ý trên bản đồ** ở khu thông tin mở form cho địa điểm Vi Vu đang chọn và tự gắn `place_id`.
+3. Trong panel góp ý, bấm **Góp ý trên bản đồ** để chuyển chuột thành pin nhấp nháy rồi chọn trực tiếp một tọa độ trong cảnh 3D.
+4. Bấm nhãn loại góp ý để chọn; bấm lại để bỏ chọn. Không chọn loại nào được lưu thành `Góp ý chung`.
+5. Thêm mô tả, đề xuất cải thiện, chọn công khai/riêng và tùy chọn ẩn danh.
+6. Trả lời một thread; bình luận mới cũng chờ duyệt để tránh spam và ngôn từ không phù hợp.
 
 Pin công khai được project vào cùng camera/tọa độ của bản đồ. Thay đổi feedback, trạng thái và bình luận được Realtime đồng bộ cho các khách đang xem; riêng tư và nội dung `pending/rejected` bị Row Level Security chặn khỏi frontend công khai.
 
@@ -71,6 +72,23 @@ Mặc định hoàn toàn duyệt thủ công. Dữ liệu chưa duyệt chỉ n
 - **Nguồn vị trí:** [Đình làng Sen](https://dulichnamdan.nghean.gov.vn/vi/dinhlangsen) và [Nhà thờ họ Nguyễn Sinh](https://dulichnamdan.nghean.gov.vn/vi/nhathonguyensinh) dùng tọa độ công bố trên Cổng du lịch Nam Đàn. Đây là ghim tham quan, không phải ranh giới kiến trúc đã đo. Nhà văn hóa Kim Liên đánh dấu [khuôn viên theo OSM](https://www.openstreetmap.org/way/446762236); vị trí, kích thước và hình dáng nhà trong khuôn viên là ước tính, chưa xác minh từ ảnh thực địa. Nhà cụ Nguyễn Sinh Sắc ([cổng du lịch](https://dulichnamdan.nghean.gov.vn/vi/nhacunguyensinhsac)) được đặt theo tọa độ ảnh 360° bên trong nhà của VR360, vì OSM chưa có dấu nhà; sai số có thể vài chục mét.
 
 ### Phục dựng từ ảnh thực địa
+
+#### Mặt đường và mạng đi bộ
+
+Trong phạm vi mô hình cụm **Làng Sen** (không phải toàn bộ các cụm di tích Kim Liên ngoài bản đồ), đường OSM, sân chính, bãi xe và các nhánh tiếp cận được dựng bằng mặt lát có chi tiết ở tầm mắt:
+
+- Đá/gạch **ngà sáng**, mạch nhỏ và xếp so le cho sân, cổng, lối đi bộ và vỉa hè; bê tông chia ô cho đường nội bộ, lối ven hồ và sân nhà văn hóa. Đường xe chạy chính giữ màu nhựa, không lát gạch toàn bộ lòng đường.
+- Lối ven hai hồ sen rộng minh họa 2,2 m, các khoảng lát trước sáu ghế đá và nhánh nối ra đường chung; cỏ được chừa khỏi phần lát. Vỉa hè 1,5 m trên một số đường bao, đường phía bắc và gần vòng xuyến là **phỏng dựng**, không suy diễn mọi tuyến đường đều có vỉa hè.
+- Rà soát kết nối từ bãi xe tới **27 điểm đến**, gồm cổng–sân–các nhà tưởng niệm/trưng bày, hồ phun nước, hồ sen–giếng Cốc, các nếp nhà, đình, nhà thờ, cây đa–sân vận động, đền và nhà văn hóa. Hai ghim góc ảnh và nút QL46 không phải đích bắt buộc của mạng nội bộ. Nhánh tới nhà cụ Nhậm đi vòng mặt bằng nhà, không xuyên nhà.
+- Mặt lát được cắt theo nhà, nước, bồn cây, tường, tiện ích và thân cây; giữ các lỗ/đảo OSM. Cây OSM và bụi tre/cau trang trí dùng footprint va chạm chung trong [map.js](./src/map.js). Cây nền suy luận không mọc giữa các lối lát mới.
+
+Vị trí đường/sân gốc theo OSM, tham khảo bề mặt bê tông ở [hồ sen](https://vr360.com.vn/projects/ditich-langkimlien-vr360/#node57) và đá lát sáng ở [cổng tam quan](https://vr360.com.vn/projects/ditich-langkimlien-vr360/#node54), [sân chính](https://vr360.com.vn/projects/ditich-langkimlien-vr360/#node60). **Bề rộng, nhánh nối thiếu trong OSM, vỉa hè, khoảng nghỉ và vật liệu chưa xác minh là ước tính/minh họa**, không phải khảo sát hoặc hướng dẫn tham quan thực địa. Không sử dụng ảnh tour làm texture.
+
+[walkways.js](./src/walkways.js) cung cấp các mặt bằng và `contains(x, z)` để phân biệt vùng lát có thể đứng với cỏ/nước/vật cản; [paving.js](./src/models/paving.js) dựng cùng dữ liệu thành ba mesh vật liệu. Kiểm thử flood-fill trên lưới 0,5 m kiểm tra khoảng trống bán kính 0,3 m ở tâm và tám hướng, từ bãi xe tới từng điểm đứng và khoảng nghỉ trước ghế. Đây là nền cho nhân vật đi bộ sau này, **chưa có navmesh, tìm đường, điều phối đám đông hoặc hoạt cảnh người**. Chế độ WASD vẫn cho đi trên đất/cỏ trống như trước; không bị ép vào mặt lát.
+
+Chạy kiểm tra riêng: `node --test test/walkways.test.js`. Mẫu `createPavedPath` với hai style `classic`/`ivory` cũ vẫn được giữ để tái sử dụng; cảnh dùng mặt lát chung để tránh dựng chồng các lối cũ. Khi nhập lại OSM, script giữ thêm `surface`, `width`, `sidewalk`, `access`, `foot`; đường có cấm đi bộ hoặc quyền truy cập riêng không được tự đưa vào mạng tham quan.
+
+#### Công trình và cảnh quan
 
 Nhà năm gian, mái tranh, phên tre và nhà ngang tham khảo [ảnh Báo Nghệ An](https://baonghean.vn/binh-yen-nhung-nep-nha-tranh-noi-que-bac-10198832.html). Nhà tưởng niệm tham khảo mái ngói hai tầng, cột gỗ, bậc đá và chậu cây trong [ảnh Toplist Nghệ An](https://toplistnghean.vn/du-lich/nha-tuong-niem-chu-tich-ho-chi-minh) và [Bảo tàng Hồ Chí Minh](https://baotanghochiminh.vn/le-ky-niem-60-nam-bac-ho-ve-tham-que-lan-thu-hai-va-khanh-thanh-nha-tuong-niem-chu-tich-ho-chi-minh.htm). Đình và nhà thờ tham khảo ảnh ở [Đình làng Sen](https://dulichnamdan.nghean.gov.vn/vi/dinhlangsen), [Nhà thờ họ Nguyễn Sinh](https://dulichnamdan.nghean.gov.vn/vi/nhathonguyensinh) và [Kim Lien Monuments Park, Liftold / CC BY-SA 3.0](https://commons.wikimedia.org/wiki/File:Kim_Lien_Monuments_Park.JPG). Ảnh chỉ được xem để tham khảo, không nhúng vào ứng dụng.
 

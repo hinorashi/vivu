@@ -178,7 +178,7 @@ test('entrance furniture renders, collides off the path and preserves a 2.8m wal
       assert.ok(local.max.x-local.min.x<=width+1e-5 && local.max.z-local.min.z<=depth+1e-5,prop.id);
       if (prop.label) for (const line of prop.label.split('\n')) assert.ok(labels.includes(line),line);
     }
-    assert.ok(scene.getObjectByName('model/entrance-path'));
+    assert.ok(scene.getObjectByName('walkway-paving').getObjectByName('ivory'));
     for (const tree of entranceGarden.trees) assert.ok(scene.getObjectByName(tree.id),tree.id);
   } finally {
     if (oldDocument===undefined) delete globalThis.document;
@@ -636,12 +636,15 @@ test('memorial enclosure retains access, clear courtyard routes and uncovered OS
     for (const id of newIds) assert.ok(scene.getObjectByName(id),id);
     const groundFeatures=map.features.filter(f=>['building','garden','water'].includes(f.kind));
     const vertex=new T.Vector3();
-    for (const paving of memorialGarden.paving) scene.getObjectByName(paving.id).traverse(part=>{
+    scene.getObjectByName('walkway-paving').traverse(part=>{
       if (!part.isMesh) return;
       const position=part.geometry.attributes.position;
-      for (let i=0;i<position.count;i++) {
-        vertex.fromBufferAttribute(position,i).applyMatrix4(part.matrixWorld);
-        assert.ok(!groundFeatures.some(f=>inside([vertex.x,vertex.z],f.points[0])),paving.id);
+      for (let i=0;i<position.count;i+=3) {
+        vertex.set(0,0,0);
+        for(let j=0;j<3;j++)vertex.add(new T.Vector3().fromBufferAttribute(position,i+j));
+        vertex.multiplyScalar(1/3).applyMatrix4(part.matrixWorld);
+        assert.ok(!groundFeatures.some(f=>inside([vertex.x,vertex.z],f.points[0])
+          &&!f.points.slice(1).some(r=>inside([vertex.x,vertex.z],r))),part.name);
       }
     });
     const a=scene.getObjectByName(memorialGarden.planters[0].id),b=scene.getObjectByName(memorialGarden.planters[1].id);
