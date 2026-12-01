@@ -93,7 +93,7 @@ async function start() {
     canvas.focus();
   };
   orbit.addEventListener('change', () => { dirty = true; });
-  const layer = $('#layer'), placeSelect = $('#place'), photoLink = $('#photo-link'), sourceLink = $('#source-link');
+  const layer = $('#layer'), placeSelect = $('#place'), photoLink = $('#photo-link'), sourceLink = $('#source-link'), tourLink = $('#tour-link');
   layer.disabled = placeSelect.disabled = false;
   layer.onchange = () => { landscape.setSatellite(layer.value === 'satellite'); dirty = true; };
   placeSelect.onchange = () => chooseStop(placeSelect.selectedIndex, true);
@@ -121,7 +121,7 @@ async function start() {
     placeSelect.value = stop.id;
     $('#maps-link').href = stop.mapsUrl;
     $('#maps-link').setAttribute('aria-label', `Mở Google Maps: ${stop.name}`);
-    for (const [link, url] of [[photoLink, stop.photoUrl], [sourceLink, stop.source]]) {
+    for (const [link, url] of [[photoLink, stop.photoUrl], [sourceLink, stop.source], [tourLink, stop.tour360]]) {
       link.hidden = !url;
       if (url) link.href = url; else link.removeAttribute('href');
     }

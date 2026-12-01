@@ -20,17 +20,24 @@ Mở địa chỉ Vite in trên terminal. `npm test` kiểm tra phép chiếu v�
 - **Bay:** di chuyển ngang như đi bộ, E để lên, Q để xuống. Có thể đổi qua lại giữa bay và đi bộ; nếu hạ xuống ao hoặc nhà, ứng dụng tìm đất trống lân cận. Esc trở về toàn cảnh.
 - Trên màn hình cảm ứng, vuốt để nhìn và dùng cụm phím điều hướng, kể cả nút tăng/giảm độ cao khi bay. Sơ đồ nhỏ luôn hướng bắc; mũi tên chỉ hướng nhìn. Ở chế độ toàn cảnh, nó đánh dấu tâm quan sát.
 - **Nền → Vệ tinh / Sơ đồ:** thay lớp nền mà không làm đổi vị trí người xem. Lớp vệ tinh mặc định giữ các nét đường, sân và ao OSM để vẫn đọc được ở tầm mắt.
-- **Điểm đến:** ngoài các điểm di tích, cảnh quan và góc ảnh, có thể đến ngay **Nhà tưởng niệm · phỏng dựng**, **Nút rẽ Quốc lộ 46** hoặc **Bãi xe Làng Sen**. Chọn nhãn hoặc chọn từ danh sách, kể cả khi điểm nằm ngoài khung nhìn. Chọn góc ảnh từ danh sách sẽ đưa người xem tới ghim ở chế độ đi bộ; điểm phỏng dựng nhà tưởng niệm dùng dấu nhà OSM và vị trí đứng gần góc ảnh.
+- **Điểm đến:** ngoài các điểm di tích, cảnh quan và góc ảnh, có thể đến ngay **Cổng tam quan**, **Sân chính · bồn hoa, cột cờ**, **Nhà bái đường**, **Nhà trưng bày số 1/2**, **Nhà tưởng niệm · phỏng dựng**, **Giếng Cốc · phỏng dựng**, **Dãy hàng lưu niệm · minh họa**, **Nút rẽ Quốc lộ 46** hoặc **Bãi xe Làng Sen**. Chọn nhãn hoặc chọn từ danh sách, kể cả khi điểm nằm ngoài khung nhìn. Chọn góc ảnh từ danh sách sẽ đưa người xem tới ghim ở chế độ đi bộ; điểm phỏng dựng nhà tưởng niệm dùng dấu nhà OSM và vị trí đứng gần góc ảnh.
 - **Tuyến từ QL46:** xem toàn bộ đường màu cam (~1,99 km, tính cả đoạn đầu trên quốc lộ) từ [QL.46](https://www.openstreetmap.org/way/52674269), rẽ tại [nút giao](https://www.openstreetmap.org/node/2495059885), qua [đường vào](https://www.openstreetmap.org/way/426084616) và vòng xuyến tới bãi xe. Bấm lại để về làng. Nhãn “Đường vào khu di tích” mô tả chức năng, không phải tên hành chính. Bản đồ không xác định ranh giới khu di tích.
 - **Xe tham quan:** ô tô, xe máy và xe đạp di chuyển theo chiều đường trên một vòng khép kín quanh làng và trên tuyến vào bãi xe. Bấm **Dừng xe / Cho xe chạy** để điều khiển. Nếu thiết bị yêu cầu giảm chuyển động, cảnh bắt đầu ở trạng thái tĩnh. Đây là hoạt cảnh minh họa, không phải dữ liệu giao thông trực tiếp hay chỉ dẫn lái xe.
 - **Mở Google Maps** mở liên kết địa điểm đã biết hoặc ghim tọa độ của điểm được chọn, không phải tọa độ camera. **Mở ảnh gốc** là liên kết riêng tới [Ao sen](https://maps.app.goo.gl/4wQ4gyhwBeeghNCP7) hoặc [Nhà tưởng niệm](https://maps.app.goo.gl/PazvvMdET4MSbN766). Chỉ mở Google khi người xem bấm liên kết; không cần khóa API. Để thêm liên kết chia sẻ chính thức cho một điểm, đặt `mapsUrl` trong [danh mục điểm đến](./src/places.js); `photoUrl` chỉ dành cho ảnh.
-- **Nguồn vị trí:** [Đình làng Sen](https://dulichnamdan.nghean.gov.vn/vi/dinhlangsen) và [Nhà thờ họ Nguyễn Sinh](https://dulichnamdan.nghean.gov.vn/vi/nhathonguyensinh) dùng tọa độ công bố trên Cổng du lịch Nam Đàn. Đây là ghim tham quan, không phải ranh giới kiến trúc đã đo. Nhà văn hóa Kim Liên đánh dấu [khuôn viên theo OSM](https://www.openstreetmap.org/way/446762236); vị trí, kích thước và hình dáng nhà trong khuôn viên là ước tính, chưa xác minh từ ảnh thực địa. Với Nhà cụ Nguyễn Sinh Sắc, ghim [cổng du lịch](https://dulichnamdan.nghean.gov.vn/vi/nhacunguyensinhsac) và dấu nhà OSM chưa trùng nhau; Vi Vu giữ dấu OSM và ghi rõ cần xác minh.
+- **Nguồn vị trí:** [Đình làng Sen](https://dulichnamdan.nghean.gov.vn/vi/dinhlangsen) và [Nhà thờ họ Nguyễn Sinh](https://dulichnamdan.nghean.gov.vn/vi/nhathonguyensinh) dùng tọa độ công bố trên Cổng du lịch Nam Đàn. Đây là ghim tham quan, không phải ranh giới kiến trúc đã đo. Nhà văn hóa Kim Liên đánh dấu [khuôn viên theo OSM](https://www.openstreetmap.org/way/446762236); vị trí, kích thước và hình dáng nhà trong khuôn viên là ước tính, chưa xác minh từ ảnh thực địa. Nhà cụ Nguyễn Sinh Sắc ([cổng du lịch](https://dulichnamdan.nghean.gov.vn/vi/nhacunguyensinhsac)) được đặt theo tọa độ ảnh 360° bên trong nhà của VR360, vì OSM chưa có dấu nhà; sai số có thể vài chục mét.
 
 ### Phục dựng từ ảnh thực địa
 
 Nhà năm gian, mái tranh, phên tre và nhà ngang tham khảo [ảnh Báo Nghệ An](https://baonghean.vn/binh-yen-nhung-nep-nha-tranh-noi-que-bac-10198832.html). Nhà tưởng niệm tham khảo mái ngói hai tầng, cột gỗ, bậc đá và chậu cây trong [ảnh Toplist Nghệ An](https://toplistnghean.vn/du-lich/nha-tuong-niem-chu-tich-ho-chi-minh) và [Bảo tàng Hồ Chí Minh](https://baotanghochiminh.vn/le-ky-niem-60-nam-bac-ho-ve-tham-que-lan-thu-hai-va-khanh-thanh-nha-tuong-niem-chu-tich-ho-chi-minh.htm). Đình và nhà thờ tham khảo ảnh ở [Đình làng Sen](https://dulichnamdan.nghean.gov.vn/vi/dinhlangsen), [Nhà thờ họ Nguyễn Sinh](https://dulichnamdan.nghean.gov.vn/vi/nhathonguyensinh) và [Kim Lien Monuments Park, Liftold / CC BY-SA 3.0](https://commons.wikimedia.org/wiki/File:Kim_Lien_Monuments_Park.JPG). Ảnh chỉ được xem để tham khảo, không nhúng vào ứng dụng.
 
-Vị trí nhà năm gian theo OSM còn cần xác minh. Nhà phụ được **giả định** trên [một dấu nhà OSM không có tên](https://www.openstreetmap.org/way/428165586), không khẳng định đó là nhà ngang thật. Nhà tưởng niệm được **phỏng dựng** trên [một dấu nhà OSM khác](https://www.openstreetmap.org/way/428165580) gần ghim ảnh; OSM chỉ ghi là tòa nhà và chưa xác nhận danh tính. Dấu nhà này có từ trước công trình khánh thành năm 2021 nên không phải bằng chứng về vị trí hiện nay. Hướng hiên, tỉ lệ, bố trí, chi tiết khuất và nhà văn hóa đều có phần suy đoán; không dùng bản đồ này để khảo sát di tích.
+Cụm khu tưởng niệm được nhận diện lại bằng tọa độ các ảnh 360° mặt đất của [VR360](https://vr360.com.vn/projects/ditich-langkimlien-vr360/) (xem mục *Tour 360° tham khảo*): [way 241936043](https://www.openstreetmap.org/way/241936043) — OSM ghi là nhà cụ Phó bảng — thực ra chứa ảnh **Nhà bái đường**; [way 428165580](https://www.openstreetmap.org/way/428165580) chứa ảnh bên trong **Nhà tưởng niệm**; [way 428165586](https://www.openstreetmap.org/way/428165586) và [way 428165582](https://www.openstreetmap.org/way/428165582) là **Nhà trưng bày số 1, 2**. Cổng tam quan, bồn hoa “LÀNG SEN QUÊ BÁC”, cột cờ và hàng cây cảnh được đặt trên trục sân suy ra từ các mặt bằng và ảnh này; kiến trúc phỏng dựng theo ảnh flycam và ảnh mặt đất của tour. Hướng hiên, tỉ lệ, bố trí, chi tiết khuất và nhà văn hóa đều có phần suy đoán; không dùng bản đồ này để khảo sát di tích.
+
+Đợt bổ sung cảnh quan:
+
+- **Giếng Cốc:** tham khảo [ảnh và mô tả Báo Nghệ An, 12/06/2024](https://baonghean.vn/gieng-coc-noi-gan-bo-nhung-ky-niem-thoi-nien-thieu-cua-bac-10273945.html): lòng chảo rộng hơn 8 m, bờ đá và lối bậc xuống nước. Mô hình có lòng giếng thấp hơn mặt đất, mặt nước và bậc đá; **tọa độ, độ sâu hiển thị và mực nước chưa xác minh**. Vùng miệng được khoét khỏi nền và chặn đi bộ để không có mặt đất xuyên giếng.
+- **Nếp nhà và cây:** thêm một nhà tranh ba gian minh họa trên dấu nhà OSM chưa tên, cau lá xẻ và bụi tre có đốt, dựa trên không khí sân vườn trong [ảnh các nếp nhà Làng Sen](https://baonghean.vn/binh-yen-nhung-nep-nha-tranh-noi-que-bac-10198832.html). Bài có cả ảnh Hoàng Trù; không chuyển tọa độ hoặc nhận dạng nhà ở Hoàng Trù thành nhà ở Làng Sen. Vị trí các cây bổ sung là trang trí, không phải kiểm kê thực địa; vẫn giữ cây OSM và tránh thêm đỉnh tán suy luận trùng cây trang trí.
+- **Hàng lưu niệm:** tái sử dụng một mẫu gian hàng cho năm dấu nhà cạnh bãi xe phía tây, thêm quầy, mái che, nón, chậu, sách và biển tên chung. [Visit Nghệ An](https://visitnghean.gov.vn/tin-tuc/dau-an-lang-sen-qua-luu-niem-goi-nho-bac-ho-va-que-huong) cung cấp bối cảnh về quà lưu niệm, **không xác thực kiến trúc quầy hay công năng từng dấu nhà**. Đây không phải tên hoặc quảng cáo cho cửa hàng có thật.
+- **Ao:** mặt nước và gợn nước theo các đường bờ OSM, tôn trọng đảo/lỗ trong đa giác. Hai ao `way/428166830` và `way/428166826` có cụm lá, thân và hoa sen minh họa. Không suy ra mùa hoa hay mật độ sen từ ảnh Sentinel‑2.
 
 Mô hình công trình chủ yếu được dựng bằng hình học Three.js; các tài nguyên chung sau được đóng gói cục bộ, không phải bản quét di tích:
 
@@ -42,12 +49,50 @@ Một ảnh chia sẻ có ích để đối chiếu kiểu mái, cửa và vật
 
 Để làm mô hình sát thực hơn, chụp nhiều góc quanh cùng một công trình (khi được phép), giữ các phần kề nhau chồng lấn khoảng 70–80% và đo ít nhất một kích thước thật để đặt tỷ lệ. Dùng [COLMAP](https://colmap.github.io/tutorial.html) hoặc Meshroom để khớp ảnh và dựng lưới, kiểm tra lại kích thước độc lập, sửa các phần khuất trong Blender, rồi xuất GLB theo mét cho Three.js. Với ao sen, mặt nước phản chiếu và lá chuyển động khó khớp ảnh; nên đo đường bờ, dùng ảnh để đối chiếu thực vật thay vì coi mặt nước là một vật thể tĩnh.
 
+## Module mô hình tái sử dụng
+
+Hình học không chứa tọa độ Làng Sen. Các factory trả về `THREE.Group` theo mét, nền ở Y=0, mặt trước hướng +Z; có thể đặt, xoay, thu phóng hoặc `clone(true)` trong cảnh khác.
+
+- [Nhà cửa](./src/models/buildings.js): `createBuilding(style, width, depth, assets)` với các mẫu `thatch`, `kitchen`, `memorial`, `dinh`, `nhatho`, `vanhoa`, `baiduong`, `trungbay`, `memorial-v2` (danh sách `buildingStyles`). Khi đổi thiết kế, thêm biến thể mới (vd. `memorial-v2`) thay vì sửa hay xóa mẫu cũ.
+- [Cây và đồ vật](./src/models/scenery.js): `createPalm`, `createBamboo`, `createVillageWell`, `createKiosk`, `createSign`, `createGate` (cổng tam quan, kèm `gateBlocks` để tạo va chạm mà vẫn đi qua ba cửa), `createFlowerBed` (bồn hoa chữ + cột cờ), `createBonsai`. Biển hỗ trợ xuống dòng; cần Canvas 2D của trình duyệt.
+- [Mặt nước và nền](./src/models/water.js): `createPond(rings, { lotus, seed })` nhận đa giác X/Z, vòng đầu là bờ ngoài, các vòng sau là đảo; cùng `createGroundGeometry(bounds, holes)` để khoét miệng giếng mà giữ UV đúng với bản đồ.
+- [Bộ dựng nội bộ](./src/models/builder.js) gộp hình học màu và dùng chung material. GLB được nạp một lần bằng [bộ nạp tài nguyên](./src/heritage-assets.js); các bản sao phên/chậu dùng chung geometry và material.
+- [Bố trí địa điểm](./src/heritage.js) và [dữ liệu bố trí](./src/village-layout.js) mới biết tọa độ, hướng nhìn và dấu nhà OSM. Va chạm được tạo trong [bản đồ](./src/map.js), không phụ thuộc việc đổi hình thức mô hình.
+
+```js
+import { createBuilding } from './src/models/buildings.js';
+import { createPalm } from './src/models/scenery.js';
+import { createPond } from './src/models/water.js';
+
+const house = createBuilding('kitchen', 9, 5, heritageAssets);
+house.position.set(20, 0, -10);
+house.rotation.y = Math.PI / 2;
+scene.add(house);
+
+const palm = createPalm(8);
+const secondPalm = palm.clone(true);
+secondPalm.position.x = 6;
+scene.add(palm, secondPalm);
+
+scene.add(createPond([[[-8,-5],[8,-5],[8,5],[-8,5],[-8,-5]]], { lotus: true }));
+```
+
+Thêm mesh vào cảnh không tự tạo va chạm: khi bố trí nhà/ao mới, phải khai báo mặt bằng tương ứng trước khi tạo danh sách chướng ngại trong bản đồ. Khi chỉ xóa một bản sao, không `dispose()` geometry/material đang được các bản sao khác dùng chung. `npm test` kiểm tra tái sử dụng mô hình, đảo trong ao, miệng giếng, UV nền và các luồng tham quan hiện có.
+
 ## Nguồn và độ chính xác
 
 [Dữ liệu GeoJSON](./lang-sen.geo.json): © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), theo giấy phép [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Bản trích lấy ngày 01/12/2026 (giờ Việt Nam) từ [OSM Map API](https://api.openstreetmap.org/api/0.6/map.json?bbox=105.5509,18.6705,105.5688,18.6865). Để tạo lại, lưu kết quả API dưới dạng JSON rồi chạy `node scripts/import-osm.mjs <đường-dẫn-tệp>`. Bộ chuyển đổi giữ hình học, tên, số hiệu, chiều đường và các thuộc tính cần để hiển thị, bỏ thông tin tài khoản người đóng góp.
 
-Mỗi đơn vị trong cảnh tương ứng một mét. Đường, ao, mảng vườn, bãi đỗ, sân đi bộ (kể cả vòng trong), hàng cây và mặt bằng nhà lấy từ OSM. Bề rộng đường, hình mái và chiều cao nhà là minh họa. Nền phẳng; vùng trống không có nghĩa là ngoài thực địa không có công trình. Tọa độ và tên **nhà cụ Nguyễn Sinh Sắc** theo [way 241936043](https://www.openstreetmap.org/way/241936043), có ghi chú cần xác minh vị trí.
+Mỗi đơn vị trong cảnh tương ứng một mét. Đường, ao, mảng vườn, bãi đỗ, sân đi bộ (kể cả vòng trong), hàng cây và mặt bằng nhà lấy từ OSM. Bề rộng đường, hình mái và chiều cao nhà là minh họa. Nền phẳng; vùng trống không có nghĩa là ngoài thực địa không có công trình. Tên các nhà trong cụm tưởng niệm đối chiếu với tọa độ ảnh 360° VR360, không theo nhãn OSM.
 
+### Tour 360° tham khảo
+
+Hai tour công khai được dùng để **quan sát và gắn liên kết**, không tải ảnh/tile vào repo:
+
+- [VR360 – Di tích Kim Liên](https://vr360.com.vn/projects/ditich-langkimlien-vr360/) (Pano2VR): `node scripts/import-panoramas.mjs` đọc `pano.xml` và ghi [danh sách điểm chụp](./assets/panoramas.json) gồm mã node, tiêu đề, kinh/vĩ độ, hướng và cờ `aerial` (ảnh drone; tọa độ đó là vị trí máy bay, không phải công trình). Điểm đến có trường `tour360` hiện nút **Xem 360°** mở thẳng node tương ứng.
+- [StarGlobal Smart Heritage 3D](https://sanpham.starglobal3d.com/smart-heritage-3d/kdt-kim-lien/) (krpano): chỉ dùng để xem sơ đồ quy hoạch và góc flycam.
+
+Tọa độ VR360 là ước lượng, lệch 10–40 m giữa các ảnh cùng một nhà; dùng để nhận diện dấu nhà OSM, không dùng làm số đo.
 ### Ảnh vệ tinh và cây
 
 - **Mặt đất:** [Sentinel‑2C L2A, 07/04/2026, ô 48QWF](https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2C_T48QWF_20260407T034116_L2A). [Ảnh màu cắt](./assets/sentinel.png) có 189 × 178 pixel, độ phân giải gốc 10 m; không đủ để nhận dạng lá sen, mái hiên hoặc từng thân cây. Kiểm tra lớp SCL (20 m) trong vùng trích, chỉ gặp lớp 4, 5 và 6, không gặp lớp mây/bóng mây. Ảnh được chiếu lại về WGS84, bắc ở trên, khớp bốn mép GeoJSON, không làm nét bằng AI. *Contains modified Copernicus Sentinel data (2026).* [Điều khoản Copernicus](https://dataspace.copernicus.eu/terms-and-conditions).

@@ -1,3 +1,8 @@
+import { centerSite, sacHouse, wellSite } from './village-layout.js';
+import { gateBlocks } from './models/scenery.js';
+import { inside } from './polygon.js';
+export { inside } from './polygon.js';
+
 // East is +X, south is +Z. One scene unit is one metre.
 export const origin = [105.5554976, 18.6747468];
 const metres = Math.PI * 6371008.8 / 180;
@@ -8,15 +13,6 @@ const roadWidths = { trunk: 11, secondary: 8, tertiary: 6.5, residential: 4.5, s
 export const roadWidth = highway => roadWidths[highway] ?? 4;
 export const heritagePins = { dinh: [105.555890, 18.675357], nhatho: [105.554022, 18.677194] };
 export const meanPoint = points => [0, 1].map(i => points.reduce((sum, p) => sum + p[i], 0) / points.length);
-
-export function inside([x, z], ring) {
-  let hit = false;
-  for (let i = 0, j = ring.length - 1; i < ring.length; j = i++) {
-    const [a, b] = ring[i], [c, d] = ring[j];
-    if ((b > z) !== (d > z) && x < (c - a) * (z - b) / (d - b) + a) hit = !hit;
-  }
-  return hit;
-}
 
 export function readMap(data) {
   const [west, south, east, north] = data.bbox;
@@ -29,17 +25,26 @@ export function readMap(data) {
   const yard = features.find(f => f.id === 'way/446762236');
   if (!yard) throw new Error('Thiếu khuôn viên Nhà văn hóa Kim Liên trên bản đồ.');
   const yardCenter = meanPoint(yard.points[0].slice(0, -1));
+  function rect([x,z],yaw,w,d,[lx,lz]=[0,0]) {
+    const c=Math.cos(yaw), s=Math.sin(yaw), cx=x+lx*c+lz*s, cz=z-lx*s+lz*c;
+    return [[-1,1],[1,1],[1,-1],[-1,-1],[-1,1]].map(([a,b]) =>
+      [cx+a*w/2*c+b*d/2*s,cz-a*w/2*s+b*d/2*c]);
+  }
   for (const [kind,w,d,yaw,center] of [
     ['dinh',15,7,-1.9,project(heritagePins.dinh)],
     ['nhatho',13,6,.64,project(heritagePins.nhatho)],
-    ['vanhoa',24,12,-Math.PI/2,yardCenter]
-  ]) {
-    const [x,z] = center;
-    const ring = [[-1,1],[1,1],[1,-1],[-1,-1],[-1,1]].map(([a,b]) =>
-      [x+a*w/2*Math.cos(yaw)+b*d/2*Math.sin(yaw),z-a*w/2*Math.sin(yaw)+b*d/2*Math.cos(yaw)]);
-    features.push({id:`model/${kind}`, kind:'building', points:[ring]});
-  }
-  const obstacles = features.filter(f => ['building', 'water'].includes(f.kind));
+    ['vanhoa',24,12,-Math.PI/2,yardCenter],
+    ['nha-cu-sac',sacHouse.width,sacHouse.depth,sacHouse.yaw,sacHouse.center]
+  ]) features.push({id:`model/${kind}`, kind:'building', points:[rect(center,yaw,w,d)]});
+  const {gate,flowerBed}=centerSite;
+  gateBlocks.forEach(([x,z,w,d],i)=>features.push({id:`${gate.id}/block-${i}`,kind:'barrier',points:[rect(gate.center,gate.yaw,w,d,[x,z])]}));
+  features.push({id:flowerBed.id,kind:'barrier',points:[rect(flowerBed.center,flowerBed.yaw,flowerBed.width,flowerBed.depth)]});
+  const wellRing=Array.from({length:49},(_,i)=>{
+    const angle=i*Math.PI*2/48, radius=wellSite.radius+.35;
+    return [wellSite.center[0]+radius*Math.cos(angle),wellSite.center[1]+radius*Math.sin(angle)];
+  });
+  features.push({id:wellSite.id,kind:'water',excavation:true,points:[wellRing]});
+  const obstacles = features.filter(f => ['building', 'water', 'barrier'].includes(f.kind));
   function canWalk(x, z) {
     return x >= left + 1 && x <= right - 1 && z >= top + 1 && z <= bottom - 1
       && !obstacles.some(f => inside([x, z], f.points[0]));

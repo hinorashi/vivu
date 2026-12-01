@@ -3,7 +3,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { roadWidth, selectCanopy } from './map.js';
 import canopy from '../assets/canopy.json';
 import { paintArrival } from './arrival.js';
-import { drawHeritage, drawLotus } from './heritage.js';
+import { drawHeritage, drawVillage } from './heritage.js';
+import { createGroundGeometry } from './models/water.js';
+import { gardenPlants } from './village-layout.js';
 
 function randomSource(seed) {
   return () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
@@ -96,9 +98,8 @@ export function buildLandscape(scene, renderer, map, satellite, arrival, heritag
   const texture = new T.CanvasTexture(canvas);
   texture.colorSpace = T.SRGBColorSpace;
   texture.anisotropy = Math.min(8, renderer.capabilities.getMaxAnisotropy());
-  const ground = new T.Mesh(new T.PlaneGeometry(right - left, bottom - top).rotateX(-Math.PI / 2),
+  const ground = new T.Mesh(createGroundGeometry(map,features.filter(f=>f.excavation).map(f=>f.points[0])),
     new T.MeshLambertMaterial({ map: texture }));
-  ground.position.set((left + right) / 2, 0, (top + bottom) / 2);
   ground.receiveShadow = true;
   scene.add(ground);
 
@@ -109,7 +110,7 @@ export function buildLandscape(scene, renderer, map, satellite, arrival, heritag
     groups.get(color).push(g);
   }
   for (const f of features.filter(f => f.kind === 'building')) {
-    if (drawHeritage(f, group, scene, heritageAssets)) continue;
+    if (drawHeritage(f, scene, heritageAssets)) continue;
     const ring = f.points[0], height = 2.9 + rand() * 1.5;
     const shape = new T.Shape(ring.slice(0, -1).map(([x, z]) => new T.Vector2(x, -z)));
     const wall = new T.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false }).rotateX(-Math.PI / 2);
@@ -118,7 +119,7 @@ export function buildLandscape(scene, renderer, map, satellite, arrival, heritag
     if (roof) group(f.id === 'way/241936043' ? '#a78550' : rand() > .5 ? '#b38561' : '#b59672', roof);
     else group('#aa896e', new T.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(0, height + .02, 0));
   }
-  drawLotus(map,group);
+  drawVillage(scene,map,heritageAssets);
   for (const [color, geometries] of groups) {
     const mesh = new T.Mesh(mergeGeometries(geometries), new T.MeshLambertMaterial({ color, side: T.DoubleSide }));
     mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
@@ -134,7 +135,7 @@ export function buildLandscape(scene, renderer, map, satellite, arrival, heritag
       for (let j = 0; j < count; j++) trees.push([x + dx * j / count, z + dz * j / count, f.height]);
     }
   }
-  trees.push(...selectCanopy(map, canopy.crowns, trees));
+  trees.push(...selectCanopy(map, canopy.crowns, trees.concat(gardenPlants.map(p=>[...p.position,p.height]))));
   const trunks = new T.InstancedMesh(new T.CylinderGeometry(.13, .22, 1, 6), new T.MeshLambertMaterial({ color: '#846b4e' }), trees.length);
   const leaves = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), new T.MeshLambertMaterial({ flatShading: true }), trees.length * 2);
   const obj = new T.Object3D(), greens = ['#76965e', '#87a361', '#648b66', '#a2ad6b'];

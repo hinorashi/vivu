@@ -4,10 +4,11 @@ import { readFileSync } from 'node:fs';
 import { project, unproject, readMap, selectCanopy, inside } from '../src/map.js';
 import { readArrival, onPath, paintArrival } from '../src/arrival.js';
 import { createVisitors } from '../src/visitors.js';
-import { BoxGeometry, Group, Mesh, MeshLambertMaterial, Scene, Matrix4, PerspectiveCamera, Vector3 } from 'three';
+import { Box3, BoxGeometry, Group, Mesh, MeshLambertMaterial, Scene, Matrix4, PerspectiveCamera, Vector3 } from 'three';
 import { readPlaces } from '../src/places.js';
 import { drawHeritage } from '../src/heritage.js';
 import { panOverview } from '../src/navigation.js';
+import { centerSite, onAxis } from '../src/village-layout.js';
 
 const map = readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json', import.meta.url))));
 const stops = readPlaces(map);
@@ -124,14 +125,11 @@ test('cultural hall renders a labeled, roofed 3D model', () => {
   };
   let maxHeight = 0;
   try {
-    assert.equal(drawHeritage(hall, (_, geometry) => {
-      geometry.computeBoundingBox();
-      maxHeight = Math.max(maxHeight, geometry.boundingBox.max.y);
-      geometry.dispose();
-    }, scene), true);
+    assert.equal(drawHeritage(hall, scene), true);
+    maxHeight = new Box3().setFromObject(scene).max.y;
     assert.ok(maxHeight > 7);
     assert.deepEqual(labels, ['NHÀ VĂN HÓA KIM LIÊN']);
-    assert.ok(scene.children.some(object => object.isMesh && object.material.map));
+    assert.ok(scene.getObjectByName('model/vanhoa/sign').material.map);
   } finally {
     if (oldDocument === undefined) delete globalThis.document;
     else globalThis.document = oldDocument;
@@ -145,13 +143,12 @@ test('photo-inspired buildings render textured roofs, bamboo screens and planter
   pot.add(new Mesh(new BoxGeometry(), material));
   const assets = { panel, pot, thatch: material, bamboo: material, tile: material };
   const scene = new Scene();
-  const batch = (_, geometry) => geometry.dispose();
   const oldDocument = globalThis.document;
   globalThis.document = { createElement: () => ({ getContext: () => ({ fillRect() {}, fillText() {} }) }) };
   try {
-    for (const id of ['way/241936043', 'way/428165586', 'way/428165580']) {
+    for (const id of ['model/nha-cu-sac', 'way/241936043', 'way/428165586', 'way/428165580']) {
       const feature = map.features.find(f => f.id === id);
-      assert.equal(drawHeritage(feature, batch, scene, assets), true);
+      assert.equal(drawHeritage(feature, scene, assets), true);
       const center = feature.points[0].slice(0, 4).reduce((p, q) => [p[0]+q[0]/4, p[1]+q[1]/4], [0,0]);
       assert.equal(map.canWalk(...center), false, id);
     }
@@ -159,20 +156,41 @@ test('photo-inspired buildings render textured roofs, bamboo screens and planter
     if (oldDocument === undefined) delete globalThis.document;
     else globalThis.document = oldDocument;
   }
-  for (const name of ['way/241936043/thatched-roof', 'way/428165586/thatched-roof',
+  for (const name of ['model/nha-cu-sac/thatched-roof', 'way/241936043/tiled-roof', 'way/428165586/tiled-roof',
     'way/428165580/lower-tiled-roof', 'way/428165580/upper-tiled-roof']) {
     const roof = scene.getObjectByName(name);
     assert.ok(roof?.geometry.attributes.uv, name);
     assert.equal(roof.geometry.attributes.uv.count, roof.geometry.attributes.position.count);
     assert.equal(roof.material, material);
   }
-  const screens = scene.children.filter(o => o.name === 'way/241936043/bamboo-screen');
-  const planters = scene.children.filter(o => o.name === 'way/428165580/planter');
+  const screens = [], planters = [];
+  scene.traverse(o => {
+    if (o.name === 'model/nha-cu-sac/bamboo-screen') screens.push(o);
+    if (o.name === 'way/428165580/planter') planters.push(o);
+  });
   assert.ok(screens.length > 0 && planters.length >= 2);
   assert.equal(screens[0].children[0].geometry, panel.children[0].geometry);
   assert.equal(planters[0].children[0].geometry, pot.children[0].geometry);
   assert.ok(scene.getObjectByName('way/428165580/sign').material.map);
-  assert.match(stops.find(s => s.id === 'way/428165580').note, /chưa xác minh/);
+  assert.match(stops.find(s => s.id === 'way/428165580').note, /ước tính/);
+});
+
+test('memorial complex footprints match the VR360 ground photos and the gate axis stays open', () => {
+  const nodes = JSON.parse(readFileSync(new URL('../assets/panoramas.json', import.meta.url))).nodes;
+  const at = id => project(nodes.find(n => n.id === id).position);
+  for (const [way, node] of [['way/241936043','node9'],['way/428165580','node49'],
+    ['way/428165586','node38'],['way/428165582','node42']]) {
+    assert.ok(inside(at(node), map.features.find(f => f.id === way).points[0]), `${node} in ${way}`);
+    assert.match(stops.find(s => s.id === way).tour360, /vr360\.com\.vn\/.+#node\d+$/);
+  }
+  for (const stop of stops) if (stop.source) assert.doesNotMatch(stop.source, /openstreetmap\.org\/model\//, stop.id);
+  for (let t = 14; t <= 104; t += 1) {
+    const p = onAxis(t);
+    if (Math.abs(t - 43) > 3) assert.ok(map.canWalk(...p), `Blocked axis at ${t}`);
+  }
+  assert.equal(map.canWalk(...onAxis(90, 2.6)), false);
+  assert.equal(map.canWalk(...onAxis(43)), false);
+  assert.ok(Math.hypot(...[0,1].map(i => centerSite.gate.center[i] - at('node54')[i])) < 15);
 });
 
 test('licensed 3D models include their resources for offline use', () => {
