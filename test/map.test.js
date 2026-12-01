@@ -2,13 +2,54 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import { project, unproject, readMap, selectCanopy, inside } from '../src/map.js';
-import { readArrival, onPath } from '../src/arrival.js';
+import { readArrival, onPath, paintArrival } from '../src/arrival.js';
 import { createVisitors } from '../src/visitors.js';
-import { Scene, Matrix4 } from 'three';
+import { Scene, Matrix4, PerspectiveCamera, Vector3 } from 'three';
 import { readPlaces } from '../src/places.js';
+import { drawHeritage } from '../src/heritage.js';
+import { panOverview } from '../src/navigation.js';
 
 const map = readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json', import.meta.url))));
 const stops = readPlaces(map);
+
+test('overview panning follows the view, preserves the camera offset and normalizes diagonals', () => {
+  function view(yaw = 0) {
+    const camera = new PerspectiveCamera(), orbit = { target: new Vector3(), update() {} };
+    camera.position.set(0, 100, 50); camera.rotation.y = yaw;
+    return { camera, orbit };
+  }
+  const bounds = { left: -1000, right: 1000, top: -1000, bottom: 1000 };
+  const straight = view(Math.PI / 2), diagonal = view(Math.PI / 2);
+  const offset = straight.camera.position.clone().sub(straight.orbit.target);
+  panOverview(straight.camera, straight.orbit, bounds, 1, 0, 1, false);
+  panOverview(diagonal.camera, diagonal.orbit, bounds, 1, 1, 1, false);
+  assert.ok(straight.orbit.target.x < 0 && Math.abs(straight.orbit.target.z) < 1e-9);
+  assert.deepEqual(straight.camera.position.clone().sub(straight.orbit.target).toArray(), offset.toArray());
+  assert.ok(Math.abs(straight.orbit.target.length() - diagonal.orbit.target.length()) < 1e-9);
+  assert.ok(diagonal.orbit.target.z < 0);
+});
+
+test('overview panning scales with zoom and shift, and clamps camera and target together', () => {
+  function view(height) {
+    const camera = new PerspectiveCamera(), orbit = { target: new Vector3(), update() {} };
+    camera.position.y = height;
+    return { camera, orbit };
+  }
+  const bounds = { left: -1000, right: 1000, top: -1000, bottom: 1000 };
+  const near = view(100), far = view(200), fast = view(100);
+  for (const [v, sprint] of [[near,false],[far,false],[fast,true]]) {
+    panOverview(v.camera, v.orbit, bounds, 1, 0, 1, sprint);
+  }
+  assert.ok(far.orbit.target.z < near.orbit.target.z);
+  assert.ok(Math.abs(fast.orbit.target.z - 2 * near.orbit.target.z) < 1e-9);
+  const edge = view(100);
+  edge.orbit.target.x = 18; edge.camera.position.x = 18;
+  panOverview(edge.camera, edge.orbit, { left: -20, right: 20, top: -20, bottom: 20 }, 0, 1, 1, false);
+  assert.equal(edge.orbit.target.x, 19);
+  assert.equal(edge.camera.position.x, 19);
+  panOverview(edge.camera, edge.orbit, { left: -20, right: 20, top: -20, bottom: 20 }, 0, 1, 1, false);
+  assert.equal(edge.camera.position.x, 19);
+});
 
 test('arrival starts on QL46, turns at the real junction, ends inside parking and stays on roads', () => {
   const {route,loop} = readArrival(map);
@@ -26,6 +67,21 @@ test('arrival starts on QL46, turns at the real junction, ends inside parking an
   }
 });
 
+test('arrival draws the road route without a speculative village boundary', () => {
+  const strokes = [], labels = [];
+  let fills = 0;
+  const context = {
+    save() {}, restore() {}, beginPath() {}, closePath() {}, setLineDash() {},
+    moveTo() {}, lineTo() {}, fill() { fills++; },
+    stroke() { strokes.push(this.strokeStyle); },
+    strokeText() {}, fillText(text) { labels.push(text); }
+  };
+  paintArrival(context, readArrival(map));
+  assert.equal(fills, 0);
+  assert.ok(strokes.includes('#d35e30'));
+  assert.ok(!labels.some(label => label.includes('Đường vòng Làng Sen')));
+});
+
 test('cars, motorcycles and bicycles advance independently and pause at zero elapsed time', () => {
   const scene=new Scene(),visitors=createVisitors(scene,readArrival(map));
   for(const kind of ['car','motorbike','bicycle']){
@@ -40,6 +96,45 @@ test('illustrated đình and ancestral hall have solid footprints and outdoor vi
     const stop=stops.find(s=>s.id===id);
     assert.equal(map.canWalk(...stop.anchor),false);
     assert.ok(map.canWalk(...stop.eye));
+  }
+});
+
+test('illustrated cultural hall fits the OSM yard and has a clear outdoor approach', () => {
+  const stop = stops.find(s => s.id === 'way/446762236');
+  const yard = map.features.find(f => f.id === stop.id);
+  const hall = map.features.find(f => f.id === 'model/vanhoa');
+  assert.ok(hall.points[0].slice(0, -1).every(p => inside(p, yard.points[0])));
+  assert.equal(map.canWalk(...stop.anchor), false);
+  for (let t = 0; t <= .65; t += .05) {
+    const point = stop.eye.map((v, i) => v + t * (stop.anchor[i] - v));
+    assert.ok(map.canWalk(...point), `Blocked cultural hall approach at ${t}`);
+  }
+  assert.deepEqual(selectCanopy(map, [[...unproject(stop.anchor), 7]], []), []);
+  assert.match(stop.note, /phỏng dựng/);
+  assert.equal(stop.source, 'https://www.openstreetmap.org/way/446762236');
+});
+
+test('cultural hall renders a labeled, roofed 3D model', () => {
+  const hall = map.features.find(f => f.id === 'model/vanhoa'), scene = new Scene(), labels = [];
+  const oldDocument = globalThis.document;
+  globalThis.document = {
+    createElement() {
+      return { getContext: () => ({ fillRect() {}, fillText(text) { labels.push(text); } }) };
+    }
+  };
+  let maxHeight = 0;
+  try {
+    assert.equal(drawHeritage(hall, (_, geometry) => {
+      geometry.computeBoundingBox();
+      maxHeight = Math.max(maxHeight, geometry.boundingBox.max.y);
+      geometry.dispose();
+    }, scene), true);
+    assert.ok(maxHeight > 7);
+    assert.deepEqual(labels, ['NHÀ VĂN HÓA KIM LIÊN']);
+    assert.ok(scene.children.some(object => object.isMesh && object.material.map));
+  } finally {
+    if (oldDocument === undefined) delete globalThis.document;
+    else globalThis.document = oldDocument;
   }
 });
 

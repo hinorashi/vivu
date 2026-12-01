@@ -109,7 +109,7 @@ export function buildLandscape(scene, renderer, map, satellite, arrival) {
     groups.get(color).push(g);
   }
   for (const f of features.filter(f => f.kind === 'building')) {
-    if (drawHeritage(f, group)) continue;
+    if (drawHeritage(f, group, scene)) continue;
     const ring = f.points[0], height = 2.9 + rand() * 1.5;
     const shape = new T.Shape(ring.slice(0, -1).map(([x, z]) => new T.Vector2(x, -z)));
     const wall = new T.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false }).rotateX(-Math.PI / 2);

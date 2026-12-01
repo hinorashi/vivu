@@ -1,16 +1,16 @@
 import * as T from 'three';
 import { inside } from './map.js';
 
-// Original low-poly interpretations. Frontages face the visitor viewpoints;
-// neither the dimensions nor the identification of the memorial footprint are surveyed.
+// Original low-poly interpretations; dimensions and frontages are not surveyed.
 const halls = {
   'model/dinh': ['dinh',29,-72],
   'model/nhatho': ['nhatho',-144,-257],
+  'model/vanhoa': ['vanhoa',373,395],
   'way/428165580': ['memorial',-1,-63],
   'way/241936043': ['thatch',-25,-44]
 };
 
-export function drawHeritage(f, batch) {
+export function drawHeritage(f, batch, scene) {
   if (!halls[f.id]) return false;
   const [style,eyeX,eyeZ] = halls[f.id];
   const [a,b,c,d] = f.points[0];
@@ -28,6 +28,42 @@ export function drawHeritage(f, batch) {
     part(color,new T.BoxGeometry(width,height,length),x,y,z);
   }
   const front=depth/2;
+  if (style === 'vanhoa') {
+    box('#c1b8a7',0,.18,0,w+.8,.36,depth+.8);
+    box('#e8dcc2',0,2.55,0,w,4.75,depth);
+    box('#c4b59c',0,4.85,0,w+.3,.25,depth+.3);
+    box('#a2745c',0,.3,front+.8,14,.25,1.8);
+    box('#dfd1b7',0,4.25,front+.85,14,.6,1.9);
+    for (const x of [-5.8,-2.9,2.9,5.8]) {
+      box('#ded1b9',x,2.25,front+1.45,.38,3.9,.38);
+      box('#b7a792',x,.4,front+1.45,.58,.25,.58);
+    }
+    box('#76584a',0,1.65,front+.06,3.2,2.9,.12);
+    box('#b99c76',0,1.65,front+.13,.08,2.9,.04);
+    for (const x of [-9,-6,-3,3,6,9]) {
+      box('#79695a',x,2.45,front+.05,1.8,1.9,.1);
+      box('#afc1b4',x,2.45,front+.12,1.55,1.65,.04);
+      box('#79695a',x,2.45,front+.16,.06,1.65,.04);
+    }
+    const W=w/2+.65,D=depth/2+.65,y=4.95,peak=7.15;
+    const a=[-W,y,-D],b=[W,y,-D],c1=[W,y,D],d1=[-W,y,D],l=[-W,peak,0],r=[W,peak,0];
+    const roof=new T.BufferGeometry();
+    roof.setAttribute('position',new T.Float32BufferAttribute([a,l,r,a,r,b,d1,c1,r,d1,r,l,a,d1,l,b,r,c1].flat(),3));
+    roof.computeVertexNormals(); part('#a65c46',roof);
+
+    const canvas=document.createElement('canvas');
+    canvas.width=1024; canvas.height=96;
+    const context=canvas.getContext('2d');
+    context.fillStyle='#923c31'; context.fillRect(0,0,canvas.width,canvas.height);
+    context.fillStyle='#fff0c8'; context.font='bold 55px sans-serif';
+    context.textAlign='center'; context.textBaseline='middle';
+    context.fillText('NHÀ VĂN HÓA KIM LIÊN',canvas.width/2,canvas.height/2);
+    const texture=new T.CanvasTexture(canvas); texture.colorSpace=T.SRGBColorSpace;
+    const sign=new T.Mesh(new T.PlaneGeometry(12.8,.9),new T.MeshBasicMaterial({map:texture}));
+    sign.position.set(0,4.25,front+1.81).applyAxisAngle(new T.Vector3(0,1,0),yaw).add(new T.Vector3(cx,0,cz));
+    sign.rotation.y=yaw; scene.add(sign);
+    return true;
+  }
   box('#c1afa0',0,.17,0,w+.8,.34,depth+1);
   box(thatch?'#c9ac79':'#d7c09f',0,h/2+.24,-depth*.10,w-.55,h,depth*.72);
   for(let i=0;i<5;i++){

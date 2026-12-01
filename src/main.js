@@ -7,6 +7,7 @@ import { readPlaces } from './places.js';
 import { buildLandscape } from './landscape.js';
 import { readArrival } from './arrival.js';
 import { createVisitors } from './visitors.js';
+import { panOverview } from './navigation.js';
 
 const $ = selector => document.querySelector(selector);
 const canvas = $('#scene'), status = $('#status'), about = $('#about');
@@ -51,7 +52,7 @@ async function start() {
   const buttons = [], anchors = [];
   const keys = new Set(), touch = matchMedia('(pointer:coarse)').matches;
   const hints = {
-    overview: touch ? 'Vuốt để xoay · Chụm để thu phóng' : 'Kéo để xoay · Cuộn để thu phóng',
+    overview: touch ? 'Vuốt để xoay · Chụm để thu phóng' : 'WASD / mũi tên di chuyển · Kéo xoay · Cuộn thu phóng',
     walk: touch ? 'Vuốt để nhìn · Dùng phím mũi tên để đi' : 'WASD / ↑↓←→ để đi · Kéo để nhìn · Esc về toàn cảnh',
     fly: touch ? 'Vuốt để nhìn · ＋ / − để đổi độ cao' : 'WASD để bay · E lên / Q xuống · Kéo để nhìn · Esc về toàn cảnh'
   };
@@ -78,7 +79,7 @@ async function start() {
     $('#place-detail').hidden=value;
   }
   function fitArrival(){
-    const pts=arrival.route.points.concat(arrival.zone);
+    const pts=arrival.route.points.concat(roadLabels.map(({anchor})=>[anchor.x,anchor.z]));
     const xs=pts.map(p=>p[0]),zs=pts.map(p=>p[1]), west=Math.min(...xs),east=Math.max(...xs),north=Math.min(...zs),south=Math.max(...zs);
     orbit.target.set((east+west)/2,0,(north+south)/2);
     const height=1.28*Math.max((east-west)/camera.aspect,south-north)/(2*Math.tan(camera.fov*Math.PI/360));
@@ -86,7 +87,7 @@ async function start() {
   }
   routeButton.onclick=()=>{
     const open=!wide;setMode('overview');
-    if(open){wideState(true);fitArrival();$('#hint').textContent=`Quốc lộ 46 → vòng xuyến → bãi xe · ${routeLength} km`;}
+    if(open){wideState(true);fitArrival();$('#hint').textContent=`${touch?'Vuốt để xoay':'WASD / mũi tên di chuyển'} · QL46 → bãi xe · ${routeLength} km`;}
     canvas.focus();
   };
   orbit.addEventListener('change', () => { dirty = true; });
@@ -179,8 +180,9 @@ async function start() {
   canvas.addEventListener('lostpointercapture', () => { drag = null; });
   const movement = new Set(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyQ','KeyE','ShiftLeft','ShiftRight']);
   window.addEventListener('keydown', e => {
-    if (about.open || orbit.enabled || e.target instanceof HTMLSelectElement || e.altKey || e.ctrlKey || e.metaKey) return;
-    if (e.code === 'Escape') { setMode('overview'); return; }
+    if (about.open || e.target instanceof HTMLSelectElement || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.code === 'Escape') { if (!orbit.enabled) setMode('overview'); return; }
+    if (orbit.enabled && (e.code === 'KeyQ' || e.code === 'KeyE')) return;
     if (movement.has(e.code)) { e.preventDefault(); keys.add(e.code); }
   });
   window.addEventListener('keyup', e => keys.delete(e.code));
@@ -194,6 +196,10 @@ async function start() {
   function move(dt) {
     const held = (...codes) => Number(codes.some(c => keys.has(c)));
     const f = held('KeyW','ArrowUp') - held('KeyS','ArrowDown'), s = held('KeyD','ArrowRight') - held('KeyA','ArrowLeft');
+    if (mode === 'overview') {
+      panOverview(camera, orbit, map, f, s, dt, held('ShiftLeft','ShiftRight'));
+      return;
+    }
     const u = mode === 'fly' ? held('KeyE') - held('KeyQ') : 0;
     const speed = (mode === 'fly' ? 27 : 3.3) * (held('ShiftLeft','ShiftRight') ? 2 : 1);
     const d = speed * dt / Math.max(1, Math.hypot(f, s, u)), yaw = camera.rotation.y;
@@ -223,7 +229,7 @@ async function start() {
     if(wide){
       const ink=$('#route-ink'),pen=ink.getContext('2d'),w=ink.width,h=ink.height;
       pen.clearRect(0,0,w,h);pen.lineJoin=pen.lineCap='round';
-      function trace(points,close){
+      function trace(points){
         pen.beginPath();
         for(const [i,[x,z]] of points.entries()){
           projected.set(x,.1,z).project(camera);
@@ -231,12 +237,9 @@ async function start() {
           const sx=(1+projected.x)*w/2,sy=(1-projected.y)*h/2;
           if(i) pen.lineTo(sx,sy);else pen.moveTo(sx,sy);
         }
-        if(close) pen.closePath();return true;
+        return true;
       }
-      if(trace(arrival.zone,true)){
-        pen.fillStyle='#ffcb4e40';pen.fill();pen.lineWidth=2;pen.strokeStyle='#ffdc78';pen.stroke();
-      }
-      if(trace(arrival.route.points,false)){
+      if(trace(arrival.route.points)){
         pen.lineWidth=5;pen.strokeStyle='#fff0c8';pen.stroke();pen.lineWidth=2.8;pen.strokeStyle='#dc5729';pen.stroke();
       }
       const used=[];
@@ -274,7 +277,7 @@ async function start() {
   }
   let last = performance.now(), lastTraffic=last;
   renderer.setAnimationLoop(time => {
-    if (!orbit.enabled && !about.open && keys.size) {
+    if (!about.open && keys.size) {
       move(Math.min(.05, Math.max(0, (time - last) / 1000)));
       dirty = true;
     }

@@ -49,27 +49,20 @@ export function readArrival(map) {
     circle = lookup(426084993), village = lookup(428166405), parking = lookup(428481157), cross = lookup(428166815);
   const route = itinerary([highway,access,slip,circle,village,parking], project([105.5675925,18.68506]), parking.points[0]);
   const loop = itinerary([access,slip,circle,village,cross], cross.points[0], cross.points[0]);
-  // Schematic visitor area around the Làng Sen stops, not a cadastral boundary.
-  const zone = [[-226,57],[-182,-97],[-87,-134],[28,-129],[86,-96],[98,-41],[71,24],[24,96],[-95,137],[-207,106]];
   const labels = [
     { text: highway.name, point: highway.points[18] },
     { text: 'Đường vào khu di tích', point: access.points[9] },
-    { text: 'Đường vòng Làng Sen', point: village.points[24] },
     { text: 'Bãi xe · cụm Làng Sen', point: route.points.at(-1) }
   ];
-  return { route, loop, zone, labels };
+  return { route, loop, labels };
 }
 
 export function paintArrival(c, arrival) {
-  const {route, zone, labels} = arrival;
+  const {route, labels} = arrival;
   c.save();
   function line(points) {
     c.beginPath(); points.forEach(([x,z],i) => i ? c.lineTo(x,z) : c.moveTo(x,z));
   }
-  line(zone); c.closePath();
-  c.fillStyle = 'rgba(255,215,95,.12)'; c.fill();
-  c.strokeStyle = '#fff2b0'; c.lineWidth = 3.4; c.stroke();
-  c.setLineDash([6,3]); c.strokeStyle = '#906c23'; c.lineWidth = 1.8; c.stroke(); c.setLineDash([]);
   line(route.points); c.strokeStyle = '#fff0bd'; c.lineWidth = 5; c.stroke();
   c.strokeStyle = '#d35e30'; c.lineWidth = 3.2; c.stroke();
   for (let d = 24; d < route.length; d += 54) {

@@ -7,6 +7,7 @@ export const unproject = ([x, z]) => [origin[0] + x / east, origin[1] - z / metr
 const roadWidths = { trunk: 11, secondary: 8, tertiary: 6.5, residential: 4.5, service: 3.2, footway: 1.8, track: 2.8 };
 export const roadWidth = highway => roadWidths[highway] ?? 4;
 export const heritagePins = { dinh: [105.555890, 18.675357], nhatho: [105.554022, 18.677194] };
+export const meanPoint = points => [0, 1].map(i => points.reduce((sum, p) => sum + p[i], 0) / points.length);
 
 export function inside([x, z], ring) {
   let hit = false;
@@ -25,8 +26,15 @@ export function readMap(data) {
     points: geometry.type === 'Polygon' ? geometry.coordinates.map(r => r.map(project))
       : geometry.type === 'LineString' ? geometry.coordinates.map(project) : project(geometry.coordinates)
   }));
-  for (const [kind,w,d,yaw] of [['dinh',15,7,-1.9],['nhatho',13,6,.64]]) {
-    const [x,z] = project(heritagePins[kind]);
+  const yard = features.find(f => f.id === 'way/446762236');
+  if (!yard) throw new Error('Thiếu khuôn viên Nhà văn hóa Kim Liên trên bản đồ.');
+  const yardCenter = meanPoint(yard.points[0].slice(0, -1));
+  for (const [kind,w,d,yaw,center] of [
+    ['dinh',15,7,-1.9,project(heritagePins.dinh)],
+    ['nhatho',13,6,.64,project(heritagePins.nhatho)],
+    ['vanhoa',24,12,-Math.PI/2,yardCenter]
+  ]) {
+    const [x,z] = center;
     const ring = [[-1,1],[1,1],[1,-1],[-1,-1],[-1,1]].map(([a,b]) =>
       [x+a*w/2*Math.cos(yaw)+b*d/2*Math.sin(yaw),z-a*w/2*Math.sin(yaw)+b*d/2*Math.cos(yaw)]);
     features.push({id:`model/${kind}`, kind:'building', points:[ring]});

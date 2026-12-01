@@ -1,4 +1,4 @@
-import { heritagePins, origin, project, unproject } from './map.js';
+import { heritagePins, meanPoint, origin, project, unproject } from './map.js';
 
 const places = [
   { id: 'way/241936043', name: 'Nhà cụ Nguyễn Sinh Sắc', eye: [-25, -44],
@@ -13,8 +13,8 @@ const places = [
     source: 'https://dulichnamdan.nghean.gov.vn/vi/dinhlangsen' },
   { id: 'nha-tho-nguyen-sinh', name: 'Nhà thờ họ Nguyễn Sinh', position: heritagePins.nhatho, eye: [-144, -257],
     source: 'https://dulichnamdan.nghean.gov.vn/vi/nhathonguyensinh' },
-  { id: 'way/446762236', name: 'Nhà văn hóa Kim Liên', eye: [387, 394],
-    note: 'OSM đánh dấu khuôn viên, chưa có mặt bằng của riêng tòa nhà.' },
+  { id: 'way/446762236', name: 'Nhà văn hóa Kim Liên', eye: [373, 395], labelHeight: 8,
+    note: 'OSM chỉ đánh dấu khuôn viên; hình dáng và vị trí tòa nhà là phỏng dựng.' },
   { id: 'lang-sen', name: 'Làng Sen Quê Bác', position: origin, eye: [0, 16],
     mapsUrl: 'https://maps.app.goo.gl/6HNV7NbQZ4jLYAFt6', note: 'Ghim địa danh Làng Sen được chia sẻ trên Google Maps.' },
   { id: 'nut-re-ql46', name: 'Nút rẽ Quốc lộ 46', position: [105.5651961,18.6849095], eye: [1013,-1121],
@@ -25,12 +25,12 @@ const places = [
 
 export function readPlaces(map) {
   return places.map(place => {
-    let position = place.position, labelHeight = 2, source = place.source, note = place.note;
+    let position = place.position, labelHeight = place.labelHeight ?? 2, source = place.source, note = place.note;
     if (!position) {
       const f = map.features.find(f => f.id === place.id);
       if (!f) throw new Error(`Thiếu đối tượng OSM cho ${place.name}.`);
       const points = f.kind === 'trees' ? f.points : f.points[0].slice(0, -1);
-      position = unproject([0, 1].map(i => points.reduce((sum, p) => sum + p[i], 0) / points.length));
+      position = unproject(meanPoint(points));
       if (f.kind === 'building') labelHeight = 6.5;
       source = `https://www.openstreetmap.org/${f.id}`;
       note ??= 'Điểm cảnh quan theo mặt bằng OpenStreetMap.';
