@@ -1,5 +1,8 @@
 node_modules/
 dist/
 .env.local
+.env.dev
+.env.prod
+.env.*.local
 **/*.log
 set-env.sh

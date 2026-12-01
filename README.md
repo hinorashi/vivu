@@ -13,6 +13,8 @@ npm run dev
 
 Mở địa chỉ Vite in trên terminal. `npm test` kiểm tra phép chiếu và vị trí đi bộ; `npm run build` xuất trang tĩnh vào `dist`; `npm run preview` phục vụ bản đã build. Dữ liệu và thư viện của bản đồ 3D được đóng gói cùng ứng dụng, không cần API key, CDN hay truy vấn bản đồ lúc tham quan. Nếu bật góp ý cộng đồng, frontend nạp Supabase client theo nhu cầu và kết nối Auth, Postgres, Realtime qua cấu hình công khai.
 
+Vite dùng hai mode cố định: `npm run dev` nạp `.env.dev`, còn `npm run build` và `npm run preview` nạp `.env.prod`. `npm run build:dev` chỉ dùng khi cần kiểm tra artifact của profile phát triển.
+
 ## Góp ý trực tiếp trong cảnh 3D
 
 Góp ý là một lớp tương tác trong bản đồ, không phải form tách biệt. Khách chưa đăng nhập có thể đọc các ghim và bình luận đã duyệt. Người dùng đăng nhập qua Google hoặc Facebook có thể:
@@ -21,41 +23,52 @@ Góp ý là một lớp tương tác trong bản đồ, không phải form tách
 2. Nút **Ghim góp ý trên bản đồ** ở khu thông tin mở form cho địa điểm Vi Vu đang chọn và tự gắn `place_id`.
 3. Trong panel góp ý, bấm **Góp ý trên bản đồ** để chuyển chuột thành pin nhấp nháy rồi chọn trực tiếp một tọa độ trong cảnh 3D.
 4. Bấm nhãn loại góp ý để chọn; bấm lại để bỏ chọn. Không chọn loại nào được lưu thành `Góp ý chung`.
-5. Thêm mô tả, chọn công khai/riêng và tùy chọn ẩn danh.
-6. Trả lời một thread; bình luận mới cũng chờ duyệt để tránh spam và ngôn từ không phù hợp.
+5. Thêm mô tả, chọn công khai/riêng và tùy chọn ẩn danh. Khi ẩn danh, bí danh được lưu trong hồ sơ để tái sử dụng; bản sao tại thời điểm gửi gắn cùng góp ý/bình luận.
+6. Trả lời một thread; bình luận mới cũng chờ duyệt để tránh spam và ngôn từ không phù hợp. Tác giả có thể xóa mềm góp ý hoặc bình luận của mình; nội dung biến khỏi giao diện nhưng vẫn hiện trong nhật ký quản trị.
 
 Pin công khai được project vào cùng camera/tọa độ của bản đồ. Thay đổi feedback, trạng thái và bình luận được Realtime đồng bộ cho các khách đang xem; riêng tư và nội dung `pending/rejected` bị Row Level Security chặn khỏi frontend công khai.
 
 ### Supabase
 
-GitHub Pages chỉ phục vụ frontend. [Supabase migration](./supabase/migrations/20261201140000_feedback.sql) tạo các bảng `profiles`, `admins`, `feedback`, `feedback_comments`, `feedback_events`, trigger tạo profile/cập nhật thời gian/ghi audit log và toàn bộ RLS.
+GitHub Pages chỉ phục vụ frontend. [Migration nền](./supabase/migrations/20261201140000_feedback.sql) và [migration môi trường](./supabase/migrations/20261202030000_environment_schemas.sql) tạo bảng `profiles`, `admins`, `feedback`, `feedback_comments`, event, trigger, RPC, Realtime và toàn bộ RLS trong hai schema:
 
-1. Tạo một project Supabase.
-2. Cài dependencies và chạy migration bằng Supabase CLI thay vì copy từng file vào SQL Editor:
+| Profile | File cấu hình | Schema |
+|---|---|---|
+| `dev` | `.env.dev` | `vivu_dev` |
+| `prod` | `.env.prod` | `vivu_prod` |
+
+Nên dùng **hai Supabase project riêng**, mỗi project chỉ được frontend của một profile truy cập. Hai schema giúp lệnh SQL/RPC/Realtime chọn đúng namespace; hai project riêng thêm cách ly hoàn toàn cho `auth.users`, Storage và các dữ liệu do Supabase quản lý. Không dùng chung một project nếu không chấp nhận cùng danh sách tài khoản và thao tác xóa tài khoản tác động cả hai môi trường.
+
+1. Tạo một project Supabase cho dev và một project cho production. Từ project đã có dữ liệu, migration mới tự sao chép bảng `public` sang `vivu_prod`; `vivu_dev` bắt đầu rỗng.
+2. Trong repo, sao chép [.env.dev.example](./.env.dev.example) thành `.env.dev` và [.env.prod.example](./.env.prod.example) thành `.env.prod`. Điền URL, Publishable Key và giữ đúng cặp profile/schema.
+3. Trong **Supabase Dashboard → Data API → Exposed schemas**, thêm `vivu_dev` ở project dev và `vivu_prod` ở project production. CLI local đọc danh sách schema từ [config.jsonc](./supabase/config.jsonc).
+4. Cài dependencies và chạy migration bằng Supabase CLI trên từng project thay vì copy từng file vào SQL Editor:
 
    ```powershell
    npm ci
    npm run db:login
-   npm run db:link -- --project-ref <project-ref>
+   npm run db:link -- --project-ref <dev-project-ref>
+   npm run db:push
+
+   npm run db:link -- --project-ref <prod-project-ref>
    npm run db:push
    ```
 
    CLI lưu project link local; migration vẫn nằm trong `supabase/migrations/` và có lịch sử áp dụng trong database.
-3. Trong **Authentication → URL Configuration**, thêm URL GitHub Pages và URL phát triển vào Redirect URLs. Site URL nên là URL trang chủ chính thức.
-4. Bật Google/Facebook trong **Authentication → Providers**, lưu Client Secret chỉ trong Supabase Dashboard. Cấu hình từng provider theo các mục bên dưới.
-5. Đăng nhập tài khoản quản trị một lần qua [trang admin](./admin.html). Nếu chưa có quyền, trang sẽ hiện email + UUID của phiên hiện tại và nút copy lệnh cấp quyền.
-6. Trong terminal local, cấp quyền bằng email:
+5. Trong **Authentication → URL Configuration** của từng project, thêm URL GitHub Pages và URL phát triển vào Redirect URLs. Site URL production nên là URL trang chủ chính thức.
+6. Bật Google/Facebook trong **Authentication → Providers**, lưu Client Secret chỉ trong Supabase Dashboard. Cấu hình từng provider theo các mục bên dưới.
+7. Đăng nhập tài khoản quản trị một lần qua [trang admin](./admin.html). Nếu chưa có quyền, trang sẽ hiện email + UUID của phiên hiện tại và nút copy lệnh cấp quyền đúng profile.
+8. Trong terminal local, cấp quyền bằng email:
 
    ```powershell
-   $env:SUPABASE_URL="https://<project-ref>.supabase.co"
    $env:SUPABASE_SECRET_KEY="sb_secret_..."
-   npm run admin:grant -- --email "user@example.com"
+   npm run admin:grant:dev -- --email "user@example.com"
+   npm run admin:grant:prod -- --email "user@example.com"
    ```
 
-   Có thể thu hồi bằng `npm run admin:grant -- --email "user@example.com" --remove`. Secret key chỉ tồn tại trong process terminal hiện tại; đừng đặt vào `.env.local`, `VITE_*`, commit hoặc GitHub Variables.
+   Có thể thu hồi bằng cách thêm `--remove`. URL được đọc từ `.env.dev` hoặc `.env.prod`; script bắt buộc profile và từ chối schema không khớp. Secret key chỉ tồn tại trong process terminal hiện tại; đừng đặt vào `.env.dev`, `.env.prod`, `VITE_*`, commit hoặc GitHub Variables.
 
-7. Đặt Project URL và Publishable Key vào `.env.local` theo [.env.example](./.env.example).
-8. Khi deploy GitHub Pages, tạo repository variables `VITE_SUPABASE_URL` và `VITE_SUPABASE_PUBLISHABLE_KEY`. [Workflow](./.github/workflows/deploy.yml) đưa hai giá trị công khai này vào bản build.
+9. Khi deploy GitHub Pages, tạo repository variables `VITE_SUPABASE_URL` và `VITE_SUPABASE_PUBLISHABLE_KEY` cho project production. [Workflow](./.github/workflows/deploy.yml) cố định `VITE_SUPABASE_PROFILE=prod` và `VITE_SUPABASE_SCHEMA=vivu_prod` cho bản build.
 
 Có thể chạy wizard PowerShell để đi qua toàn bộ Facebook/Supabase/GitHub setup:
 
@@ -63,7 +76,7 @@ Có thể chạy wizard PowerShell để đi qua toàn bộ Facebook/Supabase/Gi
 powershell -ExecutionPolicy Bypass -File .\scripts\setup-facebook-supabase.ps1
 ```
 
-Wizard mở đúng dashboard, áp migration bằng Supabase CLI, viết hai biến công khai vào `.env.local`, và dùng `gh variable` nếu GitHub CLI đã đăng nhập. Facebook App Secret chỉ được dán trực tiếp trong Supabase Dashboard, không đi qua script hay repo.
+Mặc định wizard cấu hình profile `prod`, mở đúng dashboard, áp migration, cập nhật `.env.prod` và dùng `gh variable` nếu GitHub CLI đã đăng nhập. Chạy với `-Environment dev` để tạo `.env.dev`; profile này không ghi đè GitHub Actions Variables của production. Facebook App Secret chỉ được dán trực tiếp trong Supabase Dashboard, không đi qua script hay repo.
 
 #### Facebook Login
 
@@ -123,7 +136,7 @@ Google là lựa chọn phù hợp để cho người dùng công chúng đăng 
    - Redirect URLs: production root, `admin.html`, `data-deletion.html`, cùng các URL local tương ứng.
 8. Deploy Vi Vu và kiểm tra đăng nhập Google từ cả trang bản đồ và trang admin.
 
-Google Client Secret chỉ lưu trong Supabase Dashboard. Không đưa secret này vào `.env.local`, GitHub Actions Variables hoặc mã nguồn. Client ID cũng không cần đưa vào frontend vì `supabase.auth.signInWithOAuth({ provider: 'google' })` gọi flow qua Supabase.
+Google Client Secret chỉ lưu trong Supabase Dashboard. Không đưa secret này vào `.env.dev`, `.env.prod`, GitHub Actions Variables hoặc mã nguồn. Client ID cũng không cần đưa vào frontend vì `supabase.auth.signInWithOAuth({ provider: 'google' })` gọi flow qua Supabase.
 
 Publishable key thiết kế để dùng ở browser và được RLS bảo vệ. Tuyệt đối không đưa `service_role` key, database password, OAuth client secret hay provider secret vào biến `VITE_*`, GitHub Variables hoặc mã nguồn. Trang admin không có secret riêng: mỗi thao tác vẫn phải vượt qua RLS và `is_feedback_admin()`.
 
@@ -136,12 +149,14 @@ Publishable key thiết kế để dùng ở browser và được RLS bảo vệ
 
 #### Các biến Supabase: biến nào thực sự cần?
 
-Kiến trúc Vi Vu hiện tại là **GitHub Pages → Supabase REST/Auth/Realtime trực tiếp**, không có backend riêng. Frontend chỉ cần hai biến:
+Kiến trúc Vi Vu hiện tại là **GitHub Pages → Supabase REST/Auth/Realtime trực tiếp**, không có backend riêng. Frontend chỉ cần bốn biến, trong đó hai biến profile/schema là cặp cố định theo mode:
 
 | Biến | Cần trong Vi Vu hiện tại? | Ghi chú bảo mật |
 |---|---:|---|
 | `VITE_SUPABASE_URL` | Có | Project URL công khai. |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Có | Khóa công khai, được quyền Postgres `anon`/`authenticated` và RLS giới hạn. Có thể xuất hiện trong bundle trình duyệt. |
+| `VITE_SUPABASE_PROFILE` | Có | `dev` hoặc `prod`; phải khớp mode Vite. |
+| `VITE_SUPABASE_SCHEMA` | Có | `vivu_dev` hoặc `vivu_prod`; cấu hình không khớp profile sẽ dừng build/runtime. |
 | `SUPABASE_SECRET_KEY` / `service_role` | Không | Bypass RLS, chỉ dùng ở server, Edge Function hoặc job mà bạn hoàn toàn kiểm soát. Không đặt trong `VITE_*`, GitHub Pages bundle hay GitHub Variables. |
 | `SUPABASE_JWKS_URL` | Không | URL công khai chứa khóa xác minh JWT; chỉ cần khi một backend riêng tự verify JWT. Supabase client hiện đã nhận, refresh và gửi JWT; Supabase REST/Auth/Realtime tự xác minh. |
 | Google/Facebook Client Secret | Không ở frontend | Chỉ lưu trong Supabase **Authentication → Providers**. OAuth Client ID/App ID là thông tin công khai, nhưng trong luồng hiện tại frontend không cần chúng vì Supabase quản lý OAuth. |
@@ -156,13 +171,13 @@ Kế hoạch hiện tại đủ dùng với Supabase Free ở quy mô nhỏ: unl
 
 ### Kiểm duyệt
 
-Trang [admin.html](./admin.html) có ba phần:
+Trang quản trị có hai chức năng chính trên thanh tiêu đề: [góp ý cộng đồng](./admin.html) và [graph nguồn](./admin/graph.html). Trong phần góp ý cộng đồng có ba tab:
 
-- Duyệt/từ chối/đánh dấu đã xử lý cho pin feedback.
-- Duyệt hoặc từ chối bình luận.
-- Tổng quan số lượng và các địa điểm đang có nhiều phản hồi để đối chiếu với graph.
+- **Hàng chờ:** bật/tắt **Hiện**, **Đã xử lý**, **Ẩn** hoặc xóa mềm từng góp ý.
+- **Bình luận:** hiển thị theo cây thread; bật/tắt hiện/ẩn hoặc xóa mềm từng bình luận.
+- **Dashboard:** tổng quan số lượng và các địa điểm đang có nhiều phản hồi.
 
-Mặc định hoàn toàn duyệt thủ công. Dữ liệu chưa duyệt chỉ người gửi hoặc admin đọc được. Bộ lọc từ khóa phía client trong [feedback-domain.js](./src/feedback-domain.js) chỉ là tín hiệu UI, không được coi là kiểm soát bảo mật; quyết định cuối cùng nằm trong RLS, trạng thái dữ liệu và admin.
+Nội dung đã xóa biến khỏi giao diện công khai nhưng vẫn hiện trong quản trị dưới nhãn **Đã xóa**. Tài khoản ẩn danh vẫn hiển thị danh tính thật theo dạng `Bí danh (email@...)` cho admin. Mặc định hoàn toàn kiểm duyệt thủ công. Dữ liệu chưa hiện chỉ người gửi hoặc admin đọc được. Bộ lọc từ khóa phía client trong [feedback-domain.js](./src/feedback-domain.js) chỉ là tín hiệu UI, không được coi là kiểm soát bảo mật; quyết định cuối cùng nằm trong RLS, trạng thái dữ liệu và admin.
 
 ## Tham quan
 
@@ -272,7 +287,7 @@ Thêm mesh vào cảnh không tự tạo va chạm: khi bố trí nhà/ao mới,
 
 ## Knowledge graph nguồn tham chiếu
 
-Mở **Graph nguồn** trên thanh đầu trang, hoặc **Tra cứu graph nguồn** ở từng điểm đến. [Trang graph](./graph.html) tìm tên có/không dấu và ID, lọc nguồn/mức chắc chắn, liệt kê điểm chưa ánh xạ; chọn node để tra ngược từ một góc tour về các điểm Vi Vu sử dụng nó. Sơ đồ lân cận hiển thị tối đa 24 quan hệ cho dễ đọc, danh sách bằng chứng bên dưới luôn đầy đủ. Bộ lọc chỉ áp dụng danh sách kết quả; **Chưa ánh xạ** xét riêng nguồn đang chọn. Có thể trở lại cảnh bằng `?place=<ID điểm đến>`.
+Mở **Graph nguồn** trên thanh đầu trang quản trị, hoặc **Tra cứu graph nguồn** ở từng điểm đến. [Trang graph](./admin/graph.html) tìm tên có/không dấu và ID, lọc nguồn/mức chắc chắn, liệt kê điểm chưa ánh xạ; chọn node để tra ngược từ một góc tour về các điểm Vi Vu sử dụng nó. Sơ đồ lân cận hiển thị tối đa 24 quan hệ cho dễ đọc, danh sách bằng chứng bên dưới luôn đầy đủ. Bộ lọc chỉ áp dụng danh sách kết quả; **Chưa ánh xạ** xét riêng nguồn đang chọn. Có thể trở lại cảnh bằng `?place=<ID điểm đến>`.
 
 Chọn **JSON** thay SQLite/WAL vì ứng dụng được phục vụ tĩnh, danh mục còn nhỏ và cần xem lịch sử/diff trong Git; không cần máy chủ hay dependency mới. Tham khảo pipeline trích xuất → phân giải → truy vấn của [CodeGraph](https://github.com/colbymchenry/codegraph) và mô hình node/edge + nguồn/bằng chứng của [Graphify](https://github.com/Graphify-Labs/graphify/blob/main/ARCHITECTURE.md), không sao chép hoặc cài hai công cụ.
 

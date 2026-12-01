@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f5ee">
+    <title>Graph nguồn · Vi Vu Làng Sen</title>
+    <link rel="icon" type="image/svg+xml" href="../lotus.svg">
+    <link rel="stylesheet" href="../src/graph.css">
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="../"><img src="../lotus.svg" width="34" height="34" alt="">Vi Vu · Quản trị</a>
+      <nav class="header-nav" aria-label="Chức năng quản trị">
+        <a href="../admin.html">Góp ý cộng đồng</a>
+        <a href="./graph.html" aria-current="page">Graph nguồn</a>
+      </nav>
+      <a class="header-home" href="../">Mở bản đồ ↗</a>
+    </header>
+    <main>
+      <div class="admin-title">
+        <div><small>BẢNG ĐIỀU KHIỂN</small><h1>Graph nguồn tham chiếu</h1></div>
+        <a class="title-action" href="../admin.html?view=dashboard">Dashboard</a>
+      </div>
+      <p class="intro">Tra cứu hai chiều giữa điểm Vi Vu, góc chụp VR360 và StarGlobal. Trang chỉ lưu metadata và liên kết, không chứa ảnh tour.</p>
+      <p class="notice">GPS là vị trí chụp, không phải tâm công trình. “Đã đối chiếu” không có nghĩa model đã chính xác về kích thước. Quan hệ “cùng khu vực” và “tham khảo hình dáng” không đồng nhất địa điểm.</p>
+      <form id="filters" role="search">
+        <label>Tìm tên hoặc ID<input id="search" type="search" placeholder="Ví dụ: hồ phun nước, node54" autocomplete="off"></label>
+        <label>Loại<select id="kind"><option value="place">Điểm Vi Vu</option><option value="">Tất cả</option><option value="capture">Góc chụp</option><option value="tour">Tour</option></select></label>
+        <label>Nguồn<select id="provider"><option value="">Cả hai tour</option><option value="vr360">VR360</option><option value="starglobal">StarGlobal</option></select></label>
+        <label>Mức chắc chắn<select id="confidence"><option value="">Tất cả</option><option value="confirmed">Đã đối chiếu</option><option value="approximate">Ước lượng</option><option value="unverified">Cần xác minh</option></select></label>
+        <label class="check"><input id="unmapped" type="checkbox">Chưa ánh xạ</label>
+      </form>
+      <p id="graph-status" role="status">Đang đọc graph…</p>
+      <div class="workspace">
+        <aside aria-label="Kết quả tra cứu"><ol id="results"></ol></aside>
+        <section id="selection" aria-label="Địa điểm và bằng chứng">
+          <h2 id="node-title"></h2><p id="node-note"></p><div id="node-links"></div>
+          <p class="legend"><span>● Vi Vu</span><span>● VR360</span><span>● StarGlobal</span> · Chọn node để đi theo quan hệ.</p>
+          <div class="diagram"><svg id="graph" role="group" aria-label="Các quan hệ của node đã chọn"></svg></div>
+          <p id="diagram-note"></p><h3>Quan hệ và bằng chứng</h3><ul id="evidence"></ul>
+        </section>
+      </div>
+    </main>
+    <script type="module" src="../src/graph-page.js"></script>
+  </body>
+</html>

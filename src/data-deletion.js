@@ -1,8 +1,6 @@
+import { supabaseClientOptions, supabaseConfig as config } from './supabase-config.js';
+
 const $ = selector => document.querySelector(selector);
-const config = {
-  url: import.meta.env.VITE_SUPABASE_URL?.trim() ?? '',
-  key: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() ?? ''
-};
 let client;
 let session;
 
@@ -27,9 +25,15 @@ async function init() {
     return;
   }
   const { createClient } = await import('@supabase/supabase-js');
-  client = createClient(config.url, config.key, {
-    auth: { persistSession: true, autoRefreshToken: true, detectSessionInUrl: true }
-  });
+  client = createClient(
+    config.url,
+    config.key,
+    supabaseClientOptions({
+      persistSession: true,
+      autoRefreshToken: true,
+      detectSessionInUrl: true
+    })
+  );
   const result = await client.auth.getSession();
   session = result.data.session;
   client.auth.onAuthStateChange((_event, nextSession) => {

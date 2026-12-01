@@ -5,14 +5,12 @@ import {
   feedbackCategories,
   validateFeedback
 } from './feedback-domain.js';
+import { supabaseClientOptions, supabaseConfig as config } from './supabase-config.js';
 
 const $ = selector => document.querySelector(selector);
-const config = {
-  url: import.meta.env.VITE_SUPABASE_URL?.trim() ?? '',
-  key: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() ?? ''
-};
 const categoryLabels = Object.fromEntries(feedbackCategories.map(item => [item.id, item.label]));
 const authReturnKey = 'vivu-feedback-auth-return';
+const sendIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 4 16 8-16 8 3-8-3-8Zm3 8h13" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></svg>';
 
 const escapeHtml = value => String(value ?? '')
   .replaceAll('&', '&amp;')
@@ -61,7 +59,8 @@ export function createFeedbackMap({
     picking: false,
     pointerStart: null,
     visible: true,
-    hint: ''
+    hint: '',
+    anonymousName: ''
   };
   const raycaster = new Raycaster();
   const pointer = new Vector2();
@@ -73,19 +72,24 @@ export function createFeedbackMap({
   async function connect() {
     if (!enabled) return;
     const { createClient } = await import('@supabase/supabase-js');
-    state.client = createClient(config.url, config.key, {
-      auth: {
+    state.client = createClient(
+      config.url,
+      config.key,
+      supabaseClientOptions({
         persistSession: true,
         autoRefreshToken: true,
         detectSessionInUrl: true
-      }
-    });
+      })
+    );
     const sessionResult = await state.client.auth.getSession();
     state.session = sessionResult.data.session;
+    await loadAnonymousName();
     state.client.auth.onAuthStateChange((_event, session) => {
       state.session = session;
-      renderPanel();
-      if (session) restoreAuthReturn();
+      loadAnonymousName().then(() => {
+        renderPanel();
+        if (session) restoreAuthReturn();
+      });
     });
     await loadFeedback();
     if (state.session) restoreAuthReturn();
@@ -93,12 +97,12 @@ export function createFeedbackMap({
       .channel('vivu-feedback')
       .on('postgres_changes', {
         event: '*',
-        schema: 'public',
+        schema: config.schema,
         table: 'feedback'
       }, loadFeedback)
       .on('postgres_changes', {
         event: '*',
-        schema: 'public',
+        schema: config.schema,
         table: 'feedback_comments'
       }, () => {
         if (state.selected) loadComments(state.selected.id);
@@ -106,11 +110,29 @@ export function createFeedbackMap({
       .subscribe();
   }
 
+  async function loadAnonymousName() {
+    if (!state.client || !state.session) {
+      state.anonymousName = '';
+      return;
+    }
+    const { data, error } = await state.client
+      .from('profiles')
+      .select('anonymous_name')
+      .eq('id', state.session.user.id)
+      .maybeSingle();
+    if (error) {
+      console.error(error);
+      showNotice(`Không tải được bí danh: ${error.message}`, true);
+      return;
+    }
+    state.anonymousName = data?.anonymous_name ?? '';
+  }
+
   async function loadFeedback() {
     if (!state.client) return;
     const { data, error } = await state.client
       .from('feedback')
-      .select('id,scope,place_id,latitude,longitude,category,title,body,status,is_anonymous,created_at,author:profiles(display_name,avatar_url)')
+      .select('id,scope,place_id,latitude,longitude,category,title,body,status,is_anonymous,anonymous_name,author_id,created_at,author:profiles(display_name,avatar_url)')
       .eq('visibility', 'public')
       .in('status', ['approved', 'resolved'])
       .order('created_at', { ascending: false })
@@ -121,6 +143,11 @@ export function createFeedbackMap({
       return;
     }
     state.feedback = data ?? [];
+    if (state.selected && !state.feedback.some(item => item.id === state.selected.id)) {
+      state.selected = null;
+      state.view = 'feed';
+      state.group = null;
+    }
     buildGroups();
     renderPanel();
     onFrame();
@@ -233,7 +260,7 @@ export function createFeedbackMap({
     if (!state.client) return;
     const { data, error } = await state.client
       .from('feedback_comments')
-      .select('id,body,status,is_anonymous,created_at,author:profiles(display_name,avatar_url)')
+      .select('id,body,status,is_anonymous,anonymous_name,author_id,created_at,author:profiles(display_name,avatar_url)')
       .eq('feedback_id', feedbackId)
       .order('created_at');
     if (error) {
@@ -346,7 +373,7 @@ export function createFeedbackMap({
   }
 
   function publicName(item) {
-    if (item.is_anonymous) return 'Người dùng ẩn danh';
+    if (item.is_anonymous) return item.anonymous_name?.trim() || 'Người dùng ẩn danh';
     return item.author?.display_name || 'Người dùng Vi Vu';
   }
 
@@ -358,23 +385,26 @@ export function createFeedbackMap({
 
   function feedbackStatusLabel(status) {
     if (status === 'resolved') return 'Đã xử lý';
-    if (status === 'approved') return 'Đã duyệt';
-    return 'Chờ duyệt';
+    if (status === 'approved') return 'Đang hiện';
+    return 'Chờ kiểm duyệt';
   }
 
   function renderFeed() {
     const items = state.group ?? state.feedback.filter(item =>
       state.filter && state.filter !== 'all' ? item.scope === state.filter : true);
     const cards = items.map(item => `
-      <button class="feedback-card" type="button" data-feedback-id="${escapeHtml(item.id)}">
-        <span class="feedback-badges">
-          <span class="feedback-kind ${categoryClass(item.category)}">${escapeHtml(categoryLabels[item.category])}</span>
-          <span class="feedback-status ${escapeHtml(item.status)}">${feedbackStatusLabel(item.status)}</span>
-        </span>
-        <strong>${escapeHtml(item.title)}</strong>
-        <span class="feedback-excerpt">${escapeHtml(item.body)}</span>
-        <small>${escapeHtml(targetLabel(item))} · ${escapeHtml(publicName(item))} · ${escapeHtml(formatDate(item.created_at))}</small>
-      </button>
+      <div class="feedback-card-shell">
+        <button class="feedback-card" type="button" data-feedback-id="${escapeHtml(item.id)}">
+          <span class="feedback-badges">
+            <span class="feedback-kind ${categoryClass(item.category)}">${escapeHtml(categoryLabels[item.category])}</span>
+            <span class="feedback-status ${escapeHtml(item.status)}">${feedbackStatusLabel(item.status)}</span>
+          </span>
+          <strong>${escapeHtml(item.title)}</strong>
+          <span class="feedback-excerpt">${escapeHtml(item.body)}</span>
+          <small>${escapeHtml(targetLabel(item))} · ${escapeHtml(publicName(item))} · ${escapeHtml(formatDate(item.created_at))}</small>
+        </button>
+        ${item.author_id === state.session?.user.id ? `<button class="feedback-delete-own" type="button" data-delete-feedback="${escapeHtml(item.id)}">Xóa góp ý</button>` : ''}
+      </div>
     `).join('');
     return `
       <div class="feedback-panel-heading">
@@ -392,7 +422,7 @@ export function createFeedbackMap({
         `).join('')}
       </div>
       <div class="feedback-feed">
-        ${enabled ? (cards || '<p class="feedback-empty">Chưa có góp ý nào đã được duyệt trong mục này.</p>') :
+        ${enabled ? (cards || '<p class="feedback-empty">Chưa có góp ý nào đang hiện trong mục này.</p>') :
           '<p class="feedback-config">Chưa cấu hình Supabase. Xem hướng dẫn trong README.</p>'}
       </div>
     `;
@@ -404,8 +434,12 @@ export function createFeedbackMap({
     const comments = state.comments.get(item.id) ?? [];
     const list = comments.map(comment => `
       <article class="feedback-comment ${comment.status === 'pending' ? 'pending' : ''}">
-        <div><b>${escapeHtml(publicName(comment))}</b><small>${comment.status === 'pending' ? 'Chờ duyệt · ' : ''}${escapeHtml(formatDate(comment.created_at))}</small></div>
+        <div>
+          <b>${escapeHtml(publicName(comment))}</b>
+          <small>${comment.status === 'pending' ? 'Chờ kiểm duyệt · ' : ''}${escapeHtml(formatDate(comment.created_at))}</small>
+        </div>
         <p>${escapeHtml(comment.body)}</p>
+        ${comment.author_id === state.session?.user.id ? `<button class="feedback-delete-own comment-delete" type="button" data-delete-comment="${escapeHtml(comment.id)}">Xóa</button>` : ''}
       </article>
     `).join('');
     const identity = state.session
@@ -423,14 +457,19 @@ export function createFeedbackMap({
           <span class="feedback-status ${escapeHtml(item.status)}">${feedbackStatusLabel(item.status)}</span>
         </span>
         <p class="feedback-thread-body">${escapeHtml(item.body)}</p>
-        <div class="feedback-thread-meta">${escapeHtml(publicName(item))} · ${escapeHtml(formatDate(item.created_at))}</div>
+        <div class="feedback-thread-meta">
+          <span>${escapeHtml(publicName(item))} · ${escapeHtml(formatDate(item.created_at))}</span>
+          ${item.author_id === state.session?.user.id ? `<button class="feedback-delete-own" type="button" data-delete-feedback="${escapeHtml(item.id)}">Xóa góp ý</button>` : ''}
+        </div>
         <h3>${comments.length ? `Bình luận · ${comments.length}` : 'Chưa có bình luận'}</h3>
         <div class="feedback-comments">${list}</div>
       </div>
       ${identity}
       <form id="feedback-comment-form" class="feedback-comment-form" ${state.session ? '' : 'hidden'}>
         <textarea name="body" rows="2" minlength="2" maxlength="2000" required placeholder="Bổ sung thông tin hoặc nguồn đối chiếu…"></textarea>
-        <div><label><input type="checkbox" name="anonymous"> Ẩn danh</label><button class="primary" type="submit">Gửi bình luận</button></div>
+        <label class="feedback-anonymous"><input type="checkbox" name="anonymous"> Ẩn danh</label>
+        <label class="feedback-alias" data-anonymous-field hidden>Bí danh<input name="anonymous_name" maxlength="60" value="${escapeHtml(state.anonymousName)}" placeholder="Tên hiển thị với cộng đồng"></label>
+        <button class="primary feedback-submit" type="submit">${sendIcon} Gửi bình luận</button>
       </form>
     `;
   }
@@ -490,8 +529,9 @@ export function createFeedbackMap({
           </div>
           <label class="feedback-anonymous"><input type="checkbox" name="anonymous"> Ẩn danh công khai</label>
         </div>
+        <label class="feedback-alias" data-anonymous-field hidden>Bí danh<input name="anonymous_name" maxlength="60" value="${escapeHtml(state.anonymousName)}" placeholder="Tên hiển thị với cộng đồng"></label>
         <p class="feedback-review-note">Nội dung công khai sẽ xuất hiện sau khi quản trị viên duyệt.</p>
-        <button class="primary" type="submit" ${state.session && enabled ? '' : 'disabled'}>Gửi góp ý</button>
+        <button class="primary feedback-submit" type="submit" ${state.session && enabled ? '' : 'disabled'}>${sendIcon} Gửi góp ý</button>
       </form>
     `;
   }
@@ -524,7 +564,8 @@ export function createFeedbackMap({
         body: form.get('body'),
         category: form.get('category'),
         visibility: form.get('visibility'),
-        anonymous: form.has('anonymous')
+        anonymous: form.has('anonymous'),
+        anonymousName: form.get('anonymous_name')
       };
     }
     const commentForm = panel.querySelector('#feedback-comment-form');
@@ -533,7 +574,8 @@ export function createFeedbackMap({
       return {
         view: 'thread',
         comment: form.get('body'),
-        anonymousComment: form.has('anonymous')
+        anonymousComment: form.has('anonymous'),
+        anonymousName: form.get('anonymous_name')
       };
     }
     return null;
@@ -551,6 +593,7 @@ export function createFeedbackMap({
       form.elements.category.value = draft.category ?? 'general';
       form.elements.visibility.value = draft.visibility ?? 'public';
       form.elements.anonymous.checked = Boolean(draft.anonymous);
+      if (form.elements.anonymous_name) form.elements.anonymous_name.value = draft.anonymousName ?? state.anonymousName;
       const selectedCategory = form.querySelector(`[data-feedback-category="${CSS.escape(String(draft.category ?? ''))}"]`);
       if (selectedCategory && draft.category !== 'general') selectedCategory.setAttribute('aria-pressed', 'true');
       const visibilityToggle = form.querySelector('[data-feedback-visibility]');
@@ -561,7 +604,9 @@ export function createFeedbackMap({
     } else {
       form.elements.body.value = draft.comment ?? '';
       form.elements.anonymous.checked = Boolean(draft.anonymousComment);
+      if (form.elements.anonymous_name) form.elements.anonymous_name.value = draft.anonymousName ?? state.anonymousName;
     }
+    syncAnonymousField(form);
   }
 
   function rememberAuthReturn() {
@@ -653,8 +698,67 @@ export function createFeedbackMap({
         ? 'Chỉ gửi riêng cho quản trị viên'
         : 'Đăng công khai trên Vi Vu';
     });
+    panel.querySelectorAll('[name="anonymous"]').forEach(checkbox => {
+      checkbox.addEventListener('change', () => syncAnonymousField(checkbox.form));
+    });
+    panel.querySelectorAll('[data-delete-feedback]').forEach(button => {
+      button.onclick = () => deleteOwnFeedback(button.dataset.deleteFeedback);
+    });
+    panel.querySelectorAll('[data-delete-comment]').forEach(button => {
+      button.onclick = () => deleteOwnComment(button.dataset.deleteComment);
+    });
     panel.querySelector('#feedback-compose-form')?.addEventListener('submit', submitFeedback);
     panel.querySelector('#feedback-comment-form')?.addEventListener('submit', submitComment);
+    panel.querySelectorAll('form').forEach(syncAnonymousField);
+  }
+
+  function syncAnonymousField(form) {
+    const checkbox = form?.elements?.anonymous;
+    const field = form?.querySelector('[data-anonymous-field]');
+    if (!checkbox || !field) return;
+    field.hidden = !checkbox.checked;
+    form.elements.anonymous_name.required = checkbox.checked;
+  }
+
+  async function saveAnonymousName(form) {
+    if (!state.client || !state.session || !form.has('anonymous')) return null;
+    const anonymousName = String(form.get('anonymous_name') ?? '').trim();
+    if (!anonymousName || anonymousName.length > 60) {
+      throw new FeedbackValidationError('anonymous_name', 'Bí danh phải có từ 1 đến 60 ký tự.');
+    }
+    if (anonymousName !== state.anonymousName) {
+      const { error } = await state.client
+        .from('profiles')
+        .update({ anonymous_name: anonymousName })
+        .eq('id', state.session.user.id);
+      if (error) throw error;
+      state.anonymousName = anonymousName;
+    }
+    return anonymousName;
+  }
+
+  async function deleteOwnFeedback(id) {
+    if (!state.client || !window.confirm('Xóa góp ý này? Nội dung sẽ không còn hiện công khai nhưng được quản trị viên giữ lại trong nhật ký.')) return;
+    const { error } = await state.client.rpc('delete_my_feedback', { target_id: id });
+    if (error) {
+      showNotice(`Không xóa được góp ý: ${error.message}`, true);
+      return;
+    }
+    state.selected = null;
+    state.view = 'feed';
+    showNotice('Đã xóa góp ý.');
+    await loadFeedback();
+  }
+
+  async function deleteOwnComment(id) {
+    if (!state.client || !window.confirm('Xóa bình luận này? Nội dung sẽ không còn hiện công khai nhưng được quản trị viên giữ lại trong nhật ký.')) return;
+    const { error } = await state.client.rpc('delete_my_feedback_comment', { target_id: id });
+    if (error) {
+      showNotice(`Không xóa được bình luận: ${error.message}`, true);
+      return;
+    }
+    showNotice('Đã xóa bình luận.');
+    if (state.selected) await loadComments(state.selected.id);
   }
 
   async function signIn(provider) {
@@ -689,6 +793,7 @@ export function createFeedbackMap({
         visibility: form.get('visibility'),
         anonymous: form.has('anonymous')
       });
+      const anonymousName = await saveAnonymousName(form);
       const { error } = await state.client.from('feedback').insert({
         scope: feedback.scope,
         place_id: feedback.placeId,
@@ -700,6 +805,7 @@ export function createFeedbackMap({
         visibility: feedback.visibility,
         status: 'pending',
         is_anonymous: feedback.anonymous,
+        anonymous_name: anonymousName,
         author_id: state.session.user.id
       });
       if (error) throw error;
@@ -721,11 +827,19 @@ export function createFeedbackMap({
       showNotice('Bình luận phải có từ 2 đến 2000 ký tự.', true);
       return;
     }
+    let anonymousName;
+    try {
+      anonymousName = await saveAnonymousName(form);
+    } catch (error) {
+      showNotice(error.message, true);
+      return;
+    }
     const { error } = await state.client.from('feedback_comments').insert({
       feedback_id: state.selected.id,
       body,
       author_id: state.session.user.id,
       is_anonymous: form.has('anonymous'),
+      anonymous_name: anonymousName,
       status: 'pending'
     });
     if (error) {

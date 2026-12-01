@@ -80,7 +80,7 @@ function start() {
     if (node.kind==='capture') links.append(captureLink(node));
     else {
       const link=element('a',node.kind==='place'?'Đến điểm này trong Vi Vu →':'Mở tour ↗');
-      link.href=node.kind==='place'?`./?place=${encodeURIComponent(node.placeId)}`:node.url;
+      link.href=node.kind==='place'?`../?place=${encodeURIComponent(node.placeId)}`:node.url;
       if(node.kind==='tour'){link.target='_blank';link.rel='noopener noreferrer';}
       links.append(link);
     }

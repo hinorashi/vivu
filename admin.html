@@ -11,6 +11,10 @@
   <body>
     <header>
       <a class="brand" href="./"><img src="./lotus.svg" width="34" height="34" alt="">Vi Vu · Quản trị</a>
+      <nav class="header-nav" aria-label="Chức năng quản trị">
+        <a href="./admin.html" aria-current="page">Góp ý cộng đồng</a>
+        <a href="./admin/graph.html">Graph nguồn</a>
+      </nav>
       <div id="admin-session"></div>
     </header>
     <main>
@@ -41,8 +45,7 @@
         <nav class="admin-tabs" aria-label="Quản trị">
           <button type="button" data-view="feedback" aria-current="page">Hàng chờ · <span id="feedback-count">0</span></button>
           <button type="button" data-view="comments">Bình luận · <span id="comment-count">0</span></button>
-          <button type="button" data-view="graph">Tổng quan graph</button>
-          <a class="admin-tab-link" href="./graph.html">Màn graph</a>
+          <button type="button" data-view="dashboard">Dashboard</button>
         </nav>
         <p id="admin-status" role="status">Đang tải dữ liệu…</p>
         <section id="admin-content"></section>

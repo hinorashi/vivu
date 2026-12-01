@@ -1,13 +1,16 @@
 ﻿[CmdletBinding()]
 param(
   [string]$Repository = 'hinorashi/vivu',
-  [string]$ProductionUrl = 'https://hinorashi.github.io/vivu/'
+  [string]$ProductionUrl = 'https://hinorashi.github.io/vivu/',
+  [ValidateSet('dev', 'prod')]
+  [string]$Environment = 'prod'
 )
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $migrationsPath = Join-Path $repoRoot 'supabase\migrations'
-$envPath = Join-Path $repoRoot '.env.local'
+$envPath = Join-Path $repoRoot ".env.$Environment"
+$schemaName = if ($Environment -eq 'prod') { 'vivu_prod' } else { 'vivu_dev' }
 $totalStages = 8
 
 function Show-Stage {
@@ -129,7 +132,7 @@ Wizard sẽ dùng các migration đã version hóa trong supabase/migrations/.
 3. Push các migration theo thứ tự tăng dần.
 4. Xác nhận không có lỗi đỏ.
 5. Vào Table Editor và kiểm tra các bảng: profiles, admins, feedback,
-   feedback_comments, feedback_events.
+   feedback_comments, feedback_events trong schema $schemaName.
 '@
 Show-Stage 3 'Áp dụng migrations bằng Supabase CLI' $stageSummary
 & npm run db:login
@@ -265,19 +268,21 @@ Pause-Step
 $stageSummary = @'
 Wizard sẽ:
 
-- Ghi VITE_SUPABASE_URL vào .env.local
-- Ghi VITE_SUPABASE_PUBLISHABLE_KEY vào .env.local
-- Nếu gh CLI đã đăng nhập, ghi hai GitHub Actions Variables cùng tên
+- Ghi cấu hình công khai vào .env.$Environment
+- Chọn profile $Environment và schema $schemaName
+- Nếu đây là profile prod và gh CLI đã đăng nhập, ghi hai GitHub Actions Variables
 
 Không có secret Facebook hay service_role key trong bước này.
 '@
 Show-Stage 7 'Ghi cấu hình công khai vào repo và GitHub' $stageSummary
+Set-EnvValue 'VITE_SUPABASE_PROFILE' $Environment
 Set-EnvValue 'VITE_SUPABASE_URL' $supabaseUrl.TrimEnd('/')
 Set-EnvValue 'VITE_SUPABASE_PUBLISHABLE_KEY' $publishableKey
+Set-EnvValue 'VITE_SUPABASE_SCHEMA' $schemaName
 Write-Host "Đã cập nhật: $envPath" -ForegroundColor Green
 
 $gh = Get-Command gh -ErrorAction SilentlyContinue
-if ($gh) {
+if ($Environment -eq 'prod' -and $gh) {
   & gh auth status *> $null
   if ($LASTEXITCODE -eq 0) {
     & gh variable set VITE_SUPABASE_URL --body $supabaseUrl.TrimEnd('/') --repo $Repository
@@ -289,9 +294,11 @@ if ($gh) {
     Write-Host 'gh chưa đăng nhập. Chạy `gh auth login`, rồi thêm hai Variables thủ công hoặc chạy lại wizard.' -ForegroundColor Yellow
     Open-Url "https://github.com/$Repository/settings/variables/actions"
   }
-} else {
+} elseif ($Environment -eq 'prod') {
   Write-Host 'Không tìm thấy gh CLI. Mở trang Variables để thêm hai giá trị thủ công.' -ForegroundColor Yellow
   Open-Url "https://github.com/$Repository/settings/variables/actions"
+} else {
+  Write-Host 'Profile dev không ghi GitHub Actions Variables của production.' -ForegroundColor Yellow
 }
 Pause-Step
 
@@ -299,7 +306,7 @@ $stageSummary = @'
 1. Mở trang Vi Vu local và đăng nhập Google/Facebook một lần để tạo user.
 2. Mở admin.html; trang sẽ hiện email và UUID nếu chưa có quyền.
 3. Đặt SUPABASE_URL và SUPABASE_SECRET_KEY chỉ trong terminal local hiện tại.
-4. Chạy: npm run admin:grant -- --email "<email vừa hiện>"
+4. Chạy: npm run admin:grant:$Environment -- --email "<email vừa hiện>"
 5. Tải lại admin.html và kiểm tra quyền.
 6. Gửi một góp ý trên bản đồ, duyệt trong admin, xác nhận pin/thread xuất hiện.
 '@
@@ -322,15 +329,15 @@ Write-Host ''
 Write-Host 'Trong terminal local khác, chạy:' -ForegroundColor White
 Write-Host "  `$env:SUPABASE_URL=`"$($supabaseUrl.TrimEnd('/'))`""
 Write-Host '  $env:SUPABASE_SECRET_KEY="<secret key local>"'
-Write-Host "  npm run admin:grant -- --email '$adminEmail'"
+Write-Host "  npm run admin:grant:$Environment -- --email '$adminEmail'"
 Write-Host ''
-Write-Host 'Không đưa SUPABASE_SECRET_KEY vào .env.local, GitHub Variables hoặc repo.' -ForegroundColor Yellow
+Write-Host "Không đưa SUPABASE_SECRET_KEY vào .env.$Environment, GitHub Variables hoặc repo." -ForegroundColor Yellow
 Pause-Step 'Đã chạy lệnh cấp quyền, rồi nhấn Enter'
 Open-Url $localAdmin
 Write-Host ''
 Write-Host 'Hoàn tất checklist:' -ForegroundColor Green
 Write-Host '  [ ] Facebook đăng nhập và quay về đúng trang Vi Vu.'
-Write-Host '  [ ] User có profile trong bảng public.profiles.'
+Write-Host "  [ ] User có profile trong bảng $schemaName.profiles."
 Write-Host '  [ ] User admin mở được admin.html.'
 Write-Host '  [ ] Góp ý mới nằm ở trạng thái pending.'
 Write-Host '  [ ] Sau khi duyệt, pin hiện trên bản đồ trong tab khác.'
