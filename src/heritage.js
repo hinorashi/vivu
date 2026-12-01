@@ -1,5 +1,7 @@
 import { createBuilding } from './models/buildings.js';
-import { createBamboo, createBanyan, createBonsai, createFlowerBed, createFountain, createGate, createKiosk, createPalm, createPitch, createSign, createVillageWell } from './models/scenery.js';
+import { createBamboo, createBanyan, createBonsai, createFlowerBed, createGate, createKiosk, createPalm, createPitch, createSign, createVillageWell } from './models/scenery.js';
+import { createFountainGarden } from './models/fountain-garden.js';
+import { createGardenTree } from './models/garden-trees.js';
 import { createPond } from './models/water.js';
 import { centerSite, fountainSite, gardenPlants, onAxis, shopSites, stadiumSite, villageHouses, wellSite } from './village-layout.js';
 
@@ -62,7 +64,18 @@ export function drawVillage(scene,map,assets) {
   place(createBanyan(),'model/cay-da',scene,...stadiumSite.banyan,.35);
   const {pitch}=stadiumSite;
   place(createPitch(pitch.length,pitch.width),pitch.id,scene,...pitch.center,pitch.yaw);
-  place(createFountain(fountainSite.radius,false),fountainSite.id,scene,...fountainSite.center);
+  const pond=map.features.find(f=>f.id===fountainSite.pond), [a,b,c,d]=pond.points[0];
+  const width=Math.hypot(b[0]-a[0],b[1]-a[1]), depth=Math.hypot(c[0]-b[0],c[1]-b[1]);
+  const center=[(a[0]+b[0]+c[0]+d[0])/4,(a[1]+b[1]+c[1]+d[1])/4];
+  place(createFountainGarden(width,depth,{planting:'lush'}),fountainSite.id,scene,...center,Math.atan2(a[1]-b[1],b[0]-a[0]));
+  const treeModels=new Map();
+  for (const tree of fountainSite.trees) {
+    const key=`${tree.species}/${tree.seed}`;
+    if (!treeModels.has(key)) treeModels.set(key,createGardenTree(tree.species,8,tree.seed));
+    const model=treeModels.get(key).clone(true);
+    model.scale.multiplyScalar(tree.height/8);
+    place(model,tree.id,scene,...tree.position,tree.yaw);
+  }
   for (const [i,plant] of gardenPlants.entries()) {
     if (!map.canWalk(...plant.position)) throw new Error(`Cây minh họa ${i} nằm trong nhà hoặc ao.`);
     const model=plant.kind==='palm'?createPalm(plant.height):createBamboo(plant.height);

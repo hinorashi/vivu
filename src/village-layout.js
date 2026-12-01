@@ -33,8 +33,26 @@ export const villageHouses = [
 
 // Stadium, banyan and plaza fountain (VR360 nodes 176–177 and 158); illustrative.
 export const stadiumSite = { banyan:[-266,-323], pitch:{id:'model/san-van-dong',center:[-300,-360],yaw:0,length:56,width:34} };
-// The jet stands in the pond north of the plaza balustrade.
-export const fountainSite = { id:'model/ho-phun-nuoc', center:[-112,72], radius:5 };
+// Pond perimeter from OSM; its flower-shaped fountain is visible in VR360 nodes 66 and 158.
+export const fountainSite = {
+  id:'model/ho-phun-nuoc', pond:'way/428166830', center:[-112.35,72], eye:[-122,86],
+  // Irregular, fixed-seed planting near the pond, shops and entrance paths; not a tree survey.
+  trees:[
+    ['phuong',-82.84,94.58,10.2],['bang',-120.23,33.46,8.7],
+    ['cau',-129.42,54.22,10.8],['dai',-72.81,94.13,4.6],
+    ['dai',-110.64,92.04,3.8],['bang',-136.24,94.68,11.3],
+    ['phuong',-152.8,47.03,9.1],['cau',-72.52,105.07,8.4],
+    ['phuong',-96.09,109.49,7.3],['bang',-138.49,72.33,9.6],
+    ['cau',-118.73,47.52,11.9],['bang',-103.41,123.58,8.2],
+    ['dai',-90.31,93.31,5.1],['phuong',-87,73.68,11.5],
+    ['cau',-144.89,107.09,9.6],['dai',-146.91,91.34,4.2],
+    ['bang',-94.83,78.37,7.9],['dai',-105.73,101.9,4.8],
+    ['phuong',-73.59,123.28,8.6],['bang',-138.37,42.06,10.4],
+    ['cau',-117.47,111.83,12.2],['phuong',-109.87,34.33,9.4]
+  ].map(([species,x,z,height],i)=>({
+    id:`model/fountain-tree/${i}`,species,position:[x,z],height,seed:17+i%3,yaw:i*2.39996
+  }))
+};
 
 export const shopSites = [
   {id:'way/428165584',label:'QUÀ LƯU NIỆM'},

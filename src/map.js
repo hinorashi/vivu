@@ -1,4 +1,4 @@
-import { centerSite, sacHouse, stadiumSite, villageHouses, wellSite } from './village-layout.js';
+import { centerSite, fountainSite, sacHouse, stadiumSite, villageHouses, wellSite } from './village-layout.js';
 import { gateBlocks } from './models/scenery.js';
 import { inside } from './polygon.js';
 export { inside } from './polygon.js';
@@ -24,6 +24,9 @@ export function readMap(data) {
   }));
   const yard = features.find(f => f.id === 'way/446762236');
   if (!yard) throw new Error('Thiếu khuôn viên Nhà văn hóa Kim Liên trên bản đồ.');
+  const fountainPond = features.find(f => f.id === fountainSite.pond && f.kind === 'water');
+  if (!fountainPond || fountainPond.points[0].length !== 5) throw new Error('Thiếu mặt bằng hồ phun nước.');
+  fountainPond.excavation = true;
   const yardCenter = meanPoint(yard.points[0].slice(0, -1));
   function rect([x,z],yaw,w,d,[lx,lz]=[0,0]) {
     const c=Math.cos(yaw), s=Math.sin(yaw), cx=x+lx*c+lz*s, cz=z-lx*s+lz*c;
@@ -37,6 +40,10 @@ export function readMap(data) {
     ['nha-cu-sac',sacHouse.width,sacHouse.depth,sacHouse.yaw,sacHouse.center]
   ]) features.push({id:`model/${kind}`, kind:'building', points:[rect(center,yaw,w,d)]});
   for (const h of villageHouses) features.push({id:h.id,kind:'building',points:[rect(h.center,h.yaw,h.width,h.depth)]});
+  for (const tree of fountainSite.trees) {
+    const diameter=.9*tree.height/8;
+    features.push({id:tree.id,kind:'barrier',points:[rect(tree.position,0,diameter,diameter)]});
+  }
   features.push({id:'model/cay-da/trunk',kind:'barrier',points:[rect(stadiumSite.banyan,0,3.4,3.4)]});
   const {gate,flowerBed}=centerSite;
   gateBlocks.forEach(([x,z,w,d],i)=>features.push({id:`${gate.id}/block-${i}`,kind:'barrier',points:[rect(gate.center,gate.yaw,w,d,[x,z])]}));

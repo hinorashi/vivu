@@ -6,10 +6,13 @@ import { createBuilding } from '../src/models/buildings.js';
 import { createBanyan, createBonsai, createFlowerBed, createFountain, createGate, createKiosk, createPitch, createVillageWell, gateBlocks, starPoints } from '../src/models/scenery.js';
 import { tourOpener } from '../src/tour-link.js';
 import { createGroundGeometry, createPond } from '../src/models/water.js';
-import { readMap } from '../src/map.js';
+import { createFountainGarden } from '../src/models/fountain-garden.js';
+import { createGardenTree, gardenTreeSpecies } from '../src/models/garden-trees.js';
+import { wind } from '../src/models/scenery.js';
+import { inside, readMap, selectCanopy, unproject } from '../src/map.js';
 import { readPlaces } from '../src/places.js';
-import { drawHeritage } from '../src/heritage.js';
-import { shopSites, stadiumSite, villageHouses, wellSite } from '../src/village-layout.js';
+import { drawHeritage, drawVillage } from '../src/heritage.js';
+import { fountainSite, gardenPlants, shopSites, stadiumSite, villageHouses, wellSite } from '../src/village-layout.js';
 
 const map=readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json',import.meta.url))));
 function assets() {
@@ -54,6 +57,98 @@ test('excavated ground preserves the registered north-up map UVs',()=>{
   for (let i=0;i<position.count;i++) {
     assert.ok(Math.abs(uv.getX(i)-(position.getX(i)-map.left)/(map.right-map.left))<1e-6);
     assert.ok(Math.abs(uv.getY(i)-(map.bottom-position.getZ(i))/(map.bottom-map.top))<1e-6);
+  }
+});
+
+test('fountain pond is excavated, walk-blocked and has a visible animated surface and spray',()=>{
+  const feature=map.features.find(f=>f.id===fountainSite.pond);
+  assert.equal(feature.excavation,true);
+  const ground=new T.Mesh(createGroundGeometry(map,map.features.filter(f=>f.excavation).map(f=>f.points[0])),
+    new T.MeshBasicMaterial({side:T.DoubleSide}));
+  const ray=new T.Raycaster(new T.Vector3(...[fountainSite.center[0],10,fountainSite.center[1]]),new T.Vector3(0,-1,0));
+  assert.equal(ray.intersectObject(ground).length,0);
+  assert.equal(map.canWalk(...fountainSite.center),false);
+  assert.ok(map.canWalk(...fountainSite.eye));
+  const garden=createFountainGarden(17.5,18);
+  assert.ok(new T.Box3().setFromObject(garden).min.y<-.9);
+  const water=garden.getObjectByName('water'), jets=garden.getObjectByName('jets');
+  assert.ok(water && jets.isPoints);
+  assert.equal(jets.material.uniforms.uFountainTime,wind);
+  assert.ok(jets.geometry.getAttribute('phase').count>300);
+  const shader={uniforms:{},vertexShader:'#include <common>\n#include <begin_vertex>',
+    fragmentShader:'#include <common>\n#include <color_fragment>'};
+  water.material.onBeforeCompile(shader);
+  assert.equal(shader.uniforms.uFountainTime,wind);
+  assert.match(shader.vertexShader,/uFountainTime/);
+  assert.throws(()=>createFountainGarden(0,18),/không hợp lệ/);
+});
+
+test('lush fountain planting is dense, reproducible and leaves the ornamental basins clear',()=>{
+  const garden=createFountainGarden(17.5,18,{planting:'lush'});
+  const leaves=garden.getObjectByName('lotus-leaves'), flowers=garden.getObjectByName('lotus-flowers');
+  const leafCount=leaves.children.reduce((sum,m)=>sum+m.geometry.attributes.position.count/30,0);
+  const centres=flowers.children.find(m=>m.material.color.getHexString()==='e3bd5a');
+  assert.ok(leafCount>=600 && centres.geometry.attributes.position.count/60>=180);
+  const same=createFountainGarden(17.5,18,{planting:'lush'});
+  const different=createFountainGarden(17.5,18,{planting:'lush',seed:714});
+  assert.deepEqual(leaves.children[0].geometry.attributes.position.array,
+    same.getObjectByName('lotus-leaves').children[0].geometry.attributes.position.array);
+  assert.notDeepEqual(leaves.children[0].geometry.attributes.position.array,
+    different.getObjectByName('lotus-leaves').children[0].geometry.attributes.position.array);
+  const outer=8.75*.78, inner=outer*.26;
+  for (const mesh of leaves.children) {
+    const p=mesh.geometry.attributes.position;
+    for (let i=0;i<p.count;i++) {
+      const x=Math.abs(p.getX(i)), z=Math.abs(p.getZ(i)), t=(Math.max(x,z)-inner)/(outer-inner);
+      assert.ok(x<8.75-.25 && z<9-.25);
+      assert.ok(Math.hypot(x,z)>inner);
+      if (t>=0 && t<=1) assert.ok(Math.min(x,z)>outer*.32*Math.sin(Math.PI*t));
+    }
+  }
+});
+
+test('species tree factories render at varied heights and their reused placements avoid paths and obstacles',()=>{
+  for (const species of gardenTreeSpecies) {
+    for (const height of [4,11]) {
+      const tree=createGardenTree(species,height);
+      const bounds=new T.Box3().setFromObject(tree);
+      assert.ok(Math.abs(bounds.min.y)<1e-6 && Math.abs(bounds.max.y-height)<1e-6,species);
+      assert.ok(bounds.max.x-bounds.min.x>height*.4,species);
+    }
+  }
+  assert.throws(()=>createGardenTree('unknown'),/không hợp lệ/);
+  assert.throws(()=>createGardenTree('bang',NaN),/không hợp lệ/);
+  const ids=new Set(fountainSite.trees.map(t=>t.id));
+  const obstacles=map.features.filter(f=>['building','water','barrier'].includes(f.kind)&&!ids.has(f.id));
+  const plantingMap={...map,canWalk:(x,z)=>!obstacles.some(f=>inside([x,z],f.points[0]))};
+  const candidates=fountainSite.trees.map(t=>[...unproject(t.position),t.height]);
+  assert.equal(selectCanopy(plantingMap,candidates,gardenPlants.map(p=>[...p.position,p.height])).length,candidates.length);
+  const radii=fountainSite.trees.map(t=>Math.hypot(t.position[0]-fountainSite.center[0],t.position[1]-fountainSite.center[1]));
+  assert.ok(Math.max(...radii)-Math.min(...radii)>15);
+  const heights=fountainSite.trees.map(t=>t.height);
+  assert.ok(Math.max(...heights)-Math.min(...heights)>6);
+  for (const tree of fountainSite.trees) {
+    assert.equal(map.canWalk(...tree.position),false,tree.id);
+    const footprint=map.features.find(f=>f.id===tree.id).points[0];
+    for (const corner of footprint) {
+      assert.ok(!obstacles.some(f=>inside(corner,f.points[0])),tree.id);
+    }
+  }
+  const oldDocument=globalThis.document;
+  globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){}})})};
+  try {
+    const scene=new T.Scene();
+    drawVillage(scene,map,assets());
+    for (const tree of fountainSite.trees) {
+      const model=scene.getObjectByName(tree.id);
+      assert.ok(model,tree.id);
+      assert.ok(Math.abs(new T.Box3().setFromObject(model).max.y-tree.height)<1e-5,tree.id);
+    }
+    const first=fountainSite.trees[0], reused=fountainSite.trees.find((t,i)=>i>0&&t.species===first.species&&t.seed===first.seed);
+    assert.equal(scene.getObjectByName(first.id).children[0].geometry,scene.getObjectByName(reused.id).children[0].geometry);
+  } finally {
+    if (oldDocument===undefined) delete globalThis.document;
+    else globalThis.document=oldDocument;
   }
 });
 
