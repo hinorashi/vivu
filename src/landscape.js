@@ -82,7 +82,7 @@ function roofOf(ring, height) {
   return g;
 }
 
-export function buildLandscape(scene, renderer, map, satellite, arrival) {
+export function buildLandscape(scene, renderer, map, satellite, arrival, heritageAssets) {
   const { left, right, top, bottom, features } = map;
   if (map.bbox.some((value, i) => value !== canopy.bbox[i])
     || satellite.naturalWidth !== canopy.rgbSize[0] || satellite.naturalHeight !== canopy.rgbSize[1]) {
@@ -109,7 +109,7 @@ export function buildLandscape(scene, renderer, map, satellite, arrival) {
     groups.get(color).push(g);
   }
   for (const f of features.filter(f => f.kind === 'building')) {
-    if (drawHeritage(f, group, scene)) continue;
+    if (drawHeritage(f, group, scene, heritageAssets)) continue;
     const ring = f.points[0], height = 2.9 + rand() * 1.5;
     const shape = new T.Shape(ring.slice(0, -1).map(([x, z]) => new T.Vector2(x, -z)));
     const wall = new T.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false }).rotateX(-Math.PI / 2);

@@ -1,14 +1,16 @@
 import { heritagePins, meanPoint, origin, project, unproject } from './map.js';
 
 const places = [
-  { id: 'way/241936043', name: 'Nhà cụ Nguyễn Sinh Sắc', eye: [-25, -44],
-    note: 'Vị trí theo OSM, khác ghim của Cổng du lịch Nam Đàn; cần xác minh.' },
+  { id: 'way/241936043', name: 'Nhà cụ Nguyễn Sinh Sắc', eye: [-40, -36],
+    note: 'Nhà năm gian phỏng dựng theo ảnh; vị trí OSM khác ghim của Cổng du lịch Nam Đàn, cần xác minh.' },
   { id: 'way/428481683', name: 'Cụm ao phía đông', eye: [44, -20] },
   { id: 'way/428480330', name: 'Lối hàng cây', eye: [-178, 72] },
   { id: 'ao-sen', name: 'Ao sen · góc ảnh', position: [105.5546, 18.6742], target: [-112, 73],
     photoUrl: 'https://maps.app.goo.gl/4wQ4gyhwBeeghNCP7' },
   { id: 'nha-tuong-niem', name: 'Nhà tưởng niệm · góc ảnh', position: [105.555484, 18.675311], target: [-5, -85],
     photoUrl: 'https://maps.app.goo.gl/PazvvMdET4MSbN766' },
+  { id: 'way/428165580', name: 'Nhà tưởng niệm · phỏng dựng', eye: [-1, -63],
+    note: 'Mô hình theo ảnh; mặt bằng OSM được dùng chưa xác minh là nhà tưởng niệm.' },
   { id: 'dinh-lang-sen', name: 'Đình làng Sen', position: heritagePins.dinh, eye: [29, -72],
     source: 'https://dulichnamdan.nghean.gov.vn/vi/dinhlangsen' },
   { id: 'nha-tho-nguyen-sinh', name: 'Nhà thờ họ Nguyễn Sinh', position: heritagePins.nhatho, eye: [-144, -257],

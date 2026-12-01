@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { project, unproject, readMap, selectCanopy, inside } from '../src/map.js';
 import { readArrival, onPath, paintArrival } from '../src/arrival.js';
 import { createVisitors } from '../src/visitors.js';
-import { Scene, Matrix4, PerspectiveCamera, Vector3 } from 'three';
+import { BoxGeometry, Group, Mesh, MeshLambertMaterial, Scene, Matrix4, PerspectiveCamera, Vector3 } from 'three';
 import { readPlaces } from '../src/places.js';
 import { drawHeritage } from '../src/heritage.js';
 import { panOverview } from '../src/navigation.js';
@@ -135,6 +135,57 @@ test('cultural hall renders a labeled, roofed 3D model', () => {
   } finally {
     if (oldDocument === undefined) delete globalThis.document;
     else globalThis.document = oldDocument;
+  }
+});
+
+test('photo-inspired buildings render textured roofs, bamboo screens and planters', () => {
+  const material = new MeshLambertMaterial();
+  const panel = new Group(), pot = new Group();
+  panel.add(new Mesh(new BoxGeometry(), material));
+  pot.add(new Mesh(new BoxGeometry(), material));
+  const assets = { panel, pot, thatch: material, bamboo: material, tile: material };
+  const scene = new Scene();
+  const batch = (_, geometry) => geometry.dispose();
+  const oldDocument = globalThis.document;
+  globalThis.document = { createElement: () => ({ getContext: () => ({ fillRect() {}, fillText() {} }) }) };
+  try {
+    for (const id of ['way/241936043', 'way/428165586', 'way/428165580']) {
+      const feature = map.features.find(f => f.id === id);
+      assert.equal(drawHeritage(feature, batch, scene, assets), true);
+      const center = feature.points[0].slice(0, 4).reduce((p, q) => [p[0]+q[0]/4, p[1]+q[1]/4], [0,0]);
+      assert.equal(map.canWalk(...center), false, id);
+    }
+  } finally {
+    if (oldDocument === undefined) delete globalThis.document;
+    else globalThis.document = oldDocument;
+  }
+  for (const name of ['way/241936043/thatched-roof', 'way/428165586/thatched-roof',
+    'way/428165580/lower-tiled-roof', 'way/428165580/upper-tiled-roof']) {
+    const roof = scene.getObjectByName(name);
+    assert.ok(roof?.geometry.attributes.uv, name);
+    assert.equal(roof.geometry.attributes.uv.count, roof.geometry.attributes.position.count);
+    assert.equal(roof.material, material);
+  }
+  const screens = scene.children.filter(o => o.name === 'way/241936043/bamboo-screen');
+  const planters = scene.children.filter(o => o.name === 'way/428165580/planter');
+  assert.ok(screens.length > 0 && planters.length >= 2);
+  assert.equal(screens[0].children[0].geometry, panel.children[0].geometry);
+  assert.equal(planters[0].children[0].geometry, pot.children[0].geometry);
+  assert.ok(scene.getObjectByName('way/428165580/sign').material.map);
+  assert.match(stops.find(s => s.id === 'way/428165580').note, /chưa xác minh/);
+});
+
+test('licensed 3D models include their resources for offline use', () => {
+  for (const name of ['bamboo-panel', 'clay-pot']) {
+    const bytes = readFileSync(new URL(`../assets/${name}.glb`, import.meta.url));
+    assert.equal(bytes.toString('ascii', 0, 4), 'glTF');
+    assert.equal(bytes.readUInt32LE(8), bytes.length);
+    const jsonLength = bytes.readUInt32LE(12);
+    const model = JSON.parse(bytes.toString('utf8', 20, 20 + jsonLength));
+    assert.ok(model.meshes?.length > 0, name);
+    for (const resource of [...(model.buffers ?? []), ...(model.images ?? [])]) {
+      assert.ok(!resource.uri || resource.uri.startsWith('data:'), `${name}: external resource`);
+    }
   }
 });
 

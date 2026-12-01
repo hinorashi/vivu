@@ -5,6 +5,7 @@ import satelliteUrl from '../assets/sentinel.png';
 import { readMap, unproject } from './map.js';
 import { readPlaces } from './places.js';
 import { buildLandscape } from './landscape.js';
+import { loadHeritageAssets } from './heritage-assets.js';
 import { readArrival } from './arrival.js';
 import { createVisitors } from './visitors.js';
 import { panOverview } from './navigation.js';
@@ -42,7 +43,8 @@ async function start() {
   sun.shadow.camera.updateProjectionMatrix(); sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.normalBias = .12;
   scene.add(sun);
-  const landscape = buildLandscape(scene, renderer, map, satellite, arrival);
+  const heritageAssets = await loadHeritageAssets(renderer);
+  const landscape = buildLandscape(scene, renderer, map, satellite, arrival, heritageAssets);
   const visitors = createVisitors(scene, arrival);
   const orbit = new OrbitControls(camera, canvas);
   orbit.enablePan = false; orbit.minDistance = 25; orbit.maxDistance = 520;
