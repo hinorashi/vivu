@@ -2,8 +2,9 @@ import { createBuilding } from './models/buildings.js';
 import { createBamboo, createBanyan, createBonsai, createFlowerBed, createGate, createKiosk, createPalm, createPitch, createSign, createVillageWell } from './models/scenery.js';
 import { createFountainGarden } from './models/fountain-garden.js';
 import { createGardenTree } from './models/garden-trees.js';
+import { createEntranceProp, createPavedPath } from './models/entrance-garden.js';
 import { createPond } from './models/water.js';
-import { centerSite, fountainSite, gardenPlants, onAxis, shopSites, stadiumSite, villageHouses, wellSite } from './village-layout.js';
+import { centerSite, entranceGarden, fountainSite, gardenPlants, onAxis, shopSites, stadiumSite, villageHouses, wellSite } from './village-layout.js';
 
 // [style, eyeX, eyeZ]: the facade turns toward the eye point.
 const court=onAxis(23);
@@ -56,7 +57,7 @@ export function drawVillage(scene,map,assets) {
     const ring=f.points[0], cx=ring.reduce((s,p)=>s+p[0]/ring.length,0), cz=ring.reduce((s,p)=>s+p[1]/ring.length,0);
     const rings=f.points.map(r=>r.map(([x,z])=>[x-cx,z-cz]));
     const lotus=['way/428166830','way/428166826'].includes(f.id);
-    place(createPond(rings,{lotus}),`${f.id}/pond`,scene,cx,cz);
+    place(createPond(rings,{lotus,lotusStyle:lotus?'detailed':'classic'}),`${f.id}/pond`,scene,cx,cz);
   }
   place(createVillageWell(wellSite.radius),wellSite.id,scene,...wellSite.center);
   place(createSign('GIẾNG CỐC\nPhỏng dựng · vị trí ước tính'),`${wellSite.id}/board`,scene,
@@ -67,9 +68,15 @@ export function drawVillage(scene,map,assets) {
   const pond=map.features.find(f=>f.id===fountainSite.pond), [a,b,c,d]=pond.points[0];
   const width=Math.hypot(b[0]-a[0],b[1]-a[1]), depth=Math.hypot(c[0]-b[0],c[1]-b[1]);
   const center=[(a[0]+b[0]+c[0]+d[0])/4,(a[1]+b[1]+c[1]+d[1])/4];
-  place(createFountainGarden(width,depth,{planting:'lush'}),fountainSite.id,scene,...center,Math.atan2(a[1]-b[1],b[0]-a[0]));
+  place(createFountainGarden(width,depth,{planting:'lotus-v2'}),fountainSite.id,scene,...center,Math.atan2(a[1]-b[1],b[0]-a[0]));
+  const [startX,startZ]=entranceGarden.path[0];
+  place(createPavedPath(entranceGarden.path.map(([x,z])=>[x-startX,z-startZ]),entranceGarden.width),
+    'model/entrance-path',scene,startX,startZ);
+  for (const prop of entranceGarden.props) {
+    place(createEntranceProp(prop.kind,prop.label),prop.id,scene,...prop.center,prop.yaw);
+  }
   const treeModels=new Map();
-  for (const tree of fountainSite.trees) {
+  for (const tree of fountainSite.trees.concat(entranceGarden.trees)) {
     const key=`${tree.species}/${tree.seed}`;
     if (!treeModels.has(key)) treeModels.set(key,createGardenTree(tree.species,8,tree.seed));
     const model=treeModels.get(key).clone(true);

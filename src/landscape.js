@@ -5,7 +5,7 @@ import canopy from '../assets/canopy.json';
 import { paintArrival } from './arrival.js';
 import { drawHeritage, drawVillage } from './heritage.js';
 import { createGroundGeometry } from './models/water.js';
-import { fountainSite, gardenPlants } from './village-layout.js';
+import { entranceGarden, fountainSite, gardenPlants } from './village-layout.js';
 
 function randomSource(seed) {
   return () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
@@ -136,7 +136,7 @@ export function buildLandscape(scene, renderer, map, satellite, arrival, heritag
     }
   }
   const mappedTrees=trees.concat(gardenPlants.map(p=>[...p.position,p.height]));
-  const fountainTrees=fountainSite.trees.map(tree=>[...tree.position,tree.height]);
+  const fountainTrees=fountainSite.trees.concat(entranceGarden.trees).map(tree=>[...tree.position,tree.height]);
   trees.push(...selectCanopy(map, canopy.crowns, mappedTrees.concat(fountainTrees)));
   const trunks = new T.InstancedMesh(new T.CylinderGeometry(.13, .22, 1, 6), new T.MeshLambertMaterial({ color: '#846b4e' }), trees.length);
   const leaves = new T.InstancedMesh(new T.IcosahedronGeometry(1, 1), new T.MeshLambertMaterial({ flatShading: true }), trees.length * 2);

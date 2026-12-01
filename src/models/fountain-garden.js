@@ -1,12 +1,13 @@
 import * as T from 'three';
 import { modelBuilder } from './builder.js';
 import { wind } from './scenery.js';
+import { createLotusPatch } from './lotus.js';
 
 // Rectangular lotus pond and stone balustrade, based on VR360 nodes 66 and 158.
 // Dimensions, water depth and obscured details are illustrative.
 export function createFountainGarden(width, depth, {planting='classic',seed=9103}={}) {
   if (!Number.isFinite(width) || !Number.isFinite(depth) || width<8 || depth<8
-    || !['classic','lush'].includes(planting) || !Number.isInteger(seed)) {
+    || !['classic','lush','lotus-v2'].includes(planting) || !Number.isInteger(seed)) {
     throw new Error('Kích thước hồ phun nước không hợp lệ.');
   }
   const {part,box,beam,finish}=modelBuilder();
@@ -96,7 +97,7 @@ export function createFountainGarden(width, depth, {planting='classic',seed=9103
   }
   }
   const root=finish();
-  if (planting==='lush') root.add(createLushPlanting(width,depth,random));
+  if (planting!=='classic') root.add(createLushPlanting(width,depth,random,planting==='lotus-v2'));
 
   const waterMaterial=new T.MeshLambertMaterial({color:'#739e91',side:T.DoubleSide,transparent:true,opacity:.84,depthWrite:false});
   waterMaterial.onBeforeCompile=shader=>{
@@ -155,8 +156,9 @@ export function createFountainGarden(width, depth, {planting='classic',seed=9103
   return root;
 }
 
-function createLushPlanting(width,depth,random) {
+function createLushPlanting(width,depth,random,detailed=false) {
   const root=new T.Group(), leaves=modelBuilder(), flowers=modelBuilder(), shrubs=modelBuilder();
+  const sites=[];
   const w=width/2, d=depth/2, outer=Math.min(w,d)*.78, inner=outer*.26;
   const step=.43;
   const inBasin=(x,z)=>{
@@ -169,11 +171,21 @@ function createLushPlanting(width,depth,random) {
   for (let x=-w+.85;x<w-.85;x+=step) for (let z=-d+.85;z<d-.85;z+=step) {
     const px=x+(random()-.5)*step*.8, pz=z+(random()-.5)*step*.8;
     const r=.18+random()*.17;
+    const clearance=detailed?Math.max(r,.33):r;
     if (inBasin(px,pz) || Array.from({length:12},(_,i)=>i*Math.PI/6)
-      .some(a=>inBasin(px+r*Math.cos(a),pz+r*Math.sin(a)))) continue;
+      .some(a=>inBasin(px+clearance*Math.cos(a),pz+clearance*Math.sin(a)))) continue;
     const density=.78+.15*Math.sin(px*.65+pz*.4);
     if (random()>density) continue;
     const y=-.07+random()*.12;
+    if (detailed) {
+      sites.push({kind:'leaf',x:px,y,z:pz,yaw:random()*6,scale:[r/.3,.8+random()*.4,r/.3]});
+      if (random()<.32) {
+        const stage=random(), h=.32+random()*.5, bloom=.8+random()*.45;
+        sites.push({kind:stage<.2?'bud':stage>.94?'seedpod':'open',x:px,y:-.16,z:pz,
+          yaw:random()*6,scale:[bloom,(h+.16)/.65,bloom]});
+      }
+      continue;
+    }
     leaves.part(random()<.5?'#668c50':'#86a45d',
       new T.CircleGeometry(r,10,0,5.9).rotateX(-Math.PI/2).rotateY(random()*6),px,y,pz);
     if (random()>.32) continue;
@@ -208,6 +220,10 @@ function createLushPlanting(width,depth,random) {
   for (const [builder,name] of [[leaves,'lotus-leaves'],[flowers,'lotus-flowers'],[shrubs,'shrubs']]) {
     const group=builder.finish();
     group.name=name; root.add(group);
+  }
+  if (detailed) {
+    const patch=createLotusPatch(sites);
+    patch.name='lotus-v2'; root.add(patch);
   }
   return root;
 }

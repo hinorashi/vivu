@@ -1,5 +1,6 @@
-import { centerSite, fountainSite, sacHouse, stadiumSite, villageHouses, wellSite } from './village-layout.js';
+import { centerSite, entranceGarden, fountainSite, sacHouse, stadiumSite, villageHouses, wellSite } from './village-layout.js';
 import { gateBlocks } from './models/scenery.js';
+import { entrancePropSizes } from './models/entrance-garden.js';
 import { inside } from './polygon.js';
 export { inside } from './polygon.js';
 
@@ -40,9 +41,13 @@ export function readMap(data) {
     ['nha-cu-sac',sacHouse.width,sacHouse.depth,sacHouse.yaw,sacHouse.center]
   ]) features.push({id:`model/${kind}`, kind:'building', points:[rect(center,yaw,w,d)]});
   for (const h of villageHouses) features.push({id:h.id,kind:'building',points:[rect(h.center,h.yaw,h.width,h.depth)]});
-  for (const tree of fountainSite.trees) {
+  for (const tree of fountainSite.trees.concat(entranceGarden.trees)) {
     const diameter=.9*tree.height/8;
     features.push({id:tree.id,kind:'barrier',points:[rect(tree.position,0,diameter,diameter)]});
+  }
+  for (const prop of entranceGarden.props) {
+    const [width,depth]=entrancePropSizes[prop.kind];
+    features.push({id:prop.id,kind:'barrier',points:[rect(prop.center,prop.yaw,width,depth)]});
   }
   features.push({id:'model/cay-da/trunk',kind:'barrier',points:[rect(stadiumSite.banyan,0,3.4,3.4)]});
   const {gate,flowerBed}=centerSite;

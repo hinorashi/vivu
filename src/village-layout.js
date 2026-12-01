@@ -54,6 +54,39 @@ export const fountainSite = {
   }))
 };
 
+// OSM way/428165938 from the pond to VR360 node54. Paving, red exhibition stands
+// and shade canopy follow that view; individual props, text and species are illustrative.
+const entranceAt=(distance,side)=>[
+  +(-105.7+.5876*distance+.8091*side).toFixed(2),
+  +(60-.8091*distance+.5876*side).toFixed(2)
+];
+const entranceYaw=Math.atan2(.8091,.5876);
+export const entranceGarden={
+  path:[[-105.7,60],[-102.1,54.6],[-73.6,15.8],[-71.9,15.2],centerSite.gate.center],
+  width:3.2,
+  trees:[
+    ['bang',7,-7,9.2],['phuong',19,-8,11.4],['dai',31,-7,5.1],
+    ['bang',50,-8,10.5],['phuong',29,8,10.1],['cau',42,8,11.8]
+  ].map(([species,t,s,height],i)=>({
+    id:`model/entrance-tree/${i}`,species,position:entranceAt(t,s),height,seed:17+i%3,yaw:i*2.15
+  })),
+  props:[
+    ...[
+      [12,'LÀNG SEN QUÊ BÁC\nKhông gian di sản · minh họa'],
+      [21,'NẾP NHÀ XỨ NGHỆ\nMái tranh · hàng cau · vườn quê'],
+      [30,'SẮC SEN QUÊ HƯƠNG\nGiữ gìn cảnh quan · không hái hoa'],
+      [39,'THAM QUAN VĂN MINH\nĐi nhẹ · nói khẽ · giữ vệ sinh']
+    ].map(([t,label])=>({kind:'exhibit',center:entranceAt(t,-3.6),yaw:entranceYaw,label})),
+    ...[[6,-3.1],[9,3.8],[25,-3.2],[32,3.8],[45,-3.2],[47,4]]
+      .map(([t,s])=>({kind:'planter',center:entranceAt(t,s),yaw:entranceYaw})),
+    ...[[25,5],[40,5]].map(([t,s])=>({kind:'bench',center:entranceAt(t,s),yaw:entranceYaw+Math.PI})),
+    {kind:'direction',center:entranceAt(3,-4.5),yaw:Math.atan2(-.5876,.8091),
+      label:'↑ CỔNG TAM QUAN\nKhu tưởng niệm · minh họa'},
+    {kind:'direction',center:entranceAt(49,4.2),yaw:Math.atan2(.5876,-.8091),
+      label:'↑ HỒ PHUN NƯỚC\nLối tham quan · minh họa'}
+  ].map((prop,i)=>({...prop,id:`model/entrance-prop/${i}`}))
+};
+
 export const shopSites = [
   {id:'way/428165584',label:'QUÀ LƯU NIỆM'},
   {id:'way/428165589',label:'NÓN LÁ · QUÀ QUÊ'},

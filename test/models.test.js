@@ -8,11 +8,13 @@ import { tourOpener } from '../src/tour-link.js';
 import { createGroundGeometry, createPond } from '../src/models/water.js';
 import { createFountainGarden } from '../src/models/fountain-garden.js';
 import { createGardenTree, gardenTreeSpecies } from '../src/models/garden-trees.js';
+import { createLotus, createLotusLeaf } from '../src/models/lotus.js';
+import { createEntranceProp, createPavedPath, entrancePropSizes } from '../src/models/entrance-garden.js';
 import { wind } from '../src/models/scenery.js';
 import { inside, readMap, selectCanopy, unproject } from '../src/map.js';
 import { readPlaces } from '../src/places.js';
 import { drawHeritage, drawVillage } from '../src/heritage.js';
-import { fountainSite, gardenPlants, shopSites, stadiumSite, villageHouses, wellSite } from '../src/village-layout.js';
+import { centerSite, entranceGarden, fountainSite, gardenPlants, shopSites, stadiumSite, villageHouses, wellSite } from '../src/village-layout.js';
 
 const map=readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json',import.meta.url))));
 function assets() {
@@ -107,6 +109,111 @@ test('lush fountain planting is dense, reproducible and leaves the ornamental ba
   }
 });
 
+test('detailed lotus has curved layered petals, buds, seedpods and veined cupped leaves',()=>{
+  for (const stage of ['open','bud','seedpod']) {
+    const flower=createLotus(stage), bounds=new T.Box3().setFromObject(flower);
+    assert.ok(bounds.min.y>=-1e-6 && bounds.max.y>.65 && bounds.max.y<1,stage);
+    flower.traverse(part=>{
+      if (part.isMesh) assert.ok(part.geometry.attributes.position.array.every(Number.isFinite));
+    });
+  }
+  const petals=createLotus().getObjectByName('petals');
+  assert.ok(petals.geometry.attributes.position.count>2000);
+  assert.equal(petals.geometry.attributes.color.count,petals.geometry.attributes.position.count);
+  const petalBounds=new T.Box3().setFromObject(petals);
+  assert.ok(petalBounds.max.x-petalBounds.min.x>.45 && petalBounds.max.y-petalBounds.min.y>.1);
+  const leaf=createLotusLeaf(), blade=leaf.getObjectByName('leaf');
+  const bounds=new T.Box3().setFromObject(leaf);
+  assert.ok(bounds.min.y>=0 && bounds.max.y-bounds.min.y>.04);
+  assert.ok(leaf.children.length>1 && blade.geometry.attributes.position.count>300);
+  assert.throws(()=>createLotus('unknown'),/không hợp lệ/);
+});
+
+test('detailed fountain lotus stays dense and clear of stone basins with bounded draw calls',()=>{
+  const patch=createFountainGarden(17.5,18,{planting:'lotus-v2'}).getObjectByName('lotus-v2');
+  const leaf=patch.getObjectByName('leaf/leaf');
+  assert.ok(leaf.count>=600);
+  assert.ok(patch.children.length<=14 && patch.children.every(mesh=>mesh.isInstancedMesh));
+  const blooms=['open','bud','seedpod'].map(stage=>patch.children.find(mesh=>mesh.name.startsWith(`${stage}/`)));
+  assert.ok(blooms.every(Boolean) && blooms.reduce((n,mesh)=>n+mesh.count,0)>=180);
+  const same=createFountainGarden(17.5,18,{planting:'lotus-v2'}).getObjectByName('lotus-v2');
+  const other=createFountainGarden(17.5,18,{planting:'lotus-v2',seed:714}).getObjectByName('lotus-v2');
+  assert.deepEqual(leaf.instanceMatrix.array,same.getObjectByName('leaf/leaf').instanceMatrix.array);
+  assert.notDeepEqual(leaf.instanceMatrix.array,other.getObjectByName('leaf/leaf').instanceMatrix.array);
+  const matrix=new T.Matrix4(), vertex=new T.Vector3(), outer=8.75*.78, inner=outer*.26;
+  for (const mesh of patch.children) {
+    const positions=mesh.geometry.attributes.position;
+    for (let instance=0;instance<mesh.count;instance++) {
+      mesh.getMatrixAt(instance,matrix);
+      for (let i=0;i<positions.count;i++) {
+        vertex.fromBufferAttribute(positions,i).applyMatrix4(matrix);
+        const x=Math.abs(vertex.x),z=Math.abs(vertex.z),t=(Math.max(x,z)-inner)/(outer-inner);
+        assert.ok(x<8.75-.25 && z<9-.25 && Math.hypot(x,z)>inner);
+        if (t>=0 && t<=1) assert.ok(Math.min(x,z)>outer*.32*Math.sin(Math.PI*t));
+      }
+    }
+  }
+});
+
+test('entrance furniture renders, collides off the path and preserves a 2.8m walk to the gate',()=>{
+  const oldDocument=globalThis.document, labels=[];
+  globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(text){labels.push(text);},
+    beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){}})})};
+  try {
+    const scene=new T.Scene();
+    drawVillage(scene,map,assets());
+    for (const prop of entranceGarden.props) {
+      const model=scene.getObjectByName(prop.id);
+      assert.ok(model,prop.id);
+      assert.equal(map.canWalk(...prop.center),false,prop.id);
+      const local=new T.Box3().setFromObject(createEntranceProp(prop.kind,prop.label));
+      const [width,depth]=entrancePropSizes[prop.kind];
+      assert.ok(local.min.y>=-1e-6 && local.max.y>.8,prop.id);
+      assert.ok(local.max.x-local.min.x<=width+1e-5 && local.max.z-local.min.z<=depth+1e-5,prop.id);
+      if (prop.label) for (const line of prop.label.split('\n')) assert.ok(labels.includes(line),line);
+    }
+    assert.ok(scene.getObjectByName('model/entrance-path'));
+    for (const tree of entranceGarden.trees) assert.ok(scene.getObjectByName(tree.id),tree.id);
+  } finally {
+    if (oldDocument===undefined) delete globalThis.document;
+    else globalThis.document=oldDocument;
+  }
+  const ids=new Set([...entranceGarden.props,...entranceGarden.trees].map(item=>item.id));
+  for (const id of ids) {
+    const ring=map.features.find(f=>f.id===id).points[0];
+    const obstacles=map.features.filter(f=>['building','water','barrier'].includes(f.kind)&&f.id!==id);
+    for (const [i,a] of ring.slice(1).entries()) {
+      const b=ring[i];
+      for (let t=0;t<=1;t+=.1) {
+        const p=[a[0]*t+b[0]*(1-t),a[1]*t+b[1]*(1-t)];
+        assert.ok(!obstacles.some(f=>inside(p,f.points[0])),id);
+      }
+    }
+  }
+  const paths=map.features.filter(f=>f.kind==='road');
+  const treeMap={...map,features:paths,canWalk:(x,z)=>!map.features.some(f=>
+    ['building','water'].includes(f.kind)&&inside([x,z],f.points[0]))};
+  const mappedTrees=map.features.filter(f=>f.kind==='tree').map(f=>f.points)
+    .concat(fountainSite.trees.map(tree=>tree.position),gardenPlants.map(plant=>plant.position));
+  assert.equal(selectCanopy(treeMap,entranceGarden.trees.map(t=>[...unproject(t.position),t.height]),mappedTrees).length,
+    entranceGarden.trees.length);
+  const propCorners=entranceGarden.props.flatMap(prop=>map.features.find(f=>f.id===prop.id).points[0])
+    .map(point=>[...unproject(point),1]);
+  assert.equal(selectCanopy({...treeMap,canWalk:()=>true},propCorners,[]).length,propCorners.length);
+  for (let i=1;i<entranceGarden.path.length;i++) {
+    const [x,z]=entranceGarden.path[i-1], [a,b]=entranceGarden.path[i];
+    const dx=a-x,dz=b-z,length=Math.hypot(dx,dz);
+    for (let d=0;d<=length;d+=.2) for (let side=-1.4;side<=1.4;side+=.2) {
+      assert.ok(map.canWalk(x+dx*d/length+dz*side/length,z+dz*d/length-dx*side/length),`${i}/${d}/${side}`);
+    }
+  }
+  assert.ok(map.canWalk(...centerSite.gate.eye));
+  const [x,z]=entranceGarden.path[0];
+  const path=createPavedPath(entranceGarden.path.map(([a,b])=>[a-x,b-z]));
+  assert.ok(new T.Box3().setFromObject(path).max.y<.06);
+  assert.throws(()=>createPavedPath([[0,0],[0,0]]),/quá ngắn/);
+});
+
 test('species tree factories render at varied heights and their reused placements avoid paths and obstacles',()=>{
   for (const species of gardenTreeSpecies) {
     for (const height of [4,11]) {
@@ -172,6 +279,18 @@ test('pond factories retain islands and keep lotus geometry inside a non-origin 
     }
   });
   assert.ok(vertices>100);
+  const detailed=createPond(rings,{lotus:true,lotusStyle:'detailed'}), matrix=new T.Matrix4(), vertex=new T.Vector3();
+  const patch=detailed.getObjectByName('lotus-v2');
+  assert.ok(patch && patch.children.some(mesh=>mesh.name.startsWith('open/')));
+  for (const mesh of patch.children) for (let instance=0;instance<mesh.count;instance++) {
+    mesh.getMatrixAt(instance,matrix);
+    const p=mesh.geometry.attributes.position;
+    for (let i=0;i<p.count;i++) {
+      vertex.fromBufferAttribute(p,i).applyMatrix4(matrix);
+      assert.ok(vertex.x>=22 && vertex.x<=38 && vertex.z>=32 && vertex.z<=48);
+      assert.ok(!(vertex.x>28 && vertex.x<32 && vertex.z>38 && vertex.z<42));
+    }
+  }
 });
 
 test('memorial-complex modules: new variants keep old styles, gate opens in the middle', () => {

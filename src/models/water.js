@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { inside } from '../polygon.js';
 import { modelBuilder } from './builder.js';
+import { createLotusPatch } from './lotus.js';
 
 function polygon(rings) {
   const shape=new T.Shape(rings[0].map(([x,z])=>new T.Vector2(x,-z)));
@@ -17,9 +18,11 @@ export function createGroundGeometry(bounds, holes=[]) {
   return g;
 }
 
-export function createPond(rings, {lotus=false, seed=68}={}) {
+export function createPond(rings, {lotus=false, seed=68, lotusStyle='classic'}={}) {
   if (!rings.length || rings[0].length<3) throw new Error('Thiếu đường bờ ao hợp lệ.');
+  if (!['classic','detailed'].includes(lotusStyle)) throw new Error('Kiểu sen không hợp lệ.');
   const {part,finish}=modelBuilder();
+  const sites=[];
   part('#70988b',new T.ShapeGeometry(polygon(rings)).rotateX(-Math.PI/2),0,.04,0);
   const xs=rings[0].map(p=>p[0]), zs=rings[0].map(p=>p[1]);
   const left=Math.min(...xs), top=Math.min(...zs), width=Math.max(...xs)-left, depth=Math.max(...zs)-top;
@@ -35,6 +38,20 @@ export function createPond(rings, {lotus=false, seed=68}={}) {
       part('#9db7a1',new T.TorusGeometry(r,.014,3,16,Math.PI*1.35).rotateX(Math.PI/2),x,.055,z);
       continue;
     }
+    if (lotusStyle==='detailed') {
+      if (rings.some(ring=>ring.some(([a,b],j)=>{
+        const [c,d]=ring[(j+1)%ring.length], dx=c-a,dz=d-b, length2=dx*dx+dz*dz;
+        const t=length2?Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/length2)):0;
+        return Math.hypot(x-a-t*dx,z-b-t*dz)<clearance;
+      }))) continue;
+      sites.push({kind:'leaf',x,y:.10+rand()*.10,z,yaw:rand()*6,scale:[r/.3,1,r/.3]});
+      if (i%4===0) {
+        const stage=rand(), scale=.85+rand()*.3;
+        sites.push({kind:stage<.2?'bud':stage>.94?'seedpod':'open',x,y:.04,z,yaw:rand()*6,
+          scale:[scale,.8+rand()*.5,scale]});
+      }
+      continue;
+    }
     part(i%3?'#638b4d':'#7d9d57',new T.CircleGeometry(r,10,0,5.92).rotateX(-Math.PI/2).rotateY(rand()*6),x,.12+rand()*.12,z);
     if (i%5===0) {
       part('#597949',new T.CylinderGeometry(.014,.014,.45,4),x,.3,z);
@@ -46,5 +63,10 @@ export function createPond(rings, {lotus=false, seed=68}={}) {
       part('#dec273',new T.IcosahedronGeometry(.065,0),x,.56,z);
     }
   }
-  return finish();
+  const root=finish();
+  if (sites.length) {
+    const patch=createLotusPatch(sites);
+    patch.name='lotus-v2'; root.add(patch);
+  }
+  return root;
 }
