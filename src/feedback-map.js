@@ -344,12 +344,21 @@ export function createFeedbackMap({
     return 'Toàn hệ thống';
   }
 
+  function feedbackStatusLabel(status) {
+    if (status === 'resolved') return 'Đã xử lý';
+    if (status === 'approved') return 'Đã duyệt';
+    return 'Chờ duyệt';
+  }
+
   function renderFeed() {
     const items = state.group ?? state.feedback.filter(item =>
       state.filter && state.filter !== 'all' ? item.scope === state.filter : true);
     const cards = items.map(item => `
       <button class="feedback-card" type="button" data-feedback-id="${escapeHtml(item.id)}">
-        <span class="feedback-kind ${categoryClass(item.category)}">${escapeHtml(categoryLabels[item.category])}</span>
+        <span class="feedback-badges">
+          <span class="feedback-kind ${categoryClass(item.category)}">${escapeHtml(categoryLabels[item.category])}</span>
+          <span class="feedback-status ${escapeHtml(item.status)}">${feedbackStatusLabel(item.status)}</span>
+        </span>
         <strong>${escapeHtml(item.title)}</strong>
         <span class="feedback-excerpt">${escapeHtml(item.body)}</span>
         <small>${escapeHtml(targetLabel(item))} · ${escapeHtml(publicName(item))} · ${escapeHtml(formatDate(item.created_at))}</small>
@@ -397,7 +406,10 @@ export function createFeedbackMap({
         <button type="button" data-feedback-action="close" aria-label="Đóng">×</button>
       </div>
       <div class="feedback-thread-scroll">
-        <span class="feedback-kind ${categoryClass(item.category)}">${escapeHtml(categoryLabels[item.category])}</span>
+        <span class="feedback-badges">
+          <span class="feedback-kind ${categoryClass(item.category)}">${escapeHtml(categoryLabels[item.category])}</span>
+          <span class="feedback-status ${escapeHtml(item.status)}">${feedbackStatusLabel(item.status)}</span>
+        </span>
         <p class="feedback-thread-body">${escapeHtml(item.body)}</p>
         <div class="feedback-thread-meta">${escapeHtml(publicName(item))} · ${escapeHtml(formatDate(item.created_at))}</div>
         <h3>${comments.length ? `Bình luận · ${comments.length}` : 'Chưa có bình luận'}</h3>
