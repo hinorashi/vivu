@@ -71,9 +71,8 @@ export function createCourtyardBanyan(size=18,seed=62) {
         grounded?.07:.025,'#a3947b');
     }
   }
-  for(const [foot,tip] of [
-    [[-5.2,grassY,2],[-2.6,8.5,1.1]],[[5.7,grassY,2.8],[5.3,6.8,1]],[[1.5,grassY,-5.7],[.6,10.2,-2.3]]
-  ]){
+  for(const [limb,foot] of [[1,[-6.2,grassY,-2.7]],[0,[6.1,grassY,3]],[2,[3,grassY,-6.8]]]){
+    const [x,y,z]=limbs[limb],tip=[x*.7,y-1.4,z*.8];
     beam('#4d7862',foot,tip,.05);
     box('#9e967c',...tip,.24,.18,.28);
   }

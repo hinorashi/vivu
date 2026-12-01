@@ -11,13 +11,14 @@ import { createGardenTree, gardenTreeSpecies } from '../src/models/garden-trees.
 import { createLotus, createLotusLeaf } from '../src/models/lotus.js';
 import { createEntranceProp, createPavedPath, entrancePropSizes } from '../src/models/entrance-garden.js';
 import { createBanyanV2 } from '../src/models/banyan-v2.js';
+import { createCourtyardBanyan } from '../src/models/courtyard-banyan.js';
 import { createCourtyardDetail } from '../src/models/courtyard-details.js';
 import { createCourtLamp, createCourtPlanter, createGardenBorder, createMemorialFence, createMemorialFlowerBed, createMemorialGate } from '../src/models/memorial-garden.js';
 import { wind } from '../src/models/scenery.js';
 import { inside, readMap, selectCanopy, unproject } from '../src/map.js';
 import { readPlaces } from '../src/places.js';
 import { drawHeritage, drawVillage } from '../src/heritage.js';
-import { centerSite, entranceGarden, fountainSite, gardenPlants, memorialGarden, onAxis, shopSites, stadiumSite, villageHouses, wellSite } from '../src/village-layout.js';
+import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, memorialGarden, onAxis, shopSites, stadiumSite, villageHouses, wellSite } from '../src/village-layout.js';
 
 const map=readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json',import.meta.url))));
 function assets() {
@@ -451,8 +452,65 @@ test('new courtyard furnishings remain inside the enclosure and clear of all oth
   for (const s of [-1.4,0,1.4]) for(let t=10;t<=35;t+=.25)assert.ok(map.canWalk(...onAxis(t,s)));
 });
 
+test('courtyard banyan has a square decorated bed, broad branched canopy and reusable instanced leaves',()=>{
+  const oldDocument=globalThis.document,labels=[];
+  globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(text){labels.push(text);}})})};
+  try{
+    const tree=createCourtyardBanyan(),same=createCourtyardBanyan(),other=createCourtyardBanyan(18,63);
+    const bed=new T.Box3().setFromObject(tree.getObjectByName('square-bed'));
+    assert.ok(Math.abs(bed.max.x-bed.min.x-18)<1e-5&&Math.abs(bed.max.z-bed.min.z-18)<1e-5);
+    assert.ok(bed.min.y>=-1e-6&&bed.max.y>1.5&&bed.max.y<2);
+    const bounds=new T.Box3().setFromObject(tree);
+    assert.ok(bounds.max.y>14&&bounds.max.y<20&&bounds.max.x-bounds.min.x>20);
+    const leaves=tree.getObjectByName('banyan-leaves');
+    assert.ok(leaves.isInstancedMesh&&leaves.count>3000);
+    assert.deepEqual(leaves.instanceMatrix.array,same.getObjectByName('banyan-leaves').instanceMatrix.array);
+    assert.notDeepEqual(leaves.instanceMatrix.array,other.getObjectByName('banyan-leaves').instanceMatrix.array);
+    let meshes=0;
+    tree.traverse(part=>{
+      if(!part.isMesh)return;
+      meshes++;assert.ok(part.geometry.attributes.position.array.every(Number.isFinite));
+    });
+    assert.ok(meshes<26);
+    assert.ok(labels.includes('CÂY ĐA · SÂN CHÍNH'));
+    assert.throws(()=>createCourtyardBanyan(0),/không hợp lệ/);
+    assert.throws(()=>createCourtyardBanyan(18,NaN),/không hợp lệ/);
+  }finally{
+    if(oldDocument===undefined)delete globalThis.document;else globalThis.document=oldDocument;
+  }
+});
+
+test('courtyard banyan replaces only its placeholder and blocks the square bed without blocking the approach',()=>{
+  const footprint=map.features.find(f=>f.id===courtyardBanyan.id),bed=map.features.find(f=>f.id===courtyardBanyan.bedId);
+  assert.ok(footprint&&footprint.points[0].every(p=>inside(p,bed.points[0])));
+  assert.equal(map.canWalk(...courtyardBanyan.center),false);
+  for(const point of [onAxis(55,4),onAxis(65,-6)])assert.equal(map.canWalk(...point),false);
+  assert.ok(map.canWalk(...centerSite.flowerBed.eye));
+  assert.equal(selectCanopy(map,[[...unproject(onAxis(56,3)),8]],[]).length,0);
+  const oldDocument=globalThis.document;
+  globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){},
+    beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){}})})};
+  try{
+    const scene=new T.Scene();drawVillage(scene,map,assets());scene.updateMatrixWorld(true);
+    const model=scene.getObjectByName(courtyardBanyan.id);
+    assert.ok(model&&scene.getObjectByName('model/cay-da'));
+    assert.equal(scene.getObjectByName('model/court-tree/0'),undefined);
+    const vertex=new T.Vector3();
+    model.getObjectByName(`${courtyardBanyan.id}/square-bed`).traverse(part=>{
+      if(!part.isMesh)return;
+      const positions=part.geometry.attributes.position;
+      for(let i=0;i<positions.count;i++){
+        vertex.fromBufferAttribute(positions,i).applyMatrix4(part.matrixWorld);
+        assert.ok(inside([vertex.x,vertex.z],bed.points[0]),'square bed stays within its OSM garden');
+      }
+    });
+  }finally{
+    if(oldDocument===undefined)delete globalThis.document;else globalThis.document=oldDocument;
+  }
+});
+
 test('memorial enclosure retains access, clear courtyard routes and uncovered OSM garden beds',()=>{
-  const newIds=new Set([...memorialGarden.fences,...memorialGarden.planters,...memorialGarden.props,...memorialGarden.trees,...memorialGarden.details]
+  const newIds=new Set([courtyardBanyan,...memorialGarden.fences,...memorialGarden.planters,...memorialGarden.props,...memorialGarden.trees,...memorialGarden.details]
     .map(item=>item.id));
   const obstacles=map.features.filter(f=>['building','water'].includes(f.kind));
   const roads=map.features.filter(f=>f.kind==='road');
