@@ -8,6 +8,7 @@ import { buildLandscape } from './landscape.js';
 import { loadHeritageAssets } from './heritage-assets.js';
 import { readArrival } from './arrival.js';
 import { createVisitors } from './visitors.js';
+import { createPeople } from './people.js';
 import { panOverview } from './navigation.js';
 import { wind } from './models/scenery.js';
 import { openTour } from './tour-link.js';
@@ -55,6 +56,7 @@ async function start() {
   const heritageAssets = await loadHeritageAssets(renderer);
   const landscape = buildLandscape(scene, renderer, map, satellite, arrival, heritageAssets);
   const visitors = createVisitors(scene, arrival);
+  const people = createPeople(scene,map);
   const orbit = new OrbitControls(camera, canvas);
   orbit.enablePan = false; orbit.minDistance = 25; orbit.maxDistance = 520;
   orbit.maxPolarAngle = Math.PI * .46;
@@ -77,21 +79,22 @@ async function start() {
     onFrame: () => { dirty = true; },
     onPickingChange: value => { orbit.enabled = !value && mode === 'overview' && !wide; }
   });
-  const localFog=scene.fog, routeButton=$('#arrival-view'), trafficButton=$('#traffic');
-  let wide=false, moving=!matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const localFog=scene.fog, routeButton=$('#arrival-view'), motionButton=$('#traffic');
+  let wide=false, moving=true;
   const roadLabels=[...arrival.labels,{text:'Khu di tích Kim Liên · cụm Làng Sen',point:[-100,-92]}].map(({text,point})=>{
     const b=document.createElement('span');b.className='road-label';b.textContent=text;
     $('#road-labels').append(b);return {b,anchor:new T.Vector3(point[0],3,point[1])};
   });
   const routeLength=(arrival.route.length/1000).toLocaleString('vi-VN',{maximumFractionDigits:1});
   routeButton.title=`Xem toàn tuyến ${routeLength} km đến bãi xe`;
-  routeButton.disabled=trafficButton.disabled=false;
-  function showTrafficState(){
-    trafficButton.setAttribute('aria-pressed',String(moving));
-    trafficButton.textContent=moving?'Ⅱ Dừng xe':'▷ Cho xe chạy';
+  routeButton.disabled=motionButton.disabled=false;
+  function showMotionState(){
+    motionButton.setAttribute('aria-pressed',String(moving));
+    motionButton.textContent=moving?'Ⅱ Cảnh vật tĩnh':'▷ Bật chuyển động';
+    motionButton.title=moving?'Dừng người, xe, cờ, mặt nước và vòi phun':'Bật chuyển động cho người và cảnh vật';
   }
-  showTrafficState();
-  trafficButton.onclick=()=>{moving=!moving;showTrafficState();dirty=true;};
+  showMotionState();
+  motionButton.onclick=()=>{moving=!moving;showMotionState();dirty=true;};
   function wideState(value){
     wide=value;scene.fog=value?null:localFog;orbit.maxDistance=value?11000:520;
     feedback.setVisible(!value);
@@ -219,12 +222,21 @@ async function start() {
   canvas.addEventListener('lostpointercapture', () => { drag = null; });
   const movement = new Set(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyQ','KeyE','ShiftLeft','ShiftRight']);
   window.addEventListener('keydown', e => {
-    if (about.open || e.target instanceof HTMLSelectElement || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (e.target instanceof Element && e.target.matches('input,textarea,select,[contenteditable="true"]')) {
+      keys.clear();
+      return;
+    }
+    if (about.open || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.code === 'Escape') { if (!orbit.enabled) setMode('overview'); return; }
     if (orbit.enabled && (e.code === 'KeyQ' || e.code === 'KeyE')) return;
     if (movement.has(e.code)) { e.preventDefault(); keys.add(e.code); }
   });
   window.addEventListener('keyup', e => keys.delete(e.code));
+  document.addEventListener('focusin', event => {
+    if (event.target instanceof Element && event.target.matches('input,textarea,select,[contenteditable="true"]')) {
+      keys.clear();
+    }
+  });
   window.addEventListener('blur', () => keys.clear());
   document.addEventListener('visibilitychange', () => keys.clear());
   $('#info').addEventListener('click', () => keys.clear());
@@ -316,7 +328,7 @@ async function start() {
     mc.beginPath(); mc.moveTo(0,-14); mc.lineTo(8,8); mc.lineTo(0,5); mc.lineTo(-8,8); mc.closePath();
     mc.fillStyle = '#344f3c'; mc.fill(); mc.strokeStyle = '#fff9df'; mc.lineWidth = 2; mc.stroke();
   }
-  let last = performance.now(), lastTraffic=last;
+  let last = performance.now(), lastMotion=last;
   renderer.setAnimationLoop(time => {
     if (!about.open && keys.size) {
       move(Math.min(.05, Math.max(0, (time - last) / 1000)));
@@ -324,9 +336,12 @@ async function start() {
     }
     last = time;
     const animate=moving&&!document.hidden&&!about.open;
-    if(!animate) lastTraffic=time;
-    const tick=animate&&time-lastTraffic>=1000/25;
-    if(tick){visitors.update(Math.min(.15,(time-lastTraffic)/1000));wind.value=time/1000%3600;lastTraffic=time;}
+    if(!animate) lastMotion=time;
+    const tick=animate&&time-lastMotion>=1000/25;
+    if(tick){
+      const dt=Math.min(.15,(time-lastMotion)/1000);
+      visitors.update(dt);people.update(dt);wind.value+=dt;lastMotion=time;
+    }
     if (!dirty&&!tick) return;
     renderer.render(scene, camera);
     if(dirty) drawHUD(); dirty = false;

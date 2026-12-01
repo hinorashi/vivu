@@ -12,6 +12,7 @@ import { createLotus, createLotusLeaf } from '../src/models/lotus.js';
 import { createEntranceProp, createPavedPath, entrancePropSizes } from '../src/models/entrance-garden.js';
 import { createBanyanV2 } from '../src/models/banyan-v2.js';
 import { createCourtyardBanyan } from '../src/models/courtyard-banyan.js';
+import { createPerson, personRoles, posePerson } from '../src/models/people.js';
 import { createCourtyardDetail } from '../src/models/courtyard-details.js';
 import { createLitterBin, createPondLawn, createPondRail, litterBinSize, pondRailDepth } from '../src/models/pond-garden.js';
 import { distanceToRing } from '../src/polygon.js';
@@ -23,6 +24,39 @@ import { drawHeritage, drawVillage } from '../src/heritage.js';
 import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, onAxis, shopSites, stadiumSite, villageHouses, wellSite } from '../src/village-layout.js';
 
 const map=readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json',import.meta.url))));
+test('visitor models have recognizable roles, grounded articulated feet and bench-height sitting poses',()=>{
+  for(const role of personRoles) {
+    const model=createPerson(role),bounds=new T.Box3().setFromObject(model);
+    assert.ok(bounds.min.y>=-1e-6&&bounds.min.y<.01,role);
+    assert.ok(bounds.max.y>(role==='seated'?1.45:1.7),role);
+    assert.ok(bounds.max.y<(role==='guide'?2.4:1.9),role);
+    assert.ok(bounds.max.x-bounds.min.x<1,role);
+    model.traverse(o=>{if(o.isMesh)for(const n of o.geometry.attributes.position.array)assert.ok(Number.isFinite(n));});
+    if(role==='photographer')assert.ok(bounds.max.z>.45,'Camera must extend in front of the face');
+    if(role==='guide')assert.ok(bounds.max.y>2.2,'Guide pennant must stand above the crowd');
+    if(role==='seated') {
+      const thigh=model.getObjectByName('left-thigh-mesh'),p=thigh.geometry.attributes.position,vertex=new T.Vector3();
+      let seat=Infinity;
+      for(let i=0;i<p.count;i++) {
+        vertex.fromBufferAttribute(p,i).applyMatrix4(thigh.matrixWorld);
+        if(vertex.z<.2)seat=Math.min(seat,vertex.y);
+      }
+      assert.ok(Math.abs(seat-.52)<.003,'Thigh rests on the existing bench seat');
+      assert.ok(bounds.max.z>.55,'Seated feet extend in front of the bench');
+    }
+  }
+  const walker=createPerson();
+  for(let phase=0;phase<Math.PI*2;phase+=Math.PI/12) {
+    posePerson(walker,'walker',phase);walker.updateMatrixWorld(true);
+    for(const side of ['left','right']) {
+      const foot=new T.Box3().setFromObject(walker.getObjectByName(`${side}-foot`));
+      assert.ok(foot.min.y>=-1e-6,'Feet must not swing below the ground');
+      assert.ok(foot.max.y-foot.min.y<.112,'Ankles keep soles level during the stride');
+    }
+  }
+  assert.throws(()=>createPerson('unknown'));
+});
+
 function assets() {
   const material=new T.MeshLambertMaterial(), panel=new T.Group(), pot=new T.Group();
   panel.add(new T.Mesh(new T.BoxGeometry(),material));
