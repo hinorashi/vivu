@@ -1,4 +1,4 @@
-import { centerSite, sacHouse, wellSite } from './village-layout.js';
+import { centerSite, sacHouse, stadiumSite, villageHouses, wellSite } from './village-layout.js';
 import { gateBlocks } from './models/scenery.js';
 import { inside } from './polygon.js';
 export { inside } from './polygon.js';
@@ -36,6 +36,8 @@ export function readMap(data) {
     ['vanhoa',24,12,-Math.PI/2,yardCenter],
     ['nha-cu-sac',sacHouse.width,sacHouse.depth,sacHouse.yaw,sacHouse.center]
   ]) features.push({id:`model/${kind}`, kind:'building', points:[rect(center,yaw,w,d)]});
+  for (const h of villageHouses) features.push({id:h.id,kind:'building',points:[rect(h.center,h.yaw,h.width,h.depth)]});
+  features.push({id:'model/cay-da/trunk',kind:'barrier',points:[rect(stadiumSite.banyan,0,3.4,3.4)]});
   const {gate,flowerBed}=centerSite;
   gateBlocks.forEach(([x,z,w,d],i)=>features.push({id:`${gate.id}/block-${i}`,kind:'barrier',points:[rect(gate.center,gate.yaw,w,d,[x,z])]}));
   features.push({id:flowerBed.id,kind:'barrier',points:[rect(flowerBed.center,flowerBed.yaw,flowerBed.width,flowerBed.depth)]});

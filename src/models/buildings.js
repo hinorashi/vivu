@@ -3,7 +3,7 @@ import { modelBuilder } from './builder.js';
 
 // Variants are additive: keep old styles and add e.g. `memorial-v2` when a design changes.
 export const buildingStyles = ['thatch','kitchen','memorial','dinh','nhatho','vanhoa',
-  'baiduong','trungbay','memorial-v2'];
+  'baiduong','trungbay','memorial-v2','ngoi-tre','nha-go','loren','lao','den'];
 
 export function createBuilding(style, w, depth, assets) {
   if (!buildingStyles.includes(style)
@@ -11,7 +11,7 @@ export function createBuilding(style, w, depth, assets) {
     throw new Error('Kiểu hoặc kích thước mô hình nhà không hợp lệ.');
   }
   const {part,box,sign,textured,beam,roof:roofMesh,model,finish}=modelBuilder();
-  const thatch = style === 'thatch' || style === 'kitchen', timber = thatch ? '#796044' : '#783d30';
+  const thatch = ['thatch','kitchen','ngoi-tre'].includes(style), timber = thatch ? '#796044' : '#783d30';
   const h = thatch ? 2.6 : style === 'memorial' ? 4.1 : 3.2;
   const front=depth/2;
   if (style === 'vanhoa') {
@@ -47,8 +47,84 @@ export function createBuilding(style, w, depth, assets) {
     g.rotateY(angle);
     textured('woven-wall', assets.bamboo, g, x, y, z);
   }
-  if (thatch || ['memorial','memorial-v2','baiduong','trungbay'].includes(style)) {
+  if (thatch || ['memorial','memorial-v2','baiduong','trungbay','nha-go','loren','lao','den'].includes(style)) {
     if (!assets) throw new Error('Thiếu tài nguyên phỏng dựng di tích.');
+  }
+  // Village smithy of Cố Điền (VR360 node7): open thatched shed, half bamboo walls, furnace and anvil.
+  if (style === 'loren') {
+    const H=2.3;
+    box('#9d8c70',0,.06,0,w,.12,depth);
+    for (const x of [-1,0,1]) for (const z of [-1,1]) {
+      part(timber,new T.CylinderGeometry(.09,.12,H,8),x*(w/2-.2),H/2,z*(depth/2-.2));
+    }
+    box('#6c563e',0,H-.06,0,w-.2,.14,depth-.2);
+    woven(w-.4,1.2,0,.72,-depth/2+.2);
+    for (const s of [-1,1]) woven(depth*.7,1.2,s*(w/2-.2),.72,-depth*.12,Math.PI/2);
+    box('#8a4b35',-w*.22,.5,-depth*.15,1.2,1,1.1);
+    box('#e0632a',-w*.22,1.02,-depth*.15,.6,.05,.5);
+    part('#6b4f34',new T.CylinderGeometry(.22,.25,.45,10),w*.15,.34,.15);
+    box('#3d3d3d',w*.15,.68,.15,.55,.22,.25);
+    roofMesh('thatched-roof',assets.thatch,w+1.4,depth+1.4,H,Math.min(2,depth*.42),false);
+    return finish();
+  }
+  // Teacher Vương Thúc Quý's house (VR360 node14): tiled roof, plank facade, plastered gables, brick yard.
+  if (style === 'nha-go') {
+    const H=2.9, z=depth*.18, bays=5, bay=(w-.6)/bays;
+    box('#a9573f',0,.15,0,w+1,.3,depth+1);
+    box('#b0634a',0,.03,front+3,w,.06,4.2);
+    for (const s of [-1,1]) box('#e6e0d2',s*(w/2-.15),H/2+.3,0,.3,H,depth);
+    box('#6e5039',0,H/2+.3,-depth/2+.2,w-.3,H,.15);
+    for (let i=0;i<bays;i++) {
+      const x=(i-(bays-1)/2)*bay;
+      box(i===2?'#2a1f17':'#7a5a40',x,H*.45+.3,z,bay*.92,H*.9,.1);
+      if (i!==2) for (const dx of [-.3,0,.3]) box('#5a4130',x+dx*bay,H*.45+.3,z+.06,.04,H*.85,.03);
+    }
+    for (let i=0;i<=bays;i++) {
+      const x=(i/bays-.5)*(w-.6);
+      part('#5d4330',new T.CylinderGeometry(.12,.15,H,10),x,H/2+.3,front-.35);
+      part('#a39b8c',new T.CylinderGeometry(.2,.22,.16,10),x,.38,front-.35);
+    }
+    box('#5a4130',0,H+.2,front-.35,w-.3,.2,.22);
+    roofMesh('tiled-roof',assets.tile,w+1.4,depth+1.6,H+.3,Math.min(2.4,depth*.34),false);
+    return finish();
+  }
+  // Memorial house gifted by Laos (VR360 nodes 164–173): open ground floor on dark-red columns,
+  // timber upper floor with gallery, two-tier steep tiled roof.
+  if (style === 'lao') {
+    const red='#6b2a1f', floor=2.6, H=2.6, top=floor+.3+H;
+    box('#8c8a82',0,.08,0,w+1.2,.16,depth+1.2);
+    for (let i=0;i<=4;i++) for (let j=0;j<=3;j++) {
+      part(red,new T.CylinderGeometry(.2,.24,floor,10),(i/4-.5)*(w-.6),floor/2+.16,(j/3-.5)*(depth-.6));
+    }
+    box('#5a2a1e',0,floor+.15,0,w,.3,depth);
+    box('#8a4a2e',0,floor+.3+H/2,0,w-1.8,H,depth-1.8);
+    for (let i=-2;i<=2;i++) box('#d9b46a',i*(w-1.8)/5,floor+.3+H*.55,(depth-1.8)/2+.05,.9,1.1,.05);
+    for (const s of [-1,1]) {
+      box('#4f2219',0,floor+.85,s*(depth/2-.05),w,.08,.1);
+      box('#4f2219',s*(w/2-.05),floor+.85,0,.1,.08,depth);
+    }
+    for (let i=0;i<9;i++) box(i%2?'#9a9184':'#a39b8e',0,(i+.5)*floor/9,front+.25+(8-i)*.32,2.2,.18,.32);
+    roofMesh('lower-tiled-roof',assets.tile,w+1.6,depth+1.6,top,2,true);
+    roofMesh('upper-tiled-roof',assets.tile,w*.62,depth*.55,top+1.5,1.8,true);
+    return finish();
+  }
+  // Đền làng Sen (VR360 node178): small plastered shrine behind a walled yard and a green iron gate.
+  if (style === 'den') {
+    const plaster='#e9e4d6', core=depth-1.2, gz=front+5, side=w/2+1;
+    box('#b9b3a6',0,.2,0,w+.6,.4,depth+.6);
+    box(plaster,0,1.9,-.3,w-.4,3,core);
+    for (let i=0;i<4;i++) part('#8c3b2a',new T.CylinderGeometry(.16,.18,3,10),(i/3-.5)*(w-.8),1.9,front-.3);
+    box('#2c4a3a',0,1.5,core/2-.24,1.6,2.2,.08);
+    roofMesh('tiled-roof',assets.tile,w+1.4,depth+1.2,3.4,1.6,true);
+    for (const s of [-1,1]) {
+      box(plaster,s*1.6,1.6,gz,.7,3.2,.7);
+      box('#d9d3c4',s*1.6,3.35,gz,.9,.3,.9);
+      box(plaster,s*(1.95+side)/2,.8,gz,side-1.95,1.6,.25);
+      box(plaster,s*side,.8,(gz-depth/2-1)/2,.25,1.6,gz+depth/2+1);
+      box('#2f5c45',s*.62,1.2,gz,1.2,2.4,.08);
+    }
+    box(plaster,0,.8,-depth/2-1,2*side,1.6,.25);
+    return finish();
   }
   // Red-lacquered hall on a stone plinth (VR360 nodes 9, 41, 46, 47 of the memorial complex).
   function lacquerHall({base, wallHeight, bays, columnRows, rail}) {
@@ -153,6 +229,12 @@ export function createBuilding(style, w, depth, assets) {
       for (const x of [-w*.36-.95,-w*.36+.95]) box('#6f5840',x,.36,front-1,.12,.65,.56);
     }
     const roofWidth=w+1.6, roofSpan=depth+1.6, W=roofWidth/2, D=roofSpan/2;
+    // Nhà cụ Nhậm (VR360 node12): same bamboo-walled frame under a tiled roof and brick yard.
+    if (style === 'ngoi-tre') {
+      box('#b0634a',0,.03,front+2.6,w*.8,.06,3.6);
+      roofMesh('tiled-roof',assets.tile,roofWidth,roofSpan,roofY,rise*.8,false);
+      return finish();
+    }
     roofMesh('thatched-roof',assets.thatch,roofWidth,roofSpan,roofY,rise,false);
     for (const side of [-1,1]) for (const end of [-1,1]) {
       for (let j=0;j<6;j++) {

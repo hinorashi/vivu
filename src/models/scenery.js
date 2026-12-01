@@ -202,3 +202,62 @@ export function createBamboo(height=6) {
   }
   return finish();
 }
+
+// Old banyan of Làng Sen stadium (VR360 node176): buttressed trunk, broad crown, stone stele in a kerbed lawn.
+export function createBanyan(radius=7) {
+  const {part,box,sign,beam,finish}=modelBuilder();
+  part('#a4a197',new T.TorusGeometry(radius*.7,.15,4,40).rotateX(Math.PI/2),0,.12,0);
+  part('#6f8f4a',new T.CircleGeometry(radius*.7,40).rotateX(-Math.PI/2),0,.06,0);
+  part('#6a5b49',new T.CylinderGeometry(.9,1.5,7,12),0,3.5,0);
+  for (let i=0;i<7;i++) {
+    const a=i*Math.PI*2/7, r=1.3+(i%2)*.4;
+    beam('#665746',[Math.cos(a)*r,0,Math.sin(a)*r],[Math.cos(a)*.6,3.5,Math.sin(a)*.6],.16);
+    beam('#6a5b49',[0,6.5,0],[Math.cos(a)*radius*.7,9+(i%3),Math.sin(a)*radius*.7],.3);
+    beam('#7d6f5d',[Math.cos(a)*radius*.5,8.5,Math.sin(a)*radius*.5],[Math.cos(a)*radius*.5,.2,Math.sin(a)*radius*.5],.03);
+  }
+  for (let i=0;i<14;i++) {
+    const a=i*2.4, r=i?radius*(.35+.5*((i*7)%10)/10):0;
+    part(i%3?'#3f6b35':'#52803f',new T.IcosahedronGeometry(radius*.42,1).scale(1,.55,1),
+      Math.cos(a)*r,10.5+(i%4)*.7,Math.sin(a)*r);
+  }
+  part('#8e8a80',new T.DodecahedronGeometry(1,0).scale(.95,1.15,.5),2.4,1,2.6);
+  sign('CÂY ĐA\nSÂN VẬN ĐỘNG LÀNG SEN',2.4,1.15,3.08,1.1,.9,'#2f3330','#e8e2c8');
+  box('#2e5aa8',4.6,1.6,4.6,1.6,1,.08);
+  return finish();
+}
+
+// Village pitch: grass field, painted lines and two goals; length along local X.
+export function createPitch(length=60, width=38) {
+  const {part,box,beam,finish}=modelBuilder();
+  box('#6d9a4c',0,.03,0,length,.06,width);
+  const line=(x,z,w,d)=>box('#eef0e6',x,.07,z,w,.02,d);
+  for (const s of [-1,1]) {
+    line(0,s*width/2,length,.12); line(s*length/2,0,.12,width);
+    line(s*(length/2-6),0,.12,14); line(s*(length/2-3),7,6,.12); line(s*(length/2-3),-7,6,.12);
+    for (const z of [-3.6,3.6]) beam('#f6f6f0',[s*length/2,0,z],[s*length/2,2.4,z],.06);
+    beam('#f6f6f0',[s*length/2,2.4,-3.6],[s*length/2,2.4,3.6],.06);
+  }
+  line(0,0,.12,width);
+  part('#eef0e6',new T.RingGeometry(4.5,4.65,40).rotateX(-Math.PI/2),0,.07,0);
+  return finish();
+}
+
+// Plaza fountain (VR360 node158): tiered jet, optionally inside its own round balustraded basin.
+export function createFountain(radius=6, basin=true) {
+  const {part,box,finish}=modelBuilder();
+  if (basin) {
+    part('#c9c3b5',new T.CylinderGeometry(radius,radius,.6,40,1,true),0,.3,0);
+    part('#5c8fa3',new T.CircleGeometry(radius,40).rotateX(-Math.PI/2),0,.4,0);
+    for (let i=0;i<16;i++) {
+      const a=i*Math.PI/8;
+      box('#d2ccbe',Math.cos(a)*radius,.75,Math.sin(a)*radius,.4,.9,.4);
+    }
+    part('#d2ccbe',new T.TorusGeometry(radius,.12,4,40).rotateX(Math.PI/2),0,1.2,0);
+  }
+  part('#e8f3f7',new T.ConeGeometry(.6,6,12),0,3.4,0);
+  for (let i=0;i<6;i++) {
+    const a=i*Math.PI/3;
+    part('#e8f3f7',new T.ConeGeometry(.3,2.6,8),Math.cos(a)*1.6,1.7,Math.sin(a)*1.6);
+  }
+  return finish();
+}

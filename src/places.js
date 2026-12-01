@@ -1,9 +1,10 @@
 import { heritagePins, meanPoint, origin, project, unproject } from './map.js';
-import { centerSite, onAxis, sacHouse, wellSite } from './village-layout.js';
+import { centerSite, fountainSite, onAxis, sacHouse, stadiumSite, wellSite } from './village-layout.js';
 
 const vr360 = 'https://vr360.com.vn/projects/ditich-langkimlien-vr360/';
 const tour = node => `${vr360}#${node}`;
 const vrNote = 'Nhận diện theo tọa độ ảnh 360° của VR360; kiến trúc phỏng dựng từ ảnh, kích thước và chi tiết là ước tính.';
+const houseNote = 'Vị trí theo tọa độ ảnh 360° của VR360 và sơ đồ cụm di tích StarGlobal; OSM chưa có dấu nhà. Nhà phỏng dựng, kích thước và hướng là ước tính.';
 
 const places = [
   { id: 'way/241936043', name: 'Nhà bái đường', eye: onAxis(21), tour360: tour('node9'),
@@ -20,27 +21,39 @@ const places = [
   { id: 'way/428481683', name: 'Cụm ao phía đông', eye: [44, -20] },
   { id: 'way/428480330', name: 'Lối hàng cây', eye: [-178, 72] },
   { id: 'ao-sen', name: 'Ao sen · góc ảnh', position: [105.5546, 18.6742], target: [-112, 73],
-    photoUrl: 'https://maps.app.goo.gl/4wQ4gyhwBeeghNCP7' },
+    photoUrl: 'https://maps.app.goo.gl/4wQ4gyhwBeeghNCP7', tour360: tour('node57') },
   { id: 'nha-tuong-niem', name: 'Nhà tưởng niệm · góc ảnh', position: [105.555484, 18.675311], target: [-5, -85],
     photoUrl: 'https://maps.app.goo.gl/PazvvMdET4MSbN766' },
   { id: 'way/428165580', name: 'Nhà tưởng niệm · phỏng dựng', eye: [-1, -63], tour360: tour('node47'),
     note: 'Ảnh 360° bên trong (node49, node50) nằm trong mặt bằng OSM này. ' + vrNote },
-  { id: wellSite.id, name: 'Giếng Cốc · phỏng dựng', eye: wellSite.eye,
+  { id: wellSite.id, name: 'Giếng Cốc · phỏng dựng', eye: wellSite.eye, tour360: tour('node4'),
     source: 'https://baonghean.vn/gieng-coc-noi-gan-bo-nhung-ky-niem-thoi-nien-thieu-cua-bac-10273945.html',
-    note: 'Hình lòng chảo tham khảo ảnh Báo Nghệ An; tọa độ và mực nước là ước tính, chưa xác minh.' },
-  { id: 'way/428165589', name: 'Dãy hàng lưu niệm · minh họa', eye: [-169,73],
+    note: 'Vị trí theo tọa độ ảnh 360° node4–5 và sơ đồ StarGlobal (cạnh ao, gần nhà cụ Sắc); hình lòng chảo tham khảo ảnh Báo Nghệ An, kích thước và mực nước là ước tính.' },
+  { id: 'way/428165589', name: 'Dãy hàng lưu niệm · minh họa', eye: [-169,73], tour360: tour('node51'),
     note: 'Gian hàng và mặt hàng minh họa trên các dấu nhà OSM; chưa xác minh công năng từng nhà.' },
   { id: 'dinh-lang-sen', name: 'Đình làng Sen', position: heritagePins.dinh, eye: [29, -72],
     source: 'https://dulichnamdan.nghean.gov.vn/vi/dinhlangsen' },
-  { id: 'nha-tho-nguyen-sinh', name: 'Nhà thờ họ Nguyễn Sinh', position: heritagePins.nhatho, eye: [-144, -257],
+  { id: 'nha-tho-nguyen-sinh', name: 'Nhà thờ họ Nguyễn Sinh', position: heritagePins.nhatho, eye: [-144, -257], tour360: tour('node33'),
     source: 'https://dulichnamdan.nghean.gov.vn/vi/nhathonguyensinh' },
+  { id: 'model/nha-ong-tieng', name: 'Nhà ông Hoàng Xuân Tiệng · phỏng dựng', eye: [-86, -140], tour360: tour('node19'), note: houseNote },
+  { id: 'model/nha-ong-danh-khai', name: 'Nhà ông Nguyễn Danh Khai · phỏng dựng', eye: [-155, -86], tour360: tour('node23'), note: houseNote },
+  { id: 'model/nha-ong-hoang-my', name: 'Nhà ông Vương Hoàng Mỹ · phỏng dựng', eye: [-158, -55], tour360: tour('node32'), note: houseNote },
+  { id: 'model/lo-ren-co-dien', name: 'Lò rèn Cố Điền · phỏng dựng', eye: [-63, -100], tour360: tour('node7'), note: houseNote },
+  { id: 'model/nha-cu-nham', name: 'Nhà cụ Nguyễn Sinh Nhậm · phỏng dựng', eye: [34, -150], tour360: tour('node12'), note: houseNote },
+  { id: 'model/nha-thay-vuong-thuc-quy', name: 'Nhà thầy Vương Thúc Quý · phỏng dựng', eye: [-311, -38], tour360: tour('node14'), note: houseNote },
+  { id: 'way/428165593', name: 'Nhà lưu niệm của nước CHDCND Lào · phỏng dựng', eye: [5, 95], tour360: tour('node164'), note: vrNote },
+  { id: 'cay-da', name: 'Cây đa · sân vận động làng Sen', position: unproject(stadiumSite.banyan), eye: [-262, -312], tour360: tour('node176'),
+    note: 'Cây đa và sân bóng minh họa theo ảnh 360° node176–177; kích thước sân là ước tính.' },
+  { id: 'model/den-lang-sen', name: 'Đền làng Sen · phỏng dựng', eye: [-230, -370], tour360: tour('node178'), note: houseNote },
+  { id: fountainSite.id, name: 'Hồ phun nước', position: unproject(fountainSite.center), eye: [-122, 86], tour360: tour('node158'),
+    note: 'Vòi phun minh họa trong ao trước quảng trường, theo ảnh 360° node158.' },
   { id: 'way/446762236', name: 'Nhà văn hóa Kim Liên', eye: [373, 395], labelHeight: 8,
     note: 'OSM chỉ đánh dấu khuôn viên; hình dáng và vị trí tòa nhà là phỏng dựng.' },
   { id: 'lang-sen', name: 'Làng Sen Quê Bác', position: origin, eye: [0, 16],
     mapsUrl: 'https://maps.app.goo.gl/6HNV7NbQZ4jLYAFt6', note: 'Ghim địa danh Làng Sen được chia sẻ trên Google Maps.' },
   { id: 'nut-re-ql46', name: 'Nút rẽ Quốc lộ 46', position: [105.5651961,18.6849095], eye: [1013,-1121],
     note: 'Nút nối Quốc lộ 46 với đường vào khu di tích, theo OSM.' },
-  { id: 'bai-xe', name: 'Bãi xe Làng Sen', position: [105.5553694,18.673063], eye: [-15,178], target: [-8,202],
+  { id: 'bai-xe', name: 'Bãi xe Làng Sen', position: [105.5553694,18.673063], eye: [-15,178], target: [-8,202], tour360: tour('node67'),
     note: 'Điểm kết thúc tuyến màu cam. Từ đây có thể đi bộ vào cụm tham quan.' }
 ];
 

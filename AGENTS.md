@@ -33,6 +33,7 @@ Không thêm dependency, test runner hay công cụ build khi chưa cần thiế
 - Khi đổi thiết kế, tạo style/variant mới (vd. `memorial-v2` hoặc factory mới), nhúng vào cảnh bằng cách chuyển bố trí sang bản mới; bản cũ vẫn dựng được.
 - Mỗi style/factory cần ít nhất một test render qua interface công khai (`test/models.test.js`, `test/map.test.js`).
 - Model dựng trong Blender: lưu `.blend` nguồn cạnh GLB nếu được phép chia sẻ, xuất bằng `npm run blender`, nạp qua `src/heritage-assets.js` và thêm thành variant mới.
+- Quy trình phục dựng địa điểm (neo tọa độ, gom bằng chứng, chọn procedural/Blender/AI, kiểm tra va chạm, xác minh): skill [`web-3d-reconstruction`](.agents/skills/web-3d-reconstruction/SKILL.md).
 
 ## Nguồn tham khảo
 

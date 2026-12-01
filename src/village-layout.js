@@ -1,5 +1,6 @@
 // Scene metres; these placements illustrate the site, not a surveyed inventory.
-export const wellSite = { id:'model/gieng-coc', center:[-85,-12], radius:4.5, eye:[-82,3] };
+// Giếng Cốc beside the pond south-west of the Sắc house (VR360 nodes 4–5, StarGlobal map point 2).
+export const wellSite = { id:'model/gieng-coc', center:[-115,-80], radius:4.5, eye:[-118,-92] };
 
 // Main axis of the memorial complex, from the Bái đường (north-east) out to the gate (south-west),
 // fitted to OSM footprints and VR360 ground nodes 9, 60, 62 and 54. `yaw` faces the gate outward.
@@ -14,6 +15,26 @@ export const centerSite = {
 
 // Thatched house of Nguyễn Sinh Sắc near VR360 interior node27; the yard is not mapped in OSM.
 export const sacHouse = { id:'model/nha-cu-sac', center:[-160,-143], width:14, depth:7, yaw:0 };
+
+// Unmapped houses placed from geotagged VR360 ground nodes and the StarGlobal cluster map.
+// Footprints, sizes and orientation are reconstructions ("phỏng dựng"), not surveys.
+export const villageHouses = [
+  {id:'model/nha-ong-tieng',style:'thatch',center:[-86,-155],width:10,depth:5,yaw:0,eye:[-86,-140]},
+  {id:'model/bep-ong-tieng',style:'kitchen',center:[-72,-142],width:5,depth:3.6,yaw:Math.PI/2,eye:[-80,-140]},
+  {id:'model/nha-ong-danh-khai',style:'thatch',center:[-157,-97],width:10,depth:5,yaw:0,eye:[-155,-86]},
+  {id:'model/bep-ong-danh-khai',style:'kitchen',center:[-146,-99],width:5,depth:3.6,yaw:0,eye:[-148,-88]},
+  {id:'model/nha-ong-hoang-my',style:'thatch',center:[-161,-67],width:10,depth:5,yaw:0,eye:[-158,-55]},
+  {id:'model/bep-ong-hoang-my',style:'kitchen',center:[-173,-63],width:5,depth:3.6,yaw:0,eye:[-171,-53]},
+  {id:'model/lo-ren-co-dien',style:'loren',center:[-63,-110],width:4.5,depth:3.4,yaw:0,eye:[-63,-100]},
+  {id:'model/nha-cu-nham',style:'ngoi-tre',center:[38,-162],width:11,depth:5.5,yaw:0,eye:[34,-150]},
+  {id:'model/nha-thay-vuong-thuc-quy',style:'nha-go',center:[-312,-54],width:11,depth:5.5,yaw:0,eye:[-311,-38]},
+  {id:'model/den-lang-sen',style:'den',center:[-230,-389],width:6,depth:5,yaw:0,eye:[-230,-370]}
+];
+
+// Stadium, banyan and plaza fountain (VR360 nodes 176–177 and 158); illustrative.
+export const stadiumSite = { banyan:[-266,-323], pitch:{id:'model/san-van-dong',center:[-300,-360],yaw:0,length:56,width:34} };
+// The jet stands in the pond north of the plaza balustrade.
+export const fountainSite = { id:'model/ho-phun-nuoc', center:[-112,72], radius:5 };
 
 export const shopSites = [
   {id:'way/428165584',label:'QUÀ LƯU NIỆM'},

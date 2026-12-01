@@ -1,7 +1,7 @@
 import { createBuilding } from './models/buildings.js';
-import { createBamboo, createBonsai, createFlowerBed, createGate, createKiosk, createPalm, createSign, createVillageWell } from './models/scenery.js';
+import { createBamboo, createBanyan, createBonsai, createFlowerBed, createFountain, createGate, createKiosk, createPalm, createPitch, createSign, createVillageWell } from './models/scenery.js';
 import { createPond } from './models/water.js';
-import { centerSite, gardenPlants, onAxis, shopSites, wellSite } from './village-layout.js';
+import { centerSite, fountainSite, gardenPlants, onAxis, shopSites, stadiumSite, villageHouses, wellSite } from './village-layout.js';
 
 // [style, eyeX, eyeZ]: the facade turns toward the eye point.
 const court=onAxis(23);
@@ -13,7 +13,10 @@ const halls = {
   'way/428165580':['memorial-v2',-1,-63],
   'way/241936043':['baiduong',...court],
   'way/428165586':['trungbay',...court],
-  'way/428165582':['trungbay',...court]
+  'way/428165582':['trungbay',...court],
+  // Lao memorial house (StarGlobal map point 9, VR360 nodes 164–173); faces the plaza path.
+  'way/428165593':['lao',5,95],
+  ...Object.fromEntries(villageHouses.map(h=>[h.id,[h.style,...h.eye]]))
 };
 
 function place(model,id,scene,x,z,yaw=0) {
@@ -55,7 +58,11 @@ export function drawVillage(scene,map,assets) {
   }
   place(createVillageWell(wellSite.radius),wellSite.id,scene,...wellSite.center);
   place(createSign('GIẾNG CỐC\nPhỏng dựng · vị trí ước tính'),`${wellSite.id}/board`,scene,
-    wellSite.center[0]-4,wellSite.center[1]+5.5);
+    wellSite.center[0]-4,wellSite.center[1]-5.5);
+  place(createBanyan(),'model/cay-da',scene,...stadiumSite.banyan,.35);
+  const {pitch}=stadiumSite;
+  place(createPitch(pitch.length,pitch.width),pitch.id,scene,...pitch.center,pitch.yaw);
+  place(createFountain(fountainSite.radius,false),fountainSite.id,scene,...fountainSite.center);
   for (const [i,plant] of gardenPlants.entries()) {
     if (!map.canWalk(...plant.position)) throw new Error(`Cây minh họa ${i} nằm trong nhà hoặc ao.`);
     const model=plant.kind==='palm'?createPalm(plant.height):createBamboo(plant.height);

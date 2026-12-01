@@ -3,13 +3,13 @@ import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as T from 'three';
 import { createBuilding } from '../src/models/buildings.js';
-import { createBonsai, createFlowerBed, createGate, createKiosk, createVillageWell, gateBlocks, starPoints } from '../src/models/scenery.js';
+import { createBanyan, createBonsai, createFlowerBed, createFountain, createGate, createKiosk, createPitch, createVillageWell, gateBlocks, starPoints } from '../src/models/scenery.js';
 import { tourOpener } from '../src/tour-link.js';
 import { createGroundGeometry, createPond } from '../src/models/water.js';
 import { readMap } from '../src/map.js';
 import { readPlaces } from '../src/places.js';
 import { drawHeritage } from '../src/heritage.js';
-import { shopSites, wellSite } from '../src/village-layout.js';
+import { shopSites, stadiumSite, villageHouses, wellSite } from '../src/village-layout.js';
 
 const map=readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json',import.meta.url))));
 function assets() {
@@ -99,6 +99,34 @@ test('memorial-complex modules: new variants keep old styles, gate opens in the 
     for (const text of ['KHÔNG CÓ GÌ QUÝ HƠN','LÀNG SEN QUÊ BÁC','NHÀ TƯỞNG NIỆM','NHÀ TRƯNG BÀY']) assert.ok(labels.includes(text),text);
     assert.throws(()=>createGate({}),/Thiếu/);
     assert.throws(()=>createBonsai({}),/Thiếu/);
+  } finally {
+    if (oldDocument===undefined) delete globalThis.document;
+    else globalThis.document=oldDocument;
+  }
+});
+
+test('Làng Sen cluster: VR360-placed houses render on their own footprints, clear of each other and the eye points', () => {
+  const oldDocument=globalThis.document;
+  globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){}})})};
+  try {
+    const resources=assets(), scene=new T.Scene();
+    for (const style of ['ngoi-tre','nha-go','loren','lao','den']) {
+      assert.ok(new T.Box3().setFromObject(createBuilding(style,10,5,resources)).max.y>3,style);
+      assert.throws(()=>createBuilding(style,10,5),/Thiếu/);
+    }
+    for (const h of villageHouses) {
+      const f=map.features.find(f=>f.id===h.id);
+      assert.ok(drawHeritage(f,scene,resources),h.id);
+      assert.ok(!map.canWalk(...h.center) && map.canWalk(...h.eye),h.id);
+    }
+    assert.ok(drawHeritage(map.features.find(f=>f.id==='way/428165593'),scene,resources));
+    const boxes=villageHouses.map(h=>new T.Box3().setFromObject(scene.getObjectByName(h.id)));
+    boxes.forEach((a,i)=>boxes.slice(i+1).forEach((b,j)=>assert.ok(!a.intersectsBox(b),`${villageHouses[i].id} / ${villageHouses[i+j+1].id}`)));
+    assert.ok(!map.canWalk(...stadiumSite.banyan) && new T.Box3().setFromObject(createBanyan()).max.y>10);
+    const pitch=new T.Box3().setFromObject(createPitch(56,34)).getSize(new T.Vector3());
+    assert.ok(Math.abs(pitch.x-56)<.2 && pitch.y<3);
+    const jet=createFountain(5,false), basin=createFountain(5);
+    assert.ok(basin.children.length>jet.children.length);
   } finally {
     if (oldDocument===undefined) delete globalThis.document;
     else globalThis.document=oldDocument;
