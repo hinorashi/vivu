@@ -282,5 +282,23 @@ grant update on public.feedback_comments to authenticated;
 grant select on public.admins to authenticated;
 grant select on public.feedback_events to authenticated;
 
-alter publication supabase_realtime add table public.feedback;
-alter publication supabase_realtime add table public.feedback_comments;
+do $$
+begin
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'feedback'
+  ) then
+    alter publication supabase_realtime add table public.feedback;
+  end if;
+  if not exists (
+    select 1 from pg_publication_tables
+    where pubname = 'supabase_realtime'
+      and schemaname = 'public'
+      and tablename = 'feedback_comments'
+  ) then
+    alter publication supabase_realtime add table public.feedback_comments;
+  end if;
+end
+$$;

@@ -6,7 +6,7 @@ param(
 
 $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
-$migrationPath = Join-Path $repoRoot 'supabase\migrations\20261201140000_feedback.sql'
+$migrationsPath = Join-Path $repoRoot 'supabase\migrations'
 $envPath = Join-Path $repoRoot '.env.local'
 $totalStages = 8
 
@@ -84,8 +84,8 @@ function Normalize-RootUrl {
 }
 
 Set-Location $repoRoot
-if (-not (Test-Path $migrationPath)) {
-  throw "Không tìm thấy migration: $migrationPath"
+if (-not (Test-Path $migrationsPath)) {
+  throw "Không tìm thấy thư mục migration: $migrationsPath"
 }
 
 $stageSummary = @'
@@ -122,21 +122,28 @@ Write-Host "Project reference: $projectRef" -ForegroundColor Green
 Pause-Step 'Kiểm tra hai giá trị, rồi nhấn Enter'
 
 $stageSummary = @'
-Wizard đã copy toàn bộ migration vào clipboard.
+Wizard sẽ dùng các migration đã version hóa trong supabase/migrations/.
 
-1. Trong SQL Editor, chọn New query.
-2. Dán nội dung migration.
-3. Bấm Run.
+1. Đăng nhập Supabase CLI nếu được hỏi.
+2. Link project theo Project Reference.
+3. Push các migration theo thứ tự tăng dần.
 4. Xác nhận không có lỗi đỏ.
 5. Vào Table Editor và kiểm tra các bảng: profiles, admins, feedback,
    feedback_comments, feedback_events.
 '@
-Show-Stage 3 'Chạy migration SQL của Vi Vu' $stageSummary
-$copied = Copy-Text (Get-Content $migrationPath -Raw)
-if (-not $copied) {
-  Write-Host "Máy không có API clipboard. Hãy mở tệp sau và copy thủ công: $migrationPath" -ForegroundColor Yellow
+Show-Stage 3 'Áp dụng migrations bằng Supabase CLI' $stageSummary
+& npm run db:login
+if ($LASTEXITCODE -ne 0) {
+  throw 'Đăng nhập Supabase CLI không thành công.'
 }
-Open-Url "https://supabase.com/dashboard/project/$projectRef/sql/new"
+& npm run db:link -- --project-ref $projectRef
+if ($LASTEXITCODE -ne 0) {
+  throw 'Không link được Supabase project.'
+}
+& npm run db:push
+if ($LASTEXITCODE -ne 0) {
+  throw 'Không áp dụng được migrations.'
+}
 Pause-Step
 
 $stageSummary = @'
@@ -277,11 +284,11 @@ if ($gh) {
 Pause-Step
 
 $stageSummary = @'
-1. Mở trang Vi Vu local và bấm Facebook một lần để tạo user.
-2. Trong Supabase Authentication -> Users, mở user vừa đăng nhập và copy UUID.
-3. Dán UUID vào wizard để copy câu INSERT quản trị.
-4. Chạy INSERT trong SQL Editor.
-5. Mở admin.html, tải lại và kiểm tra quyền.
+1. Mở trang Vi Vu local và đăng nhập Google/Facebook một lần để tạo user.
+2. Mở admin.html; trang sẽ hiện email và UUID nếu chưa có quyền.
+3. Đặt SUPABASE_URL và SUPABASE_SECRET_KEY chỉ trong terminal local hiện tại.
+4. Chạy: npm run admin:grant -- --email "<email vừa hiện>"
+5. Tải lại admin.html và kiểm tra quyền.
 6. Gửi một góp ý trên bản đồ, duyệt trong admin, xác nhận pin/thread xuất hiện.
 '@
 Show-Stage 8 'Cấp admin và kiểm thử toàn luồng' $stageSummary
@@ -296,21 +303,17 @@ if ([string]::IsNullOrWhiteSpace($startServer) -or $startServer -match '^(?i:y|y
   )
 }
 Open-Url $localRoot
-Pause-Step 'Đăng nhập Facebook ít nhất một lần, rồi nhấn Enter'
+Pause-Step 'Đăng nhập Google/Facebook ít nhất một lần, rồi nhấn Enter'
 Open-Url "https://supabase.com/dashboard/project/$projectRef/auth/users"
-$adminUserId = Read-PublicValue 'UUID của user quản trị trong Supabase'
-$adminSql = @"
-insert into public.admins (user_id)
-values ('$adminUserId')
-on conflict (user_id) do nothing;
-"@
-if (Copy-Text $adminSql) {
-  Write-Host 'Đã copy câu INSERT admin vào clipboard.' -ForegroundColor Green
-} else {
-  Write-Host $adminSql
-}
-Open-Url "https://supabase.com/dashboard/project/$projectRef/sql/new"
-Pause-Step 'Chạy SQL cấp admin, rồi nhấn Enter'
+$adminEmail = Read-PublicValue 'Email của tài khoản quản trị'
+Write-Host ''
+Write-Host 'Trong terminal local khác, chạy:' -ForegroundColor White
+Write-Host "  `$env:SUPABASE_URL=`"$($supabaseUrl.TrimEnd('/'))`""
+Write-Host '  $env:SUPABASE_SECRET_KEY="<secret key local>"'
+Write-Host "  npm run admin:grant -- --email '$adminEmail'"
+Write-Host ''
+Write-Host 'Không đưa SUPABASE_SECRET_KEY vào .env.local, GitHub Variables hoặc repo.' -ForegroundColor Yellow
+Pause-Step 'Đã chạy lệnh cấp quyền, rồi nhấn Enter'
 Open-Url $localAdmin
 Write-Host ''
 Write-Host 'Hoàn tất checklist:' -ForegroundColor Green

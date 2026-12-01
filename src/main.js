@@ -2,7 +2,7 @@ import * as T from 'three';
 import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import dataUrl from '../lang-sen.geo.json?url';
 import satelliteUrl from '../assets/sentinel.png';
-import { readMap, unproject } from './map.js';
+import { project, readMap, unproject } from './map.js';
 import { readPlaces } from './places.js';
 import { buildLandscape } from './landscape.js';
 import { loadHeritageAssets } from './heritage-assets.js';
@@ -77,7 +77,8 @@ async function start() {
     stops,
     onHint: text => { $('#hint').textContent = text; },
     onFrame: () => { dirty = true; },
-    onPickingChange: value => { orbit.enabled = !value && mode === 'overview' && !wide; }
+    onPickingChange: value => { orbit.enabled = !value && mode === 'overview' && !wide; },
+    onFocusFeedback: focusFeedback
   });
   const localFog=scene.fog, routeButton=$('#arrival-view'), motionButton=$('#traffic');
   let wide=false, moving=true;
@@ -169,12 +170,33 @@ async function start() {
     buttons.forEach((b, i) => b.setAttribute('aria-current', String(i === selected)));
   }
   function chooseStop(i, fromList) {
+    feedback.dismiss();
     if(wide) setMode('overview');
     selected = i;
     showSelection();
     if (fromList && stops[i].photoUrl && mode !== 'walk') setMode('walk');
     if (mode === 'overview') setOverview(true); else lookAtStop();
     keys.clear(); dirty = true; canvas.focus();
+  }
+  function focusFeedback(item) {
+    feedback.dismiss();
+    if (item.scope === 'place') {
+      const index = stops.findIndex(stop => stop.id === item.place_id);
+      if (index >= 0) chooseStop(index, false);
+      return;
+    }
+    if (item.scope !== 'location') return;
+    if (mode !== 'overview') setMode('overview');
+    wideState(false);
+    const [x, z] = project([item.longitude, item.latitude]);
+    orbit.target.set(x, 0, z);
+    const offset = new T.Vector3(45, 70, 72);
+    offset.multiplyScalar(clamp(1.05 / camera.aspect, 1, 2));
+    camera.position.copy(orbit.target).add(offset);
+    orbit.update();
+    $('#place-detail').hidden = true;
+    keys.clear();
+    dirty = true;
   }
   function lookAtStop() {
     const stop = stops[selected];

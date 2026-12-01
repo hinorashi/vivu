@@ -10,13 +10,18 @@
     "test": "node --test",
     "blender": "node scripts/blender.mjs",
     "graph:build": "node scripts/build-place-graph.mjs",
-    "graph:check": "node scripts/build-place-graph.mjs --check"
+    "graph:check": "node scripts/build-place-graph.mjs --check",
+    "db:login": "supabase login",
+    "db:link": "supabase link",
+    "db:push": "supabase db push",
+    "admin:grant": "node scripts/set-admin.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",
     "three": "0.187.0"
   },
   "devDependencies": {
+    "supabase": "^3.5.0",
     "vite": "^7.3.0"
   }
 }

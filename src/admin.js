@@ -81,6 +81,14 @@ async function verifyAdmin() {
   $('#admin-app').hidden = true;
   $('#admin-denied').hidden = true;
   if (!state.session) return;
+  const email = state.session.user.email || 'Tài khoản này không cung cấp email';
+  $('#admin-email').textContent = email;
+  $('#admin-uuid').textContent = state.session.user.id;
+  $('#admin-command').textContent = `npm run admin:grant -- --email ${JSON.stringify(email)}`;
+  $('#copy-admin-command').onclick = async () => {
+    await navigator.clipboard.writeText($('#admin-command').textContent);
+    $('#copy-admin-command').textContent = 'Đã copy lệnh';
+  };
   const { data, error } = await state.client
     .from('admins')
     .select('user_id')

@@ -25,7 +25,16 @@ const formatDate = value => {
   return Number.isNaN(date.valueOf()) ? '' : date.toLocaleDateString('vi-VN');
 };
 
-export function createFeedbackMap({ canvas, camera, map, stops, onHint, onFrame, onPickingChange }) {
+export function createFeedbackMap({
+  canvas,
+  camera,
+  map,
+  stops,
+  onHint,
+  onFrame,
+  onPickingChange,
+  onFocusFeedback
+}) {
   const panel = $('#feedback-panel');
   const markerLayer = $('#feedback-markers');
   const cursorPin = $('#feedback-cursor-pin');
@@ -178,6 +187,7 @@ export function createFeedbackMap({ canvas, camera, map, stops, onHint, onFrame,
       openThread(group.items[0]);
       return;
     }
+    onFocusFeedback?.(group.items[0]);
     state.view = 'feed';
     state.group = group.items;
     openPanel();
@@ -196,6 +206,7 @@ export function createFeedbackMap({ canvas, camera, map, stops, onHint, onFrame,
   }
 
   async function openThread(feedback) {
+    onFocusFeedback?.(feedback);
     clearPreview();
     stopPicking();
     state.selected = feedback;
@@ -301,6 +312,16 @@ export function createFeedbackMap({ canvas, camera, map, stops, onHint, onFrame,
     state.previewPosition = null;
     cursorPin.hidden = true;
     cursorPin.classList.remove('feedback-cursor-pin-locked');
+  }
+
+  function dismiss() {
+    stopPicking();
+    clearPreview();
+    state.compose = null;
+    state.selected = null;
+    state.group = null;
+    state.view = 'feed';
+    panel.hidden = true;
   }
 
   function showNotice(message, error = false) {
@@ -624,6 +645,7 @@ export function createFeedbackMap({ canvas, camera, map, stops, onHint, onFrame,
       $('#place-feedback-link').feedbackPlace = place;
       $('#map-feedback-link').feedbackPlace = place;
     },
-    cancelPick: stopPicking
+    cancelPick: stopPicking,
+    dismiss
   };
 }

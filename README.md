@@ -31,18 +31,31 @@ Pin công khai được project vào cùng camera/tọa độ của bản đồ.
 GitHub Pages chỉ phục vụ frontend. [Supabase migration](./supabase/migrations/20261201140000_feedback.sql) tạo các bảng `profiles`, `admins`, `feedback`, `feedback_comments`, `feedback_events`, trigger tạo profile/cập nhật thời gian/ghi audit log và toàn bộ RLS.
 
 1. Tạo một project Supabase.
-2. Chạy nội dung migration trong SQL Editor, hoặc áp bằng Supabase CLI.
-3. Trong **Authentication → URL Configuration**, thêm URL GitHub Pages và URL phát triển vào Redirect URLs. Site URL nên là URL trang chủ chính thức.
-4. Bật Google/Facebook trong **Authentication → Providers**, lưu Client Secret chỉ trong Supabase Dashboard. Cấu hình từng provider theo các mục bên dưới.
-5. Đăng nhập tài khoản quản trị một lần qua [trang admin](./admin.html), lấy UUID từ `auth.users`, rồi chạy:
+2. Cài dependencies và chạy migration bằng Supabase CLI thay vì copy từng file vào SQL Editor:
 
-   ```sql
-   insert into public.admins (user_id)
-   values ('00000000-0000-0000-0000-000000000000');
+   ```powershell
+   npm ci
+   npm run db:login
+   npm run db:link -- --project-ref <project-ref>
+   npm run db:push
    ```
 
-6. Đặt Project URL và Publishable Key vào `.env.local` theo [.env.example](./.env.example).
-7. Khi deploy GitHub Pages, tạo repository variables `VITE_SUPABASE_URL` và `VITE_SUPABASE_PUBLISHABLE_KEY`. [Workflow](./.github/workflows/deploy.yml) đưa hai giá trị công khai này vào bản build.
+   CLI lưu project link local; migration vẫn nằm trong `supabase/migrations/` và có lịch sử áp dụng trong database.
+3. Trong **Authentication → URL Configuration**, thêm URL GitHub Pages và URL phát triển vào Redirect URLs. Site URL nên là URL trang chủ chính thức.
+4. Bật Google/Facebook trong **Authentication → Providers**, lưu Client Secret chỉ trong Supabase Dashboard. Cấu hình từng provider theo các mục bên dưới.
+5. Đăng nhập tài khoản quản trị một lần qua [trang admin](./admin.html). Nếu chưa có quyền, trang sẽ hiện email + UUID của phiên hiện tại và nút copy lệnh cấp quyền.
+6. Trong terminal local, cấp quyền bằng email:
+
+   ```powershell
+   $env:SUPABASE_URL="https://<project-ref>.supabase.co"
+   $env:SUPABASE_SECRET_KEY="sb_secret_..."
+   npm run admin:grant -- --email "user@example.com"
+   ```
+
+   Có thể thu hồi bằng `npm run admin:grant -- --email "user@example.com" --remove`. Secret key chỉ tồn tại trong process terminal hiện tại; đừng đặt vào `.env.local`, `VITE_*`, commit hoặc GitHub Variables.
+
+7. Đặt Project URL và Publishable Key vào `.env.local` theo [.env.example](./.env.example).
+8. Khi deploy GitHub Pages, tạo repository variables `VITE_SUPABASE_URL` và `VITE_SUPABASE_PUBLISHABLE_KEY`. [Workflow](./.github/workflows/deploy.yml) đưa hai giá trị công khai này vào bản build.
 
 Có thể chạy wizard PowerShell để đi qua toàn bộ Facebook/Supabase/GitHub setup:
 
@@ -50,7 +63,7 @@ Có thể chạy wizard PowerShell để đi qua toàn bộ Facebook/Supabase/Gi
 powershell -ExecutionPolicy Bypass -File .\scripts\setup-facebook-supabase.ps1
 ```
 
-Wizard mở đúng dashboard, copy migration, viết hai biến công khai vào `.env.local`, và dùng `gh variable` nếu GitHub CLI đã đăng nhập. Facebook App Secret chỉ được dán trực tiếp trong Supabase Dashboard, không đi qua script hay repo.
+Wizard mở đúng dashboard, áp migration bằng Supabase CLI, viết hai biến công khai vào `.env.local`, và dùng `gh variable` nếu GitHub CLI đã đăng nhập. Facebook App Secret chỉ được dán trực tiếp trong Supabase Dashboard, không đi qua script hay repo.
 
 #### Facebook Login
 
@@ -88,6 +101,7 @@ Google là lựa chọn phù hợp để cho người dùng công chúng đăng 
    - Cấu hình **Branding** với tên ứng dụng, email hỗ trợ và các URL:
      - Homepage: `https://hinorashi.github.io/vivu/`
      - Privacy Policy: `https://hinorashi.github.io/vivu/privacy.html`
+     - Terms of Service: `https://hinorashi.github.io/vivu/terms.html`
    - Trong **Data Access/Scopes**, chỉ thêm `openid`, `.../auth/userinfo.email`, `.../auth/userinfo.profile`.
 3. Mở **Clients**, tạo **OAuth client ID** loại **Web application**.
 4. Thêm **Authorized JavaScript origins**:
@@ -104,6 +118,29 @@ Google là lựa chọn phù hợp để cho người dùng công chúng đăng 
 Google Client Secret chỉ lưu trong Supabase Dashboard. Không đưa secret này vào `.env.local`, GitHub Actions Variables hoặc mã nguồn. Client ID cũng không cần đưa vào frontend vì `supabase.auth.signInWithOAuth({ provider: 'google' })` gọi flow qua Supabase.
 
 Publishable key thiết kế để dùng ở browser và được RLS bảo vệ. Tuyệt đối không đưa `service_role` key, database password, OAuth client secret hay provider secret vào biến `VITE_*`, GitHub Variables hoặc mã nguồn. Trang admin không có secret riêng: mỗi thao tác vẫn phải vượt qua RLS và `is_feedback_admin()`.
+
+`admins` là allowlist quyền quản trị, còn `profiles` chỉ chứa thông tin hiển thị:
+
+- `auth.users` thuộc schema do Supabase quản lý; không thêm cờ nghiệp vụ vào đó.
+- `profiles` được public đọc tên/avatar, nên thêm `is_admin` vào bảng này tăng nguy cơ policy hoặc update code làm lộ/sửa sai cờ quyền; RLS/GRANT theo từng cột cũng khó bảo trì hơn.
+- `admins` có khóa ngoại tới `auth.users`, không có policy cho browser thêm admin và chỉ user hiện tại được đọc row của mình. `is_feedback_admin()` dùng allowlist này, nên cấp/thu hồi chỉ là thêm/xóa một dòng.
+- Quyền admin không phụ thuộc dữ liệu metadata từ OAuth/JWT; nó được quản lý server-side và cascade khi user bị xóa.
+
+#### Các biến Supabase: biến nào thực sự cần?
+
+Kiến trúc Vi Vu hiện tại là **GitHub Pages → Supabase REST/Auth/Realtime trực tiếp**, không có backend riêng. Frontend chỉ cần hai biến:
+
+| Biến | Cần trong Vi Vu hiện tại? | Ghi chú bảo mật |
+|---|---:|---|
+| `VITE_SUPABASE_URL` | Có | Project URL công khai. |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | Có | Khóa công khai, được quyền Postgres `anon`/`authenticated` và RLS giới hạn. Có thể xuất hiện trong bundle trình duyệt. |
+| `SUPABASE_SECRET_KEY` / `service_role` | Không | Bypass RLS, chỉ dùng ở server, Edge Function hoặc job mà bạn hoàn toàn kiểm soát. Không đặt trong `VITE_*`, GitHub Pages bundle hay GitHub Variables. |
+| `SUPABASE_JWKS_URL` | Không | URL công khai chứa khóa xác minh JWT; chỉ cần khi một backend riêng tự verify JWT. Supabase client hiện đã nhận, refresh và gửi JWT; Supabase REST/Auth/Realtime tự xác minh. |
+| Google/Facebook Client Secret | Không ở frontend | Chỉ lưu trong Supabase **Authentication → Providers**. OAuth Client ID/App ID là thông tin công khai, nhưng trong luồng hiện tại frontend không cần chúng vì Supabase quản lý OAuth. |
+
+`SUPABASE_JWKS_URL` thường suy ra được từ Project URL theo dạng `https://<project-ref>.supabase.co/auth/v1/.well-known/jwks.json`. Giá trị này không phải secret, nhưng không cần cấu hình cho Vi Vu hiện tại. `SUPABASE_SECRET_KEY` hoàn toàn khác: đây là master key cho dữ liệu, tuyệt đối không đưa vào browser dù đặt tên biến nào.
+
+Hai biến client chỉ **an toàn khi đi kèm RLS đúng**; publishable key không phải cơ chế chống spam hay che dữ liệu. Trong migration hiện tại, guest chỉ đọc feedback/comment `approved`, user chỉ tạo dữ liệu `pending` dưới chính UUID của mình, và thao tác admin phải thỏa `is_feedback_admin()`. Khi thêm bảng hoặc RPC mới phải kiểm tra lại `GRANT`, RLS và tham số đầu vào trước khi deploy.
 
 Không áp cooldown theo tài khoản trong trigger Postgres: người dùng được gửi/bình luận nhiều lần hợp lệ mà không phải chờ một phút. Chống lạm dụng hiện dựa trên OAuth + RLS, giới hạn độ dài, trạng thái pending và kiểm duyệt. Supabase Auth Rate Limits bảo vệ các endpoint đăng nhập; cấu hình tại **Authentication → Rate Limits** thay vì chặn nghiệp vụ góp ý. Nếu lưu lượng tăng tới mức cần quota cho Postgres REST/Reatime, ưu tiên bật giám sát/log, CAPTCHA hoặc dùng Edge Function + rate limiter theo IP/người dùng; không đặt giới hạn giây cứng trong bảng nghiệp vụ. Migration [20261202010500_remove_feedback_write_cooldowns.sql](./supabase/migrations/20261202010500_remove_feedback_write_cooldowns.sql) gỡ các trigger cooldown khỏi project đã triển khai.
 

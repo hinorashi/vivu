@@ -25,6 +25,13 @@
       <section id="admin-denied" class="notice" hidden>
         <h1>Không có quyền quản trị</h1>
         <p>Tài khoản này chưa nằm trong bảng <code>admins</code> của Supabase.</p>
+        <dl class="admin-identity">
+          <div><dt>Email</dt><dd id="admin-email"></dd></div>
+          <div><dt>UUID</dt><dd><code id="admin-uuid"></code></dd></div>
+        </dl>
+        <p>Quản trị viên dự án cấp quyền trong terminal local bằng secret key phía server:</p>
+        <button id="copy-admin-command" type="button" class="copy-command">Copy lệnh cấp quyền</button>
+        <code id="admin-command" class="admin-command"></code>
       </section>
       <section id="admin-app" hidden>
         <div class="admin-title">
