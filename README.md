@@ -44,6 +44,23 @@ GitHub Pages chỉ phục vụ frontend. [Supabase migration](./supabase/migrati
 6. Đặt Project URL và Publishable Key vào `.env.local` theo [.env.example](./.env.example).
 7. Khi deploy GitHub Pages, tạo repository variables `VITE_SUPABASE_URL` và `VITE_SUPABASE_PUBLISHABLE_KEY`. [Workflow](./.github/workflows/deploy.yml) đưa hai giá trị công khai này vào bản build.
 
+Có thể chạy wizard PowerShell để đi qua toàn bộ Facebook/Supabase/GitHub setup:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\setup-facebook-supabase.ps1
+```
+
+Wizard mở đúng dashboard, copy migration, viết hai biến công khai vào `.env.local`, và dùng `gh variable` nếu GitHub CLI đã đăng nhập. Facebook App Secret chỉ được dán trực tiếp trong Supabase Dashboard, không đi qua script hay repo.
+
+Thông tin bắt buộc cho Facebook Basic Settings:
+
+- **App icon 1024×1024:** [app-icon-1024.png](./assets/app-icon-1024.png)
+- **Privacy Policy URL:** `https://hinorashi.github.io/vivu/privacy.html`
+- **User Data Deletion URL:** `https://hinorashi.github.io/vivu/data-deletion.html`
+- **Category:** chọn **Education**; nếu dashboard có mục **Travel and Local**, có thể chọn mục đó vì bản đồ di sản. Với mô tả hiện tại, không chọn Games, Business hay Shopping.
+
+Hai URL pháp lý cần được deploy qua GitHub Pages trước khi Facebook kiểm tra. Trang xóa dữ liệu xác thực lại người dùng và gọi `delete_my_data`; migration bổ sung nằm trong [20261201224500_user_data_deletion.sql](./supabase/migrations/20261201224500_user_data_deletion.sql).
+
 Publishable key thiết kế để dùng ở browser và được RLS bảo vệ. Tuyệt đối không đưa `service_role` key, database password, OAuth client secret hay provider secret vào biến `VITE_*`, GitHub Variables hoặc mã nguồn. Trang admin không có secret riêng: mỗi thao tác vẫn phải vượt qua RLS và `is_feedback_admin()`.
 
 Kế hoạch hiện tại đủ dùng với Supabase Free ở quy mô nhỏ: unlimited API requests, 50.000 MAU, 500 MB database, 5 GB egress và 1 GB file storage. Dự án Free có thể tạm dừng sau một tuần không hoạt động; vì vậy cần Pro khi yêu cầu là luôn nóng hoặc dự án đã có lượng truy cập ổn định. Theo dõi dashboard thay vì mở rộng kiến trúc sớm.

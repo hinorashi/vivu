@@ -6,6 +6,7 @@ import { readMap } from '../src/map.js';
 import { readWalkways } from '../src/walkways.js';
 import { readPeople, personPosition } from '../src/people-layout.js';
 import { createPeople } from '../src/people.js';
+import { personVariants } from '../src/models/people.js';
 import { entranceGarden, lotusSite, memorialGarden } from '../src/village-layout.js';
 
 const map=readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json',import.meta.url))));
@@ -55,6 +56,18 @@ test('resting visitors use existing bench orientation and distinct seat slots',(
   }
 });
 
+test('all visitor variants appear in the scene and security officers patrol paved routes',()=>{
+  const used=new Set(layout.map(p=>p.variant??'classic'));
+  for(const variant of personVariants)assert.ok(used.has(variant),`${variant} is placed`);
+  const patrols=layout.filter(p=>p.variant==='security');
+  assert.ok(patrols.length>=2);
+  for(const person of patrols) {
+    assert.ok(person.route&&person.id.startsWith('people/patrol/'));
+    const a=personPosition(person,0),b=personPosition(person,1);
+    assert.ok(a.walking&&Math.hypot(a.x-b.x,a.z-b.z)>.5,'Officers walk rather than stand still');
+  }
+});
+
 test('instanced people advance their gait and gestures, freeze exactly, resume and keep resting visitors fixed',()=>{
   const scene=new Scene(),people=createPeople(scene,map),root=scene.getObjectByName('people');
   const snapshot=()=>root.children.map(m=>Array.from(m.instanceMatrix.array));
@@ -69,11 +82,15 @@ test('instanced people advance their gait and gestures, freeze exactly, resume a
     const i=root.children.findIndex(m=>m.name===`people-${role}-0`);
     assert.deepEqual(snapshot()[i],initial[i],`${role} keeps their pose and placement`);
   }
-  const standing=layout.filter(p=>p.role==='walker'),listener=standing.findIndex(p=>!p.route);
-  const foot=root.getObjectByName('people-walker-3'),a=new Matrix4(),b=new Matrix4();
-  foot.getMatrixAt(listener,a);people.update(.25);foot.getMatrixAt(listener,b);
+  const listener=layout.find(p=>p.role==='walker'&&!p.route);
+  const group=layout.filter(p=>p.role===listener.role&&p.variant===listener.variant),index=group.indexOf(listener);
+  const foot=root.getObjectByName(`people-walker-${listener.variant}-3`),a=new Matrix4(),b=new Matrix4();
+  foot.getMatrixAt(index,a);people.update(.25);foot.getMatrixAt(index,b);
   assert.ok(a.equals(b),'Listeners must not inherit the last walker gait');
-  assert.ok(root.children.length<=24,'Do not add a mesh per limb per visitor');
+  const patrol=root.getObjectByName('people-walker-security-3'),before=new Matrix4(),after=new Matrix4();
+  patrol.getMatrixAt(0,before);people.update(.25);patrol.getMatrixAt(0,after);
+  assert.ok(!before.equals(after),'Patrol gait and placement animate');
+  assert.ok(root.children.length<=160,'Batch each variant instead of adding meshes per visitor');
   let triangles=0;
   for(const mesh of root.children) {
     triangles+=mesh.geometry.attributes.position.count/3*mesh.count;

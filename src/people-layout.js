@@ -1,7 +1,8 @@
 import { makePath, onPath } from './arrival.js';
 import { entranceGarden, lotusSite, memorialGarden, onAxis } from './village-layout.js';
+import { personVariants } from './models/people.js';
 
-// Original illustrative adults, anchored to mapped paving and existing benches;
+// Original illustrative characters, anchored to mapped paving and existing benches;
 // not a record of actual visitors, staffing or crowd density.
 export function readPeople(map) {
   const lake=map.features.find(f=>f.id==='way/843368942');
@@ -13,14 +14,17 @@ export function readPeople(map) {
     {id:'banyan-east',points:[onAxis(37,11.1),onAxis(69,11.1)],count:5},
     {id:'lotus',points:lake.points.slice(3,8),count:8}
   ].map(route=>({...route,path:makePath(route.points)}));
+  const visitors=personVariants.filter(v=>v!=='security');
+  let visitor=0;
   const people=routes.flatMap((route,k)=>Array.from({length:route.count},(_,i)=>({
     id:`people/${route.id}/${i}`,role:'walker',route:route.path,speed:.82+k*.045,
+    variant:visitors[visitor++%visitors.length],
     phase:(i+.3)/route.count,scale:.92+(i%4)*.045,tint:.87+(i%3)*.06
   })));
   for(const [i,[t,s]] of [[25,3],[77,0]].entries()) {
     people.push({id:`people/guide/${i}`,role:'guide',center:onAxis(t,s),yaw:Math.atan2(-.555,.832),scale:1,tint:1});
     for(let j=0;j<4;j++)people.push({
-      id:`people/listener/${i}/${j}`,role:'walker',center:onAxis(t+3+j%2*1.5,s+(j<2?-1.5:1.5)),
+      id:`people/listener/${i}/${j}`,role:'walker',variant:visitors[7+i*4+j],center:onAxis(t+3+j%2*1.5,s+(j<2?-1.5:1.5)),
       yaw:Math.atan2(.555,-.832),scale:.94+j*.025,tint:.85+j*.045
     });
   }
@@ -39,6 +43,10 @@ export function readPeople(map) {
   ].entries())people.push({
     id:`people/photo/${i}`,role:'photographer',center,
     yaw:Math.atan2(target[0]-center[0],target[1]-center[1]),scale:1,tint:.93+i*.02
+  });
+  for(const [i,route] of [routes[1],routes[3]].entries())people.push({
+    id:`people/patrol/${i}`,role:'walker',variant:'security',route:route.path,
+    speed:.72,phase:.18+i*.45,scale:1,tint:.96
   });
   return people;
 }

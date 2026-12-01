@@ -1,0 +1,69 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f5ee">
+    <title>Chính sách quyền riêng tư · Vi Vu</title>
+    <link rel="icon" type="image/svg+xml" href="./lotus.svg">
+    <link rel="stylesheet" href="./src/legal.css">
+  </head>
+  <body>
+    <header><a class="brand" href="./"><img src="./lotus.svg" width="34" height="34" alt="">Vi Vu · Làng Sen</a><a href="./">Về bản đồ</a></header>
+    <main>
+      <p class="eyebrow">VI VU · LÀNG SEN</p>
+      <h1>Chính sách quyền riêng tư</h1>
+      <p class="updated">Có hiệu lực từ ngày 01/12/2026</p>
+
+      <section>
+        <h2>1. Phạm vi</h2>
+        <p>Chính sách này áp dụng cho dữ liệu được dùng bởi chức năng góp ý cộng đồng của Vi Vu, được lưu trên Supabase. Phần bản đồ 3D công khai không yêu cầu đăng nhập và không chạy quảng cáo.</p>
+      </section>
+
+      <section>
+        <h2>2. Dữ liệu được thu thập</h2>
+        <p>Khi đăng nhập bằng Facebook hoặc Google, Vi Vu nhận mã định danh tài khoản, tên hiển thị, địa chỉ email nếu nhà cung cấp cấp phép, và URL ảnh đại diện. Khi gửi góp ý hoặc bình luận, Vi Vu lưu nội dung, thời gian gửi, loại hiển thị, phạm vi góp ý, vị trí địa điểm/tọa độ nếu bạn chủ động chọn, cùng trạng thái kiểm duyệt.</p>
+        <p>Vi Vu không lấy danh sách bạn bè, mật khẩu Facebook, tin nhắn hoặc bài đăng của người dùng.</p>
+      </section>
+
+      <section>
+        <h2>3. Mục đích sử dụng</h2>
+        <ul>
+          <li>Xác thực tài khoản và ngăn spam.</li>
+          <li>Hiển thị tên tác giả và nhận diện chủ sở hữu bình luận.</li>
+          <li>Lưu, kiểm duyệt và hiển thị góp ý trên bản đồ.</li>
+          <li>Liên hệ xử lý sai phạm chỉ khi nhà cung cấp trả email và nội dung cần phản hồi.</li>
+        </ul>
+        <p>Vi Vu không bán dữ liệu cá nhân và không dùng dữ liệu đăng nhập để quảng cáo.</p>
+      </section>
+
+      <section>
+        <h2>4. Dữ liệu công khai và ẩn danh</h2>
+        <p>Góp ý công khai chỉ xuất hiện sau khi quản trị viên duyệt. Nếu bật <strong>Ẩn danh công khai</strong>, tên hiển thị được thay bằng “Người dùng ẩn danh” ở giao diện công khai; tài khoản gốc và email vẫn được lưu trong Supabase để phục vụ kiểm duyệt, chống lạm dụng và xử lý yêu cầu xóa dữ liệu.</p>
+        <p>Góp ý riêng không được gửi qua API công khai và chỉ người gửi hoặc quản trị viên được phép đọc.</p>
+      </section>
+
+      <section>
+        <h2>5. Bảo mật và bên xử lý</h2>
+        <p>Dữ liệu được lưu trong Postgres do Supabase vận hành. Quyền truy cập được kiểm soát bằng Supabase Auth và Row Level Security. GitHub Pages chỉ lưu giao diện tĩnh và khóa công khai Supabase; khóa quản trị hoặc mật khẩu nhà cung cấp OAuth không nằm trong mã nguồn hoặc trình duyệt.</p>
+        <p>Đăng nhập Facebook chịu thêm chính sách của Meta; đăng nhập Google chịu thêm chính sách của Google. Vi Vu chỉ nhận các trường tối thiểu cần thiết cho xác thực.</p>
+      </section>
+
+      <section>
+        <h2>6. Lưu giữ và xóa dữ liệu</h2>
+        <p>Dữ liệu tài khoản và góp ý được giữ để vận hành chức năng cộng đồng cho đến khi người dùng yêu cầu xóa hoặc quản trị viên cần xóa nội dung vi phạm. Bạn có thể xóa tài khoản cùng toàn bộ góp ý và bình luận thuộc tài khoản qua <a href="./data-deletion.html">trang xóa dữ liệu người dùng</a>.</p>
+        <p>Việc rút quyền truy cập Facebook chỉ ngăn đăng nhập tiếp theo; để xóa dữ liệu đã lưu trong Vi Vu, hãy hoàn tất quy trình trên trang xóa dữ liệu.</p>
+      </section>
+
+      <section>
+        <h2>7. Quyền của người dùng</h2>
+        <p>Người dùng có thể yêu cầu xem, sửa tên hiển thị, rút quyền nhà cung cấp đăng nhập hoặc xóa dữ liệu. Chức năng xóa được thực hiện trong chính phiên đăng nhập hiện tại để bảo đảm người yêu cầu là chủ tài khoản.</p>
+      </section>
+
+      <section>
+        <h2>8. Liên hệ</h2>
+        <p>Mọi vấn đề về quyền riêng tư hoặc kiểm duyệt có thể gửi trong phần góp ý riêng của Vi Vu sau khi đăng nhập. Mở bản đồ, chọn <strong>Góp ý</strong>, sau đó chọn <strong>Góp ý hệ thống</strong> và đổi “Cách gửi” sang riêng tư.</p>
+      </section>
+    </main>
+  </body>
+</html>

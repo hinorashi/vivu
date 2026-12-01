@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { createPerson, mergePersonGeometry, personRoles, posePerson } from './models/people.js';
+import { createPerson, mergePersonGeometry, posePerson } from './models/people.js';
 import { readPeople, personPosition } from './people-layout.js';
 import { readWalkways } from './walkways.js';
 
@@ -17,15 +17,21 @@ export function createPeople(scene,map) {
   }
   const root=new T.Group();root.name='people';scene.add(root);
   const transform=new T.Object3D(),world=new T.Matrix4(),color=new T.Color();
-  const batches=personRoles.map(role=>{
-    const template=createPerson(role),actors=people.filter(p=>p.role===role),parts=[];
+  const groups=new Map();
+  for(const person of people) {
+    const key=`${person.role}/${person.variant??'classic'}`;
+    if(!groups.has(key))groups.set(key,[]);
+    groups.get(key).push(person);
+  }
+  const batches=Array.from(groups.values(),actors=>{
+    const {role,variant='classic'}=actors[0],template=createPerson(role,variant),parts=[];
     if(['seated','photographer'].includes(role)) {
       parts.push({geometry:mergePersonGeometry(template),bone:null});
       template.traverse(o=>{if(o.isMesh)o.geometry.dispose();});
     } else template.traverse(o=>{if(o.isMesh)parts.push({geometry:o.geometry,bone:o});});
     for(const [i,part] of parts.entries()) {
       part.mesh=new T.InstancedMesh(part.geometry,template.getObjectByName('body-mesh').material,actors.length);
-      part.mesh.name=`people-${role}-${i}`;part.mesh.receiveShadow=true;
+      part.mesh.name=`people-${role}${variant==='classic'?'':`-${variant}`}-${i}`;part.mesh.receiveShadow=true;
       part.mesh.instanceMatrix.setUsage(T.DynamicDrawUsage);
       // The static world shadow map must not retain silhouettes at old positions.
       part.mesh.castShadow=false;part.mesh.frustumCulled=false;root.add(part.mesh);

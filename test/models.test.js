@@ -12,7 +12,7 @@ import { createLotus, createLotusLeaf } from '../src/models/lotus.js';
 import { createEntranceProp, createPavedPath, entrancePropSizes } from '../src/models/entrance-garden.js';
 import { createBanyanV2 } from '../src/models/banyan-v2.js';
 import { createCourtyardBanyan } from '../src/models/courtyard-banyan.js';
-import { createPerson, personRoles, posePerson } from '../src/models/people.js';
+import { createPerson, mergePersonGeometry, personRoles, personVariants, posePerson } from '../src/models/people.js';
 import { createCourtyardDetail } from '../src/models/courtyard-details.js';
 import { createLitterBin, createPondLawn, createPondRail, litterBinSize, pondRailDepth } from '../src/models/pond-garden.js';
 import { distanceToRing } from '../src/polygon.js';
@@ -55,6 +55,38 @@ test('visitor models have recognizable roles, grounded articulated feet and benc
     }
   }
   assert.throws(()=>createPerson('unknown'));
+});
+
+test('new visitor variants have distinct silhouettes, child proportions and grounded articulated feet',()=>{
+ const silhouettes=new Set();
+ for(const variant of personVariants) {
+   const model=createPerson('walker',variant),bounds=new T.Box3().setFromObject(model);
+   const child=/^(boy|girl)-/.test(variant);
+   assert.ok(bounds.max.y>(child?1.15:1.55)&&bounds.max.y<(child?1.55:2.05),variant);
+   assert.ok(Math.abs(bounds.min.y)<1e-6,`${variant} grounded`);
+   assert.ok(bounds.max.x-bounds.min.x<.85,`${variant} fits walking lanes`);
+   const geometry=mergePersonGeometry(model),positions=geometry.attributes.position.array;
+   for(const n of positions)assert.ok(Number.isFinite(n),variant);
+   silhouettes.add(Array.from(positions).join(','));
+   geometry.dispose();
+   for(let phase=0;phase<Math.PI*2;phase+=Math.PI/6) {
+     posePerson(model,'walker',phase);model.updateMatrixWorld(true);
+     for(const side of ['left','right']) {
+       const foot=new T.Box3().setFromObject(model.getObjectByName(`${side}-foot`));
+       assert.ok(foot.min.y>=-1e-6,`${variant} planted feet`);
+       assert.ok(foot.max.y-foot.min.y<.12,`${variant} level soles`);
+     }
+   }
+   if(variant==='ao-dai') {
+     const front=model.getObjectByName('tunic-front');
+     posePerson(model,'walker',Math.PI/2);const a=front.rotation.x;
+     posePerson(model,'walker',Math.PI*1.5);
+     assert.notEqual(front.rotation.x,a,'Split tunic panels move with the stride');
+   }
+   model.traverse(o=>{if(o.isMesh)o.geometry.dispose();});
+ }
+ assert.equal(silhouettes.size,personVariants.length,'Variants must differ in geometry, not only shirt colour');
+ assert.throws(()=>createPerson('walker','unknown'));
 });
 
 function assets() {

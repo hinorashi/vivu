@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f5ee">
+    <title>Xóa dữ liệu người dùng · Vi Vu</title>
+    <link rel="icon" type="image/svg+xml" href="./lotus.svg">
+    <link rel="stylesheet" href="./src/legal.css">
+  </head>
+  <body>
+    <header><a class="brand" href="./"><img src="./lotus.svg" width="34" height="34" alt="">Vi Vu · Làng Sen</a><a href="./privacy.html">Quyền riêng tư</a></header>
+    <main>
+      <p class="eyebrow">QUẢN LÝ DỮ LIỆU</p>
+      <h1>Xóa dữ liệu người dùng</h1>
+      <p>Khi xác nhận, Vi Vu sẽ xóa tài khoản Supabase hiện tại, hồ sơ, góp ý và bình luận thuộc tài khoản đó. Đây là thao tác không thể hoàn tác.</p>
+
+      <section id="deletion-login" class="action-card">
+        <h2>Đăng nhập để xác minh quyền sở hữu</h2>
+        <p>Hãy đăng nhập bằng đúng nhà cung cấp từng dùng với Vi Vu.</p>
+        <div class="legal-actions">
+          <button type="button" data-auth="google">Google</button>
+          <button type="button" data-auth="facebook">Facebook</button>
+        </div>
+      </section>
+
+      <section id="deletion-confirm" class="action-card" hidden>
+        <h2>Thông tin sẽ bị xóa</h2>
+        <p id="deletion-identity"></p>
+        <ul>
+          <li>Hồ sơ đăng nhập trên Supabase.</li>
+          <li>Toàn bộ góp ý và bình luận do tài khoản tạo.</li>
+          <li>Lịch sử kiểm duyệt liên quan.</li>
+        </ul>
+        <label class="confirm-delete"><input id="confirm-delete" type="checkbox"> Tôi hiểu thao tác này không thể hoàn tác.</label>
+        <div class="legal-actions">
+          <button id="delete-account" type="button" class="danger" disabled>Xóa tài khoản và dữ liệu</button>
+          <button id="deletion-logout" type="button" class="secondary">Đăng xuất</button>
+        </div>
+      </section>
+
+      <p id="deletion-status" role="status"></p>
+      <p class="note">Nếu không thể đăng nhập, hãy mở Facebook → Cài đặt → Ứng dụng và trang web để ngừng cấp quyền cho Vi Vu. Muốn xóa cả dữ liệu đã lưu, dùng trang này trong khi tài khoản vẫn có thể đăng nhập. Xem thêm <a href="./privacy.html">chính sách quyền riêng tư</a>.</p>
+    </main>
+    <script type="module" src="./src/data-deletion.js"></script>
+  </body>
+</html>
