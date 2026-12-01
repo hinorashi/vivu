@@ -10,11 +10,13 @@ import { createFountainGarden } from '../src/models/fountain-garden.js';
 import { createGardenTree, gardenTreeSpecies } from '../src/models/garden-trees.js';
 import { createLotus, createLotusLeaf } from '../src/models/lotus.js';
 import { createEntranceProp, createPavedPath, entrancePropSizes } from '../src/models/entrance-garden.js';
+import { createBanyanV2 } from '../src/models/banyan-v2.js';
+import { createCourtLamp, createCourtPlanter, createGardenBorder, createMemorialFence, createMemorialFlowerBed, createMemorialGate } from '../src/models/memorial-garden.js';
 import { wind } from '../src/models/scenery.js';
 import { inside, readMap, selectCanopy, unproject } from '../src/map.js';
 import { readPlaces } from '../src/places.js';
 import { drawHeritage, drawVillage } from '../src/heritage.js';
-import { centerSite, entranceGarden, fountainSite, gardenPlants, shopSites, stadiumSite, villageHouses, wellSite } from '../src/village-layout.js';
+import { centerSite, entranceGarden, fountainSite, gardenPlants, memorialGarden, onAxis, shopSites, stadiumSite, villageHouses, wellSite } from '../src/village-layout.js';
 
 const map=readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json',import.meta.url))));
 function assets() {
@@ -313,6 +315,112 @@ test('memorial-complex modules: new variants keep old styles, gate opens in the 
     for (const text of ['KHÔNG CÓ GÌ QUÝ HƠN','LÀNG SEN QUÊ BÁC','NHÀ TƯỞNG NIỆM','NHÀ TRƯNG BÀY']) assert.ok(labels.includes(text),text);
     assert.throws(()=>createGate({}),/Thiếu/);
     assert.throws(()=>createBonsai({}),/Thiếu/);
+  } finally {
+    if (oldDocument===undefined) delete globalThis.document;
+    else globalThis.document=oldDocument;
+  }
+});
+
+test('refined memorial factories render detailed variants with three physically open gate passages',()=>{
+  const oldDocument=globalThis.document, labels=[];
+  globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(text){labels.push(text);},
+    beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){}})})};
+  try {
+    const factories=[
+      [()=>createMemorialGate(),7,8],[()=>createMemorialFence(12),1.7,1.9],
+      [()=>createGardenBorder(8),.4,.6],[()=>createCourtPlanter(),2.4,2.7],
+      [()=>createCourtPlanter('lotus'),1.8,2.1],[()=>createCourtLamp(),4,4.3],
+      [()=>createMemorialFlowerBed(),10.9,11.1],[()=>createBanyanV2(),14,18]
+    ];
+    for (const [build,minHeight,maxHeight] of factories) {
+      const model=build(), bounds=new T.Box3().setFromObject(model);
+      assert.ok(model.isGroup && bounds.min.y>=-1e-6);
+      assert.ok(bounds.max.y>minHeight && bounds.max.y<maxHeight);
+      let meshes=0;
+      model.traverse(part=>{
+        if (!part.isMesh) return;
+        meshes++;
+        assert.ok(part.geometry.attributes.position.array.every(Number.isFinite));
+      });
+      assert.ok(meshes<30);
+    }
+    const gate=createMemorialGate(); gate.updateMatrixWorld(true);
+    for (const x of [-5,-4.5,-4, -.9,0,.9,4,4.5,5]) {
+      const ray=new T.Raycaster(new T.Vector3(x,1.4,6),new T.Vector3(0,0,-1),0,10);
+      assert.equal(ray.intersectObject(gate,true).length,0,`gate passage ${x}`);
+    }
+    for (const x of [-6.4,-2.6,2.6,6.4]) {
+      const ray=new T.Raycaster(new T.Vector3(x,1.4,6),new T.Vector3(0,0,-1),0,10);
+      assert.ok(ray.intersectObject(gate,true).length>0,`gate pillar ${x}`);
+    }
+    assert.ok(labels.includes('KHÔNG CÓ GÌ QUÝ HƠN ĐỘC LẬP, TỰ DO'));
+    assert.ok(labels.includes('Phỏng dựng'));
+    assert.equal(createMemorialFlowerBed().getObjectByName('flag').isMesh,true);
+    const first=createBanyanV2(),same=createBanyanV2(),other=createBanyanV2(177);
+    const trunk=model=>model.children.find(part=>part.material.color.getHexString()==='7c735e').geometry.attributes.position.array;
+    assert.deepEqual(trunk(first),trunk(same));
+    assert.notDeepEqual(trunk(first),trunk(other));
+    assert.ok(new T.Box3().setFromObject(first).getSize(new T.Vector3()).x>16);
+    assert.ok(new T.Box3().setFromObject(createBanyan()).max.y>10);
+    assert.throws(()=>createMemorialFence(NaN),/không hợp lệ/);
+    assert.throws(()=>createCourtPlanter('unknown'),/không hợp lệ/);
+  } finally {
+    if (oldDocument===undefined) delete globalThis.document;
+    else globalThis.document=oldDocument;
+  }
+});
+
+test('memorial enclosure retains access, clear courtyard routes and uncovered OSM garden beds',()=>{
+  const newIds=new Set([...memorialGarden.fences,...memorialGarden.planters,...memorialGarden.props,...memorialGarden.trees]
+    .map(item=>item.id));
+  const obstacles=map.features.filter(f=>['building','water'].includes(f.kind));
+  const roads=map.features.filter(f=>f.kind==='road');
+  for (const id of newIds) {
+    const feature=map.features.find(f=>f.id===id);
+    assert.ok(feature,id);
+    const ring=feature.points[0];
+    for (let i=1;i<ring.length;i++) {
+      const a=ring[i-1],b=ring[i],length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+      for (let d=0;d<=length;d+=.3) {
+        const p=[a[0]+(b[0]-a[0])*d/length,a[1]+(b[1]-a[1])*d/length];
+        assert.ok(!obstacles.some(f=>inside(p,f.points[0])),id);
+        assert.equal(selectCanopy({...map,features:roads,canWalk:()=>true},[[...unproject(p),1]],[]).length,1,id);
+      }
+    }
+  }
+  for (const opening of memorialGarden.openings) {
+    const c=Math.cos(opening.yaw),s=Math.sin(opening.yaw);
+    for (let forward=-2;forward<=2;forward+=.25) for (let sideways=-1.4;sideways<=1.4;sideways+=.2) {
+      assert.ok(map.canWalk(opening.center[0]+c*forward+s*sideways,
+        opening.center[1]-s*forward+c*sideways),'perimeter opening');
+    }
+  }
+  for (const side of [-12.35,11.1]) for (let t=35.5;t<=71;t+=.25) for (let offset=-1.4;offset<=1.4;offset+=.2) {
+    assert.ok(map.canWalk(...onAxis(t,side+offset)),`courtyard path ${t}/${side}/${offset}`);
+  }
+  for (const side of [-4.5,0,4.5]) for (let t=87;t<=94;t+=.2) {
+    assert.ok(map.canWalk(...onAxis(t,side)),`gate approach ${t}/${side}`);
+  }
+  assert.equal(map.canWalk(...stadiumSite.banyan),false);
+  assert.ok(map.canWalk(stadiumSite.banyan[0],stadiumSite.banyan[1]+6));
+  const oldDocument=globalThis.document;
+  globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){},
+    beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){}})})};
+  try {
+    const scene=new T.Scene(); drawVillage(scene,map,assets()); scene.updateMatrixWorld(true);
+    for (const id of newIds) assert.ok(scene.getObjectByName(id),id);
+    const groundFeatures=map.features.filter(f=>['building','garden','water'].includes(f.kind));
+    const vertex=new T.Vector3();
+    for (const paving of memorialGarden.paving) scene.getObjectByName(paving.id).traverse(part=>{
+      if (!part.isMesh) return;
+      const position=part.geometry.attributes.position;
+      for (let i=0;i<position.count;i++) {
+        vertex.fromBufferAttribute(position,i).applyMatrix4(part.matrixWorld);
+        assert.ok(!groundFeatures.some(f=>inside([vertex.x,vertex.z],f.points[0])),paving.id);
+      }
+    });
+    const a=scene.getObjectByName(memorialGarden.planters[0].id),b=scene.getObjectByName(memorialGarden.planters[1].id);
+    assert.equal(a.children[0].geometry,b.children[0].geometry);
   } finally {
     if (oldDocument===undefined) delete globalThis.document;
     else globalThis.document=oldDocument;

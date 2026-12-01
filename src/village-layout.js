@@ -9,8 +9,57 @@ export const onAxis=(t,s=0)=>[0,1].map(i=>+(axisOrigin[i]+t*axis[i]+s*across[i])
 const axisYaw=Math.atan2(axis[0],axis[1]);
 export const centerSite = {
   gate:{id:'model/cong-tam-quan',center:onAxis(90),yaw:axisYaw,eye:onAxis(102)},
-  flowerBed:{id:'model/bon-hoa',center:onAxis(43),yaw:axisYaw,width:9,depth:4.5,eye:onAxis(52)},
+  flowerBed:{id:'model/bon-hoa',center:onAxis(43),yaw:axisYaw,width:9,depth:4.5,eye:onAxis(50)},
   bonsai:[12,18,24,30].flatMap(t=>[onAxis(t,-8),onAxis(t,8)])
+};
+
+function memorialLine(a,b,id) {
+  return {id,center:[(a[0]+b[0])/2,(a[1]+b[1])/2],
+    length:Math.hypot(b[0]-a[0],b[1]-a[1]),yaw:Math.atan2(a[1]-b[1],b[0]-a[0])};
+}
+
+// Node54 supplies the front-wall appearance, node60 the courtyard furnishings.
+// Side/rear returns follow the OSM plaza envelope approximately, not a legal boundary.
+export const memorialGarden={
+  fences:[
+    [onAxis(90,-33),onAxis(90,-13.1)],[onAxis(90,13.1),onAxis(90,33)],
+    [onAxis(90,-33),onAxis(80,-33)],[onAxis(74,-33),onAxis(-46,-33)],
+    [onAxis(90,33),onAxis(80,33)],[onAxis(74,33),onAxis(39,33)],
+    [onAxis(29,33),onAxis(-46,33)],
+    [onAxis(-46,-33),onAxis(-46,-3)],[onAxis(-46,3),onAxis(-46,33)]
+  ].map(([a,b],i)=>memorialLine(a,b,`model/memorial-fence/${i}`)),
+  openings:[
+    {center:onAxis(77,-33),yaw:axisYaw},{center:onAxis(77,33),yaw:axisYaw},
+    {center:onAxis(34,33),yaw:axisYaw},
+    {center:onAxis(-46),yaw:axisYaw+Math.PI/2}
+  ],
+  // Separate slabs leave all four mapped garden beds and the hall footprints uncovered.
+  paving:[
+    [8,35.5,0,28],[35.5,70,-12.35,4.1],[35.5,70,11.1,3.4],
+    [47.4,50.3,-.75,18.3],[69.5,84.1,0,9],[84.1,90,0,40]
+  ].map(([a,b,s,width],i)=>({
+    id:`model/court-paving/${i}`,center:onAxis((a+b)/2,s),yaw:axisYaw,length:b-a,width
+  })),
+  beds:['way/428166825','way/428166832','way/428166834','way/428166835'],
+  planters:[
+    ...centerSite.bonsai.map((center,i)=>({
+      id:`center/bonsai-${i}`,kind:'bonsai',center,scale:(2+(i%3)*.4)/2.58,yaw:i*.9
+    })),
+    ...[-15.6,15.6].map((s,i)=>({
+      id:`center/lotus-pot-${i}`,kind:'lotus',center:onAxis(10.8,s),scale:1,yaw:axisYaw
+    }))
+  ],
+  props:[
+    ...[-11.3,11.3].map(s=>({kind:'bench',center:onAxis(34.4,s),yaw:axisYaw+Math.PI})),
+    ...[[26,-12.2],[26,12.2],[46,-28],[46,27],[77,-27],[77,27]]
+      .map(([t,s])=>({kind:'lamp',center:onAxis(t,s),yaw:axisYaw}))
+  ].map((prop,i)=>({...prop,id:`model/court-prop/${i}`})),
+  trees:[
+    ['bang',59,0,12.4],['phuong',50,-20,10.2],['bang',68,-19,9.5],
+    ['dai',51,18,5.4],['phuong',69,17.5,10.7],['cau',82,-27,11.4],['cau',82,27,9.5]
+  ].map(([species,t,s,height],i)=>({
+    id:`model/court-tree/${i}`,species,position:onAxis(t,s),height,seed:17+i%3,yaw:i*2.39996
+  }))
 };
 
 // Thatched house of Nguyễn Sinh Sắc near VR360 interior node27; the yard is not mapped in OSM.
@@ -32,7 +81,8 @@ export const villageHouses = [
 ];
 
 // Stadium, banyan and plaza fountain (VR360 nodes 176–177 and 158); illustrative.
-export const stadiumSite = { banyan:[-266,-323], pitch:{id:'model/san-van-dong',center:[-300,-360],yaw:0,length:56,width:34} };
+export const stadiumSite = { banyan:[-266,-323], banyanRadius:5.4,
+  pitch:{id:'model/san-van-dong',center:[-300,-360],yaw:0,length:56,width:34} };
 // Pond perimeter from OSM; its flower-shaped fountain is visible in VR360 nodes 66 and 158.
 export const fountainSite = {
   id:'model/ho-phun-nuoc', pond:'way/428166830', center:[-112.35,72], eye:[-122,86],

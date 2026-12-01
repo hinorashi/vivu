@@ -175,7 +175,7 @@ test('photo-inspired buildings render textured roofs, bamboo screens and planter
   assert.match(stops.find(s => s.id === 'way/428165580').note, /ước tính/);
 });
 
-test('memorial complex footprints match the VR360 ground photos and the gate axis stays open', () => {
+test('memorial footprints match VR360 and the gate axis stays open outside the mapped beds', () => {
   const nodes = JSON.parse(readFileSync(new URL('../assets/panoramas.json', import.meta.url))).nodes;
   const at = id => project(nodes.find(n => n.id === id).position);
   for (const [way, node] of [['way/241936043','node9'],['way/428165580','node49'],
@@ -184,9 +184,8 @@ test('memorial complex footprints match the VR360 ground photos and the gate axi
     assert.match(stops.find(s => s.id === way).tour360, /vr360\.com\.vn\/.+#node\d+$/);
   }
   for (const stop of stops) if (stop.source) assert.doesNotMatch(stop.source, /openstreetmap\.org\/model\//, stop.id);
-  for (let t = 14; t <= 104; t += 1) {
-    const p = onAxis(t);
-    if (Math.abs(t - 43) > 3) assert.ok(map.canWalk(...p), `Blocked axis at ${t}`);
+  for (const [start,end] of [[14,37],[48,50],[70,104]]) for (let t=start;t<=end;t++) {
+    assert.ok(map.canWalk(...onAxis(t)), `Blocked axis at ${t}`);
   }
   assert.equal(map.canWalk(...onAxis(90, 2.6)), false);
   assert.equal(map.canWalk(...onAxis(43)), false);

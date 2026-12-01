@@ -1,5 +1,5 @@
-import { centerSite, entranceGarden, fountainSite, sacHouse, stadiumSite, villageHouses, wellSite } from './village-layout.js';
-import { gateBlocks } from './models/scenery.js';
+import { centerSite, entranceGarden, fountainSite, memorialGarden, sacHouse, stadiumSite, villageHouses, wellSite } from './village-layout.js';
+import { gardenBorderDepth, memorialFenceDepth, memorialGateBlocks } from './models/memorial-garden.js';
 import { entrancePropSizes } from './models/entrance-garden.js';
 import { inside } from './polygon.js';
 export { inside } from './polygon.js';
@@ -41,7 +41,7 @@ export function readMap(data) {
     ['nha-cu-sac',sacHouse.width,sacHouse.depth,sacHouse.yaw,sacHouse.center]
   ]) features.push({id:`model/${kind}`, kind:'building', points:[rect(center,yaw,w,d)]});
   for (const h of villageHouses) features.push({id:h.id,kind:'building',points:[rect(h.center,h.yaw,h.width,h.depth)]});
-  for (const tree of fountainSite.trees.concat(entranceGarden.trees)) {
+  for (const tree of fountainSite.trees.concat(entranceGarden.trees,memorialGarden.trees)) {
     const diameter=.9*tree.height/8;
     features.push({id:tree.id,kind:'barrier',points:[rect(tree.position,0,diameter,diameter)]});
   }
@@ -49,9 +49,35 @@ export function readMap(data) {
     const [width,depth]=entrancePropSizes[prop.kind];
     features.push({id:prop.id,kind:'barrier',points:[rect(prop.center,prop.yaw,width,depth)]});
   }
-  features.push({id:'model/cay-da/trunk',kind:'barrier',points:[rect(stadiumSite.banyan,0,3.4,3.4)]});
+  for (const prop of memorialGarden.props) {
+    const [width,depth]=prop.kind==='lamp'?[.55,.55]:entrancePropSizes[prop.kind];
+    features.push({id:prop.id,kind:'barrier',points:[rect(prop.center,prop.yaw,width,depth)]});
+  }
+  for (const planter of memorialGarden.planters) {
+    features.push({id:planter.id,kind:'barrier',points:[rect(planter.center,0,2.1*planter.scale,2.1*planter.scale)]});
+  }
+  for (const fence of memorialGarden.fences) {
+    features.push({id:fence.id,kind:'barrier',points:[rect(fence.center,fence.yaw,fence.length,memorialFenceDepth)]});
+  }
+  for (const id of memorialGarden.beds) {
+    const bed=features.find(f=>f.id===id);
+    if (!bed) throw new Error(`Thiếu bồn cây sân chính ${id}.`);
+    const ring=bed.points[0];
+    for (let i=1;i<ring.length;i++) {
+      const [a,b]=[ring[i-1],ring[i]], length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+      const center=[(a[0]+b[0])/2,(a[1]+b[1])/2],yaw=Math.atan2(a[1]-b[1],b[0]-a[0]);
+      features.push({id:`model/court-border/${id}/${i}`,kind:'barrier',length,center,yaw,
+        points:[rect(center,yaw,length,gardenBorderDepth)]});
+    }
+  }
+  const banyanRing=Array.from({length:65},(_,i)=>{
+    const a=i*Math.PI/32;
+    return [stadiumSite.banyan[0]+Math.cos(a)*stadiumSite.banyanRadius,
+      stadiumSite.banyan[1]+Math.sin(a)*stadiumSite.banyanRadius];
+  });
+  features.push({id:'model/cay-da/trunk',kind:'barrier',points:[banyanRing]});
   const {gate,flowerBed}=centerSite;
-  gateBlocks.forEach(([x,z,w,d],i)=>features.push({id:`${gate.id}/block-${i}`,kind:'barrier',points:[rect(gate.center,gate.yaw,w,d,[x,z])]}));
+  memorialGateBlocks.forEach(([x,z,w,d],i)=>features.push({id:`${gate.id}/block-${i}`,kind:'barrier',points:[rect(gate.center,gate.yaw,w,d,[x,z])]}));
   features.push({id:flowerBed.id,kind:'barrier',points:[rect(flowerBed.center,flowerBed.yaw,flowerBed.width,flowerBed.depth)]});
   const wellRing=Array.from({length:49},(_,i)=>{
     const angle=i*Math.PI*2/48, radius=wellSite.radius+.35;
