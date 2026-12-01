@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { inside } from '../polygon.js';
+import { distanceToRing, inside } from '../polygon.js';
 import { modelBuilder } from './builder.js';
 import { createLotusPatch } from './lotus.js';
 
@@ -20,7 +20,7 @@ export function createGroundGeometry(bounds, holes=[]) {
 
 export function createPond(rings, {lotus=false, seed=68, lotusStyle='classic'}={}) {
   if (!rings.length || rings[0].length<3) throw new Error('Thiếu đường bờ ao hợp lệ.');
-  if (!['classic','detailed'].includes(lotusStyle)) throw new Error('Kiểu sen không hợp lệ.');
+  if (!['classic','detailed','meadow'].includes(lotusStyle)) throw new Error('Kiểu sen không hợp lệ.');
   const {part,finish}=modelBuilder();
   const sites=[];
   part('#70988b',new T.ShapeGeometry(polygon(rings)).rotateX(-Math.PI/2),0,.04,0);
@@ -28,6 +28,23 @@ export function createPond(rings, {lotus=false, seed=68, lotusStyle='classic'}={
   const left=Math.min(...xs), top=Math.min(...zs), width=Math.max(...xs)-left, depth=Math.max(...zs)-top;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const inWater=p=>inside(p,rings[0])&&!rings.slice(1).some(r=>inside(p,r));
+  if (lotus&&lotusStyle==='meadow') {
+    for(let row=0;row<Math.ceil(depth/.88);row++)for(let col=0;col<Math.ceil(width/.88);col++){
+      const x=left+(col+.15+rand()*.7)*.88,z=top+(row+.15+rand()*.7)*.88;
+      if(!inWater([x,z])||rings.some(ring=>distanceToRing([x,z],ring)<.78))continue;
+      const raised=rand()>.12,height=.48+rand()*.65,radius=.48+rand()*.18;
+      sites.push({kind:raised?'raised-leaf':'leaf',x,y:.08,z,yaw:rand()*Math.PI*2,
+        scale:[radius/.3,raised?height/.65:1,radius/.3]});
+      if(rand()<.2){
+        const stage=rand(),scale=.95+rand()*.3;
+        sites.push({kind:stage<.24?'bud':stage>.94?'seedpod':'open',x:x+.08,y:.05,z:z-.08,
+          yaw:rand()*Math.PI*2,scale:[scale,(height+.3)/.65,scale]});
+      }
+    }
+    const root=finish(),patch=createLotusPatch(sites,{detail:'field'});
+    patch.name='lotus-meadow';root.add(patch);
+    return root;
+  }
   const count=lotus?Math.min(320,Math.round(width*depth*.45)):18;
   for (let i=0;i<count;i++) {
     const x=left+rand()*width, z=top+rand()*depth, r=lotus ? .18+rand()*.28 : .6+rand()*.5;
@@ -39,11 +56,7 @@ export function createPond(rings, {lotus=false, seed=68, lotusStyle='classic'}={
       continue;
     }
     if (lotusStyle==='detailed') {
-      if (rings.some(ring=>ring.some(([a,b],j)=>{
-        const [c,d]=ring[(j+1)%ring.length], dx=c-a,dz=d-b, length2=dx*dx+dz*dz;
-        const t=length2?Math.max(0,Math.min(1,((x-a)*dx+(z-b)*dz)/length2)):0;
-        return Math.hypot(x-a-t*dx,z-b-t*dz)<clearance;
-      }))) continue;
+      if (rings.some(ring=>distanceToRing([x,z],ring)<clearance)) continue;
       sites.push({kind:'leaf',x,y:.10+rand()*.10,z,yaw:rand()*6,scale:[r/.3,1,r/.3]});
       if (i%4===0) {
         const stage=rand(), scale=.85+rand()*.3;

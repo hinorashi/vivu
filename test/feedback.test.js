@@ -18,6 +18,7 @@ const common = {
 test('validates a public system feedback', () => {
   assert.deepEqual(validateFeedback(common), {
     ...common,
+    category: 'general',
     placeId: null,
     latitude: null,
     longitude: null

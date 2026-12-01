@@ -11,39 +11,51 @@ npm ci
 npm run dev
 ```
 
-Mở địa chỉ Vite in trên terminal. `npm test` kiểm tra phép chiếu và vị trí đi bộ; `npm run build` xuất trang tĩnh vào `dist`; `npm run preview` phục vụ bản đã build. Dữ liệu và thư viện của bản đồ 3D được đóng gói cùng ứng dụng, không cần API key, CDN hay truy vấn bản đồ lúc tham quan. Riêng trang góp ý mới nạp SDK đăng nhập của Google/Facebook khi quản trị viên bật cấu hình tương ứng.
+Mở địa chỉ Vite in trên terminal. `npm test` kiểm tra phép chiếu và vị trí đi bộ; `npm run build` xuất trang tĩnh vào `dist`; `npm run preview` phục vụ bản đã build. Dữ liệu và thư viện của bản đồ 3D được đóng gói cùng ứng dụng, không cần API key, CDN hay truy vấn bản đồ lúc tham quan. Nếu bật góp ý cộng đồng, frontend nạp Supabase client theo nhu cầu và kết nối Auth, Postgres, Realtime qua cấu hình công khai.
 
-## Phản hồi và kiểm duyệt
+## Góp ý trực tiếp trong cảnh 3D
 
-Trang [Góp ý](./feedback.html) nhận ba loại phản hồi:
+Góp ý là một lớp tương tác trong bản đồ, không phải form tách biệt. Khách chưa đăng nhập có thể đọc các ghim và bình luận đã duyệt. Người dùng đăng nhập qua Google hoặc Facebook có thể:
 
-1. **Toàn hệ thống:** giao diện, trải nghiệm, nội dung hoặc lỗi.
-2. **Địa điểm Vi Vu:** chọn đúng điểm đang có; trang bản đồ 3D cũng tạo liên kết tới form với địa điểm đang chọn.
-3. **Vị trí trên bản đồ:** chọn trực tiếp trên nền vệ tinh hoặc đi từ tọa độ tâm bản đồ sang form; phù hợp với điểm chưa được phục dựng.
+1. Bấm **Cộng đồng** để đọc góp ý hệ thống hoặc thảo luận đã duyệt.
+2. Bấm **Ghim góp ý trên bản đồ**, rồi chọn trực tiếp vị trí trong cảnh 3D.
+3. Bấm **Góp ý về địa điểm này** trong chi tiết một điểm Vi Vu để tự gắn `place_id`.
+4. Gửi công khai sau duyệt, gửi riêng cho quản trị viên, hoặc chọn ẩn danh khi công khai.
+5. Trả lời một thread; bình luận mới cũng chờ duyệt để tránh spam và ngôn từ không phù hợp.
 
-Người gửi phải đăng nhập Google hoặc Facebook nhưng có thể bỏ tên hiển thị bằng tùy chọn **Ẩn danh**. Có hai chế độ gửi: công khai sau duyệt hoặc chỉ gửi riêng cho quản trị viên. API công khai chỉ trả các hàng đã đặt `Status = approved`; email, mã tài khoản và phản hồi riêng không được trả về trình duyệt.
+Pin công khai được project vào cùng camera/tọa độ của bản đồ. Thay đổi feedback, trạng thái và bình luận được Realtime đồng bộ cho các khách đang xem; riêng tư và nội dung `pending/rejected` bị Row Level Security chặn khỏi frontend công khai.
 
-Vi Vu không chạy máy chủ riêng. [Google Apps Script](./server/google-apps-script/Code.gs) xác thực token OAuth, kiểm tra giới hạn độ dài/tọa độ, áp hạn mức gửi một phút, rồi lưu vào Google Sheet riêng. Sheet chỉ người quản trị có quyền truy cập; đây là kho dữ liệu quản lý, không phải cơ sở dữ liệu phải tự triển khai. Không chèn khóa bí mật vào `.env` hay repo: chỉ App ID/client ID và URL web app là cấu hình công khai.
+### Supabase
 
-### Cấu hình OAuth
+GitHub Pages chỉ phục vụ frontend. [Supabase migration](./supabase/migrations/20261201140000_feedback.sql) tạo các bảng `profiles`, `admins`, `feedback`, `feedback_comments`, `feedback_events`, trigger tạo profile/giới hạn spam và toàn bộ RLS.
 
-- **Google:** tạo Web OAuth client, thêm đúng origin của trang (ví dụ `http://127.0.0.1:5173` khi phát triển và origin GitHub Pages khi xuất bản). Dùng Client ID này cho `VITE_GOOGLE_CLIENT_ID` và Script Property `GOOGLE_CLIENT_ID`.
-- **Facebook:** tạo ứng dụng Facebook Login for Business, thêm domain và URL GitHub Pages/cục bộ vào cấu hình JavaScript SDK, kích hoạt các quyền tối thiểu `public_profile` và `email`. Dùng App ID cho `VITE_FACEBOOK_APP_ID` và `FACEBOOK_APP_ID`; App Secret chỉ lưu trong Script Property `FACEBOOK_APP_SECRET`.
+1. Tạo một project Supabase.
+2. Chạy nội dung migration trong SQL Editor, hoặc áp bằng Supabase CLI.
+3. Trong **Authentication → URL Configuration**, thêm URL GitHub Pages và URL phát triển vào Redirect URLs. Site URL nên là URL trang chủ chính thức.
+4. Bật Google/Facebook trong **Authentication → Providers**, lưu Client Secret chỉ trong Supabase Dashboard.
+5. Đăng nhập tài khoản quản trị một lần qua [trang admin](./admin.html), lấy UUID từ `auth.users`, rồi chạy:
 
-### Cấu hình Google Apps Script và Sheet
+   ```sql
+   insert into public.admins (user_id)
+   values ('00000000-0000-0000-0000-000000000000');
+   ```
 
-1. Tạo một Google Sheet riêng, chỉ cấp quyền quản trị cho người duyệt. Ghi ID Sheet từ URL vào Script Property `SHEET_ID`.
-2. Vào **Extensions → Apps Script**, dán nội dung [Code.gs](./server/google-apps-script/Code.gs).
-3. Mở **Project Settings → Script Properties** và đặt `SHEET_ID`, `GOOGLE_CLIENT_ID`, `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`. Có thể bỏ ba thuộc tính của nhà cung cấp không sử dụng; nút tương ứng sẽ tắt nếu thiếu cấu hình client.
-4. Đặt `AUTO_APPROVE=false` để mọi phản hồi công khai vào hàng chờ. Khi cần duyệt tự động một phần, đặt `true`: chỉ nội dung **không khớp** danh sách kiểm duyệt mới tự công khai; nội dung khớp vẫn chờ người duyệt.
-5. Tùy chọn đặt `BLOCKED_TERMS` bằng chuỗi phân cách dấu phẩy. Nếu bỏ trống, Script dùng danh sách từ ngữ xúc phạm/tục tĩu tối thiểu trong mã. Đây chỉ là bộ lọc từ khóa, **không phải hệ thống kiểm duyệt ngôn ngữ hoàn chỉnh**; không thay thế duyệt thủ công.
-6. Chạy `setupFeedbackSheet` một lần để cấp quyền Sheet/UrlFetch và tạo cột. Nếu chưa đủ quyền, App Script sẽ yêu cầu ủy quyền tài khoản triển khai.
-7. **Deploy → New deployment → Web app:** Execute as tài khoản quản trị, Who has access chọn **Anyone**. Mỗi lần sửa Script phải tạo phiên bản deployment mới. Lấy URL kết thúc `/exec` làm `VITE_FEEDBACK_API_URL`.
-8. Trong Sheet, đổi cột `Status` từ `pending` sang `approved` để công khai hoặc `rejected` để từ chối. Hàng `received` là phản hồi riêng. Cột `Anonymous` chỉ điều khiển tên trên trang công khai; quản trị viên vẫn thấy danh tính để xử lý lạm dụng.
+6. Đặt Project URL và Publishable Key vào `.env.local` theo [.env.example](./.env.example).
+7. Khi deploy GitHub Pages, tạo repository variables `VITE_SUPABASE_URL` và `VITE_SUPABASE_PUBLISHABLE_KEY`. [Workflow](./.github/workflows/deploy.yml) đưa hai giá trị công khai này vào bản build.
 
-Sao chép [.env.example](./.env.example) thành `.env.local` để chạy cục bộ. Khi deploy GitHub Pages, tạo repository variables cùng tên trong **Settings → Secrets and variables → Actions → Variables**; [workflow](./.github/workflows/deploy.yml) đưa các giá trị công khai này vào bản build. Tuyệt đối không đặt Facebook App Secret trong GitHub Variables hoặc biến `VITE_*`.
+Publishable key thiết kế để dùng ở browser và được RLS bảo vệ. Tuyệt đối không đưa `service_role` key, database password, OAuth client secret hay provider secret vào biến `VITE_*`, GitHub Variables hoặc mã nguồn. Trang admin không có secret riêng: mỗi thao tác vẫn phải vượt qua RLS và `is_feedback_admin()`.
 
-Kiểm duyệt tự động hiện dựa trên bộ từ khóa phía Script và honeypot/hạn mức gửi; không thể cam kết phát hiện mọi cách lách, quảng cáo hoặc ngôn ngữ độc hại. Nếu chuyển sang chế độ tự duyệt, quản trị viên vẫn cần rà Sheet định kỳ và có thể đổi ngay `AUTO_APPROVE=false`.
+Kế hoạch hiện tại đủ dùng với Supabase Free ở quy mô nhỏ: unlimited API requests, 50.000 MAU, 500 MB database, 5 GB egress và 1 GB file storage. Dự án Free có thể tạm dừng sau một tuần không hoạt động; vì vậy cần Pro khi yêu cầu là luôn nóng hoặc dự án đã có lượng truy cập ổn định. Theo dõi dashboard thay vì mở rộng kiến trúc sớm.
+
+### Kiểm duyệt
+
+Trang [admin.html](./admin.html) có ba phần:
+
+- Duyệt/từ chối/đánh dấu đã xử lý cho pin feedback.
+- Duyệt hoặc từ chối bình luận.
+- Tổng quan số lượng và các địa điểm đang có nhiều phản hồi để đối chiếu với graph.
+
+Mặc định hoàn toàn duyệt thủ công. Dữ liệu chưa duyệt chỉ người gửi hoặc admin đọc được. Bộ lọc từ khóa phía client trong [feedback-domain.js](./src/feedback-domain.js) chỉ là tín hiệu UI, không được coi là kiểm soát bảo mật; quyết định cuối cùng nằm trong RLS, trạng thái dữ liệu và admin.
 
 ## Tham quan
 
@@ -70,6 +82,7 @@ Cụm khu tưởng niệm được nhận diện lại bằng tọa độ các �
 - **Nếp nhà và cây:** thêm một nhà tranh ba gian minh họa trên dấu nhà OSM chưa tên, cau lá xẻ và bụi tre có đốt, dựa trên không khí sân vườn trong [ảnh các nếp nhà Làng Sen](https://baonghean.vn/binh-yen-nhung-nep-nha-tranh-noi-que-bac-10198832.html). Bài có cả ảnh Hoàng Trù; không chuyển tọa độ hoặc nhận dạng nhà ở Hoàng Trù thành nhà ở Làng Sen. Vị trí các cây bổ sung là trang trí, không phải kiểm kê thực địa; vẫn giữ cây OSM và tránh thêm đỉnh tán suy luận trùng cây trang trí.
 - **Hàng lưu niệm:** tái sử dụng một mẫu gian hàng cho năm dấu nhà cạnh bãi xe phía tây, thêm quầy, mái che, nón, chậu, sách và biển tên chung. [Visit Nghệ An](https://visitnghean.gov.vn/tin-tuc/dau-an-lang-sen-qua-luu-niem-goi-nho-bac-ho-va-que-huong) cung cấp bối cảnh về quà lưu niệm, **không xác thực kiến trúc quầy hay công năng từng dấu nhà**. Đây không phải tên hoặc quảng cáo cho cửa hàng có thật.
 - **Ao:** mặt nước và gợn nước theo các đường bờ OSM, tôn trọng đảo/lỗ trong đa giác. Hai ao `way/428166830` và `way/428166826` có cụm lá, thân và hoa sen minh họa. Không suy ra mùa hoa hay mật độ sen từ ảnh Sentinel‑2.
+- **Hồ sen cạnh giếng Cốc:** điểm đến riêng theo GPS ảnh mặt đất [VR360 node57](https://vr360.com.vn/projects/ditich-langkimlien-vr360/#node57), giữa hai hồ [OSM 428481681](https://www.openstreetmap.org/way/428481681) và [428481677](https://www.openstreetmap.org/way/428481677), không phải hồ phun nước hay ghim ảnh Google Maps cũ. Bổ sung hơn 3.000 lá nổi/lá cao, hơn 500 hoa nở/nụ/gương, lan can xanh kiểu tre giằng chéo quanh hồ phía bắc, sáu ghế đá, bốn thùng rác xanh nắp vàng, 16 cây cao thấp và chín thảm cỏ có cọng cỏ 3D, gồm dải cỏ men bờ. Bờ hồ, lan can, thùng rác và cây rợp bóng được đối chiếu qua nhiều hướng node57; mật độ sen, ghế, cây, thảm cỏ và vị trí từng tiện ích là **phỏng dựng/minh họa**, không suy ra mùa hoa hoặc số lượng cây thật. Chừa lối đi giữa hai hồ, không phủ cỏ lên mặt nước, nhà hoặc đường OSM.
 
 Mô hình công trình chủ yếu được dựng bằng hình học Three.js; các tài nguyên chung sau được đóng gói cục bộ, không phải bản quét di tích:
 
@@ -96,6 +109,8 @@ Hình học không chứa tọa độ Làng Sen. Các factory trả về `THREE.
 - [Cây và đồ vật](./src/models/scenery.js): `createPalm`, `createBamboo`, `createBanyan` (cây đa có bia đá, bồn bó vỉa), `createPitch` (sân bóng, khung thành), `createFountain(radius, basin)` (vòi phun, có hoặc không bể lan can), `createVillageWell`, `createKiosk`, `createSign`, `createGate` (cổng tam quan, kèm `gateBlocks` để tạo va chạm mà vẫn đi qua ba cửa), `createFlowerBed` (bồn hoa chữ + cột cờ), `createFlag` (quốc kỳ tỉ lệ 2:3, sao vàng chính giữa, bán kính bằng 1/5 chiều dài; sóng gió chạy trên GPU theo đồng hồ `wind` và dừng cùng nút **Dừng xe** hoặc khi trình duyệt yêu cầu giảm chuyển động), `createBonsai`. Biển hỗ trợ xuống dòng; cần Canvas 2D của trình duyệt.
 - [Mặt nước và nền](./src/models/water.js): `createPond(rings, { lotus, seed, lotusStyle })` nhận đa giác X/Z, vòng đầu là bờ ngoài, các vòng sau là đảo; `lotusStyle: 'detailed'` dùng mẫu sen mới, mặc định `classic` giữ mẫu cũ. Cùng `createGroundGeometry(bounds, holes)` để khoét miệng giếng mà giữ UV đúng với bản đồ.
 - [Hoa sen](./src/models/lotus.js): `createLotus(stage)` có hoa nở (`open`, 27 cánh cong ba lớp, màu chuyển từ hồng nhạt tới đầu cánh, nhị và đài sen), nụ (`bud`) và gương (`seedpod`); `createLotusLeaf()` có phiến lá lõm, mép lượn và gân tỏa tia. `createLotusPatch(sites)` ghép các vị trí, tỉ lệ và góc xoay thành `InstancedMesh`, dùng chung hình học thay vì tạo mesh cho từng bông. Đây là tạo hình thủ tục minh họa, không phải quét thực vật.
+- **Sen phủ hồ:** `createPond(rings, { lotus: true, lotusStyle: 'meadow' })` giữ hai kiểu `classic`/`detailed`, thêm thảm sen cao thấp dày, kiểm tra khoảng cách tới bờ và đảo trước khi trồng. `createRaisedLotusLeaf()` thêm cuống cong cho lá cao; `createLotusPatch(sites, { detail: 'field' })` giảm phân đoạn cho trồng đại trà nhưng giữ cánh ba lớp và gân lá, mặc định `full` giữ mẫu cũ. Mỗi hồ dùng tối đa 16 mesh cho toàn bộ cụm sen.
+- [Cảnh quan hồ sen](./src/models/pond-garden.js): `createPondRail(length)`, `createLitterBin()` và `createPondLawn(width, depth, seed)` là các factory độc lập, tái sử dụng được. Ghế đá dùng lại `createEntranceProp('bench')`; các bản sao ghế/thùng rác và cây dùng chung geometry/material. Cọng cỏ dùng instancing, nhận bóng nhưng không đổ bóng từng cọng. Lan can, thân cây và tiện ích có footprint trong bản đồ; thảm cỏ vẫn đi qua được.
 - [Hồ phun nước](./src/models/fountain-garden.js): `createFountainGarden(width, depth, { planting, paving })` giữ lại `createFountain` cũ; `paving: 'ivory'` dùng gạch ngà sáng, mặc định `classic` giữ sân lát cũ. Mặt bằng dùng [OSM way 428166830](https://www.openstreetmap.org/way/428166830), hoa sen bốn cánh, lan can, hoa lá và sân lát tham khảo VR360 node66 và node158. Lòng hồ, độ sâu, kết cấu và các phần khuất là phỏng dựng, không phải số đo; nền được khoét theo mặt bằng và hồ chặn đi bộ. Sóng và tia nước dừng cùng nút **Dừng xe** hoặc khi yêu cầu giảm chuyển động.
 - [Cây khuôn viên](./src/models/garden-trees.js): `createGardenTree(species, height, seed)` có bàng (`bang`, tán phân tầng), phượng (`phuong`, tán rộng có hoa), đại (`dai`, thân phân nhánh thấp, hoa trắng) và cau (`cau`, tái sử dụng `createPalm`). Các bản sao dùng chung geometry/material, khác kích thước, góc xoay và dáng tán theo seed cố định. Cụm hồ, lối vào và hàng quán dùng 22 vị trí bất quy tắc, có va chạm thân cây và lọc cây nền trùng chỗ. Tham khảo StarGlobal các góc cổng ra vào [1](https://sanpham.starglobal3d.com/smart-heritage-3d/kdt-kim-lien/?startscene=scene_khu-vuc-cong-ra-vao-view_(1)), [8](https://sanpham.starglobal3d.com/smart-heritage-3d/kdt-kim-lien/?startscene=scene_khu-vuc-cong-ra-vao-view_(8)), [9](https://sanpham.starglobal3d.com/smart-heritage-3d/kdt-kim-lien/?startscene=scene_khu-vuc-cong-ra-vao-view_(9)), [10](https://sanpham.starglobal3d.com/smart-heritage-3d/kdt-kim-lien/?startscene=scene_khu-vuc-cong-ra-vao-view_(10)); chủng loại và từng vị trí là **minh họa**, không phải kiểm kê thực vật. Hồ đang dùng `{ planting: 'lotus-v2' }` với sen mới dày theo cụm, bụi hoa cao thấp ngẫu nhiên có seed; hai mẫu `classic` (mặc định) và `lush` vẫn dựng được.
 - [Lối hồ – cổng tam quan](./src/models/entrance-garden.js): `createPavedPath(points, width, { style })` lát theo đường gấp khúc trong hệ local. `style: 'ivory'` dùng gạch chữ nhật ngà sáng, lát so le nửa viên, ron sáng khoảng 4 mm; tuyến hồ–cổng, sân tưởng niệm và sân quanh hồ dùng mẫu này. Mặc định `classic` vẫn giữ thiết kế cũ. `createEntranceProp(kind, label)` tạo bảng khung đỏ (`exhibit`), biển chỉ hướng (`direction`), ghế đá (`bench`) và bồn hoa (`planter`). Tuyến bám [đường OSM 428165938](https://www.openstreetmap.org/way/428165938), nối vào cổng đã định vị; kiểu sân đá, tán cây và khung bảng tham khảo [VR360 node54](https://vr360.com.vn/projects/ditich-langkimlien-vr360/#node54). Bổ sung sáu cây lớn nhỏ không đối xứng, bốn bảng chữ, hai biển hướng, hai ghế và sáu bồn hoa, có va chạm và giữ lối đi liên tục rộng ít nhất 2,8 m. **Vị trí, chủng loại, đồ trang trí và nội dung chữ là minh họa**; không sao chép ảnh triển lãm trong tour. Mẫu cũ của cổng và biển vẫn được giữ.
@@ -177,7 +192,7 @@ copy(JSON.stringify({
 
 Repo đích: [hinorashi/vivu](https://github.com/hinorashi/vivu). Trong **Settings → Pages → Build and deployment**, chọn **Source: GitHub Actions**, rồi push thay đổi khi sẵn sàng. Địa chỉ dự kiến sau lần deploy thành công: **https://hinorashi.github.io/vivu/**. Việc thêm workflow không tự xuất bản trang.
 
-[Cấu hình Vite](./vite.config.js) build bản đồ, graph và trang góp ý, dùng base tương đối để tài nguyên hoạt động ở `/vivu/` lẫn máy chủ cục bộ.
+[Cấu hình Vite](./vite.config.js) build bản đồ, graph và [trang quản trị](./admin.html), dùng base tương đối để tài nguyên hoạt động ở `/vivu/` lẫn máy chủ cục bộ.
 
 ## Nguồn và độ chính xác
 

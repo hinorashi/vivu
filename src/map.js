@@ -1,7 +1,8 @@
-import { centerSite, courtyardBanyan, entranceGarden, fountainSite, memorialGarden, sacHouse, stadiumSite, villageHouses, wellSite } from './village-layout.js';
+import { centerSite, courtyardBanyan, entranceGarden, fountainSite, lotusSite, memorialGarden, sacHouse, stadiumSite, villageHouses, wellSite } from './village-layout.js';
 import { gardenBorderDepth, memorialFenceDepth, memorialGateBlocks } from './models/memorial-garden.js';
 import { entrancePropSizes } from './models/entrance-garden.js';
 import { courtyardDetailSizes } from './models/courtyard-details.js';
+import { litterBinSize, pondRailDepth } from './models/pond-garden.js';
 import { inside } from './polygon.js';
 export { inside } from './polygon.js';
 
@@ -42,13 +43,25 @@ export function readMap(data) {
     ['nha-cu-sac',sacHouse.width,sacHouse.depth,sacHouse.yaw,sacHouse.center]
   ]) features.push({id:`model/${kind}`, kind:'building', points:[rect(center,yaw,w,d)]});
   for (const h of villageHouses) features.push({id:h.id,kind:'building',points:[rect(h.center,h.yaw,h.width,h.depth)]});
-  for (const tree of fountainSite.trees.concat(entranceGarden.trees,memorialGarden.trees)) {
+  for (const tree of fountainSite.trees.concat(entranceGarden.trees,memorialGarden.trees,lotusSite.trees)) {
     const diameter=.9*tree.height/8;
     features.push({id:tree.id,kind:'barrier',points:[rect(tree.position,0,diameter,diameter)]});
   }
   for (const prop of entranceGarden.props) {
     const [width,depth]=entrancePropSizes[prop.kind];
     features.push({id:prop.id,kind:'barrier',points:[rect(prop.center,prop.yaw,width,depth)]});
+  }
+  for(const prop of lotusSite.props){
+    const [width,depth]=prop.kind==='bin'?litterBinSize:entrancePropSizes[prop.kind];
+    features.push({id:prop.id,kind:'barrier',points:[rect(prop.center,prop.yaw,width,depth)]});
+  }
+  const lotusPond=features.find(f=>f.id===lotusSite.id&&f.kind==='water');
+  if(!lotusPond)throw new Error('Thiếu mặt bằng hồ sen node57.');
+  for(const [i,a] of lotusPond.points[0].slice(0,-1).entries()){
+    const b=lotusPond.points[0][i+1],length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    const center=[(a[0]+b[0])/2,(a[1]+b[1])/2],yaw=Math.atan2(a[1]-b[1],b[0]-a[0]);
+    features.push({id:`model/lotus-rail/${i}`,kind:'barrier',length,center,yaw,
+      points:[rect(center,yaw,length+.18,pondRailDepth)]});
   }
   for (const prop of memorialGarden.props) {
     const [width,depth]=prop.kind==='lamp'?[.55,.55]:entrancePropSizes[prop.kind];

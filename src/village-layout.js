@@ -2,6 +2,32 @@
 // Giếng Cốc beside the pond south-west of the Sắc house (VR360 nodes 4–5, StarGlobal map point 2).
 export const wellSite = { id:'model/gieng-coc', center:[-115,-80], radius:4.5, eye:[-118,-92] };
 
+// Two OSM ponds beside VR360 ground node57. Rail appearance is observed; all props,
+// grass patches, species, dimensions and planting density are estimated/illustrative.
+export const lotusSite={
+  id:'way/428481681',ponds:['way/428481681','way/428481677'],
+  center:[-120,-49],eye:[-153.52,-22.1],
+  lawns:[
+    [-185,-66,14,49],[-168,-85,20,10],[-80,-50,8,14],
+    [-173,4,10,31],[-115,10,9,25],[-137,-82,10,7],
+    [-149,-45,8,22],[-147,-28,13,5],[-135.2,-57,34,4,.903]
+  ].map(([x,z,width,depth,yaw=0],i)=>({id:`model/lotus-lawn/${i}`,center:[x,z],width,depth,yaw,seed:57+i})),
+  trees:[
+    ['bang',-181,-48,11.2],['phuong',-182,-78,10.6],['cau',-174,-86,10.8],['dai',-162,-83,5.3],
+    ['bang',-147,-81,9.3],['cau',-134,-81,12.5],['dai',-91,-79,4.6],['phuong',-83,-60,10.7],
+    ['bang',-110,-7,11],['dai',-117,12,4.8],['cau',-117,24,10.6],['bang',-173,4,11.6],
+    ['phuong',-174,26,10.2],['cau',-170,-10,11.8],['dai',-153,40,5.4],['phuong',-128,39,9.8]
+  ].map(([species,x,z,height],i)=>({
+    id:`model/lotus-tree/${i}`,species,position:[x,z],height,seed:17+i%3,yaw:i*2.39996
+  })),
+  props:[
+    ...[[-149,-46,1.5],[-145,-26,.6],[-131,-79,.35],[-168,7,1.7],[-119,11,-Math.PI/2],[-140,41,Math.PI]]
+      .map(([x,z,yaw])=>({kind:'bench',center:[x,z],yaw})),
+    ...[[-158,-15],[-151,-48],[-120,16],[-169,23]].map(center=>({kind:'bin',center,yaw:Math.PI})),
+    {kind:'direction',center:[-153,-15],yaw:Math.PI,label:'HỒ SEN\nKhông hái hoa · giữ vệ sinh'}
+  ].map((prop,i)=>({...prop,id:`model/lotus-prop/${i}`}))
+};
+
 // Main axis of the memorial complex, from the Bái đường (north-east) out to the gate (south-west),
 // fitted to OSM footprints and VR360 ground nodes 9, 60, 62 and 54. `yaw` faces the gate outward.
 const axisOrigin=[-18.75,-67], axis=[-.555,.832], across=[.832,.555];

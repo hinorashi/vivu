@@ -3,6 +3,15 @@
   "note": "Ánh xạ biên tập; không suy ra đồng nhất địa điểm chỉ từ GPS hoặc tên gần giống. Prefix chọn các góc cùng nhóm do nguồn đặt tên, không xác nhận mọi ảnh đều thấy toàn bộ công trình.",
   "mappings": [
     {
+      "place": "way/428481681",
+      "provider": "vr360",
+      "scenes": ["node57"],
+      "relation": "depicts",
+      "confidence": "confirmed",
+      "method": "EXTRACTED",
+      "evidence": "Đã xem node57 nhiều hướng: hai hồ cạnh lối đi, một hồ có lan can xanh kiểu tre giằng chéo, hồ bên cạnh bờ thấp, thùng rác xanh nắp vàng và cây rợp bóng. Neo góc nhìn theo GPS ảnh mặt đất và hai đường bờ OSM way/428481681, way/428481677; mật độ sen, ghế đá, thảm cỏ và vị trí từng đồ vật minh họa."
+    },
+    {
       "place": "model/bon-hoa",
       "provider": "vr360",
       "scenes": ["node62"],

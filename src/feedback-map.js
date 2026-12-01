@@ -1,0 +1,553 @@
+import { Plane, Raycaster, Vector2, Vector3 } from 'three';
+import { project, unproject } from './map.js';
+import {
+  FeedbackValidationError,
+  feedbackCategories,
+  feedbackVisibilities,
+  validateFeedback
+} from './feedback-domain.js';
+
+const $ = selector => document.querySelector(selector);
+const config = {
+  url: import.meta.env.VITE_SUPABASE_URL?.trim() ?? '',
+  key: import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim() ?? ''
+};
+const categoryLabels = Object.fromEntries(feedbackCategories.map(item => [item.id, item.label]));
+
+const escapeHtml = value => String(value ?? '')
+  .replaceAll('&', '&amp;')
+  .replaceAll('<', '&lt;')
+  .replaceAll('>', '&gt;')
+  .replaceAll('"', '&quot;')
+  .replaceAll("'", '&#039;');
+
+const formatDate = value => {
+  const date = new Date(value);
+  return Number.isNaN(date.valueOf()) ? '' : date.toLocaleDateString('vi-VN');
+};
+
+export function createFeedbackMap({ canvas, camera, map, stops, onHint, onFrame, onPickingChange }) {
+  const panel = $('#feedback-panel');
+  const markerLayer = $('#feedback-markers');
+  const state = {
+    client: null,
+    session: null,
+    feedback: [],
+    comments: new Map(),
+    groups: new Map(),
+    selected: null,
+    compose: null,
+    view: 'feed',
+    picking: false,
+    pointerStart: null,
+    visible: true,
+    hint: ''
+  };
+  const raycaster = new Raycaster();
+  const pointer = new Vector2();
+  const point = new Vector3();
+  const projected = new Vector3();
+  const ground = new Plane(new Vector3(0, 1, 0), 0);
+  const enabled = Boolean(config.url && config.key);
+
+  async function connect() {
+    if (!enabled) return;
+    const { createClient } = await import('@supabase/supabase-js');
+    state.client = createClient(config.url, config.key, {
+      auth: {
+        persistSession: true,
+        autoRefreshToken: true,
+        detectSessionInUrl: true
+      }
+    });
+    const sessionResult = await state.client.auth.getSession();
+    state.session = sessionResult.data.session;
+    state.client.auth.onAuthStateChange((_event, session) => {
+      state.session = session;
+      renderPanel();
+    });
+    await loadFeedback();
+    state.client
+      .channel('vivu-feedback')
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'feedback'
+      }, loadFeedback)
+      .on('postgres_changes', {
+        event: '*',
+        schema: 'public',
+        table: 'feedback_comments'
+      }, () => {
+        if (state.selected) loadComments(state.selected.id);
+      })
+      .subscribe();
+  }
+
+  async function loadFeedback() {
+    if (!state.client) return;
+    const { data, error } = await state.client
+      .from('feedback')
+      .select('id,scope,place_id,latitude,longitude,category,title,body,status,is_anonymous,created_at,author:profiles(display_name,avatar_url)')
+      .eq('visibility', 'public')
+      .in('status', ['approved', 'resolved'])
+      .order('created_at', { ascending: false })
+      .limit(250);
+    if (error) {
+      console.error(error);
+      showNotice(`Không tải được góp ý: ${error.message}`, true);
+      return;
+    }
+    state.feedback = data ?? [];
+    buildGroups();
+    renderPanel();
+    onFrame();
+  }
+
+  function buildGroups() {
+    state.groups.clear();
+    for (const feedback of state.feedback) {
+      if (feedback.scope === 'system') continue;
+      const key = feedback.scope === 'place'
+        ? `place:${feedback.place_id}`
+        : `location:${Number(feedback.latitude).toFixed(5)},${Number(feedback.longitude).toFixed(5)}`;
+      const group = state.groups.get(key) ?? { id: key, items: [], position: null };
+      group.items.push(feedback);
+      if (!group.position) {
+        if (feedback.scope === 'place') {
+          const stop = stops.find(item => item.id === feedback.place_id);
+          if (stop) group.position = new Vector3(stop.anchor[0], stop.labelHeight + 3, stop.anchor[1]);
+        } else {
+          const [x, z] = project([feedback.longitude, feedback.latitude]);
+          group.position = new Vector3(x, 4, z);
+        }
+      }
+      state.groups.set(key, group);
+    }
+    markerLayer.replaceChildren();
+    for (const group of state.groups.values()) {
+      if (!group.position) continue;
+      const button = document.createElement('button');
+      button.className = `feedback-marker ${categoryClass(group.items[0].category)}`;
+      button.type = 'button';
+      button.title = group.items.length > 1
+        ? `${group.items.length} góp ý tại vị trí này`
+        : group.items[0].title;
+      button.setAttribute('aria-label', button.title);
+      button.innerHTML = `<span>${group.items.length > 1 ? group.items.length : '●'}</span>`;
+      button.onclick = () => openGroup(group);
+      markerLayer.append(button);
+      group.element = button;
+    }
+  }
+
+  function update() {
+    markerLayer.hidden = !state.visible;
+    if (!state.visible) return;
+    for (const group of state.groups.values()) {
+      if (!group.element || !group.position) continue;
+      projected.copy(group.position).project(camera);
+      const visible = Math.abs(projected.x) < .98
+        && Math.abs(projected.y) < .96
+        && Math.abs(projected.z) <= 1;
+      group.element.hidden = !visible;
+      if (!visible) continue;
+      group.element.style.left = `${(projected.x + 1) / 2 * canvas.clientWidth}px`;
+      group.element.style.top = `${(1 - projected.y) / 2 * canvas.clientHeight}px`;
+    }
+  }
+
+  function openGroup(group) {
+    if (group.items.length === 1) {
+      openThread(group.items[0]);
+      return;
+    }
+    state.view = 'feed';
+    state.group = group.items;
+    openPanel();
+    renderPanel();
+  }
+
+  function openFeed(scope = 'all') {
+    stopPicking();
+    state.view = 'feed';
+    state.group = null;
+    state.filter = scope;
+    state.selected = null;
+    openPanel();
+    renderPanel();
+  }
+
+  async function openThread(feedback) {
+    stopPicking();
+    state.selected = feedback;
+    state.view = 'thread';
+    state.group = null;
+    openPanel();
+    renderPanel();
+    await loadComments(feedback.id);
+  }
+
+  async function loadComments(feedbackId) {
+    if (!state.client) return;
+    const { data, error } = await state.client
+      .from('feedback_comments')
+      .select('id,body,status,is_anonymous,created_at,author:profiles(display_name,avatar_url)')
+      .eq('feedback_id', feedbackId)
+      .order('created_at');
+    if (error) {
+      console.error(error);
+      showNotice(`Không tải được bình luận: ${error.message}`, true);
+      return;
+    }
+    state.comments.set(feedbackId, data ?? []);
+    renderPanel();
+  }
+
+  function openComposer(compose) {
+    stopPicking();
+    state.compose = compose;
+    state.view = 'compose';
+    openPanel();
+    renderPanel();
+  }
+
+  function openPlace(place) {
+    openComposer({ scope: 'place', placeId: place.id, placeName: place.name });
+  }
+
+  function beginPick() {
+    closePanel();
+    state.picking = true;
+    state.pointerStart = null;
+    state.hint = $('#hint').textContent;
+    document.body.classList.add('feedback-picking');
+    onPickingChange(true);
+    onHint('Bấm vào bản đồ để chọn vị trí · Esc để hủy');
+  }
+
+  function stopPicking() {
+    state.picking = false;
+    state.pointerStart = null;
+    document.body.classList.remove('feedback-picking');
+    onPickingChange(false);
+    if (state.hint) onHint(state.hint);
+    state.hint = '';
+  }
+
+  function pickPoint(event) {
+    if (!state.picking) return;
+    const start = state.pointerStart;
+    if (!start || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6) return;
+    const rect = canvas.getBoundingClientRect();
+    pointer.set(
+      ((event.clientX - rect.left) / rect.width) * 2 - 1,
+      -((event.clientY - rect.top) / rect.height) * 2 + 1
+    );
+    raycaster.setFromCamera(pointer, camera);
+    if (!raycaster.ray.intersectPlane(ground, point)) return;
+    if (point.x < map.left || point.x > map.right || point.z < map.top || point.z > map.bottom) {
+      showNotice('Hãy chọn một vị trí nằm trong phạm vi bản đồ Làng Sen.', true);
+      return;
+    }
+    const [longitude, latitude] = unproject([point.x, point.z]);
+    openComposer({ scope: 'location', latitude, longitude });
+  }
+
+  function openPanel() {
+    panel.hidden = false;
+    panel.classList.remove('feedback-panel-error');
+  }
+
+  function closePanel() {
+    panel.hidden = true;
+  }
+
+  function showNotice(message, error = false) {
+    const toast = $('#feedback-toast');
+    toast.textContent = message;
+    toast.classList.toggle('error', error);
+    toast.hidden = false;
+    window.clearTimeout(showNotice.timeout);
+    showNotice.timeout = window.setTimeout(() => { toast.hidden = true; }, 4500);
+  }
+
+  function publicName(item) {
+    if (item.is_anonymous) return 'Người dùng ẩn danh';
+    return item.author?.display_name || 'Người dùng Vi Vu';
+  }
+
+  function targetLabel(item) {
+    if (item.scope === 'place') return stops.find(stop => stop.id === item.place_id)?.name || 'Địa điểm Vi Vu';
+    if (item.scope === 'location') return `${Number(item.latitude).toFixed(5)}° B · ${Number(item.longitude).toFixed(5)}° Đ`;
+    return 'Toàn hệ thống';
+  }
+
+  function renderFeed() {
+    const items = state.group ?? state.feedback.filter(item =>
+      state.filter && state.filter !== 'all' ? item.scope === state.filter : true);
+    const cards = items.map(item => `
+      <button class="feedback-card" type="button" data-feedback-id="${escapeHtml(item.id)}">
+        <span class="feedback-kind ${categoryClass(item.category)}">${escapeHtml(categoryLabels[item.category])}</span>
+        <strong>${escapeHtml(item.title)}</strong>
+        <span class="feedback-excerpt">${escapeHtml(item.body)}</span>
+        <small>${escapeHtml(targetLabel(item))} · ${escapeHtml(publicName(item))} · ${escapeHtml(formatDate(item.created_at))}</small>
+      </button>
+    `).join('');
+    return `
+      <div class="feedback-panel-heading">
+        <div><small>GÓP Ý CỘNG ĐỒNG</small><h2>${state.group ? 'Góp ý tại vị trí này' : 'Trên bản đồ Vi Vu'}</h2></div>
+        <button type="button" data-feedback-action="close" aria-label="Đóng">×</button>
+      </div>
+      <div class="feedback-actions">
+        <button type="button" class="primary" data-feedback-action="pick">＋ Thêm ghim</button>
+        <button type="button" data-feedback-action="system">Góp ý hệ thống</button>
+      </div>
+      <div class="feedback-tabs" role="tablist">
+        ${['all', 'location', 'place', 'system'].map(scope => `
+          <button type="button" role="tab" aria-selected="${state.filter === scope || (!state.filter && scope === 'all')}"
+            data-feedback-filter="${scope}">${({ all: 'Tất cả', location: 'Vị trí', place: 'Địa điểm', system: 'Hệ thống' })[scope]}</button>
+        `).join('')}
+      </div>
+      <div class="feedback-feed">
+        ${enabled ? (cards || '<p class="feedback-empty">Chưa có góp ý nào đã được duyệt trong mục này.</p>') :
+          '<p class="feedback-config">Chưa cấu hình Supabase. Xem hướng dẫn trong README.</p>'}
+      </div>
+    `;
+  }
+
+  function renderThread() {
+    const item = state.selected;
+    if (!item) return renderFeed();
+    const comments = state.comments.get(item.id) ?? [];
+    const list = comments.map(comment => `
+      <article class="feedback-comment ${comment.status === 'pending' ? 'pending' : ''}">
+        <div><b>${escapeHtml(publicName(comment))}</b><small>${comment.status === 'pending' ? 'Chờ duyệt · ' : ''}${escapeHtml(formatDate(comment.created_at))}</small></div>
+        <p>${escapeHtml(comment.body)}</p>
+      </article>
+    `).join('');
+    const identity = state.session
+      ? `<div class="feedback-signed-in"><span>${escapeHtml(state.session.user.user_metadata?.full_name || 'Đã đăng nhập')}</span><button type="button" data-feedback-action="logout">Đăng xuất</button></div>`
+      : `<div class="feedback-login"><span>Đăng nhập để trả lời</span><button type="button" data-feedback-auth="google">Google</button><button type="button" data-feedback-auth="facebook">Facebook</button></div>`;
+    return `
+      <div class="feedback-panel-heading">
+        <button type="button" class="feedback-back" data-feedback-action="back">←</button>
+        <div><small>${escapeHtml(targetLabel(item))}</small><h2>${escapeHtml(item.title)}</h2></div>
+        <button type="button" data-feedback-action="close" aria-label="Đóng">×</button>
+      </div>
+      <div class="feedback-thread-scroll">
+        <span class="feedback-kind ${categoryClass(item.category)}">${escapeHtml(categoryLabels[item.category])}</span>
+        <p class="feedback-thread-body">${escapeHtml(item.body)}</p>
+        <div class="feedback-thread-meta">${escapeHtml(publicName(item))} · ${escapeHtml(formatDate(item.created_at))}</div>
+        <h3>${comments.length ? `Bình luận · ${comments.length}` : 'Chưa có bình luận'}</h3>
+        <div class="feedback-comments">${list}</div>
+      </div>
+      ${identity}
+      <form id="feedback-comment-form" class="feedback-comment-form" ${state.session ? '' : 'hidden'}>
+        <textarea name="body" rows="2" minlength="2" maxlength="2000" required placeholder="Bổ sung thông tin hoặc nguồn đối chiếu…"></textarea>
+        <div><label><input type="checkbox" name="anonymous"> Ẩn danh</label><button class="primary" type="submit">Gửi bình luận</button></div>
+      </form>
+    `;
+  }
+
+  function composeTarget() {
+    if (!state.compose) return '';
+    if (state.compose.scope === 'place') return state.compose.placeName || 'Địa điểm đã chọn';
+    if (state.compose.scope === 'location') return `${state.compose.latitude.toFixed(5)}° B · ${state.compose.longitude.toFixed(5)}° Đ`;
+    return 'Toàn hệ thống';
+  }
+
+  function renderComposer() {
+    const identity = state.session
+      ? `<div class="feedback-signed-in"><span>${escapeHtml(state.session.user.user_metadata?.full_name || 'Đã đăng nhập')}</span><button type="button" data-feedback-action="logout">Đăng xuất</button></div>`
+      : `<div class="feedback-login"><span>Đăng nhập để gửi</span><button type="button" data-feedback-auth="google">Google</button><button type="button" data-feedback-auth="facebook">Facebook</button></div>`;
+    return `
+      <div class="feedback-panel-heading">
+        <button type="button" class="feedback-back" data-feedback-action="back">←</button>
+        <div><small>GÓP Ý TRỰC TIẾP</small><h2>${escapeHtml(composeTarget())}</h2></div>
+        <button type="button" data-feedback-action="close" aria-label="Đóng">×</button>
+      </div>
+      ${enabled ? identity : '<p class="feedback-config">Chưa cấu hình Supabase. Góp ý chưa được gửi.</p>'}
+      <form id="feedback-compose-form" class="feedback-compose-form">
+        <label>Loại góp ý<select name="category">${feedbackCategories.map(item =>
+          `<option value="${item.id}">${item.label}</option>`).join('')}</select></label>
+        <label>Tiêu đề<input name="title" minlength="3" maxlength="120" required placeholder="Mô tả ngắn điều bạn nhận thấy"></label>
+        <label>Chi tiết<textarea name="body" rows="5" minlength="10" maxlength="3000" required placeholder="Vị trí có gì? Phần nào cần bổ sung, sửa hoặc kiểm chứng? Có thể kèm liên kết nguồn."></textarea></label>
+        <div class="feedback-compose-options">
+          <label>Cách gửi<select name="visibility">${feedbackVisibilities.map(item =>
+            `<option value="${item.id}">${item.label}</option>`).join('')}</select></label>
+          <label class="feedback-anonymous"><input type="checkbox" name="anonymous"> Ẩn danh công khai</label>
+        </div>
+        <p class="feedback-review-note">Nội dung công khai sẽ xuất hiện sau khi quản trị viên duyệt.</p>
+        <button class="primary" type="submit" ${state.session && enabled ? '' : 'disabled'}>Gửi góp ý</button>
+      </form>
+    `;
+  }
+
+  function renderPanel() {
+    const markup = state.view === 'thread'
+      ? renderThread()
+      : state.view === 'compose'
+        ? renderComposer()
+        : renderFeed();
+    panel.innerHTML = markup;
+    bindPanel();
+  }
+
+  function bindPanel() {
+    panel.querySelector('[data-feedback-action="close"]')?.addEventListener('click', closePanel);
+    panel.querySelector('[data-feedback-action="back"]')?.addEventListener('click', () => openFeed(state.compose?.scope || 'all'));
+    panel.querySelector('[data-feedback-action="pick"]')?.addEventListener('click', beginPick);
+    panel.querySelector('[data-feedback-action="system"]')?.addEventListener('click', () =>
+      openComposer({ scope: 'system' }));
+    panel.querySelector('[data-feedback-action="logout"]')?.addEventListener('click', async () => {
+      await state.client?.auth.signOut();
+    });
+    panel.querySelectorAll('[data-feedback-filter]').forEach(button => {
+      button.onclick = () => {
+        state.group = null;
+        state.filter = button.dataset.feedbackFilter;
+        renderPanel();
+      };
+    });
+    panel.querySelectorAll('[data-feedback-id]').forEach(button => {
+      button.onclick = () => {
+        const feedback = state.feedback.find(item => item.id === button.dataset.feedbackId);
+        if (feedback) openThread(feedback);
+      };
+    });
+    panel.querySelectorAll('[data-feedback-auth]').forEach(button => {
+      button.onclick = () => signIn(button.dataset.feedbackAuth);
+    });
+    panel.querySelector('#feedback-compose-form')?.addEventListener('submit', submitFeedback);
+    panel.querySelector('#feedback-comment-form')?.addEventListener('submit', submitComment);
+  }
+
+  async function signIn(provider) {
+    if (!enabled || !state.client) {
+      showNotice('Chưa cấu hình Supabase; không thể đăng nhập.', true);
+      return;
+    }
+    const { error } = await state.client.auth.signInWithOAuth({
+      provider,
+      options: { redirectTo: new URL('./', location.href).href }
+    });
+    if (error) showNotice(`Không đăng nhập được: ${error.message}`, true);
+  }
+
+  async function submitFeedback(event) {
+    event.preventDefault();
+    if (!state.session || !state.client) {
+      showNotice('Hãy đăng nhập trước khi gửi góp ý.', true);
+      return;
+    }
+    const form = new FormData(event.currentTarget);
+    try {
+      const feedback = validateFeedback({
+        ...state.compose,
+        category: form.get('category'),
+        title: form.get('title'),
+        content: form.get('body'),
+        visibility: form.get('visibility'),
+        anonymous: form.has('anonymous')
+      });
+      const { error } = await state.client.from('feedback').insert({
+        scope: feedback.scope,
+        place_id: feedback.placeId,
+        latitude: feedback.latitude,
+        longitude: feedback.longitude,
+        category: feedback.category,
+        title: feedback.title,
+        body: feedback.content,
+        visibility: feedback.visibility,
+        status: 'pending',
+        is_anonymous: feedback.anonymous,
+        author_id: state.session.user.id
+      });
+      if (error) throw error;
+      closePanel();
+      showNotice(feedback.visibility === 'private'
+        ? 'Đã gửi riêng cho quản trị viên.'
+        : 'Đã gửi và đang chờ duyệt. Cảm ơn bạn đã góp ý.');
+    } catch (error) {
+      showNotice(error instanceof FeedbackValidationError ? error.message : `Không gửi được: ${error.message}`, true);
+    }
+  }
+
+  async function submitComment(event) {
+    event.preventDefault();
+    if (!state.session || !state.client || !state.selected) return;
+    const form = new FormData(event.currentTarget);
+    const body = String(form.get('body') ?? '').trim();
+    if (body.length < 2 || body.length > 2000) {
+      showNotice('Bình luận phải có từ 2 đến 2000 ký tự.', true);
+      return;
+    }
+    const { error } = await state.client.from('feedback_comments').insert({
+      feedback_id: state.selected.id,
+      body,
+      author_id: state.session.user.id,
+      is_anonymous: form.has('anonymous'),
+      status: 'pending'
+    });
+    if (error) {
+      showNotice(`Không gửi được bình luận: ${error.message}`, true);
+      return;
+    }
+    event.currentTarget.reset();
+    showNotice('Đã gửi bình luận và đang chờ duyệt.');
+    await loadComments(state.selected.id);
+  }
+
+  function categoryClass(category) {
+    if (['missing', 'position'].includes(category)) return 'feedback-orange';
+    if (category === 'source') return 'feedback-blue';
+    if (category === 'bug') return 'feedback-red';
+    return 'feedback-green';
+  }
+
+  canvas.addEventListener('pointerdown', event => {
+    if (!state.picking || event.button !== 0) return;
+    state.pointerStart = { x: event.clientX, y: event.clientY };
+  });
+  canvas.addEventListener('pointerup', pickPoint);
+  canvas.addEventListener('click', event => {
+    if (!state.picking || state.pointerStart) return;
+    state.pointerStart = { x: event.clientX, y: event.clientY };
+    pickPoint(event);
+  });
+  window.addEventListener('keydown', event => {
+    if (event.code === 'Escape' && state.picking) {
+      stopPicking();
+      canvas.focus();
+    }
+  });
+  $('#feedback-general-link').addEventListener('click', () => openFeed());
+  $('#map-feedback-link').addEventListener('click', beginPick);
+  $('#place-feedback-link').addEventListener('click', event => {
+    const place = event.currentTarget.feedbackPlace;
+    if (place) openPlace(place);
+  });
+
+  renderPanel();
+  connect().catch(error => {
+    console.error(error);
+    showNotice(`Không kết nối được Supabase: ${error.message}`, true);
+  });
+
+  return {
+    update,
+    beginPick,
+    openPlace,
+    openFeed,
+    isPicking: () => state.picking,
+    setVisible: visible => {
+      state.visible = visible;
+      update();
+    },
+    setSelectedPlace: place => {
+      $('#place-feedback-link').feedbackPlace = place;
+    },
+    cancelPick: stopPicking
+  };
+}

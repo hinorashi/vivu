@@ -13,6 +13,7 @@
     "graph:check": "node scripts/build-place-graph.mjs --check"
   },
   "dependencies": {
+    "@supabase/supabase-js": "^2.120.0",
     "three": "0.187.0"
   },
   "devDependencies": {

@@ -5,8 +5,8 @@ const petalMaterial=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSi
 const leafMaterial=new T.MeshLambertMaterial({color:'#668a49',side:T.DoubleSide});
 const stages=['open','bud','seedpod'];
 
-export function createLotus(stage='open') {
-  if (!stages.includes(stage)) throw new Error('Giai đoạn hoa sen không hợp lệ.');
+export function createLotus(stage='open',{detail='full'}={}) {
+  if (!stages.includes(stage)||!['full','field'].includes(detail)) throw new Error('Giai đoạn hoặc độ chi tiết hoa sen không hợp lệ.');
   const {part,finish}=modelBuilder(), height=.65;
   const stem=new T.CatmullRomCurve3([
     new T.Vector3(0,0,0),new T.Vector3(.025,.32,-.02),new T.Vector3(0,height,0)
@@ -53,8 +53,9 @@ export function createLotus(stage='open') {
         color.copy(pale).lerp(pink,Math.pow(u,1.7)*.8+Math.abs(v)*.12);
         colors.push(color.r,color.g,color.b);
       }
-      for (let row=0;row<5;row++) for (let col=0;col<4;col++) {
-        const u=row/5, next=(row+1)/5, v=col/2-1, right=(col+1)/2-1;
+      const rows=detail==='field'?3:5,columns=detail==='field'?2:4;
+      for (let row=0;row<rows;row++) for (let col=0;col<columns;col++) {
+        const u=row/rows, next=(row+1)/rows, v=col*2/columns-1, right=(col+1)*2/columns-1;
         vertex(u,v);vertex(next,v);vertex(next,right);
         vertex(u,v);vertex(next,right);vertex(u,right);
       }
@@ -70,13 +71,15 @@ export function createLotus(stage='open') {
   return root;
 }
 
-export function createLotusLeaf() {
+export function createLotusLeaf({detail='full'}={}) {
+  if(!['full','field'].includes(detail))throw new Error('Độ chi tiết lá sen không hợp lệ.');
   const {beam,finish}=modelBuilder(), positions=[];
   const point=(r,a)=>[.3*r*Math.cos(a),.002+.045*r*r+.012*r*Math.sin(a*7),.3*r*Math.sin(a)];
-  for (let i=0;i<24;i++) {
-    const a=i*Math.PI/12, b=(i+1)*Math.PI/12;
-    for (let ring=0;ring<3;ring++) {
-      const r=ring/3, next=(ring+1)/3;
+  const segments=detail==='field'?16:24,rings=detail==='field'?2:3;
+  for (let i=0;i<segments;i++) {
+    const a=i*Math.PI*2/segments, b=(i+1)*Math.PI*2/segments;
+    for (let ring=0;ring<rings;ring++) {
+      const r=ring/rings, next=(ring+1)/rings;
       positions.push(...point(r,a),...point(next,a),...point(next,b),
         ...point(r,a),...point(next,b),...point(r,b));
     }
@@ -91,14 +94,28 @@ export function createLotusLeaf() {
   return root;
 }
 
+export function createRaisedLotusLeaf({detail='full'}={}) {
+  const {part,finish}=modelBuilder(),leaf=createLotusLeaf({detail});
+  leaf.position.y=.62;leaf.rotation.z=.12;
+  const stalk=new T.CatmullRomCurve3([
+    new T.Vector3(0,0,0),new T.Vector3(.025,.3,-.015),new T.Vector3(0,.63,0)
+  ]);
+  const geometry=new T.TubeGeometry(stalk,6,.009,5,false);
+  geometry.computeBoundingBox();geometry.translate(0,-geometry.boundingBox.min.y,0);
+  part('#62824a',geometry);
+  const root=finish();root.add(leaf);
+  return root;
+}
+
 // Batch complete flowers and leaves: hundreds of plants share one geometry per part.
-export function createLotusPatch(sites) {
+export function createLotusPatch(sites,{detail='full'}={}) {
+  if(!['full','field'].includes(detail))throw new Error('Độ chi tiết cụm sen không hợp lệ.');
   const root=new T.Group(), transform=new T.Object3D(), matrix=new T.Matrix4();
   const kinds=new Set(sites.map(site=>site.kind));
   for (const kind of kinds) {
-    if (kind!=='leaf' && !stages.includes(kind)) throw new Error('Kiểu cây sen không hợp lệ.');
+    if (!['leaf','raised-leaf',...stages].includes(kind)) throw new Error('Kiểu cây sen không hợp lệ.');
     const group=sites.filter(site=>site.kind===kind);
-    const template=kind==='leaf'?createLotusLeaf():createLotus(kind);
+    const template=kind==='leaf'?createLotusLeaf({detail}):kind==='raised-leaf'?createRaisedLotusLeaf({detail}):createLotus(kind,{detail});
     template.updateMatrixWorld(true);
     template.traverse(part=>{
       if (!part.isMesh) return;

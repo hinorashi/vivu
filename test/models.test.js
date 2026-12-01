@@ -13,12 +13,14 @@ import { createEntranceProp, createPavedPath, entrancePropSizes } from '../src/m
 import { createBanyanV2 } from '../src/models/banyan-v2.js';
 import { createCourtyardBanyan } from '../src/models/courtyard-banyan.js';
 import { createCourtyardDetail } from '../src/models/courtyard-details.js';
+import { createLitterBin, createPondLawn, createPondRail, litterBinSize, pondRailDepth } from '../src/models/pond-garden.js';
+import { distanceToRing } from '../src/polygon.js';
 import { createCourtLamp, createCourtPlanter, createGardenBorder, createMemorialFence, createMemorialFlowerBed, createMemorialGate } from '../src/models/memorial-garden.js';
 import { wind } from '../src/models/scenery.js';
-import { inside, readMap, selectCanopy, unproject } from '../src/map.js';
+import { inside, project, readMap, roadWidth, selectCanopy, unproject } from '../src/map.js';
 import { readPlaces } from '../src/places.js';
 import { drawHeritage, drawVillage } from '../src/heritage.js';
-import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, memorialGarden, onAxis, shopSites, stadiumSite, villageHouses, wellSite } from '../src/village-layout.js';
+import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, onAxis, shopSites, stadiumSite, villageHouses, wellSite } from '../src/village-layout.js';
 
 const map=readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json',import.meta.url))));
 function assets() {
@@ -328,6 +330,90 @@ test('pond factories retain islands and keep lotus geometry inside a non-origin 
       assert.ok(vertex.x>=22 && vertex.x<=38 && vertex.z>=32 && vertex.z<=48);
       assert.ok(!(vertex.x>28 && vertex.x<32 && vertex.z>38 && vertex.z<42));
     }
+  }
+});
+
+test('lotus meadow densely fills both node57 ponds with raised leaves and flowers within a bounded render budget',()=>{
+  for(const id of lotusSite.ponds){
+    const pond=createPond(map.features.find(f=>f.id===id).points,{lotus:true,lotusStyle:'meadow'});
+    const patch=pond.getObjectByName('lotus-meadow');
+    const count=name=>patch.children.find(p=>p.name===name)?.count||0;
+    assert.ok(count('leaf/leaf')+count('raised-leaf/leaf')>=1000,id);
+    assert.ok(count('open/petals')+count('bud/stem')+count('seedpod/stem')>=200,id);
+    assert.ok(count('raised-leaf/leaf')>count('leaf/leaf'));
+    let triangles=0;
+    pond.traverse(p=>{if(p.isMesh)triangles+=(p.geometry.index?.count??p.geometry.attributes.position.count)/3*(p.count??1);});
+    assert.ok(triangles<1_000_000&&patch.children.length<=16);
+  }
+  const rings=[
+    [[22,32],[44,32],[44,55],[36,55],[36,46],[22,46],[22,32]],
+    [[27,36],[31,36],[31,40],[27,40],[27,36]]
+  ];
+  const pond=createPond(rings,{lotus:true,lotusStyle:'meadow'}),patch=pond.getObjectByName('lotus-meadow');
+  const matrix=new T.Matrix4(),point=new T.Vector3();
+  for(const mesh of patch.children)for(let instance=0;instance<mesh.count;instance++){
+    mesh.getMatrixAt(instance,matrix);
+    const positions=mesh.geometry.attributes.position;
+    for(let i=0;i<positions.count;i++){
+      point.fromBufferAttribute(positions,i).applyMatrix4(matrix);
+      assert.ok(inside([point.x,point.z],rings[0])&&!inside([point.x,point.z],rings[1]));
+      assert.ok(Number.isFinite(point.y)&&point.y>=0);
+    }
+  }
+});
+
+test('pond railing, litter bin and living grass render through reusable factories within their footprints',()=>{
+  const oldDocument=globalThis.document,labels=[];
+  globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(text){labels.push(text);}})})};
+  try{
+    const rail=createPondRail(13.4),bin=createLitterBin(),lawn=createPondLawn(7,9,57);
+    const fenceBox=new T.Box3().setFromObject(rail),binBox=new T.Box3().setFromObject(bin);
+    assert.ok(fenceBox.max.x-fenceBox.min.x<=13.58+1e-5&&fenceBox.max.z-fenceBox.min.z<=pondRailDepth);
+    assert.ok(fenceBox.max.y>1&&fenceBox.min.y>=0);
+    assert.ok(binBox.max.x-binBox.min.x<=litterBinSize[0]&&binBox.max.z-binBox.min.z<=litterBinSize[1]);
+    assert.ok(binBox.max.y>1&&labels.includes('VỆ SINH'));
+    const grass=lawn.getObjectByName('grass-blades'),same=createPondLawn(7,9,57).getObjectByName('grass-blades');
+    assert.ok(grass.isInstancedMesh&&grass.count>=7*9*12);
+    assert.deepEqual(grass.instanceMatrix.array,same.instanceMatrix.array);
+    const bounds=new T.Box3().setFromObject(lawn);
+    assert.ok(bounds.min.y>=0&&bounds.max.y<.25&&bounds.max.x<=3.5&&bounds.max.z<=4.5);
+    for(const model of [rail,bin,lawn])model.traverse(p=>{
+      if(p.isMesh)assert.ok(p.geometry.attributes.position.array.every(Number.isFinite));
+    });
+    assert.throws(()=>createPondRail(0),/không hợp lệ/);
+    assert.throws(()=>createPondLawn(NaN,3),/không hợp lệ/);
+  }finally{
+    if(oldDocument===undefined)delete globalThis.document;else globalThis.document=oldDocument;
+  }
+});
+
+test('node57 landscape preserves the geotagged approach, roads, pond outlines and separate photo pin',()=>{
+  const capture=JSON.parse(readFileSync(new URL('../assets/panoramas.json',import.meta.url))).nodes.find(n=>n.id==='node57');
+  const stop=readPlaces(map).find(p=>p.id===lotusSite.id),camera=project(capture.position);
+  assert.ok(Math.hypot(...camera.map((n,i)=>n-stop.eye[i]))<.05);
+  assert.ok(map.canWalk(...stop.eye)&&stop.tour360.endsWith('#node57'));
+  const roads=map.features.filter(f=>f.kind==='road');
+  const ids=new Set([...lotusSite.trees,...lotusSite.props].map(o=>o.id));
+  for(const id of ids){
+    const f=map.features.find(f=>f.id===id);
+    assert.ok(f);
+    for(const other of map.features.filter(o=>o.id!==id&&['water','building','barrier'].includes(o.kind))){
+      assert.ok(!f.points[0].some(p=>inside(p,other.points[0]))&&!other.points[0].some(p=>inside(p,f.points[0])),`${id} / ${other.id}`);
+    }
+    for(const p of f.points[0])for(const road of roads)for(let i=1;i<road.points.length;i++){
+      assert.ok(distanceToRing(p,[road.points[i-1],road.points[i]])>=roadWidth(road.highway)/2,`${id} / ${road.id}`);
+    }
+  }
+  for(const lawn of lotusSite.lawns)for(let x=-lawn.width/2;x<=lawn.width/2;x+=.5)for(let z=-lawn.depth/2;z<=lawn.depth/2;z+=.5){
+    const c=Math.cos(lawn.yaw),s=Math.sin(lawn.yaw),p=[lawn.center[0]+x*c+z*s,lawn.center[1]-x*s+z*c];
+    assert.ok(!map.features.some(f=>['water','building'].includes(f.kind)&&inside(p,f.points[0])),lawn.id);
+    for(const road of roads)for(let i=1;i<road.points.length;i++){
+      assert.ok(distanceToRing(p,[road.points[i-1],road.points[i]])>=roadWidth(road.highway)/2,lawn.id);
+    }
+  }
+  const a=[-128.0839,-16.1566],b=[-173.233,-27.6653],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+  for(let t=0;t<=1;t+=.02)for(const side of [-1.4,0,1.4]){
+    assert.ok(map.canWalk(a[0]+dx*t-dz/length*side,a[1]+dz*t+dx/length*side));
   }
 });
 

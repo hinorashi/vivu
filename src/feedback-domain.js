@@ -9,6 +9,15 @@ export const feedbackVisibilities = [
   { id: 'private', label: 'Chỉ gửi riêng cho quản trị viên' }
 ];
 
+export const feedbackCategories = [
+  { id: 'general', label: 'Góp ý chung' },
+  { id: 'missing', label: 'Thiếu địa điểm' },
+  { id: 'position', label: 'Sai vị trí' },
+  { id: 'model', label: 'Sai mô hình' },
+  { id: 'source', label: 'Nguồn tham khảo' },
+  { id: 'bug', label: 'Lỗi sử dụng' }
+];
+
 const blockedPatterns = [
   ['tục tĩu', /(?<!\p{L})(?:đ[uụ]\s?m[aáàạảã]|đm|đéo|c[aá]i\s+l[oồ]n|clgt|dmm)(?!\p{L})/iu],
   ['xúc phạm', /(?<!\p{L})(?:ngu\s+ng[oố]c|đồ\s+ng[uố]c|vô\s+liêm\s+sỉ)(?!\p{L})/iu]
@@ -39,6 +48,10 @@ export function validateFeedback(input) {
   if (!feedbackVisibilities.some(item => item.id === visibility)) {
     throw new FeedbackValidationError('visibility', 'Chưa chọn cách gửi phản hồi.');
   }
+  const category = String(input.category ?? 'general');
+  if (!feedbackCategories.some(item => item.id === category)) {
+    throw new FeedbackValidationError('category', 'Chưa chọn nhóm phản hồi hợp lệ.');
+  }
 
   const title = String(input.title ?? '').trim();
   const content = String(input.content ?? '').trim();
@@ -52,6 +65,7 @@ export function validateFeedback(input) {
   const feedback = {
     scope,
     visibility,
+    category,
     title,
     content,
     anonymous: Boolean(input.anonymous),

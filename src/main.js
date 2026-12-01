@@ -14,6 +14,7 @@ import { openTour } from './tour-link.js';
 import graphData from '../assets/place-graph.json';
 import { createPlaceGraph,confidenceLabels,relationLabels } from './place-graph.js';
 import { captureLink } from './reference-links.js';
+import { createFeedbackMap } from './feedback-map.js';
 
 const $ = selector => document.querySelector(selector);
 const canvas = $('#scene'), status = $('#status'), about = $('#about');
@@ -67,6 +68,15 @@ async function start() {
     fly: touch ? 'Vuốt để nhìn · ＋ / − để đổi độ cao' : 'WASD để bay · E lên / Q xuống · Kéo để nhìn · Esc về toàn cảnh'
   };
   let mode = 'overview', selected = initialStop, drag = null, dirty = true;
+  const feedback = createFeedbackMap({
+    canvas,
+    camera,
+    map,
+    stops,
+    onHint: text => { $('#hint').textContent = text; },
+    onFrame: () => { dirty = true; },
+    onPickingChange: value => { orbit.enabled = !value && mode === 'overview' && !wide; }
+  });
   const localFog=scene.fog, routeButton=$('#arrival-view'), trafficButton=$('#traffic');
   let wide=false, moving=!matchMedia('(prefers-reduced-motion: reduce)').matches;
   const roadLabels=[...arrival.labels,{text:'Khu di tích Kim Liên · cụm Làng Sen',point:[-100,-92]}].map(({text,point})=>{
@@ -84,6 +94,7 @@ async function start() {
   trafficButton.onclick=()=>{moving=!moving;showTrafficState();dirty=true;};
   function wideState(value){
     wide=value;scene.fog=value?null:localFog;orbit.maxDistance=value?11000:520;
+    feedback.setVisible(!value);
     routeButton.setAttribute('aria-pressed',String(value));
     $('#road-labels').hidden=!value; $('#markers').hidden=value||mode!=='overview';
     $('#place-detail').hidden=value;
@@ -139,7 +150,7 @@ async function start() {
     }
     $('#place-note').textContent = stop.note;
     $('#graph-link').href=`./graph.html?place=${encodeURIComponent(stop.id)}`;
-    $('#place-feedback-link').href=`./feedback.html?scope=place&place=${encodeURIComponent(stop.id)}`;
+    feedback.setSelectedPlace(stop);
     const references=graph.references(stop.id),referenceList=$('#reference-list');
     $('#reference-summary').textContent=`Nguồn đối chiếu · ${references.length} góc / ${new Set(references.map(item=>item.node.provider)).size} tour`;
     referenceList.replaceChildren();
@@ -191,6 +202,7 @@ async function start() {
     $('#hint').textContent = hints[mode]; $('#markers').hidden = !orbit.enabled;
   }
   viewButtons.forEach(b => b.onclick = () => {
+    feedback.cancelPick();
     if (mode !== b.dataset.view || mode === 'overview') setMode(b.dataset.view);
     canvas.focus();
   });
@@ -253,7 +265,6 @@ async function start() {
     $('.compass').style.transform = `rotate(${-heading}rad)`;
     $('.compass b').style.transform = `rotate(${heading}rad)`;
     const [lon, lat] = unproject([p.x, p.z]);
-    $('#map-feedback-link').href=`./feedback.html?scope=location&lat=${lat.toFixed(7)}&lon=${lon.toFixed(7)}`;
     $('#coords').textContent = `${lat.toFixed(5)}° B   ${lon.toFixed(5)}° Đ${orbit.enabled ? '' : `   ·   ${camera.position.y.toFixed(1)} m`}`;
     if(wide){
       const ink=$('#route-ink'),pen=ink.getContext('2d'),w=ink.width,h=ink.height;
@@ -296,6 +307,7 @@ async function start() {
         placed.push([x, y]);
       }
     }
+    feedback.update();
     const w = mini.width, h = mini.height, span = wide ? 2800 : orbit.enabled ? 440 : 140, scale = w / span;
     mc.setTransform(scale, 0, 0, scale, w / 2 - p.x * scale, h / 2 - p.z * scale);
     mc.fillStyle = '#e9e9d8'; mc.fillRect(p.x - span / 2, p.z - h / (2 * scale), span, h / scale);

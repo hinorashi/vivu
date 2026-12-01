@@ -1,5 +1,5 @@
 import { heritagePins, meanPoint, origin, project, unproject } from './map.js';
-import { centerSite, fountainSite, onAxis, sacHouse, stadiumSite, wellSite } from './village-layout.js';
+import { centerSite, fountainSite, lotusSite, onAxis, sacHouse, stadiumSite, wellSite } from './village-layout.js';
 
 const vr360 = 'https://vr360.com.vn/projects/ditich-langkimlien-vr360/';
 const tour = node => `${vr360}#${node}`;
@@ -24,6 +24,8 @@ const places = [
   { id: 'way/428480330', name: 'Lối hàng cây', eye: [-178, 72] },
   { id: 'ao-sen', name: 'Ao sen · góc ảnh', position: [105.5546, 18.6742], target: [-112, 73],
     photoUrl: 'https://maps.app.goo.gl/4wQ4gyhwBeeghNCP7', tour360: tour('node57') },
+  { id: lotusSite.id, name: 'Hồ sen cạnh giếng Cốc', eye: lotusSite.eye, target: lotusSite.center, tour360: tour('node57'),
+    note: 'Hai hồ theo mặt bằng OSM cạnh vị trí chụp node57. Lan can xanh kiểu tre giằng chéo, thùng rác xanh nắp vàng và lối đi rợp cây tham khảo ảnh 360°. Sen, lá nổi/lá cao, nụ và gương được tăng mật độ để minh họa mùa sen; không suy ra mật độ hoặc mùa hoa từ ảnh. Thảm cỏ, ghế đá, cây và vị trí từng tiện ích là phỏng dựng, không phải kiểm kê thực địa. Giữ nguyên ghim ảnh Google Maps riêng.' },
   { id: 'nha-tuong-niem', name: 'Nhà tưởng niệm · góc ảnh', position: [105.555484, 18.675311], target: [-5, -85],
     photoUrl: 'https://maps.app.goo.gl/PazvvMdET4MSbN766' },
   { id: 'way/428165580', name: 'Nhà tưởng niệm · phỏng dựng', eye: [-1, -63], tour360: tour('node47'),

@@ -8,7 +8,8 @@ import { createGardenTree } from './models/garden-trees.js';
 import { createEntranceProp, createPavedPath } from './models/entrance-garden.js';
 import { createCourtyardDetail } from './models/courtyard-details.js';
 import { createPond } from './models/water.js';
-import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, memorialGarden, onAxis, shopSites, stadiumSite, villageHouses, wellSite } from './village-layout.js';
+import { createLitterBin, createPondLawn, createPondRail } from './models/pond-garden.js';
+import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, onAxis, shopSites, stadiumSite, villageHouses, wellSite } from './village-layout.js';
 
 // [style, eyeX, eyeZ]: the facade turns toward the eye point.
 const court=onAxis(23);
@@ -84,8 +85,18 @@ export function drawVillage(scene,map,assets) {
   for (const f of map.features.filter(f=>f.kind==='water'&&!f.excavation)) {
     const ring=f.points[0], cx=ring.reduce((s,p)=>s+p[0]/ring.length,0), cz=ring.reduce((s,p)=>s+p[1]/ring.length,0);
     const rings=f.points.map(r=>r.map(([x,z])=>[x-cx,z-cz]));
-    const lotus=['way/428166830','way/428166826'].includes(f.id);
-    place(createPond(rings,{lotus,lotusStyle:lotus?'detailed':'classic'}),`${f.id}/pond`,scene,cx,cz);
+    const meadow=lotusSite.ponds.includes(f.id),lotus=meadow||['way/428166830','way/428166826'].includes(f.id);
+    place(createPond(rings,{lotus,lotusStyle:meadow?'meadow':lotus?'detailed':'classic'}),`${f.id}/pond`,scene,cx,cz);
+  }
+  for(const rail of map.features.filter(f=>f.id.startsWith('model/lotus-rail/'))){
+    place(createPondRail(rail.length),rail.id,scene,...rail.center,rail.yaw);
+  }
+  for(const lawn of lotusSite.lawns)place(createPondLawn(lawn.width,lawn.depth,lawn.seed),lawn.id,scene,...lawn.center,lawn.yaw);
+  const pondProps=new Map();
+  for(const prop of lotusSite.props){
+    const key=`${prop.kind}/${prop.label||''}`;
+    if(!pondProps.has(key))pondProps.set(key,prop.kind==='bin'?createLitterBin():createEntranceProp(prop.kind,prop.label));
+    place(pondProps.get(key).clone(true),prop.id,scene,...prop.center,prop.yaw);
   }
   place(createVillageWell(wellSite.radius),wellSite.id,scene,...wellSite.center);
   place(createSign('GIẾNG CỐC\nPhỏng dựng · vị trí ước tính'),`${wellSite.id}/board`,scene,
@@ -104,7 +115,7 @@ export function drawVillage(scene,map,assets) {
     place(createEntranceProp(prop.kind,prop.label),prop.id,scene,...prop.center,prop.yaw);
   }
   const treeModels=new Map();
-  for (const tree of fountainSite.trees.concat(entranceGarden.trees,memorialGarden.trees)) {
+  for (const tree of fountainSite.trees.concat(entranceGarden.trees,memorialGarden.trees,lotusSite.trees)) {
     const key=`${tree.species}/${tree.seed}`;
     if (!treeModels.has(key)) treeModels.set(key,createGardenTree(tree.species,8,tree.seed));
     const model=treeModels.get(key).clone(true);

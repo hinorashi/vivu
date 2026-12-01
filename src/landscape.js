@@ -5,7 +5,7 @@ import canopy from '../assets/canopy.json';
 import { paintArrival } from './arrival.js';
 import { drawHeritage, drawVillage } from './heritage.js';
 import { createGroundGeometry } from './models/water.js';
-import { entranceGarden, fountainSite, gardenPlants, memorialGarden, stadiumSite } from './village-layout.js';
+import { entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, stadiumSite } from './village-layout.js';
 
 function randomSource(seed) {
   return () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
@@ -136,7 +136,7 @@ export function buildLandscape(scene, renderer, map, satellite, arrival, heritag
     }
   }
   const mappedTrees=trees.concat(gardenPlants.map(p=>[...p.position,p.height]));
-  const fountainTrees=fountainSite.trees.concat(entranceGarden.trees,memorialGarden.trees)
+  const fountainTrees=fountainSite.trees.concat(entranceGarden.trees,memorialGarden.trees,lotusSite.trees)
     .map(tree=>[...tree.position,tree.height]);
   fountainTrees.push([...stadiumSite.banyan,16]);
   trees.push(...selectCanopy(map, canopy.crowns, mappedTrees.concat(fountainTrees)));

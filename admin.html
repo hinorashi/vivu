@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f5ee">
+    <title>Quản trị góp ý · Vi Vu</title>
+    <link rel="icon" type="image/svg+xml" href="./lotus.svg">
+    <link rel="stylesheet" href="./src/admin.css">
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="./"><img src="./lotus.svg" width="34" height="34" alt="">Vi Vu · Quản trị</a>
+      <div id="admin-session"></div>
+    </header>
+    <main>
+      <section id="admin-login" class="notice">
+        <h1>Đăng nhập quản trị</h1>
+        <p>Trang này chạy trên GitHub Pages nhưng quyền duyệt vẫn được kiểm tra bằng RLS trên Supabase.</p>
+        <div>
+          <button type="button" data-auth="google">Google</button>
+          <button type="button" data-auth="facebook">Facebook</button>
+        </div>
+      </section>
+      <section id="admin-denied" class="notice" hidden>
+        <h1>Không có quyền quản trị</h1>
+        <p>Tài khoản này chưa nằm trong bảng <code>admins</code> của Supabase.</p>
+      </section>
+      <section id="admin-app" hidden>
+        <div class="admin-title">
+          <div><small>BẢNG ĐIỀU KHIỂN</small><h1>Góp ý cộng đồng</h1></div>
+          <button id="refresh-admin" type="button">↻ Tải lại</button>
+        </div>
+        <nav class="admin-tabs" aria-label="Quản trị">
+          <button type="button" data-view="feedback" aria-current="page">Hàng chờ · <span id="feedback-count">0</span></button>
+          <button type="button" data-view="comments">Bình luận · <span id="comment-count">0</span></button>
+          <button type="button" data-view="graph">Tổng quan graph</button>
+        </nav>
+        <p id="admin-status" role="status">Đang tải dữ liệu…</p>
+        <section id="admin-content"></section>
+      </section>
+    </main>
+    <script type="module" src="./src/admin.js"></script>
+  </body>
+</html>
