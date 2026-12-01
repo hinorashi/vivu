@@ -69,7 +69,9 @@ export function createPerson(role='walker',variant='classic') {
     part(skin,new T.CylinderGeometry(.065,.07,.12,8),0,shoulder+.1,0);
     const head=shoulder+.26;
     part(skin,new T.SphereGeometry(.12,10,7).scale(style?.child?1.13:1,style?.child?1.25:1.15,.94),0,head,.006);
-    part(hair,new T.SphereGeometry(.123,10,6,0,Math.PI*2,0,Math.PI*.52),0,head+.015,0);
+    const hairCap=new T.SphereGeometry(.123,10,6,0,Math.PI*2,0,Math.PI*.52);
+    if(style)hairCap.scale(style.child?1.15:1.02,style.child?1.15:1.02,1.02);
+    part(hair,hairCap,0,head+.015,0);
     part(skin,new T.SphereGeometry(.029,6,4),0,head-.01,.119);
     for(const x of [-.045,.045])box(hair,x,head+.018,.112,.021,.018,.012);
     if(!style&&role!=='guide') {
@@ -162,6 +164,13 @@ export function createPerson(role='walker',variant='classic') {
         for(let i=0;i<4;i++)box('#c5b05c',0,shoulder-.13-i*.09,.13,.018,.02,.014);
         box('#373c35',0,hip+.08,.135,.33,.045,.02);
         box('#d3bf70',0,hip+.08,.15,.065,.05,.016);
+        if(variant==='security') {
+          for(const x of [-.055,.055])box('#a34c43',x,shoulder-.035,.13,.055,.05,.02);
+          box('#303f3c',-.14,shoulder-.21,.17,.085,.13,.06);
+          beam('#303f3c',[-.16,shoulder-.15,.17],[-.16,shoulder+.015,.17],.009);
+          box('#a9b5a3',-.14,shoulder-.19,.205,.05,.025,.01);
+          box('#c1ac61',.125,shoulder-.1,.149,.065,.055,.015);
+        }
       }
       if(style.outfit==='doctor') {
         for(const x of [-.13,.13])box(shirt,x,hip-.04,.02,.12,.27,.25);

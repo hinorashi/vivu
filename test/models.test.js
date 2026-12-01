@@ -25,8 +25,9 @@ import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants
 
 const map=readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json',import.meta.url))));
 test('visitor models have recognizable roles, grounded articulated feet and bench-height sitting poses',()=>{
-  for(const role of personRoles) {
-    const model=createPerson(role),bounds=new T.Box3().setFromObject(model);
+  const examples=personRoles.map(role=>[role,'classic']).concat([['seated','elder-man'],['seated','elder-woman']]);
+  for(const [role,variant] of examples) {
+    const model=createPerson(role,variant),bounds=new T.Box3().setFromObject(model);
     assert.ok(bounds.min.y>=-1e-6&&bounds.min.y<.01,role);
     assert.ok(bounds.max.y>(role==='seated'?1.45:1.7),role);
     assert.ok(bounds.max.y<(role==='guide'?2.4:1.9),role);

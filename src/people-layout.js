@@ -33,6 +33,7 @@ export function readPeople(map) {
     const slots=i%3===0?[-.43,.43]:[0];
     for(const [j,side] of slots.entries())people.push({
       id:`people/rest/${i}/${j}`,role:'seated',benchId:bench.id,
+      variant:['classic','elder-man','elder-woman'][(i+j)%3],
       center:[bench.center[0]+Math.cos(bench.yaw)*side,bench.center[1]-Math.sin(bench.yaw)*side],
       yaw:bench.yaw,scale:1,tint:.87+(i%3)*.06
     });

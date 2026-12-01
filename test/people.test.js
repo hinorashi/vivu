@@ -78,9 +78,9 @@ test('instanced people advance their gait and gestures, freeze exactly, resume a
   assert.notDeepEqual(advanced[guide],initial[guide],'Guide gestures animate');
   people.update(0);assert.deepEqual(snapshot(),advanced);
   people.update(.3);assert.notDeepEqual(snapshot()[0],advanced[0]);
-  for(const role of ['seated','photographer']) {
-    const i=root.children.findIndex(m=>m.name===`people-${role}-0`);
-    assert.deepEqual(snapshot()[i],initial[i],`${role} keeps their pose and placement`);
+  for(const [i,mesh] of root.children.entries()) {
+    if(/^people-(seated|photographer)-/.test(mesh.name))
+      assert.deepEqual(snapshot()[i],initial[i],`${mesh.name} keeps their pose and placement`);
   }
   const listener=layout.find(p=>p.role==='walker'&&!p.route);
   const group=layout.filter(p=>p.role===listener.role&&p.variant===listener.variant),index=group.indexOf(listener);
