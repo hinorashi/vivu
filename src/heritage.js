@@ -1,13 +1,14 @@
 import { createBuilding } from './models/buildings.js';
 import { createBamboo, createKiosk, createPalm, createPitch, createSign, createVillageWell } from './models/scenery.js';
 import { createBanyanV2 } from './models/banyan-v2.js';
+import { createCourtyardBanyan } from './models/courtyard-banyan.js';
 import { createCourtLamp, createCourtPlanter, createGardenBorder, createMemorialFence, createMemorialFlowerBed, createMemorialGate } from './models/memorial-garden.js';
 import { createFountainGarden } from './models/fountain-garden.js';
 import { createGardenTree } from './models/garden-trees.js';
 import { createEntranceProp, createPavedPath } from './models/entrance-garden.js';
 import { createCourtyardDetail } from './models/courtyard-details.js';
 import { createPond } from './models/water.js';
-import { centerSite, entranceGarden, fountainSite, gardenPlants, memorialGarden, onAxis, shopSites, stadiumSite, villageHouses, wellSite } from './village-layout.js';
+import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, memorialGarden, onAxis, shopSites, stadiumSite, villageHouses, wellSite } from './village-layout.js';
 
 // [style, eyeX, eyeZ]: the facade turns toward the eye point.
 const court=onAxis(23);
@@ -52,6 +53,8 @@ export function drawVillage(scene,map,assets) {
   const {gate,flowerBed}=centerSite;
   place(createMemorialGate(),gate.id,scene,...gate.center,gate.yaw);
   place(createMemorialFlowerBed(flowerBed.width,flowerBed.depth),flowerBed.id,scene,...flowerBed.center,flowerBed.yaw);
+  place(createCourtyardBanyan(courtyardBanyan.size,courtyardBanyan.seed),
+    courtyardBanyan.id,scene,...courtyardBanyan.center,courtyardBanyan.yaw);
   for (const paving of memorialGarden.paving) {
     place(createPavedPath([[0,-paving.length/2],[0,paving.length/2]],paving.width,{style:'ivory'}),
       paving.id,scene,...paving.center,paving.yaw);

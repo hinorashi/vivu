@@ -13,7 +13,7 @@ const places = [
   { id: 'way/428165582', name: 'Nhà trưng bày số 2', eye: onAxis(23, 12), tour360: tour('node46'), note: vrNote },
   { id: centerSite.flowerBed.id, name: 'Sân chính · bồn hoa, cột cờ', position: unproject(centerSite.flowerBed.center),
     eye: centerSite.flowerBed.eye, tour360: tour('node60'),
-    note: vrNote+' Sân lát giữ các bồn cây OSM; chậu lớn viền vàng, cây đại, cây cắt tầng, hoa giấy, sen chậu và đèn cầu tham khảo node60/62. Cau, chủng loại và vị trí từng cây là minh họa. Lư hương ba chân và hai bậc tam cấp bên hiên bái đường chưa xác minh ngoài thực địa; không coi là chi tiết đã khảo sát. Giữ lối đi vòng hai bên bồn cây.' },
+    note: vrNote+' Sân lát giữ các bồn cây OSM; cây đa sân chính có model riêng theo node62: thân chạc, cành ngang, rễ buông, cột chống và bồn vuông bó đá, viền cây cắt thấp. Không phải cây đa sân vận động node176. Chậu lớn, cây đại, hoa giấy và đèn cầu tham khảo node60/62; kích thước, trang trí và vị trí từng chi tiết là ước tính. Lư hương và hai bậc tam cấp phụ chưa xác minh ngoài thực địa. Giữ lối đi vòng hai bên bồn cây.' },
   { id: centerSite.gate.id, name: 'Cổng tam quan', position: unproject(centerSite.gate.center),
     eye: centerSite.gate.eye, tour360: tour('node54'),
     note: vrNote+' Cổng đá, cửa mở và tường chia ô tham khảo node54. Tường bên và phía sau là phỏng dựng quanh cụm tưởng niệm, không phải ranh giới toàn khu di tích; chừa lối ngang và đường OSM. Cây, đồ trang trí và nội dung bảng là minh họa.' },

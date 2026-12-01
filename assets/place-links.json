@@ -9,7 +9,7 @@
       "relation": "appearance_reference",
       "confidence": "confirmed",
       "method": "EXTRACTED",
-      "evidence": "Đã xem node62: chậu đa giác lớn viền vàng, cây hoa có cọc chống, vườn và bó vỉa. Kết hợp node60 để dựng cảnh quan sân trong; không xác nhận vị trí lư hương hoặc các bậc phụ minh họa."
+      "evidence": "Đã xem node62: cây đa thân chạc với cành ngang, rễ buông, cột chống; bồn vuông bó đá, viền cây cắt thấp và bia nhỏ. Model cây đa sân chính neo vào OSM way/428166825, khác cây đa sân vận động node176. Chậu đa giác và cây hoa cũng tham khảo góc này; kích thước, bố trí trang trí và nội dung bia minh họa."
     },
     {
       "place": "model/cong-tam-quan",

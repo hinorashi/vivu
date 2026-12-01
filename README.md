@@ -11,7 +11,39 @@ npm ci
 npm run dev
 ```
 
-Mở địa chỉ Vite in trên terminal. `npm test` kiểm tra phép chiếu và vị trí đi bộ; `npm run build` xuất trang tĩnh vào `dist`; `npm run preview` phục vụ bản đã build. Dữ liệu và thư viện được đóng gói cùng ứng dụng, không cần API key, CDN hay truy vấn bản đồ lúc tham quan.
+Mở địa chỉ Vite in trên terminal. `npm test` kiểm tra phép chiếu và vị trí đi bộ; `npm run build` xuất trang tĩnh vào `dist`; `npm run preview` phục vụ bản đã build. Dữ liệu và thư viện của bản đồ 3D được đóng gói cùng ứng dụng, không cần API key, CDN hay truy vấn bản đồ lúc tham quan. Riêng trang góp ý mới nạp SDK đăng nhập của Google/Facebook khi quản trị viên bật cấu hình tương ứng.
+
+## Phản hồi và kiểm duyệt
+
+Trang [Góp ý](./feedback.html) nhận ba loại phản hồi:
+
+1. **Toàn hệ thống:** giao diện, trải nghiệm, nội dung hoặc lỗi.
+2. **Địa điểm Vi Vu:** chọn đúng điểm đang có; trang bản đồ 3D cũng tạo liên kết tới form với địa điểm đang chọn.
+3. **Vị trí trên bản đồ:** chọn trực tiếp trên nền vệ tinh hoặc đi từ tọa độ tâm bản đồ sang form; phù hợp với điểm chưa được phục dựng.
+
+Người gửi phải đăng nhập Google hoặc Facebook nhưng có thể bỏ tên hiển thị bằng tùy chọn **Ẩn danh**. Có hai chế độ gửi: công khai sau duyệt hoặc chỉ gửi riêng cho quản trị viên. API công khai chỉ trả các hàng đã đặt `Status = approved`; email, mã tài khoản và phản hồi riêng không được trả về trình duyệt.
+
+Vi Vu không chạy máy chủ riêng. [Google Apps Script](./server/google-apps-script/Code.gs) xác thực token OAuth, kiểm tra giới hạn độ dài/tọa độ, áp hạn mức gửi một phút, rồi lưu vào Google Sheet riêng. Sheet chỉ người quản trị có quyền truy cập; đây là kho dữ liệu quản lý, không phải cơ sở dữ liệu phải tự triển khai. Không chèn khóa bí mật vào `.env` hay repo: chỉ App ID/client ID và URL web app là cấu hình công khai.
+
+### Cấu hình OAuth
+
+- **Google:** tạo Web OAuth client, thêm đúng origin của trang (ví dụ `http://127.0.0.1:5173` khi phát triển và origin GitHub Pages khi xuất bản). Dùng Client ID này cho `VITE_GOOGLE_CLIENT_ID` và Script Property `GOOGLE_CLIENT_ID`.
+- **Facebook:** tạo ứng dụng Facebook Login for Business, thêm domain và URL GitHub Pages/cục bộ vào cấu hình JavaScript SDK, kích hoạt các quyền tối thiểu `public_profile` và `email`. Dùng App ID cho `VITE_FACEBOOK_APP_ID` và `FACEBOOK_APP_ID`; App Secret chỉ lưu trong Script Property `FACEBOOK_APP_SECRET`.
+
+### Cấu hình Google Apps Script và Sheet
+
+1. Tạo một Google Sheet riêng, chỉ cấp quyền quản trị cho người duyệt. Ghi ID Sheet từ URL vào Script Property `SHEET_ID`.
+2. Vào **Extensions → Apps Script**, dán nội dung [Code.gs](./server/google-apps-script/Code.gs).
+3. Mở **Project Settings → Script Properties** và đặt `SHEET_ID`, `GOOGLE_CLIENT_ID`, `FACEBOOK_APP_ID`, `FACEBOOK_APP_SECRET`. Có thể bỏ ba thuộc tính của nhà cung cấp không sử dụng; nút tương ứng sẽ tắt nếu thiếu cấu hình client.
+4. Đặt `AUTO_APPROVE=false` để mọi phản hồi công khai vào hàng chờ. Khi cần duyệt tự động một phần, đặt `true`: chỉ nội dung **không khớp** danh sách kiểm duyệt mới tự công khai; nội dung khớp vẫn chờ người duyệt.
+5. Tùy chọn đặt `BLOCKED_TERMS` bằng chuỗi phân cách dấu phẩy. Nếu bỏ trống, Script dùng danh sách từ ngữ xúc phạm/tục tĩu tối thiểu trong mã. Đây chỉ là bộ lọc từ khóa, **không phải hệ thống kiểm duyệt ngôn ngữ hoàn chỉnh**; không thay thế duyệt thủ công.
+6. Chạy `setupFeedbackSheet` một lần để cấp quyền Sheet/UrlFetch và tạo cột. Nếu chưa đủ quyền, App Script sẽ yêu cầu ủy quyền tài khoản triển khai.
+7. **Deploy → New deployment → Web app:** Execute as tài khoản quản trị, Who has access chọn **Anyone**. Mỗi lần sửa Script phải tạo phiên bản deployment mới. Lấy URL kết thúc `/exec` làm `VITE_FEEDBACK_API_URL`.
+8. Trong Sheet, đổi cột `Status` từ `pending` sang `approved` để công khai hoặc `rejected` để từ chối. Hàng `received` là phản hồi riêng. Cột `Anonymous` chỉ điều khiển tên trên trang công khai; quản trị viên vẫn thấy danh tính để xử lý lạm dụng.
+
+Sao chép [.env.example](./.env.example) thành `.env.local` để chạy cục bộ. Khi deploy GitHub Pages, tạo repository variables cùng tên trong **Settings → Secrets and variables → Actions → Variables**; [workflow](./.github/workflows/deploy.yml) đưa các giá trị công khai này vào bản build. Tuyệt đối không đặt Facebook App Secret trong GitHub Variables hoặc biến `VITE_*`.
+
+Kiểm duyệt tự động hiện dựa trên bộ từ khóa phía Script và honeypot/hạn mức gửi; không thể cam kết phát hiện mọi cách lách, quảng cáo hoặc ngôn ngữ độc hại. Nếu chuyển sang chế độ tự duyệt, quản trị viên vẫn cần rà Sheet định kỳ và có thể đổi ngay `AUTO_APPROVE=false`.
 
 ## Tham quan
 
@@ -144,7 +176,7 @@ copy(JSON.stringify({
 
 Repo đích: [hinorashi/vivu](https://github.com/hinorashi/vivu). Trong **Settings → Pages → Build and deployment**, chọn **Source: GitHub Actions**, rồi push thay đổi khi sẵn sàng. Địa chỉ dự kiến sau lần deploy thành công: **https://hinorashi.github.io/vivu/**. Việc thêm workflow không tự xuất bản trang.
 
-[Cấu hình Vite](./vite.config.js) build cả bản đồ và graph, dùng base tương đối để tài nguyên hoạt động ở `/vivu/` lẫn máy chủ cục bộ.
+[Cấu hình Vite](./vite.config.js) build bản đồ, graph và trang góp ý, dùng base tương đối để tài nguyên hoạt động ở `/vivu/` lẫn máy chủ cục bộ.
 
 ## Nguồn và độ chính xác
 

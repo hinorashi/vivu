@@ -1,0 +1,126 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f5ee">
+    <title>Góp ý · Vi Vu Làng Sen</title>
+    <link rel="icon" type="image/svg+xml" href="./lotus.svg">
+    <link rel="stylesheet" href="./src/feedback.css">
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="./"><img src="./lotus.svg" width="34" height="34" alt="">Vi Vu · Làng Sen</a>
+      <nav aria-label="Điều hướng">
+        <a href="./">Bản đồ 3D</a>
+        <a href="./graph.html">Graph nguồn</a>
+        <span aria-current="page">Góp ý</span>
+      </nav>
+    </header>
+    <main>
+      <section class="intro">
+        <p class="eyebrow">CÙNG HOÀN THIỆN BẢN DỰNG</p>
+        <h1>Góp ý cho Vi Vu</h1>
+        <p>Mỗi góp ý giúp kiểm tra độ chính xác của cảnh quan, bổ sung địa điểm còn thiếu và cải thiện trải nghiệm tham quan. Người dùng cần đăng nhập, nhưng vẫn có thể chọn ẩn danh khi nội dung được công khai.</p>
+        <aside class="privacy-note">
+          <strong>Riêng tư theo lựa chọn.</strong>
+          Phản hồi công khai chỉ xuất hiện sau khi quản trị viên duyệt. Phản hồi riêng chỉ hiển thị trong bảng quản trị; danh tính và email không được trả qua trang công khai.
+        </aside>
+      </section>
+
+      <section class="feedback-workspace">
+        <form id="feedback-form" novalidate>
+          <fieldset class="scope-picker">
+            <legend>1. Bạn muốn góp ý điều gì?</legend>
+            <label><input type="radio" name="scope" value="system" checked><span><b>Toàn hệ thống</b><small>Trải nghiệm, giao diện hoặc nội dung chung</small></span></label>
+            <label><input type="radio" name="scope" value="place"><span><b>Địa điểm Vi Vu</b><small>Một điểm đã có trong bản đồ 3D</small></span></label>
+            <label><input type="radio" name="scope" value="location"><span><b>Vị trí chưa dựng</b><small>Chọn trực tiếp trên nền bản đồ</small></span></label>
+          </fieldset>
+
+          <div id="place-fields" class="scope-fields" hidden>
+            <label for="place">Địa điểm</label>
+            <select id="place" name="placeId">
+              <option value="">Đang đọc danh sách điểm đến…</option>
+            </select>
+            <p class="field-help">Nếu phản hồi dành cho một vị trí chưa hiện trên Vi Vu, hãy chọn “Vị trí chưa dựng”.</p>
+          </div>
+
+          <div id="location-fields" class="scope-fields" hidden>
+            <div class="location-heading">
+              <div>
+                <label>Chọn vị trí trên bản đồ</label>
+                <p class="field-help">Bấm vào ảnh vệ tinh để đặt điểm cần phản hồi. Tọa độ nằm trong phạm vi dữ liệu Làng Sen.</p>
+              </div>
+              <output id="location-output">Chưa chọn vị trí</output>
+            </div>
+            <div class="map-picker">
+              <canvas id="location-map" width="756" height="712" aria-label="Ảnh vệ tinh để chọn vị trí phản hồi"></canvas>
+              <span id="location-pin" hidden aria-hidden="true"></span>
+              <p id="map-loading" role="status">Đang tải nền bản đồ…</p>
+            </div>
+            <input id="latitude" name="latitude" type="hidden">
+            <input id="longitude" name="longitude" type="hidden">
+          </div>
+
+          <fieldset class="content-fields">
+            <legend>2. Nội dung phản hồi</legend>
+            <label for="title">Tiêu đề</label>
+            <input id="title" name="title" minlength="3" maxlength="120" required placeholder="Ví dụ: Bổ sung mô hình cổng vào từ đường làng">
+            <label for="content">Mô tả</label>
+            <textarea id="content" name="content" minlength="10" maxlength="3000" rows="7" required placeholder="Nêu rõ điều đã thấy, đề xuất hoặc nguồn có thể đối chiếu…"></textarea>
+            <div class="field-meta"><span id="content-error" class="error" role="alert"></span><output id="content-count">0 / 3000</output></div>
+          </fieldset>
+
+          <fieldset class="visibility-fields">
+            <legend>3. Cách hiển thị</legend>
+            <label><input type="radio" name="visibility" value="public" checked><span><b>Công khai trên Vi Vu</b><small>Sau khi được quản trị viên duyệt</small></span></label>
+            <label><input type="radio" name="visibility" value="private"><span><b>Chỉ gửi cho quản trị viên</b><small>Không hiển thị trong danh sách công khai</small></span></label>
+          </fieldset>
+
+          <label class="anonymous-check">
+            <input id="anonymous" name="anonymous" type="checkbox">
+            <span><b>Ẩn danh khi hiển thị công khai</b><small>Vẫn phải đăng nhập để ngăn spam; quản trị viên có thể thấy danh tính phục vụ kiểm duyệt.</small></span>
+          </label>
+
+          <section class="login-panel" aria-labelledby="login-title">
+            <div>
+              <h2 id="login-title">Đăng nhập để gửi phản hồi</h2>
+              <p id="login-status">Chọn một tài khoản Google hoặc Facebook.</p>
+            </div>
+            <div id="auth-actions" class="auth-actions">
+              <div id="google-login"></div>
+              <button id="facebook-login" type="button" class="social facebook">
+                <span>f</span> Tiếp tục với Facebook
+              </button>
+            </div>
+            <div id="signed-in" hidden>
+              <span id="signed-in-name"></span>
+              <button id="logout" type="button">Đăng xuất</button>
+            </div>
+          </section>
+
+          <div class="honeypot" aria-hidden="true">
+            <label>Website<input id="website" name="website" tabindex="-1" autocomplete="off"></label>
+          </div>
+          <p id="form-status" class="form-status" role="status"></p>
+          <button id="submit-feedback" class="submit" type="submit" disabled>Đăng nhập để gửi phản hồi</button>
+        </form>
+
+        <aside class="public-feedback" aria-labelledby="public-title">
+          <div class="feed-heading">
+            <div>
+              <p class="eyebrow">ĐÃ ĐƯỢC DUYỆT</p>
+              <h2 id="public-title">Góp ý công khai</h2>
+            </div>
+            <button id="refresh-feedback" type="button" aria-label="Tải lại phản hồi công khai">↻</button>
+          </div>
+          <p id="feed-context" class="feed-context">Phản hồi về toàn hệ thống.</p>
+          <div id="public-list" class="public-list" aria-live="polite">
+            <p>Đang tải…</p>
+          </div>
+        </aside>
+      </section>
+    </main>
+    <script type="module" src="./src/feedback-page.js"></script>
+  </body>
+</html>

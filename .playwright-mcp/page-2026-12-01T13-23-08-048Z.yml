@@ -1,0 +1,14 @@
+- generic [ref=e2]:
+  - application:
+    - generic [ref=e6]:
+      - generic [ref=e7] [cursor=pointer]
+      - generic [ref=e8]:
+        - generic [ref=e9] [cursor=pointer]
+        - generic [ref=e11] [cursor=pointer]
+        - generic [ref=e13] [cursor=pointer]
+        - generic [ref=e14] [cursor=pointer]
+        - generic [ref=e16] [cursor=pointer]
+        - generic [ref=e18] [cursor=pointer]
+      - generic [ref=e20] [cursor=pointer]
+      - generic [ref=e21]: BẮT ĐẦU THAM QUAN
+      - generic [ref=e27] [cursor=pointer]

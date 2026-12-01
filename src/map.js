@@ -1,4 +1,4 @@
-import { centerSite, entranceGarden, fountainSite, memorialGarden, sacHouse, stadiumSite, villageHouses, wellSite } from './village-layout.js';
+import { centerSite, courtyardBanyan, entranceGarden, fountainSite, memorialGarden, sacHouse, stadiumSite, villageHouses, wellSite } from './village-layout.js';
 import { gardenBorderDepth, memorialFenceDepth, memorialGateBlocks } from './models/memorial-garden.js';
 import { entrancePropSizes } from './models/entrance-garden.js';
 import { courtyardDetailSizes } from './models/courtyard-details.js';
@@ -67,6 +67,11 @@ export function readMap(data) {
   for (const id of memorialGarden.beds) {
     const bed=features.find(f=>f.id===id);
     if (!bed) throw new Error(`Thiếu bồn cây sân chính ${id}.`);
+    if (id===courtyardBanyan.bedId) {
+      features.push({id:courtyardBanyan.id,kind:'barrier',
+        points:[rect(courtyardBanyan.center,courtyardBanyan.yaw,courtyardBanyan.size,courtyardBanyan.size)]});
+      continue;
+    }
     const ring=bed.points[0];
     for (let i=1;i<ring.length;i++) {
       const [a,b]=[ring[i-1],ring[i]], length=Math.hypot(b[0]-a[0],b[1]-a[1]);

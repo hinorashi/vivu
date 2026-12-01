@@ -139,6 +139,7 @@ async function start() {
     }
     $('#place-note').textContent = stop.note;
     $('#graph-link').href=`./graph.html?place=${encodeURIComponent(stop.id)}`;
+    $('#place-feedback-link').href=`./feedback.html?scope=place&place=${encodeURIComponent(stop.id)}`;
     const references=graph.references(stop.id),referenceList=$('#reference-list');
     $('#reference-summary').textContent=`Nguồn đối chiếu · ${references.length} góc / ${new Set(references.map(item=>item.node.provider)).size} tour`;
     referenceList.replaceChildren();
@@ -252,6 +253,7 @@ async function start() {
     $('.compass').style.transform = `rotate(${-heading}rad)`;
     $('.compass b').style.transform = `rotate(${heading}rad)`;
     const [lon, lat] = unproject([p.x, p.z]);
+    $('#map-feedback-link').href=`./feedback.html?scope=location&lat=${lat.toFixed(7)}&lon=${lon.toFixed(7)}`;
     $('#coords').textContent = `${lat.toFixed(5)}° B   ${lon.toFixed(5)}° Đ${orbit.enabled ? '' : `   ·   ${camera.position.y.toFixed(1)} m`}`;
     if(wide){
       const ink=$('#route-ink'),pen=ink.getContext('2d'),w=ink.width,h=ink.height;

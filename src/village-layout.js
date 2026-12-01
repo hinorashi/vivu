@@ -7,6 +7,10 @@ export const wellSite = { id:'model/gieng-coc', center:[-115,-80], radius:4.5, e
 const axisOrigin=[-18.75,-67], axis=[-.555,.832], across=[.832,.555];
 export const onAxis=(t,s=0)=>[0,1].map(i=>+(axisOrigin[i]+t*axis[i]+s*across[i]).toFixed(2));
 const axisYaw=Math.atan2(axis[0],axis[1]);
+// OSM way/428166825 and VR360 node62; dimensions, roots and ornaments are estimated.
+export const courtyardBanyan={
+  id:'model/courtyard-banyan',bedId:'way/428166825',center:onAxis(59.85,-1),yaw:axisYaw,size:18,seed:62
+};
 export const centerSite = {
   gate:{id:'model/cong-tam-quan',center:onAxis(90),yaw:axisYaw,eye:onAxis(102)},
   flowerBed:{id:'model/bon-hoa',center:onAxis(43),yaw:axisYaw,width:9,depth:4.5,eye:onAxis(50)},
@@ -55,14 +59,14 @@ export const memorialGarden={
       .map(([t,s])=>({kind:'lamp',center:onAxis(t,s),yaw:axisYaw}))
   ].map((prop,i)=>({...prop,id:`model/court-prop/${i}`})),
   trees:[
-    ['bang',59,0,12.4],['phuong',50,-20,10.2],['bang',68,-19,9.5],
+    ['phuong',50,-20,10.2],['bang',68,-19,9.5],
     ['dai',51,18,5.4],['phuong',69,17.5,10.7],['cau',82,-27,11.4],['cau',82,27,9.5],
     ['dai',4,-27,4.6],['dai',5,27,4.2],['cau',-12,-29,10.5],['cau',-25,-28.5,9.3],
     ['cau',-13,28.5,10.2],['cau',-29,28,10],['tung',42,-20,4.8],['tung',45,17.2,4.3],
     ['dai',60,-21,5],['dai',64,17,4.4],['giay',72,-27.5,4.9],['giay',57,27.5,4.5],
     ['cau',14,-29,10.8],['cau',22,29,9.8]
   ].map(([species,t,s,height],i)=>({
-    id:`model/court-tree/${i}`,species,position:onAxis(t,s),height,seed:17+i%3,yaw:i*2.39996
+    id:`model/court-tree/${i+1}`,species,position:onAxis(t,s),height,seed:17+(i+1)%3,yaw:(i+1)*2.39996
   })),
   // Positions estimated inside the OSM plaza, looks from VR360 nodes 60/62.
   // Incense burner and extra side stair flights are speculative, not surveyed furnishings.

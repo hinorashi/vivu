@@ -1,0 +1,89 @@
+export const feedbackScopes = [
+  { id: 'system', label: 'Toàn hệ thống', description: 'Góp ý về trải nghiệm, giao diện hoặc nội dung chung.' },
+  { id: 'place', label: 'Địa điểm Vi Vu', description: 'Phản hồi một điểm đã có trong chuyến tham quan.' },
+  { id: 'location', label: 'Vị trí trên bản đồ', description: 'Báo một vị trí chưa được phục dựng hoặc cần bổ sung.' }
+];
+
+export const feedbackVisibilities = [
+  { id: 'public', label: 'Đăng công khai trên Vi Vu' },
+  { id: 'private', label: 'Chỉ gửi riêng cho quản trị viên' }
+];
+
+const blockedPatterns = [
+  ['tục tĩu', /(?<!\p{L})(?:đ[uụ]\s?m[aáàạảã]|đm|đéo|c[aá]i\s+l[oồ]n|clgt|dmm)(?!\p{L})/iu],
+  ['xúc phạm', /(?<!\p{L})(?:ngu\s+ng[oố]c|đồ\s+ng[uố]c|vô\s+liêm\s+sỉ)(?!\p{L})/iu]
+];
+
+export class FeedbackValidationError extends Error {
+  constructor(field, message) {
+    super(message);
+    this.name = 'FeedbackValidationError';
+    this.field = field;
+  }
+}
+
+export function moderateFeedback(content, terms = blockedPatterns) {
+  const value = String(content ?? '');
+  const matches = terms
+    .filter(([, pattern]) => pattern.test(value))
+    .map(([label]) => label);
+  return { flagged: matches.length > 0, reasons: [...new Set(matches)] };
+}
+
+export function validateFeedback(input) {
+  const scope = String(input.scope ?? '');
+  if (!feedbackScopes.some(item => item.id === scope)) {
+    throw new FeedbackValidationError('scope', 'Chưa chọn loại phản hồi hợp lệ.');
+  }
+  const visibility = String(input.visibility ?? '');
+  if (!feedbackVisibilities.some(item => item.id === visibility)) {
+    throw new FeedbackValidationError('visibility', 'Chưa chọn cách gửi phản hồi.');
+  }
+
+  const title = String(input.title ?? '').trim();
+  const content = String(input.content ?? '').trim();
+  if (title.length < 3 || title.length > 120) {
+    throw new FeedbackValidationError('title', 'Tiêu đề phải có từ 3 đến 120 ký tự.');
+  }
+  if (content.length < 10 || content.length > 3000) {
+    throw new FeedbackValidationError('content', 'Nội dung phải có từ 10 đến 3000 ký tự.');
+  }
+
+  const feedback = {
+    scope,
+    visibility,
+    title,
+    content,
+    anonymous: Boolean(input.anonymous),
+    placeId: null,
+    latitude: null,
+    longitude: null
+  };
+
+  if (scope === 'place') {
+    feedback.placeId = String(input.placeId ?? '').trim();
+    if (!feedback.placeId) {
+      throw new FeedbackValidationError('placeId', 'Chưa chọn địa điểm phản hồi.');
+    }
+  }
+
+  if (scope === 'location') {
+    const latitude = Number(input.latitude);
+    const longitude = Number(input.longitude);
+    if (!Number.isFinite(latitude) || !Number.isFinite(longitude)
+      || latitude < 18.66 || latitude > 18.70
+      || longitude < 105.54 || longitude > 105.58) {
+      throw new FeedbackValidationError('location', 'Hãy chọn một vị trí nằm trong phạm vi bản đồ Vi Vu.');
+    }
+    feedback.latitude = latitude;
+    feedback.longitude = longitude;
+  }
+
+  return feedback;
+}
+
+export function publicFeedbackTarget(feedback) {
+  if (feedback.scope === 'system') return '';
+  if (feedback.scope === 'place') return feedback.placeId;
+  return `${Number(feedback.latitude).toFixed(6)},${Number(feedback.longitude).toFixed(6)}`;
+}
