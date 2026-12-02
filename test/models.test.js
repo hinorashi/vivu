@@ -23,8 +23,36 @@ import { readPlaces } from '../src/places.js';
 import { drawHeritage, drawVillage } from '../src/heritage.js';
 import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, onAxis, shopPlacement, shopSites, stadiumSite, villageHouses, wellSite } from '../src/village-layout.js';
 import { houseEntrances, housePoint, thatchDoorway } from '../src/house-access.js';
+import { createSceneGrowth } from '../src/scene-growth.js';
 
 const map=readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json',import.meta.url))));
+test('scene growth eases models from the ground and restores exact transforms',()=>{
+  const root=new T.Group();
+  root.position.y=2;
+  root.scale.y=3;
+  const growth=createSceneGrowth({reducedMotion:false,duration:500,sink:.5});
+  assert.equal(growth.add([root],100),true);
+  assert.equal(root.position.y,1.5);
+  assert.equal(root.scale.y,.045);
+  assert.equal(growth.update(100),true);
+  assert.equal(root.position.y,1.5);
+  growth.update(350);
+  assert.ok(root.position.y>1.5&&root.position.y<2);
+  growth.update(600);
+  assert.equal(root.position.y,2);
+  assert.equal(root.scale.y,3);
+  assert.equal(growth.active,0);
+});
+
+test('scene growth skips animation when reduced motion is requested',()=>{
+  const root=new T.Group();
+  root.position.y=4;
+  root.scale.y=2;
+  const growth=createSceneGrowth({reducedMotion:true});
+  assert.equal(growth.add([root],0),false);
+  assert.equal(root.position.y,4);
+  assert.equal(root.scale.y,2);
+});
 test('visitor models have recognizable roles, grounded articulated feet and bench-height sitting poses',()=>{
   const examples=personRoles.map(role=>[role,'classic']).concat([['seated','elder-man'],['seated','elder-woman']]);
   for(const [role,variant] of examples) {

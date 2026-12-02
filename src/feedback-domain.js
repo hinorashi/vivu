@@ -1,5 +1,5 @@
 export const feedbackScopes = [
-  { id: 'system', label: 'Toàn hệ thống', description: 'Góp ý về trải nghiệm, giao diện hoặc nội dung chung.' },
+  { id: 'system', label: 'Góp ý tổng thể', description: 'Góp ý về trải nghiệm, giao diện hoặc nội dung chung của Vi Vu.' },
   { id: 'place', label: 'Địa điểm Vi Vu', description: 'Phản hồi một điểm đã có trong chuyến tham quan.' },
   { id: 'location', label: 'Vị trí trên bản đồ', description: 'Báo một vị trí chưa được phục dựng hoặc cần bổ sung.' }
 ];

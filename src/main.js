@@ -5,6 +5,7 @@ import satelliteUrl from '../assets/sentinel.png';
 import { project, readMap, unproject } from './map.js';
 import { readPlaces } from './places.js';
 import { createLandscapeSkeleton } from './landscape-skeleton.js';
+import { createSceneGrowth } from './scene-growth.js';
 import { readArrival } from './arrival.js';
 import { panOverview } from './navigation.js';
 import { wind } from './models/scenery.js';
@@ -20,7 +21,8 @@ const viewButtons = [...document.querySelectorAll('[data-view]')];
 $('#download').href = dataUrl;
 $('#info').onclick = () => about.showModal();
 const clamp = T.MathUtils.clamp;
-const yieldFrame = () => new Promise(resolve => requestAnimationFrame(() => resolve()));
+// Resume on the following frame so the renderer gets a paint between expensive batches.
+const yieldFrame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
 if(import.meta.env.PROD&&'serviceWorker' in navigator){
   addEventListener('load',()=>{
@@ -63,6 +65,7 @@ async function start() {
     status.textContent=`Đang mở bản đồ · ${message.toLowerCase()}…`;
   }));
   const landscape=createLandscapeSkeleton(scene,renderer,map,satellite,arrival);
+  const growth=createSceneGrowth();
   renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
   camera.aspect=canvas.clientWidth/canvas.clientHeight;
   camera.updateProjectionMatrix();
@@ -380,26 +383,36 @@ async function start() {
       const dt=Math.min(.15,(time-lastMotion)/1000);
       visitors.update(dt);people.update(dt);wind.value+=dt;lastMotion=time;
     }
+    if(growth.update(time))dirty=true;
     if (!dirty&&!tick) return;
     renderer.render(scene, camera);
     if(dirty) drawHUD(); dirty = false;
   });
   await yieldFrame();
   const [{createVisitors},{createPeople}]=await Promise.all([import('./visitors.js'),import('./people.js')]);
+  let addedFrom=scene.children.length;
   visitors=createVisitors(scene,arrival);
+  growth.add(scene.children.slice(addedFrom),performance.now());
   dirty=true;
   await yieldFrame();
+  addedFrom=scene.children.length;
   people=createPeople(scene,map);
+  growth.add(scene.children.slice(addedFrom),performance.now());
   dirty=true;
   const heritageAssets=await heritageAssetsReady;
   const {completeLandscape}=await import('./landscape.js');
   await completeLandscape(scene,map,heritageAssets,landscape,{
     yieldFrame,
+    onRootsAdded(roots){
+      if(growth.add(roots,performance.now()))dirty=true;
+    },
     onProgress(message){
       status.textContent=`Đã mở khung cảnh · đang dựng ${message.toLowerCase()}…`;
       dirty=true;
     }
   });
+  renderer.shadowMap.needsUpdate=true;
+  dirty=true;
   status.hidden = true;
 }
 

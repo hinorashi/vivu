@@ -29,9 +29,9 @@ Script chỉ dừng process đang listen chính xác port đó.
 
 Góp ý là một lớp tương tác trong bản đồ, không phải form tách biệt. Khách chưa đăng nhập có thể đọc các ghim và bình luận đã duyệt khi tính năng được bật. Người dùng đăng nhập qua OAuth provider đang được bật trong môi trường có thể:
 
-1. Bấm **Góp ý** để đọc góp ý hệ thống hoặc thảo luận đã duyệt.
-2. Nút **Ghim góp ý trên bản đồ** ở khu thông tin mở form cho địa điểm Vi Vu đang chọn và tự gắn `place_id`.
-3. Trong panel góp ý, bấm **Góp ý trên bản đồ** để chuyển chuột thành pin nhấp nháy rồi chọn trực tiếp một tọa độ trong cảnh 3D.
+1. Bấm **Góp ý** để đọc góp ý tổng thể hoặc thảo luận đã duyệt.
+2. Nút **Góp ý địa điểm này** ở khu thông tin mở form cho địa điểm Vi Vu đang chọn và tự gắn `place_id`.
+3. Trong panel góp ý, bấm **Ghim góp ý trên bản đồ** để chuyển chuột thành pin nhấp nháy rồi chọn trực tiếp một tọa độ trong cảnh 3D.
 4. Bấm nhãn loại góp ý để chọn; bấm lại để bỏ chọn. Có thể chọn `Đề xuất`, báo thiếu/sai vị trí, sai mô hình, nguồn hoặc lỗi sử dụng. Không chọn loại nào được lưu thành `Góp ý chung`.
 5. Thêm mô tả, chọn công khai/riêng và tùy chọn ẩn danh. Nội dung không ẩn danh hiển thị `tên (email)` bằng snapshot tại thời điểm gửi. Khi ẩn danh, snapshot công khai chỉ chứa bí danh và giao diện hiển thị dạng `Bí danh (ẩn danh)`; bí danh cũng được lưu trong hồ sơ để tái sử dụng.
 6. Trả lời một thread; bình luận mới cũng chờ duyệt để tránh spam và ngôn từ không phù hợp. Tác giả có thể xóa mềm góp ý hoặc bình luận của mình; nội dung biến khỏi giao diện nhưng vẫn hiện trong nhật ký quản trị.

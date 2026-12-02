@@ -38,6 +38,7 @@ Copilot dùng `applyTo` để nạp hướng dẫn theo đường dẫn. Agent k
 - Chia công việc dựng chi tiết thành các chặng có `requestAnimationFrame` hoặc cơ chế nhường frame tương đương; gọi `onProgress` khi chuyển chặng để UI luôn phản hồi. Interface đồng bộ cũ cho test chỉ là wrapper, không được làm nhánh production mất tính tăng dần.
 - Asset dùng trong runtime ưu tiên bản tối ưu đã kiểm chứng: GLB dạng Meshopt trong `assets/` và texture WebP. `EXT_meshopt_compression` bắt buộc cấu hình `MeshoptDecoder` cho `GLTFLoader`; mỗi asset nén phải qua `inspect`, `validate` và smoke test browser. Giữ bản nguồn JPG/GLB gốc cạnh bản tối ưu để bảo toàn nguồn/giấy phép và khả năng tái tạo.
 - Service Worker [public/sw.js](public/sw.js) chỉ đăng ký khi `import.meta.env.PROD`: HTML dùng network-first, asset tĩnh bất biến dùng cache-first. Khi chiến lược hoặc tập asset có thể gây cache cũ, tăng `CACHE_VERSION`; không cache truy vấn API/auth và không chặn development bằng SW.
+- Hiệu ứng xuất hiện dùng root transform trong [src/scene-growth.js](src/scene-growth.js): tween `scale.y`/`position.y`, không clone geometry/material, không cập nhật shadow mỗi frame. Tôn trọng `prefers-reduced-motion`; khôi phục đúng scale/position gốc sau tween và không hồi quy về “appear” tức thời trong production trừ khi hiệu ứng bị tắt theo lựa chọn hệ thống.
 
 ## Quy trình và ranh giới
 

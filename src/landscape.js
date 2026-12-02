@@ -22,7 +22,11 @@ function roofOf(ring, height) {
   return g;
 }
 
-export async function completeLandscape(scene,map,heritageAssets,landscape,{yieldFrame,onProgress=()=>{}}={}) {
+export async function completeLandscape(scene,map,heritageAssets,landscape,{
+  yieldFrame,
+  onProgress=()=>{},
+  onRootsAdded=()=>{}
+}={}) {
   const {features}=map,groups=new Map(),rand=randomSource(91);
   function group(color, g) {
     if (!groups.has(color)) groups.set(color, []);
@@ -30,12 +34,14 @@ export async function completeLandscape(scene,map,heritageAssets,landscape,{yiel
     groups.get(color).push(g);
   }
   for (const f of features.filter(f => f.kind === 'building')) {
+    const existing=scene.children.length;
     if (drawHeritage(f, scene, heritageAssets)) {
       const placeholder=landscape.skeleton.getObjectByName(f.id);
       if(placeholder){
         placeholder.geometry.dispose();
         landscape.skeleton.remove(placeholder);
       }
+      onRootsAdded(scene.children.slice(existing));
       if(yieldFrame) await yieldFrame();
       continue;
     }
@@ -51,8 +57,10 @@ export async function completeLandscape(scene,map,heritageAssets,landscape,{yiel
   const village=drawVillageStages(scene,map,heritageAssets);
   let stage;
   do {
+    const existing=scene.children.length;
     stage=village.next();
     if(!stage.done){
+      onRootsAdded(scene.children.slice(existing));
       onProgress(stage.value);
       if(yieldFrame) await yieldFrame();
     }
@@ -62,6 +70,7 @@ export async function completeLandscape(scene,map,heritageAssets,landscape,{yiel
     mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
     geometries.forEach(g => g.dispose());
   }
+  onRootsAdded(scene.children.filter(object=>object.isMesh&&!object.parent?.isGroup));
   landscape.ready=true;
   return landscape;
 }

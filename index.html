@@ -16,11 +16,14 @@
       <symbol id="fly-icon" viewBox="0 0 24 24"><path d="m2 12 20-9-7 19-4-7-9-3Zm9 3L22 3"/></symbol>
       <symbol id="info-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v6m0-10v1"/></symbol>
       <symbol id="pin-icon" viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2"/></symbol>
+      <symbol id="location-tag-icon" viewBox="0 0 24 24"><path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11Z"/><path d="m8.5 10 2.25 2.25L15.5 7.5"/></symbol>
+      <symbol id="feedback-icon" viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-1-2V7a2 2 0 0 1 2-2Z"/><path d="M7 9h10M7 13h7"/></symbol>
     </svg>
     <header>
       <div class="brand"><img src="./lotus.svg" width="38" height="38" alt=""><b>Vi Vu</b></div>
       <span class="collection">TẬP BẢN ĐỒ DI SẢN</span>
       <button id="feedback-general-link" class="feedback-nav" type="button" hidden>Góp ý</button>
+      <button id="header-login" class="header-login" type="button" hidden>Đăng nhập</button>
       <div id="header-session" class="header-session" tabindex="0" aria-label="Tài khoản đã đăng nhập" hidden>
         <span id="header-greeting" class="header-greeting"></span>
         <button id="header-logout" class="header-logout" type="button">Đăng xuất</button>
@@ -43,13 +46,13 @@
           <a id="photo-link" target="_blank" rel="noopener noreferrer" hidden>Mở ảnh gốc ↗</a>
           <a id="tour-link" target="vivu-vr360" rel="noreferrer" title="Trong tab 360°, bấm “Bắt đầu tham quan” rồi bấm lại link này để tới đúng điểm" hidden>Xem 360° ↗</a>
           <a id="source-link" target="_blank" rel="noopener noreferrer" hidden>Nguồn tham khảo ↗</a></div>
-          <button id="place-feedback-link" type="button" hidden>Góp ý về địa điểm này →</button>
+          <button id="place-feedback-link" type="button" hidden><svg aria-hidden="true"><use href="#location-tag-icon"/></svg><span>Góp ý địa điểm này</span></button>
           <details id="place-references"><summary id="reference-summary">Nguồn đối chiếu</summary><ul id="reference-list"></ul></details>
         </aside>
         <div class="arrival-tools">
           <button id="arrival-view" disabled aria-pressed="false">↗ Tuyến từ QL46</button>
           <button id="traffic" disabled aria-pressed="true">Ⅱ Cảnh vật tĩnh</button>
-          <button id="map-feedback-link" type="button" hidden>＋ Ghim góp ý trên bản đồ</button>
+          <button id="map-feedback-link" type="button" hidden><svg aria-hidden="true"><use href="#location-tag-icon"/></svg><span>Góp ý địa điểm này</span></button>
           <small><i></i> Đường vào khu di tích</small>
         </div>
       </section>

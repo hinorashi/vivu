@@ -415,7 +415,7 @@ export function createFeedbackMap({
   function targetLabel(item) {
     if (item.scope === 'place') return stops.find(stop => stop.id === item.place_id)?.name || 'Địa điểm Vi Vu';
     if (item.scope === 'location') return `${Number(item.latitude).toFixed(5)}° B · ${Number(item.longitude).toFixed(5)}° Đ`;
-    return 'Toàn hệ thống';
+    return 'Góp ý tổng thể';
   }
 
   function feedbackStatusLabel(status) {
@@ -430,15 +430,22 @@ export function createFeedbackMap({
     const cards = items.map(item => `
       <div class="feedback-card-shell">
         <button class="feedback-card" type="button" data-feedback-id="${escapeHtml(item.id)}">
+          <strong>${escapeHtml(item.title)}</strong>
+          <span class="feedback-excerpt">${escapeHtml(item.body)}</span>
+        </button>
+        <div class="feedback-card-topline">
           <span class="feedback-badges">
+            <span class="feedback-scope">${escapeHtml(targetLabel(item))}</span>
             <span class="feedback-kind ${categoryClass(item.category)}">${escapeHtml(categoryLabels[item.category])}</span>
             <span class="feedback-status ${escapeHtml(item.status)}">${feedbackStatusLabel(item.status)}</span>
           </span>
-          <strong>${escapeHtml(item.title)}</strong>
-          <span class="feedback-excerpt">${escapeHtml(item.body)}</span>
-          <small>${escapeHtml(targetLabel(item))} · ${escapeHtml(publicName(item))} · ${escapeHtml(formatDate(item.created_at))}${item.status === 'pending' ? ' · Chỉ bạn đang thấy' : ''}</small>
-        </button>
-        ${item.author_id === state.session?.user.id ? `<button class="feedback-delete-own" type="button" data-delete-feedback="${escapeHtml(item.id)}">Xóa góp ý</button>` : ''}
+          ${item.author_id === state.session?.user.id ? `<button class="feedback-delete-own" type="button" data-delete-feedback="${escapeHtml(item.id)}">Xóa góp ý</button>` : ''}
+        </div>
+        <div class="feedback-card-byline">
+          <span>${escapeHtml(publicName(item))}</span>
+          <time datetime="${escapeHtml(item.created_at)}">${escapeHtml(formatDate(item.created_at))}</time>
+          ${item.status === 'pending' ? '<span class="feedback-private-note">Chỉ bạn đang thấy</span>' : ''}
+        </div>
       </div>
     `).join('');
     return `
@@ -447,13 +454,13 @@ export function createFeedbackMap({
         <button type="button" data-feedback-action="close" aria-label="Đóng">×</button>
       </div>
       <div class="feedback-actions">
-        <button type="button" class="primary" data-feedback-action="pick">＋ Góp ý trên bản đồ</button>
-        <button type="button" data-feedback-action="system">Góp ý hệ thống</button>
+        <button type="button" class="primary" data-feedback-action="pick"><svg aria-hidden="true"><use href="#location-tag-icon"/></svg>Ghim góp ý trên bản đồ</button>
+        <button type="button" data-feedback-action="system"><svg aria-hidden="true"><use href="#feedback-icon"/></svg>Góp ý tổng thể</button>
       </div>
       <div class="feedback-tabs" role="tablist">
         ${['all', 'location', 'place', 'system'].map(scope => `
           <button type="button" role="tab" aria-selected="${state.filter === scope || (!state.filter && scope === 'all')}"
-            data-feedback-filter="${scope}">${({ all: 'Tất cả', location: 'Vị trí', place: 'Địa điểm', system: 'Hệ thống' })[scope]}</button>
+            data-feedback-filter="${scope}">${({ all: 'Tất cả', location: 'Vị trí', place: 'Địa điểm', system: 'Tổng thể' })[scope]}</button>
         `).join('')}
       </div>
       <div class="feedback-feed">
@@ -486,15 +493,22 @@ export function createFeedbackMap({
       </div>
       <div class="feedback-thread-scroll">
         <article class="feedback-original">
-          <div class="feedback-original-label">GÓP Ý CHÍNH</div>
-          <span class="feedback-badges">
-            <span class="feedback-kind ${categoryClass(item.category)}">${escapeHtml(categoryLabels[item.category])}</span>
-            <span class="feedback-status ${escapeHtml(item.status)}">${feedbackStatusLabel(item.status)}</span>
-          </span>
-          <p class="feedback-thread-body">${escapeHtml(item.body)}</p>
-          <div class="feedback-thread-meta">
-            <span>${escapeHtml(publicName(item))} · ${escapeHtml(formatDate(item.created_at))}</span>
+          <h3 class="feedback-original-title">${escapeHtml(item.title)}</h3>
+          <div class="feedback-original-topline">
+            <div>
+              <div class="feedback-original-label">GÓP Ý CHÍNH</div>
+              <span class="feedback-badges">
+                <span class="feedback-scope">${escapeHtml(targetLabel(item))}</span>
+                <span class="feedback-kind ${categoryClass(item.category)}">${escapeHtml(categoryLabels[item.category])}</span>
+                <span class="feedback-status ${escapeHtml(item.status)}">${feedbackStatusLabel(item.status)}</span>
+              </span>
+            </div>
             ${item.author_id === state.session?.user.id ? `<button class="feedback-delete-own" type="button" data-delete-feedback="${escapeHtml(item.id)}">Xóa góp ý</button>` : ''}
+          </div>
+          <p class="feedback-thread-body">${escapeHtml(item.body)}</p>
+          <div class="feedback-card-byline">
+            <span>${escapeHtml(publicName(item))}</span>
+            <time datetime="${escapeHtml(item.created_at)}">${escapeHtml(formatDate(item.created_at))}</time>
           </div>
         </article>
         <h3>${comments.length ? `Bình luận · ${comments.length}` : 'Chưa có bình luận'}</h3>
@@ -515,7 +529,7 @@ export function createFeedbackMap({
     if (!state.compose) return '';
     if (state.compose.scope === 'place') return state.compose.placeName || 'Địa điểm đã chọn';
     if (state.compose.scope === 'location') return `${state.compose.latitude.toFixed(5)}° B · ${state.compose.longitude.toFixed(5)}° Đ`;
-    return 'Toàn hệ thống';
+    return 'Góp ý tổng thể';
   }
 
   function authButtons(action) {
@@ -577,8 +591,10 @@ export function createFeedbackMap({
   }
 
   function renderPanel() {
+    const login = $('#header-login');
     const sessionGroup = $('#header-session');
     const greeting = $('#header-greeting');
+    if (login) login.hidden = !feedbackAvailable || Boolean(state.session);
     if (sessionGroup) sessionGroup.hidden = !state.session;
     if (greeting) {
       greeting.textContent = state.session ? `Xin chào ${sessionDisplayName(state.session)}` : '';
@@ -940,6 +956,7 @@ export function createFeedbackMap({
     if (place) openPlace(place);
   });
   $('#header-logout').addEventListener('click', () => state.client?.auth.signOut());
+  $('#header-login').addEventListener('click', () => signIn(authProviders[0]));
 
   renderPanel();
   connect().catch(error => {

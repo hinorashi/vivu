@@ -41,7 +41,7 @@ const groupBy = (items, key) => items.reduce((groups, item) => {
   return groups;
 }, {});
 const target = item => item.scope === 'system'
-  ? 'Toàn hệ thống'
+  ? 'Góp ý tổng thể'
   : item.scope === 'place'
     ? item.place_id
     : `${Number(item.latitude).toFixed(5)}, ${Number(item.longitude).toFixed(5)}`;
