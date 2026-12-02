@@ -33,10 +33,10 @@ Góp ý là một lớp tương tác trong bản đồ, không phải form tách
 2. Nút **Góp ý địa điểm này** ở khu thông tin mở form cho địa điểm Vi Vu đang chọn và tự gắn `place_id`.
 3. Trong panel góp ý, bấm **Ghim góp ý trên bản đồ** để chuyển chuột thành pin nhấp nháy rồi chọn trực tiếp một tọa độ trong cảnh 3D.
 4. Bấm nhãn loại góp ý để chọn; bấm lại để bỏ chọn. Có thể chọn `Đề xuất`, báo thiếu/sai vị trí, sai mô hình, nguồn hoặc lỗi sử dụng. Không chọn loại nào được lưu thành `Góp ý chung`.
-5. Thêm mô tả, chọn công khai/riêng và tùy chọn ẩn danh. Nội dung không ẩn danh hiển thị `tên (email)` bằng snapshot tại thời điểm gửi. Khi ẩn danh, snapshot công khai chỉ chứa bí danh và giao diện hiển thị dạng `Bí danh (ẩn danh)`; bí danh cũng được lưu trong hồ sơ để tái sử dụng.
+5. Thêm mô tả, chọn công khai/riêng và tùy chọn ẩn danh. Nội dung không ẩn danh hiển thị `tên (email)` bằng snapshot tại thời điểm gửi. Khi ẩn danh, snapshot public chỉ chứa bí danh do user chọn và hiển thị dạng `<bí danh> (ẩn danh)`; bí danh cũng được lưu trong hồ sơ để tái sử dụng.
 6. Trả lời một thread; bình luận mới cũng chờ duyệt để tránh spam và ngôn từ không phù hợp. Tác giả có thể xóa mềm góp ý hoặc bình luận của mình; nội dung biến khỏi giao diện nhưng vẫn hiện trong nhật ký quản trị.
 
-Pin công khai được project vào cùng camera/tọa độ của bản đồ. Thay đổi feedback, trạng thái và bình luận được Realtime đồng bộ cho các khách đang xem; riêng tư và nội dung `pending/rejected` bị Row Level Security chặn khỏi frontend công khai.
+Pin công khai được project vào cùng camera/tọa độ của bản đồ. Marker unresolved dùng màu cam; group đã xử lý dùng màu xanh lá. Góp ý `resolved` trong form có nền xanh nhạt và tick tròn ở bên phải. Bài `pending` của chính người gửi hiện trong feed kèm trạng thái **Chờ kiểm duyệt**, nhưng không tạo marker public. Thay đổi feedback, trạng thái và bình luận được Realtime đồng bộ cho các khách đang xem; riêng tư và nội dung `pending/rejected` bị Row Level Security chặn khỏi frontend công khai.
 
 ### Supabase
 
@@ -183,13 +183,17 @@ Kế hoạch hiện tại đủ dùng với Supabase Free ở quy mô nhỏ: unl
 
 ### Kiểm duyệt
 
-Trang quản trị có hai chức năng chính trên thanh tiêu đề: [góp ý cộng đồng](./admin.html) và [graph nguồn](./admin/graph.html). Trong phần góp ý cộng đồng có ba tab:
+Trang quản trị có hai khu chính: [góp ý cộng đồng](./admin.html) và [graph nguồn](./admin/graph.html). Góp ý và bình luận được quản lý chung theo thread:
 
-- **Hàng chờ:** bật/tắt **Hiện**, **Đã xử lý**, **Ẩn** hoặc xóa mềm từng góp ý.
-- **Bình luận:** hiển thị theo cây thread; bật/tắt hiện/ẩn hoặc xóa mềm từng bình luận.
-- **Dashboard:** tổng quan số lượng và các địa điểm đang có nhiều phản hồi.
+- Checkbox **Đã xử lý**, switch **Hiện/Ẩn**, nút xóa và collapse nằm cùng cụm action trên góc phải.
+- Thread có bình luận `pending` tự mở; thread không có nội dung chờ duyệt tự thu gọn. Có nút thu/mở toàn bộ.
+- Có filter chip **Ẩn danh**, **Chờ duyệt**, **Đang ẩn**; sort asc/desc theo chờ duyệt, chờ xử lý, thời gian hoặc số bình luận; phân trang 10 thread/trang.
+- `pending` nghĩa là chờ duyệt. `rejected` nghĩa là admin chủ động ẩn. Hai trạng thái không được gộp dù cả hai đều không công khai.
+- Dashboard tổng hợp số lượng theo trạng thái và địa điểm có nhiều phản hồi.
 
-Nội dung đã xóa biến khỏi giao diện công khai nhưng vẫn hiện trong quản trị dưới nhãn **Đã xóa**. Tài khoản ẩn danh vẫn hiển thị danh tính thật theo dạng `Bí danh (email@...)` cho admin. Mặc định hoàn toàn kiểm duyệt thủ công. Dữ liệu chưa hiện chỉ người gửi hoặc admin đọc được. Bộ lọc từ khóa phía client trong [feedback-domain.js](./src/feedback-domain.js) chỉ là tín hiệu UI, không được coi là kiểm soát bảo mật; quyết định cuối cùng nằm trong RLS, trạng thái dữ liệu và admin.
+Nội dung đã xóa biến khỏi giao diện công khai nhưng vẫn hiện trong quản trị dưới nhãn **Đã xóa**. Nội dung ẩn danh chỉ hiện bí danh ở giao diện công khai; admin vẫn được tra danh tính thật để kiểm duyệt/chống lạm dụng. Mặc định hoàn toàn kiểm duyệt thủ công. Dữ liệu chưa hiện chỉ người gửi hoặc admin đọc được. Bộ lọc từ khóa phía client trong [feedback-domain.js](./src/feedback-domain.js) chỉ là tín hiệu UI, không được coi là kiểm soát bảo mật; quyết định cuối cùng nằm trong RLS, trạng thái dữ liệu và admin.
+
+Chi tiết kiến trúc, status, snapshot danh tính, UX, pagination và checklist kiểm chứng được tổng hợp trong [KNOWLEDGE.md](./KNOWLEDGE.md#góp-ý-cộng-đồng-trên-bản-đồ-3d).
 
 ## FAQ
 

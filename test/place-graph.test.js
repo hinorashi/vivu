@@ -57,6 +57,21 @@ test('graph preserves missing metadata, photo pins and unmapped places without i
   assert.throws(()=>graph.get('missing'),/Không tìm thấy/);
 });
 
+test('refined service footprints have provisional location tags and explicit nearby references',()=>{
+  const ids=['way/428165579','way/428165592','way/428165595','way/428165581',
+    'way/428165583','way/428165585','way/428165587','way/428165591'];
+  for(const id of ids){
+    const place=places.find(item=>item.id===id);
+    assert.ok(place,id);
+    assert.match(place.name,/tên tạm$/,id);
+    assert.match(place.note,/Tên tạm theo vị trí/,id);
+    const refs=graph.references(id);
+    assert.equal(refs.length,1,id);
+    assert.equal(refs[0].edge.relation,'nearby',id);
+    assert.equal(refs[0].edge.confidence,'approximate',id);
+  }
+});
+
 test('graph rejects duplicate IDs, broken endpoints, unsafe URLs and invalid provenance',()=>{
   for(const corrupt of [
     copy=>copy.nodes.push(copy.nodes[0]),

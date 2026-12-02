@@ -124,7 +124,7 @@ export function buildPlaceGraph(places,vr360,starglobal,curation) {
   }
   for (const place of places.filter(place=>place.tour360)) {
     const id=new URL(place.tour360).hash.slice(1);
-    connect(`vivu:${place.id}`,`vr360:${id}`,'depicts',{
+    connect(`vivu:${place.id}`,`vr360:${id}`,place.tourRelation??'depicts',{
       confidence:'approximate',method:'EXTRACTED',sourceFile:'src/places.js',sourceLocator:`${place.id}.tour360`,
       evidence:'Liên kết tour có sẵn trong danh mục Vi Vu; việc trích xuất liên kết không tự xác nhận mọi chi tiết trong ảnh.'
     });

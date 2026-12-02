@@ -5,9 +5,10 @@ const vr360 = 'https://vr360.com.vn/projects/ditich-langkimlien-vr360/';
 const tour = node => `${vr360}#${node}`;
 const vrNote = 'Nhận diện theo tọa độ ảnh 360° của VR360; kiến trúc phỏng dựng từ ảnh, kích thước và chi tiết là ước tính.';
 const houseNote = 'Vị trí theo tọa độ ảnh 360° của VR360 và sơ đồ cụm di tích StarGlobal; OSM chưa có dấu nhà. Nhà phỏng dựng, kích thước và hướng là ước tính.';
+const refinedServiceNote = 'Tên tạm theo vị trí; sẽ cập nhật khi có tên chính thức. Kiến trúc theo footprint OSM và ngữ cảnh tour 360°, công năng chưa xác minh.';
 
 const places = [
-  { id: 'way/241936043', name: 'Nhà bái đường', eye: onAxis(21), tour360: tour('node9'),
+  { id: 'way/241936043', name: 'Nhà trưng bày trung tâm', eye: onAxis(21), tour360: tour('node9'),
     note: 'OSM ghi nhầm là nhà cụ Phó bảng; ảnh 360° node9 nằm trong mặt bằng này. ' + vrNote },
   { id: 'way/428165586', name: 'Nhà trưng bày số 1', eye: onAxis(23, -12), tour360: tour('node41'), note: vrNote },
   { id: 'way/428165582', name: 'Nhà trưng bày số 2', eye: onAxis(23, 12), tour360: tour('node46'), note: vrNote },
@@ -28,13 +29,29 @@ const places = [
     note: 'Hai hồ theo mặt bằng OSM cạnh vị trí chụp node57. Lan can xanh kiểu tre giằng chéo, thùng rác xanh nắp vàng và lối đi rợp cây tham khảo ảnh 360°. Sen, lá nổi/lá cao, nụ và gương được tăng mật độ để minh họa mùa sen; không suy ra mật độ hoặc mùa hoa từ ảnh. Thảm cỏ, ghế đá, cây và vị trí từng tiện ích là phỏng dựng, không phải kiểm kê thực địa. Giữ nguyên ghim ảnh Google Maps riêng.' },
   { id: 'nha-tuong-niem', name: 'Nhà tưởng niệm · góc ảnh', position: [105.555484, 18.675311], target: [-5, -85],
     photoUrl: 'https://maps.app.goo.gl/PazvvMdET4MSbN766' },
-  { id: 'way/428165580', name: 'Nhà tưởng niệm · phỏng dựng', eye: [-1, -63], tour360: tour('node47'),
+  { id: 'way/428165580', name: 'Nhà tưởng niệm Chủ tịch Hồ Chí Minh', eye: [-1, -63], tour360: tour('node47'),
     note: 'Ảnh 360° bên trong (node49, node50) nằm trong mặt bằng OSM này. ' + vrNote },
   { id: wellSite.id, name: 'Giếng Cốc · phỏng dựng', eye: wellSite.eye, tour360: tour('node4'),
     source: 'https://baonghean.vn/gieng-coc-noi-gan-bo-nhung-ky-niem-thoi-nien-thieu-cua-bac-10273945.html',
     note: 'Vị trí theo tọa độ ảnh 360° node4–5 và sơ đồ StarGlobal (cạnh ao, gần nhà cụ Sắc); hình lòng chảo tham khảo ảnh Báo Nghệ An, kích thước và mực nước là ước tính.' },
   { id: 'way/428165589', name: 'Dãy hàng lưu niệm · minh họa', eye: [-169,73], tour360: tour('node51'),
     note: 'Gian hàng và mặt hàng minh họa trên các dấu nhà OSM; chưa xác minh công năng từng nhà.' },
+  { id: 'way/428165579', name: 'Khu dịch vụ cạnh bãi xe', eye: [-184.8,44.8],
+    tour360: tour('node80'), tourRelation: 'nearby', note: refinedServiceNote },
+  { id: 'way/428165581', name: 'Nhà vệ sinh phía tây', eye: [-196.6,34.3],
+    tour360: tour('node67'), tourRelation: 'nearby', note: refinedServiceNote },
+  { id: 'way/428165583', name: 'Công trình cạnh đường vào phía đông · tên tạm', eye: [-67,112.8],
+    tour360: tour('node3'), tourRelation: 'nearby', note: refinedServiceNote },
+  { id: 'way/428165585', name: 'Quầy gần hồ phun nước · tên tạm', eye: [-80,105.8],
+    tour360: tour('node158'), tourRelation: 'nearby', note: refinedServiceNote },
+  { id: 'way/428165587', name: 'Nhà vệ sinh phía đông', eye: [-54.9,123.6],
+    tour360: tour('node3'), tourRelation: 'nearby', note: refinedServiceNote },
+  { id: 'way/428165591', name: 'Quầy sát hồ phun nước · tên tạm', eye: [-92.4,97.4],
+    tour360: tour('node158'), tourRelation: 'nearby', note: refinedServiceNote },
+  { id: 'way/428165592', name: 'Công trình phụ phía đông nhà lưu niệm Lào · tên tạm', eye: [24.5,144.5],
+    tour360: tour('node164'), tourRelation: 'nearby', note: refinedServiceNote },
+  { id: 'way/428165595', name: 'Nhà dịch vụ bên đường vào · tên tạm', eye: [-23.6,144.7],
+    tour360: tour('node67'), tourRelation: 'nearby', note: refinedServiceNote },
   { id: 'dinh-lang-sen', name: 'Đình làng Sen', position: heritagePins.dinh, eye: [29, -72],
     source: 'https://dulichnamdan.nghean.gov.vn/vi/dinhlangsen' },
   { id: 'nha-tho-nguyen-sinh', name: 'Nhà thờ họ Nguyễn Sinh', position: heritagePins.nhatho, eye: [-144, -257], tour360: tour('node33'),

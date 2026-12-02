@@ -185,6 +185,110 @@
    "note": "Gian hàng và mặt hàng minh họa trên các dấu nhà OSM; chưa xác minh công năng từng nhà. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
+   "id": "vivu:way/428165579",
+   "kind": "place",
+   "provider": "vivu",
+   "placeId": "way/428165579",
+   "label": "Khu dịch vụ cạnh bãi xe",
+   "position": [
+    105.55373548125,
+    18.6743272125
+   ],
+   "role": "landmark",
+   "note": "Tên tạm theo vị trí; sẽ cập nhật khi có tên chính thức. Kiến trúc theo footprint OSM và ngữ cảnh tour 360°, công năng chưa xác minh. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
+  },
+  {
+   "id": "vivu:way/428165581",
+   "kind": "place",
+   "provider": "vivu",
+   "placeId": "way/428165581",
+   "label": "Nhà vệ sinh phía tây",
+   "position": [
+    105.553583625,
+    18.674438549999998
+   ],
+   "role": "landmark",
+   "note": "Tên tạm theo vị trí; sẽ cập nhật khi có tên chính thức. Kiến trúc theo footprint OSM và ngữ cảnh tour 360°, công năng chưa xác minh. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
+  },
+  {
+   "id": "vivu:way/428165583",
+   "kind": "place",
+   "provider": "vivu",
+   "placeId": "way/428165583",
+   "label": "Công trình cạnh đường vào phía đông · tên tạm",
+   "position": [
+    105.55481524999999,
+    18.673740775
+   ],
+   "role": "landmark",
+   "note": "Tên tạm theo vị trí; sẽ cập nhật khi có tên chính thức. Kiến trúc theo footprint OSM và ngữ cảnh tour 360°, công năng chưa xác minh. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
+  },
+  {
+   "id": "vivu:way/428165585",
+   "kind": "place",
+   "provider": "vivu",
+   "placeId": "way/428165585",
+   "label": "Quầy gần hồ phun nước · tên tạm",
+   "position": [
+    105.5546913,
+    18.6738045
+   ],
+   "role": "landmark",
+   "note": "Tên tạm theo vị trí; sẽ cập nhật khi có tên chính thức. Kiến trúc theo footprint OSM và ngữ cảnh tour 360°, công năng chưa xác minh. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
+  },
+  {
+   "id": "vivu:way/428165587",
+   "kind": "place",
+   "provider": "vivu",
+   "placeId": "way/428165587",
+   "label": "Nhà vệ sinh phía đông",
+   "position": [
+    105.55497137500001,
+    18.6736797
+   ],
+   "role": "landmark",
+   "note": "Tên tạm theo vị trí; sẽ cập nhật khi có tên chính thức. Kiến trúc theo footprint OSM và ngữ cảnh tour 360°, công năng chưa xác minh. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
+  },
+  {
+   "id": "vivu:way/428165591",
+   "kind": "place",
+   "provider": "vivu",
+   "placeId": "way/428165591",
+   "label": "Quầy sát hồ phun nước · tên tạm",
+   "position": [
+    105.5545748,
+    18.673884
+   ],
+   "role": "landmark",
+   "note": "Tên tạm theo vị trí; sẽ cập nhật khi có tên chính thức. Kiến trúc theo footprint OSM và ngữ cảnh tour 360°, công năng chưa xác minh. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
+  },
+  {
+   "id": "vivu:way/428165592",
+   "kind": "place",
+   "provider": "vivu",
+   "placeId": "way/428165592",
+   "label": "Công trình phụ phía đông nhà lưu niệm Lào · tên tạm",
+   "position": [
+    105.55565735,
+    18.6734679
+   ],
+   "role": "landmark",
+   "note": "Tên tạm theo vị trí; sẽ cập nhật khi có tên chính thức. Kiến trúc theo footprint OSM và ngữ cảnh tour 360°, công năng chưa xác minh. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
+  },
+  {
+   "id": "vivu:way/428165595",
+   "kind": "place",
+   "provider": "vivu",
+   "placeId": "way/428165595",
+   "label": "Nhà dịch vụ bên đường vào · tên tạm",
+   "position": [
+    105.5552861,
+    18.67350755
+   ],
+   "role": "landmark",
+   "note": "Tên tạm theo vị trí; sẽ cập nhật khi có tên chính thức. Kiến trúc theo footprint OSM và ngữ cảnh tour 360°, công năng chưa xác minh. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
+  },
+  {
    "id": "vivu:dinh-lang-sen",
    "kind": "place",
    "provider": "vivu",
@@ -7745,6 +7849,94 @@
    "method": "EXTRACTED",
    "sourceFile": "src/places.js",
    "sourceLocator": "way/428165589.tour360",
+   "evidence": "Liên kết tour có sẵn trong danh mục Vi Vu; việc trích xuất liên kết không tự xác nhận mọi chi tiết trong ảnh."
+  },
+  {
+   "id": "vivu:way/428165579|nearby|vr360:node80",
+   "source": "vivu:way/428165579",
+   "target": "vr360:node80",
+   "relation": "nearby",
+   "confidence": "approximate",
+   "method": "EXTRACTED",
+   "sourceFile": "src/places.js",
+   "sourceLocator": "way/428165579.tour360",
+   "evidence": "Liên kết tour có sẵn trong danh mục Vi Vu; việc trích xuất liên kết không tự xác nhận mọi chi tiết trong ảnh."
+  },
+  {
+   "id": "vivu:way/428165581|nearby|vr360:node67",
+   "source": "vivu:way/428165581",
+   "target": "vr360:node67",
+   "relation": "nearby",
+   "confidence": "approximate",
+   "method": "EXTRACTED",
+   "sourceFile": "src/places.js",
+   "sourceLocator": "way/428165581.tour360",
+   "evidence": "Liên kết tour có sẵn trong danh mục Vi Vu; việc trích xuất liên kết không tự xác nhận mọi chi tiết trong ảnh."
+  },
+  {
+   "id": "vivu:way/428165583|nearby|vr360:node3",
+   "source": "vivu:way/428165583",
+   "target": "vr360:node3",
+   "relation": "nearby",
+   "confidence": "approximate",
+   "method": "EXTRACTED",
+   "sourceFile": "src/places.js",
+   "sourceLocator": "way/428165583.tour360",
+   "evidence": "Liên kết tour có sẵn trong danh mục Vi Vu; việc trích xuất liên kết không tự xác nhận mọi chi tiết trong ảnh."
+  },
+  {
+   "id": "vivu:way/428165585|nearby|vr360:node158",
+   "source": "vivu:way/428165585",
+   "target": "vr360:node158",
+   "relation": "nearby",
+   "confidence": "approximate",
+   "method": "EXTRACTED",
+   "sourceFile": "src/places.js",
+   "sourceLocator": "way/428165585.tour360",
+   "evidence": "Liên kết tour có sẵn trong danh mục Vi Vu; việc trích xuất liên kết không tự xác nhận mọi chi tiết trong ảnh."
+  },
+  {
+   "id": "vivu:way/428165587|nearby|vr360:node3",
+   "source": "vivu:way/428165587",
+   "target": "vr360:node3",
+   "relation": "nearby",
+   "confidence": "approximate",
+   "method": "EXTRACTED",
+   "sourceFile": "src/places.js",
+   "sourceLocator": "way/428165587.tour360",
+   "evidence": "Liên kết tour có sẵn trong danh mục Vi Vu; việc trích xuất liên kết không tự xác nhận mọi chi tiết trong ảnh."
+  },
+  {
+   "id": "vivu:way/428165591|nearby|vr360:node158",
+   "source": "vivu:way/428165591",
+   "target": "vr360:node158",
+   "relation": "nearby",
+   "confidence": "approximate",
+   "method": "EXTRACTED",
+   "sourceFile": "src/places.js",
+   "sourceLocator": "way/428165591.tour360",
+   "evidence": "Liên kết tour có sẵn trong danh mục Vi Vu; việc trích xuất liên kết không tự xác nhận mọi chi tiết trong ảnh."
+  },
+  {
+   "id": "vivu:way/428165592|nearby|vr360:node164",
+   "source": "vivu:way/428165592",
+   "target": "vr360:node164",
+   "relation": "nearby",
+   "confidence": "approximate",
+   "method": "EXTRACTED",
+   "sourceFile": "src/places.js",
+   "sourceLocator": "way/428165592.tour360",
+   "evidence": "Liên kết tour có sẵn trong danh mục Vi Vu; việc trích xuất liên kết không tự xác nhận mọi chi tiết trong ảnh."
+  },
+  {
+   "id": "vivu:way/428165595|nearby|vr360:node67",
+   "source": "vivu:way/428165595",
+   "target": "vr360:node67",
+   "relation": "nearby",
+   "confidence": "approximate",
+   "method": "EXTRACTED",
+   "sourceFile": "src/places.js",
+   "sourceLocator": "way/428165595.tour360",
    "evidence": "Liên kết tour có sẵn trong danh mục Vi Vu; việc trích xuất liên kết không tự xác nhận mọi chi tiết trong ảnh."
   },
   {
