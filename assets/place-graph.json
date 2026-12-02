@@ -7,7 +7,7 @@
    "kind": "place",
    "provider": "vivu",
    "placeId": "way/241936043",
-   "label": "Nhà bái đường",
+   "label": "Nhà trưng bày trung tâm",
    "position": [
     105.5553196,
     18.6753499
@@ -150,7 +150,7 @@
    "kind": "place",
    "provider": "vivu",
    "placeId": "way/428165580",
-   "label": "Nhà tưởng niệm · phỏng dựng",
+   "label": "Nhà tưởng niệm Chủ tịch Hồ Chí Minh",
    "position": [
     105.555444825,
     18.675522875
@@ -185,6 +185,19 @@
    "note": "Gian hàng và mặt hàng minh họa trên các dấu nhà OSM; chưa xác minh công năng từng nhà. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
+   "id": "vivu:way/428165577",
+   "kind": "place",
+   "provider": "vivu",
+   "placeId": "way/428165577",
+   "label": "Phòng tiếp khách và hội trường",
+   "position": [
+    105.55489767,
+    18.67419895
+   ],
+   "role": "landmark",
+   "note": "Mặt bằng theo OSM; khối nhà, cửa kính và hiên tiếp khách phỏng dựng từ cảnh VR360 node55–56. Kích thước chi tiết và bố trí bên trong là minh họa. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
+  },
+  {
    "id": "vivu:way/428165579",
    "kind": "place",
    "provider": "vivu",
@@ -195,7 +208,7 @@
     18.6743272125
    ],
    "role": "landmark",
-   "note": "Tên tạm theo vị trí; sẽ cập nhật khi có tên chính thức. Kiến trúc theo footprint OSM và ngữ cảnh tour 360°, công năng chưa xác minh. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
+   "note": "Tên địa điểm đã được xác nhận. Kiến trúc theo footprint OSM và ngữ cảnh tour 360°; kích thước chi tiết là minh họa. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "vivu:way/428165581",
@@ -208,7 +221,7 @@
     18.674438549999998
    ],
    "role": "landmark",
-   "note": "Tên tạm theo vị trí; sẽ cập nhật khi có tên chính thức. Kiến trúc theo footprint OSM và ngữ cảnh tour 360°, công năng chưa xác minh. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
+   "note": "Tên địa điểm đã được xác nhận. Kiến trúc theo footprint OSM và ngữ cảnh tour 360°; kích thước chi tiết là minh họa. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "vivu:way/428165583",
@@ -247,7 +260,7 @@
     18.6736797
    ],
    "role": "landmark",
-   "note": "Tên tạm theo vị trí; sẽ cập nhật khi có tên chính thức. Kiến trúc theo footprint OSM và ngữ cảnh tour 360°, công năng chưa xác minh. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
+   "note": "Tên địa điểm đã được xác nhận. Kiến trúc theo footprint OSM và ngữ cảnh tour 360°; kích thước chi tiết là minh họa. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "vivu:way/428165591",
@@ -7849,6 +7862,17 @@
    "method": "EXTRACTED",
    "sourceFile": "src/places.js",
    "sourceLocator": "way/428165589.tour360",
+   "evidence": "Liên kết tour có sẵn trong danh mục Vi Vu; việc trích xuất liên kết không tự xác nhận mọi chi tiết trong ảnh."
+  },
+  {
+   "id": "vivu:way/428165577|nearby|vr360:node56",
+   "source": "vivu:way/428165577",
+   "target": "vr360:node56",
+   "relation": "nearby",
+   "confidence": "approximate",
+   "method": "EXTRACTED",
+   "sourceFile": "src/places.js",
+   "sourceLocator": "way/428165577.tour360",
    "evidence": "Liên kết tour có sẵn trong danh mục Vi Vu; việc trích xuất liên kết không tự xác nhận mọi chi tiết trong ảnh."
   },
   {

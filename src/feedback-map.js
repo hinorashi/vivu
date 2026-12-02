@@ -1,6 +1,8 @@
 import { Plane, Raycaster, Vector2, Vector3 } from 'three';
 import { project, unproject } from './map.js';
 import {
+  commentSubmissionMessage,
+  feedbackSubmissionMessage,
   FeedbackValidationError,
   feedbackCategories,
   feedbackLimits,
@@ -865,7 +867,7 @@ export function createFeedbackMap({
         anonymous: form.has('anonymous')
       });
       const anonymousName = await saveAnonymousName(form);
-      const { error } = await state.client.from('feedback').insert({
+      const { data: created, error } = await state.client.from('feedback').insert({
         scope: feedback.scope,
         place_id: feedback.placeId,
         latitude: feedback.latitude,
@@ -878,13 +880,23 @@ export function createFeedbackMap({
         is_anonymous: feedback.anonymous,
         anonymous_name: anonymousName,
         author_id: state.session.user.id
-      });
+      }).select('id').single();
       if (error) throw error;
+      const receipt = await state.client
+        .from('feedback')
+        .select('status')
+        .eq('id', created.id)
+        .single();
+      if (receipt.error) {
+        console.error(receipt.error);
+        await loadFeedback();
+        closePanel();
+        showNotice('Góp ý đã được gửi, nhưng chưa xác nhận được trạng thái hiển thị.', true);
+        return;
+      }
       await loadFeedback();
       closePanel();
-      showNotice(feedback.visibility === 'private'
-        ? 'Đã gửi riêng cho quản trị viên.'
-        : 'Đã gửi và đang chờ duyệt. Cảm ơn bạn đã góp ý.');
+      showNotice(feedbackSubmissionMessage(receipt.data.status, feedback.visibility));
     } catch (error) {
       showNotice(error instanceof FeedbackValidationError ? error.message : `Không gửi được: ${error.message}`, true);
     }
@@ -906,20 +918,31 @@ export function createFeedbackMap({
       showNotice(error.message, true);
       return;
     }
-    const { error } = await state.client.from('feedback_comments').insert({
+    const { data: created, error } = await state.client.from('feedback_comments').insert({
       feedback_id: state.selected.id,
       body,
       author_id: state.session.user.id,
       is_anonymous: form.has('anonymous'),
       anonymous_name: anonymousName,
       status: 'pending'
-    });
+    }).select('id').single();
     if (error) {
       showNotice(`Không gửi được bình luận: ${error.message}`, true);
       return;
     }
+    const receipt = await state.client
+      .from('feedback_comments')
+      .select('status')
+      .eq('id', created.id)
+      .single();
+    if (receipt.error) {
+      console.error(receipt.error);
+      showNotice('Bình luận đã được gửi, nhưng chưa xác nhận được trạng thái hiển thị.', true);
+      await loadComments(state.selected.id);
+      return;
+    }
     event.currentTarget.reset();
-    showNotice('Đã gửi bình luận và đang chờ duyệt.');
+    showNotice(commentSubmissionMessage(receipt.data.status));
     await loadComments(state.selected.id);
   }
 

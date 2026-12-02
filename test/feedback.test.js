@@ -1,8 +1,10 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  commentSubmissionMessage,
   FeedbackValidationError,
   feedbackCategories,
+  feedbackSubmissionMessage,
   mergeOwnPendingFeedback,
   moderateFeedback,
   providerDisplayName,
@@ -98,4 +100,18 @@ test('orders structured provider names for Vietnamese display and validates leng
     () => validateFeedback({ ...common, content: 'x'.repeat(3001) }),
     error => error instanceof FeedbackValidationError && error.field === 'content'
   );
+});
+
+test('submission receipts distinguish auto-approved and pending content', () => {
+  assert.equal(
+    feedbackSubmissionMessage('approved', 'public'),
+    'Đã đăng công khai. Cảm ơn bạn đã góp ý.'
+  );
+  assert.equal(
+    feedbackSubmissionMessage('pending', 'public'),
+    'Đã gửi và đang chờ duyệt. Cảm ơn bạn đã góp ý.'
+  );
+  assert.equal(feedbackSubmissionMessage('approved', 'private'), 'Đã gửi riêng cho quản trị viên.');
+  assert.equal(commentSubmissionMessage('approved'), 'Đã đăng bình luận.');
+  assert.equal(commentSubmissionMessage('pending'), 'Đã gửi bình luận và đang chờ duyệt.');
 });

@@ -58,8 +58,7 @@ test('graph preserves missing metadata, photo pins and unmapped places without i
 });
 
 test('refined service footprints have provisional location tags and explicit nearby references',()=>{
-  const ids=['way/428165579','way/428165592','way/428165595','way/428165581',
-    'way/428165583','way/428165585','way/428165587','way/428165591'];
+  const ids=['way/428165592','way/428165595','way/428165583','way/428165585','way/428165591'];
   for(const id of ids){
     const place=places.find(item=>item.id===id);
     assert.ok(place,id);
@@ -70,6 +69,16 @@ test('refined service footprints have provisional location tags and explicit nea
     assert.equal(refs[0].edge.relation,'nearby',id);
     assert.equal(refs[0].edge.confidence,'approximate',id);
   }
+});
+
+test('reception hall has an official location label and nearby panorama reference',()=>{
+  const place=places.find(item=>item.id==='way/428165577');
+  assert.equal(place.name,'Phòng tiếp khách và hội trường');
+  assert.doesNotMatch(place.note,/tên tạm/);
+  const ref=graph.references(place.id);
+  assert.equal(ref.length,1);
+  assert.equal(ref[0].node.id,'vr360:node56');
+  assert.equal(ref[0].edge.relation,'nearby');
 });
 
 test('graph rejects duplicate IDs, broken endpoints, unsafe URLs and invalid provenance',()=>{

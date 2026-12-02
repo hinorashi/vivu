@@ -30,11 +30,11 @@ const halls = {
   ...Object.fromEntries(villageHouses.map(h=>[h.id,[h.style,...h.eye]]))
 };
 // Mặt bằng OSM là nguồn vị trí. Kiến trúc được phỏng dựng từ VR360: node55–56
-// cho khu trưng bày, node80 cho khu đăng ký, node67 cho dịch vụ bãi xe và
+// cho phòng tiếp khách và hội trường, node80 cho khu đăng ký, node67 cho dịch vụ bãi xe và
 // node164–173 cho cụm lưu niệm. Mặt tiền, kích thước chi tiết và bố trí bên trong
 // chưa được đo đạc; các quầy không có tên hoặc công năng chứng minh được chỉ là minh họa.
 const footprintHalls={
-  'way/428165577':'exhibition-court',
+  'way/428165577':'reception-hall',
   'way/428165576':'memorial-annex',
   'way/428165579':'registration-hall',
   'way/428165592':'service-house',

@@ -6,7 +6,7 @@ import { thatchDoorway } from '../house-access.js';
 export const buildingStyles = ['thatch','kitchen','memorial','dinh','nhatho','vanhoa',
   'baiduong','trungbay','memorial-v2','ngoi-tre','nha-go','loren','lao','den','thatch-open'];
 export const footprintBuildingStyles = [
-  'exhibition-court','memorial-annex','registration-hall','service-house',
+  'reception-hall','memorial-annex','registration-hall','service-house',
   'parking-office','service-kiosk'
 ];
 
@@ -29,15 +29,16 @@ export function createFootprintBuilding(style, points, assets) {
   if(!footprintBuildingStyles.includes(style)||!Array.isArray(points)||points.length<4||!assets?.tile){
     throw new Error('Kiểu, mặt bằng hoặc tài nguyên mô hình footprint không hợp lệ.');
   }
-  const {part,box,beam,textured,finish}=modelBuilder();
+  const {part,box,beam,sign,textured,finish}=modelBuilder();
   const ring=points.map(([x,z])=>[x,z]);
   if(ring[0][0]!==ring.at(-1)[0]||ring[0][1]!==ring.at(-1)[1])ring.push([...ring[0]]);
   const annex=style==='memorial-annex', registration=style==='registration-hall';
+  const reception=style==='reception-hall';
   const kiosk=style==='service-kiosk', parking=style==='parking-office';
-  const height=kiosk?2.8:parking?3.15:registration?3.55:annex?3.8:3.25;
-  const wallColor=registration?'#c76845':parking?'#d4c9b2':kiosk?'#dfcfad':
+  const height=kiosk?2.8:parking?3.15:registration?3.55:annex?3.8:reception?4:3.25;
+  const wallColor=reception?'#e8dfc7':registration?'#c76845':parking?'#d4c9b2':kiosk?'#dfcfad':
     annex?'#9d6b4f':'#d8cdb6';
-  const trimColor=registration?'#8c3829':parking?'#745441':kiosk?'#8a4b32':
+  const trimColor=reception?'#8f3d2d':registration?'#8c3829':parking?'#745441':kiosk?'#8a4b32':
     annex?'#6e3024':'#8d5d43';
   const glassColor=registration?'#51736b':parking?'#617b76':'#78958d';
   const wallGeometry=new T.ExtrudeGeometry(footprintShape(ring),{
@@ -85,6 +86,36 @@ export function createFootprintBuilding(style, points, assets) {
     part('#7b4935',clerestory);
     footprintRoof(footprintShape(ring,.62),assets.tile,height+clerestoryHeight,.3,
       {textured},'upper-tiled-footprint-roof');
+  }else if(reception){
+    const [,a,b]=ring.slice(0,-1).map((p,i)=>[
+      Math.hypot(ring[i+1][0]-p[0],ring[i+1][1]-p[1]),p,ring[i+1]
+    ]).sort((a,b)=>b[0]-a[0])[0];
+    const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+    const middle=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+    let normal=[-dz/length,dx/length];
+    if(normal[0]*(middle[0]-center[0])+normal[1]*(middle[1]-center[1])<0)normal=[-normal[0],-normal[1]];
+    const angle=Math.atan2(normal[0],normal[1]);
+    const porchX=middle[0]+normal[0]*1.2,porchZ=middle[1]+normal[1]*1.2;
+    part('#c7bca7',new T.BoxGeometry(length*.72,.22,2.4).rotateY(angle),
+      porchX,.11,porchZ);
+    for(const side of [-1,1]){
+      const t=side*.28;
+      part(trimColor,new T.CylinderGeometry(.14,.18,3.1,12),
+        porchX+dx*t+normal[0]*.55,1.55,porchZ+dz*t+normal[1]*.55);
+    }
+    footprintRoof(footprintShape([
+      [a[0]+dx*.14,a[1]+dz*.14],[a[0]+dx*.86,a[1]+dz*.86],
+      [a[0]+dx*.86+normal[0]*2.7,a[1]+dz*.86+normal[1]*2.7],
+      [a[0]+dx*.14+normal[0]*2.7,a[1]+dz*.14+normal[1]*2.7],
+      [a[0]+dx*.14,a[1]+dz*.14]
+    ]),assets.tile,3.28,.25,{textured},'entrance-canopy');
+    sign('PHÒNG TIẾP KHÁCH VÀ HỘI TRƯỜNG',
+      middle[0]+normal[0]*.12,3.25,middle[1]+normal[1]*.12,
+      Math.min(16,length*.72),.72,'#7f3528','#fff0ce');
+    const root=finish(),signMesh=root.getObjectByName('sign');
+    signMesh.rotation.y=angle;
+    root.userData.confidence='estimated';
+    return root;
   }else if(registration){
     const lengths=ring.slice(0,-1).map((p,i)=>[
       Math.hypot(ring[i+1][0]-p[0],ring[i+1][1]-p[1]),p,ring[i+1]

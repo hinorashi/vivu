@@ -6,6 +6,7 @@ const tour = node => `${vr360}#${node}`;
 const vrNote = 'Nhận diện theo tọa độ ảnh 360° của VR360; kiến trúc phỏng dựng từ ảnh, kích thước và chi tiết là ước tính.';
 const houseNote = 'Vị trí theo tọa độ ảnh 360° của VR360 và sơ đồ cụm di tích StarGlobal; OSM chưa có dấu nhà. Nhà phỏng dựng, kích thước và hướng là ước tính.';
 const refinedServiceNote = 'Tên tạm theo vị trí; sẽ cập nhật khi có tên chính thức. Kiến trúc theo footprint OSM và ngữ cảnh tour 360°, công năng chưa xác minh.';
+const confirmedServiceNote = 'Tên địa điểm đã được xác nhận. Kiến trúc theo footprint OSM và ngữ cảnh tour 360°; kích thước chi tiết là minh họa.';
 
 const places = [
   { id: 'way/241936043', name: 'Nhà trưng bày trung tâm', eye: onAxis(21), tour360: tour('node9'),
@@ -36,16 +37,19 @@ const places = [
     note: 'Vị trí theo tọa độ ảnh 360° node4–5 và sơ đồ StarGlobal (cạnh ao, gần nhà cụ Sắc); hình lòng chảo tham khảo ảnh Báo Nghệ An, kích thước và mực nước là ước tính.' },
   { id: 'way/428165589', name: 'Dãy hàng lưu niệm · minh họa', eye: [-169,73], tour360: tour('node51'),
     note: 'Gian hàng và mặt hàng minh họa trên các dấu nhà OSM; chưa xác minh công năng từng nhà.' },
+  { id: 'way/428165577', name: 'Phòng tiếp khách và hội trường', eye: [-42,40],
+    tour360: tour('node56'), tourRelation: 'nearby',
+    note: 'Mặt bằng theo OSM; khối nhà, cửa kính và hiên tiếp khách phỏng dựng từ cảnh VR360 node55–56. Kích thước chi tiết và bố trí bên trong là minh họa.' },
   { id: 'way/428165579', name: 'Khu dịch vụ cạnh bãi xe', eye: [-184.8,44.8],
-    tour360: tour('node80'), tourRelation: 'nearby', note: refinedServiceNote },
+    tour360: tour('node80'), tourRelation: 'nearby', note: confirmedServiceNote },
   { id: 'way/428165581', name: 'Nhà vệ sinh phía tây', eye: [-196.6,34.3],
-    tour360: tour('node67'), tourRelation: 'nearby', note: refinedServiceNote },
+    tour360: tour('node67'), tourRelation: 'nearby', note: confirmedServiceNote },
   { id: 'way/428165583', name: 'Công trình cạnh đường vào phía đông · tên tạm', eye: [-67,112.8],
     tour360: tour('node3'), tourRelation: 'nearby', note: refinedServiceNote },
   { id: 'way/428165585', name: 'Quầy gần hồ phun nước · tên tạm', eye: [-80,105.8],
     tour360: tour('node158'), tourRelation: 'nearby', note: refinedServiceNote },
   { id: 'way/428165587', name: 'Nhà vệ sinh phía đông', eye: [-54.9,123.6],
-    tour360: tour('node3'), tourRelation: 'nearby', note: refinedServiceNote },
+    tour360: tour('node3'), tourRelation: 'nearby', note: confirmedServiceNote },
   { id: 'way/428165591', name: 'Quầy sát hồ phun nước · tên tạm', eye: [-92.4,97.4],
     tour360: tour('node158'), tourRelation: 'nearby', note: refinedServiceNote },
   { id: 'way/428165592', name: 'Công trình phụ phía đông nhà lưu niệm Lào · tên tạm', eye: [24.5,144.5],

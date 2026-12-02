@@ -148,3 +148,16 @@ export function mergeOwnPendingFeedback(publicItems, ownItems) {
   return [...items.values()].sort((a, b) =>
     new Date(b.created_at).valueOf() - new Date(a.created_at).valueOf());
 }
+
+export function feedbackSubmissionMessage(status, visibility) {
+  if (visibility === 'private') return 'Đã gửi riêng cho quản trị viên.';
+  return status === 'approved'
+    ? 'Đã đăng công khai. Cảm ơn bạn đã góp ý.'
+    : 'Đã gửi và đang chờ duyệt. Cảm ơn bạn đã góp ý.';
+}
+
+export function commentSubmissionMessage(status) {
+  return status === 'approved'
+    ? 'Đã đăng bình luận.'
+    : 'Đã gửi bình luận và đang chờ duyệt.';
+}

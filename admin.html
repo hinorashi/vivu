@@ -65,6 +65,17 @@
           <button type="button" data-view="feedback" aria-current="page">Góp ý & bình luận · <span id="feedback-count">0</span></button>
           <button type="button" data-view="dashboard">Dashboard</button>
         </nav>
+        <section class="auto-approve-setting" aria-labelledby="auto-approve-title">
+          <div>
+            <strong id="auto-approve-title">Tự duyệt nội dung mới</strong>
+            <p id="auto-approve-description">Đang tải chế độ duyệt…</p>
+          </div>
+          <button id="auto-approve-toggle" class="auto-approve-toggle" type="button" role="switch"
+            aria-checked="false" aria-labelledby="auto-approve-title auto-approve-label" disabled>
+            <span id="auto-approve-label">Đang tải…</span>
+            <i aria-hidden="true"></i>
+          </button>
+        </section>
         <p id="admin-status" role="status">Đang tải dữ liệu…</p>
         <section id="admin-content"></section>
       </section>

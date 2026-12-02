@@ -26,6 +26,8 @@ const state = {
   feedback: [],
   comments: [],
   emails: new Map(),
+  autoApprove: null,
+  autoApproveSaving: false,
   collapsed: new Map(),
   filters: new Set(),
   sort: 'pending',
@@ -99,6 +101,7 @@ async function init() {
     button.onclick = () => signIn(button.dataset.auth);
   });
   $('#refresh-admin').onclick = load;
+  $('#auto-approve-toggle').onclick = updateAutoApprove;
   document.querySelectorAll('[data-view]').forEach(button => {
     button.onclick = () => {
       state.view = button.dataset.view;
@@ -195,7 +198,7 @@ async function verifyAdmin() {
 async function load() {
   if (!state.session) return;
   $('#admin-status').textContent = 'Đang tải dữ liệu…';
-  const [feedback, comments] = await Promise.all([
+  const [feedback, comments, settings] = await Promise.all([
     state.client
       .from('feedback')
       .select('id,scope,place_id,latitude,longitude,category,title,body,visibility,status,is_anonymous,anonymous_name,author_id,deleted_at,deleted_by,created_at,author:profiles(display_name)')
@@ -206,7 +209,12 @@ async function load() {
       .from('feedback_comments')
       .select('id,feedback_id,body,status,is_anonymous,anonymous_name,author_id,deleted_at,deleted_by,created_at,author:profiles(display_name)')
       .order('created_at', { ascending: false })
-      .limit(300)
+      .limit(300),
+    state.client
+      .from('feedback_settings')
+      .select('auto_approve')
+      .eq('id', 1)
+      .single()
   ]);
   if (feedback.error || comments.error) {
     const error = feedback.error || comments.error;
@@ -215,6 +223,8 @@ async function load() {
   }
   state.feedback = feedback.data ?? [];
   state.comments = comments.data ?? [];
+  state.autoApprove = settings.error ? null : Boolean(settings.data?.auto_approve);
+  renderAutoApprove();
   const userIds = [...new Set([
     ...state.feedback.map(item => item.author_id),
     ...state.comments.map(item => item.author_id)
@@ -231,8 +241,46 @@ async function load() {
     ...state.feedback,
     ...state.comments
   ].filter(item => !item.deleted_at && item.status === 'pending').length;
-  $('#admin-status').textContent = `${state.feedback.length} góp ý · ${state.comments.length} bình luận.`;
+  $('#admin-status').textContent = settings.error
+    ? `${state.feedback.length} góp ý · ${state.comments.length} bình luận. Không tải được chế độ duyệt tự động: ${supabaseErrorMessage(settings.error)}`
+    : `${state.feedback.length} góp ý · ${state.comments.length} bình luận.`;
   render();
+}
+
+function renderAutoApprove() {
+  const toggle = $('#auto-approve-toggle');
+  const label = $('#auto-approve-label');
+  const description = $('#auto-approve-description');
+  toggle.disabled = state.autoApprove === null || state.autoApproveSaving;
+  toggle.setAttribute('aria-checked', String(Boolean(state.autoApprove)));
+  label.textContent = state.autoApprove === null
+    ? 'Không tải được cấu hình'
+    : state.autoApprove
+      ? 'Đang tự duyệt'
+      : 'Đang chờ quản trị duyệt';
+  description.textContent = state.autoApprove
+    ? 'Góp ý và bình luận mới do tài khoản đã đăng nhập gửi sẽ được duyệt ngay.'
+    : 'Góp ý và bình luận mới sẽ vào hàng chờ duyệt. Nội dung cũ không thay đổi.';
+}
+
+async function updateAutoApprove() {
+  if (state.autoApprove === null || state.autoApproveSaving) return;
+  const next = !state.autoApprove;
+  state.autoApproveSaving = true;
+  renderAutoApprove();
+  const { data, error } = await state.client
+    .rpc('set_feedback_auto_approve', { enabled: next });
+  state.autoApproveSaving = false;
+  if (error) {
+    $('#admin-status').textContent = `Không đổi được chế độ duyệt: ${supabaseErrorMessage(error)}`;
+    renderAutoApprove();
+    return;
+  }
+  state.autoApprove = Boolean(data);
+  $('#admin-status').textContent = state.autoApprove
+    ? 'Đã bật tự duyệt cho góp ý và bình luận mới.'
+    : 'Đã tắt tự duyệt. Nội dung mới sẽ vào hàng chờ quản trị.';
+  renderAutoApprove();
 }
 
 function render() {

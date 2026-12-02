@@ -201,6 +201,10 @@ test('priority OSM footprints become detailed roofed models instead of skeleton 
       if(['581','583','585','587','591'].some(suffix=>id.endsWith(suffix))){
         assert.ok(model.getObjectByName(`${id}/awning-roof`),id);
       }
+      if(id==='way/428165577'){
+        assert.ok(model.getObjectByName(`${id}/entrance-canopy`),id);
+        assert.ok(model.getObjectByName(`${id}/sign`),id);
+      }
     }
     assert.ok(scene.getObjectByName('way/428165576/upper-tiled-footprint-roof'));
   }finally{
@@ -233,7 +237,7 @@ test('landscape replacement removes an unrefined box and keeps the real footprin
 
 test('footprint model factory validates supported styles and input',()=>{
   assert.deepEqual(footprintBuildingStyles,[
-    'exhibition-court','memorial-annex','registration-hall','service-house',
+    'reception-hall','memorial-annex','registration-hall','service-house',
     'parking-office','service-kiosk'
   ]);
   const ring=[[0,0],[4,0],[4,3],[0,3],[0,0]];
