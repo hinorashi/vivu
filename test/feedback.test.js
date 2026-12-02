@@ -3,6 +3,7 @@ import assert from 'node:assert/strict';
 import {
   FeedbackValidationError,
   moderateFeedback,
+  publicAuthorName,
   publicFeedbackTarget,
   validateFeedback
 } from '../src/feedback-domain.js';
@@ -51,4 +52,20 @@ test('keeps a valid location as a public target', () => {
 test('flags unsafe language for admin review', () => {
   assert.equal(moderateFeedback('Nội dung bình thường.').flagged, false);
   assert.deepEqual(moderateFeedback('đm đồ ngốc').reasons, ['tục tĩu', 'xúc phạm']);
+});
+
+test('public author labels show email but keep anonymous identity private', () => {
+  assert.equal(publicAuthorName({
+    is_anonymous: false,
+    author_name: 'Người tham quan',
+    author_email: 'reader@example.com',
+    author: { display_name: 'Không được dùng khi đã snapshot' }
+  }), 'Người tham quan (reader@example.com)');
+  assert.equal(publicAuthorName({
+    is_anonymous: true,
+    anonymous_name: 'Bí danh 1',
+    author_name: 'Tên thật',
+    author_email: 'real@example.com',
+    author: { display_name: 'Tên thật' }
+  }), 'Bí danh 1 (ẩn danh)');
 });

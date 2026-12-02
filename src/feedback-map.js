@@ -3,6 +3,7 @@ import { project, unproject } from './map.js';
 import {
   FeedbackValidationError,
   feedbackCategories,
+  publicAuthorName,
   validateFeedback
 } from './feedback-domain.js';
 import { supabaseClientOptions, supabaseConfig as config } from './supabase-config.js';
@@ -133,7 +134,7 @@ export function createFeedbackMap({
     if (!state.client) return;
     const { data, error } = await state.client
       .from('feedback')
-      .select('id,scope,place_id,latitude,longitude,category,title,body,status,is_anonymous,anonymous_name,author_id,created_at,author:profiles(display_name,avatar_url)')
+      .select('id,scope,place_id,latitude,longitude,category,title,body,status,is_anonymous,anonymous_name,author_name,author_email,author_id,created_at')
       .eq('visibility', 'public')
       .in('status', ['approved', 'resolved'])
       .order('created_at', { ascending: false })
@@ -261,7 +262,7 @@ export function createFeedbackMap({
     if (!state.client) return;
     const { data, error } = await state.client
       .from('feedback_comments')
-      .select('id,body,status,is_anonymous,anonymous_name,author_id,created_at,author:profiles(display_name,avatar_url)')
+      .select('id,body,status,is_anonymous,anonymous_name,author_name,author_email,author_id,created_at')
       .eq('feedback_id', feedbackId)
       .order('created_at');
     if (error) {
@@ -374,8 +375,7 @@ export function createFeedbackMap({
   }
 
   function publicName(item) {
-    if (item.is_anonymous) return `${item.anonymous_name?.trim() || 'Bí danh'} (ẩn danh)`;
-    return item.author?.display_name || 'Người dùng Vi Vu';
+    return publicAuthorName(item);
   }
 
   function targetLabel(item) {

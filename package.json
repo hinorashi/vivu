@@ -15,7 +15,9 @@
     "port:kill": "node scripts/kill-port.mjs",
     "db:login": "supabase login",
     "db:link": "supabase link",
-    "db:push": "supabase db push",
+    "db:push": "supabase db push --remote",
+    "db:push:dev": "node scripts/push-supabase.mjs --env dev",
+    "db:push:prod": "node scripts/push-supabase.mjs --env prod",
     "admin:grant": "node scripts/set-admin.mjs",
     "admin:grant:dev": "node scripts/set-admin.mjs --env dev",
     "admin:grant:prod": "node scripts/set-admin.mjs --env prod"

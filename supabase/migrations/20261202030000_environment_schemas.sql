@@ -10,6 +10,8 @@ language plpgsql
 security definer
 set search_path = public
 as $$
+declare
+  policy record;
 begin
   if target_schema not in ('vivu_dev', 'vivu_prod') then
     raise exception 'Schema môi trường không hợp lệ: %', target_schema;
@@ -17,6 +19,10 @@ begin
 
   execute format(
     'create table if not exists %I.profiles (like public.profiles including all)',
+    target_schema
+  );
+  execute format(
+    'alter table %I.profiles drop constraint if exists profiles_id_fkey',
     target_schema
   );
   execute format(
@@ -29,6 +35,10 @@ begin
     target_schema
   );
   execute format(
+    'alter table %I.admins drop constraint if exists admins_user_id_fkey',
+    target_schema
+  );
+  execute format(
     'alter table %I.admins add constraint admins_user_id_fkey '
     'foreign key (user_id) references auth.users(id) on delete cascade',
     target_schema
@@ -38,9 +48,17 @@ begin
     target_schema
   );
   execute format(
+    'alter table %I.feedback drop constraint if exists feedback_author_id_fkey',
+    target_schema
+  );
+  execute format(
     'alter table %I.feedback add constraint feedback_author_id_fkey '
     'foreign key (author_id) references %I.profiles(id) on delete cascade',
     target_schema,
+    target_schema
+  );
+  execute format(
+    'alter table %I.feedback drop constraint if exists feedback_deleted_by_fkey',
     target_schema
   );
   execute format(
@@ -53,15 +71,30 @@ begin
     target_schema
   );
   execute format(
+    'alter table %I.feedback_comments '
+    'drop constraint if exists feedback_comments_feedback_id_fkey',
+    target_schema
+  );
+  execute format(
     'alter table %I.feedback_comments add constraint feedback_comments_feedback_id_fkey '
     'foreign key (feedback_id) references %I.feedback(id) on delete cascade',
     target_schema,
     target_schema
   );
   execute format(
+    'alter table %I.feedback_comments '
+    'drop constraint if exists feedback_comments_author_id_fkey',
+    target_schema
+  );
+  execute format(
     'alter table %I.feedback_comments add constraint feedback_comments_author_id_fkey '
     'foreign key (author_id) references %I.profiles(id) on delete cascade',
     target_schema,
+    target_schema
+  );
+  execute format(
+    'alter table %I.feedback_comments '
+    'drop constraint if exists feedback_comments_deleted_by_fkey',
     target_schema
   );
   execute format(
@@ -74,9 +107,19 @@ begin
     target_schema
   );
   execute format(
+    'alter table %I.feedback_events '
+    'drop constraint if exists feedback_events_feedback_id_fkey',
+    target_schema
+  );
+  execute format(
     'alter table %I.feedback_events add constraint feedback_events_feedback_id_fkey '
     'foreign key (feedback_id) references %I.feedback(id) on delete cascade',
     target_schema,
+    target_schema
+  );
+  execute format(
+    'alter table %I.feedback_events '
+    'drop constraint if exists feedback_events_actor_id_fkey',
     target_schema
   );
   execute format(
@@ -87,6 +130,16 @@ begin
   execute format(
     'create table if not exists %I.feedback_comment_events '
     '(like public.feedback_comment_events including all)',
+    target_schema
+  );
+  execute format(
+    'alter table %I.feedback_comment_events '
+    'drop constraint if exists feedback_comment_events_comment_id_fkey',
+    target_schema
+  );
+  execute format(
+    'alter table %I.feedback_comment_events '
+    'drop constraint if exists feedback_comment_events_actor_id_fkey',
     target_schema
   );
   execute format(
@@ -314,6 +367,34 @@ begin
     'alter table %I.feedback_comment_events enable row level security',
     target_schema
   );
+
+  for policy in
+    select table_name, policy_name
+    from (values
+      ('profiles', 'Public profiles are readable'),
+      ('profiles', 'Users update own profile'),
+      ('admins', 'Admins read own membership'),
+      ('feedback', 'Public approved feedback is readable'),
+      ('feedback', 'Users read own feedback'),
+      ('feedback', 'Admins read all feedback'),
+      ('feedback', 'Authenticated users create pending feedback'),
+      ('feedback', 'Admins moderate feedback'),
+      ('feedback_comments', 'Approved comments are readable'),
+      ('feedback_comments', 'Users read own comments'),
+      ('feedback_comments', 'Admins read all comments'),
+      ('feedback_comments', 'Authenticated users comment on public feedback'),
+      ('feedback_comments', 'Admins moderate comments'),
+      ('feedback_events', 'Admins read moderation events'),
+      ('feedback_comment_events', 'Admins read comment moderation events')
+    ) as policies(table_name, policy_name)
+  loop
+    execute format(
+      'drop policy if exists %I on %I.%I',
+      policy.policy_name,
+      target_schema,
+      policy.table_name
+    );
+  end loop;
 
   execute format(
     $sql$

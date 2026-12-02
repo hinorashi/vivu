@@ -101,3 +101,14 @@ export function publicFeedbackTarget(feedback) {
   if (feedback.scope === 'place') return feedback.placeId;
   return `${Number(feedback.latitude).toFixed(6)},${Number(feedback.longitude).toFixed(6)}`;
 }
+
+export function publicAuthorName(item) {
+  if (item.is_anonymous) {
+    return `${item.anonymous_name?.trim() || 'Bí danh'} (ẩn danh)`;
+  }
+  const name = item.author_name?.trim()
+    || item.author?.display_name?.trim()
+    || 'Người dùng Vi Vu';
+  const email = item.author_email?.trim();
+  return email ? `${name} (${email})` : name;
+}

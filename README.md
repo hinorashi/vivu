@@ -33,7 +33,7 @@ Góp ý là một lớp tương tác trong bản đồ, không phải form tách
 2. Nút **Ghim góp ý trên bản đồ** ở khu thông tin mở form cho địa điểm Vi Vu đang chọn và tự gắn `place_id`.
 3. Trong panel góp ý, bấm **Góp ý trên bản đồ** để chuyển chuột thành pin nhấp nháy rồi chọn trực tiếp một tọa độ trong cảnh 3D.
 4. Bấm nhãn loại góp ý để chọn; bấm lại để bỏ chọn. Không chọn loại nào được lưu thành `Góp ý chung`.
-5. Thêm mô tả, chọn công khai/riêng và tùy chọn ẩn danh. Khi ẩn danh, bí danh được lưu trong hồ sơ để tái sử dụng; bản sao tại thời điểm gửi gắn cùng góp ý/bình luận.
+5. Thêm mô tả, chọn công khai/riêng và tùy chọn ẩn danh. Nội dung không ẩn danh hiển thị `tên (email)` bằng snapshot tại thời điểm gửi. Khi ẩn danh, snapshot công khai chỉ chứa bí danh và giao diện hiển thị dạng `Bí danh (ẩn danh)`; bí danh cũng được lưu trong hồ sơ để tái sử dụng.
 6. Trả lời một thread; bình luận mới cũng chờ duyệt để tránh spam và ngôn từ không phù hợp. Tác giả có thể xóa mềm góp ý hoặc bình luận của mình; nội dung biến khỏi giao diện nhưng vẫn hiện trong nhật ký quản trị.
 
 Pin công khai được project vào cùng camera/tọa độ của bản đồ. Thay đổi feedback, trạng thái và bình luận được Realtime đồng bộ cho các khách đang xem; riêng tư và nội dung `pending/rejected` bị Row Level Security chặn khỏi frontend công khai.
@@ -57,14 +57,11 @@ Nên dùng **hai Supabase project riêng**, mỗi project chỉ được fronten
    ```powershell
    npm ci
    npm run db:login
-   npm run db:link -- --project-ref <dev-project-ref>
-   npm run db:push
-
-   npm run db:link -- --project-ref <prod-project-ref>
-   npm run db:push
+   npm run db:push:dev
+   npm run db:push:prod
    ```
 
-   CLI lưu project link local; migration vẫn nằm trong `supabase/migrations/` và có lịch sử áp dụng trong database.
+   `db:push:dev` và `db:push:prod` đọc Project URL từ `.env.dev`/`.env.prod`, tự liên kết đúng project rồi chạy `db push --remote`. Hai lệnh không ghi đè cấu hình môi trường của nhau; lệnh sau thay project liên kết cục bộ. Có thể truyền cờ CLI như `npm run db:push:dev -- --dry-run`. Lệnh `npm run db:push` vẫn dùng project đang liên kết gần nhất. Nếu cố ý dùng local stack, chạy `npx supabase start` rồi `npx supabase db push`. Migration vẫn nằm trong `supabase/migrations/` và có lịch sử áp dụng trong database.
 5. Trong **Authentication → URL Configuration** của từng project, thêm URL GitHub Pages và URL phát triển vào Redirect URLs. Site URL production nên là URL trang chủ chính thức.
 6. Bật Google/Facebook trong **Authentication → Providers**, lưu Client Secret chỉ trong Supabase Dashboard. Cấu hình từng provider theo các mục bên dưới.
 7. Đăng nhập tài khoản quản trị một lần qua [trang admin](./admin.html). Nếu chưa có quyền, trang sẽ hiện email + UUID của phiên hiện tại và nút copy lệnh cấp quyền đúng profile.
