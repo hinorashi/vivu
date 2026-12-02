@@ -25,11 +25,12 @@ jobs:
       - run: npm test
       - run: npm run graph:check
       - run: npm run build
-        env:
-          VITE_SUPABASE_PROFILE: prod
-          VITE_SUPABASE_SCHEMA: vivu_prod
-          VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
-          VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
+        # ko cần bảo mật nên dùng .env.prod luôn
+        # env:
+          # VITE_SUPABASE_PROFILE: prod
+          # VITE_SUPABASE_SCHEMA: vivu_prod
+          # VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
+          # VITE_SUPABASE_PUBLISHABLE_KEY: ${{ vars.VITE_SUPABASE_PUBLISHABLE_KEY }}
       - uses: actions/upload-pages-artifact@fc324d3547104276b827a68afc52ff2a11cc49c9 # v5
         with:
           path: dist
