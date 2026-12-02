@@ -173,7 +173,8 @@ function renderSession() {
   greeting.textContent = `Xin chào ${displayName}`;
   const logout = document.createElement('button');
   logout.type = 'button';
-  logout.textContent = 'Đăng xuất';
+  logout.className = 'ui-button ui-button--ghost ui-button--small';
+  logout.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 5h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-4m-3-4-3-3 3-3m-3 3h11"/></svg><span>Đăng xuất</span>';
   logout.onclick = () => adminState.client.auth.signOut();
   container.append(greeting, logout);
 }

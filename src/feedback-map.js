@@ -604,9 +604,11 @@ export function createFeedbackMap({
 
   function renderPanel() {
     const login = $('#header-login');
+    const adminLink = $('#header-admin-link');
     const sessionGroup = $('#header-session');
     const greeting = $('#header-greeting');
     if (login) login.hidden = !feedbackAvailable || Boolean(state.session);
+    if (adminLink) adminLink.hidden = !state.session;
     if (sessionGroup) sessionGroup.hidden = !state.session;
     if (greeting) {
       greeting.textContent = state.session ? `Xin chào ${sessionDisplayName(state.session)}` : '';

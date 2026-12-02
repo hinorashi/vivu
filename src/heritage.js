@@ -29,12 +29,21 @@ const halls = {
   'way/428165593':['lao',5,95],
   ...Object.fromEntries(villageHouses.map(h=>[h.id,[h.style,...h.eye]]))
 };
-// Mặt bằng OSM is the position source. The architecture is an illustrative reconstruction
-// from exterior/nearby VR360 views: node55–56 for the exhibition court, nodes 164–173
-// for the memorial complex. Exact façades and internal layout are not surveyed.
+// Mặt bằng OSM là nguồn vị trí. Kiến trúc được phỏng dựng từ VR360: node55–56
+// cho khu trưng bày, node80 cho khu đăng ký, node67 cho dịch vụ bãi xe và
+// node164–173 cho cụm lưu niệm. Mặt tiền, kích thước chi tiết và bố trí bên trong
+// chưa được đo đạc; các quầy không có tên hoặc công năng chứng minh được chỉ là minh họa.
 const footprintHalls={
   'way/428165577':'exhibition-court',
-  'way/428165576':'memorial-annex'
+  'way/428165576':'memorial-annex',
+  'way/428165579':'registration-hall',
+  'way/428165592':'service-house',
+  'way/428165595':'parking-office',
+  'way/428165581':'service-kiosk',
+  'way/428165583':'service-kiosk',
+  'way/428165585':'service-kiosk',
+  'way/428165587':'service-kiosk',
+  'way/428165591':'service-kiosk'
 };
 
 function place(model,id,scene,x,z,yaw=0) {

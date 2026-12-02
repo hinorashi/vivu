@@ -131,7 +131,8 @@ function renderAuth() {
   name.textContent = `Xin chào ${displayName}`;
   const logout = document.createElement('button');
   logout.type = 'button';
-  logout.textContent = 'Đăng xuất';
+  logout.className = 'ui-button ui-button--ghost ui-button--small';
+  logout.innerHTML = '<svg aria-hidden="true" viewBox="0 0 24 24"><path d="M14 5h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-4m-3-4-3-3 3-3m-3 3h11"/></svg><span>Đăng xuất</span>';
   logout.onclick = () => state.client.auth.signOut();
   $('#admin-session').append(name, logout);
 }
@@ -247,6 +248,13 @@ function statusLabel(item) {
   return 'Chờ duyệt';
 }
 
+function commentStatusLabel(item) {
+  if (item.deleted_at) return 'Đã xóa';
+  if (item.status === 'pending') return 'Chờ duyệt';
+  if (item.status === 'rejected') return 'Đang ẩn';
+  return 'Đã duyệt';
+}
+
 function feedbackActions(item) {
   if (item.deleted_at) return '<span class="audit-note">Chỉ còn trong nhật ký quản trị; không hiện công khai.</span>';
   const isVisible = visibleStatuses.has(item.status);
@@ -256,7 +264,7 @@ function feedbackActions(item) {
         <span>${isVisible ? 'Hiện' : 'Ẩn'}</span>
         <i aria-hidden="true"></i>
       </button>
-      <button type="button" class="danger review-delete" data-action="delete" data-id="${item.id}"
+      <button type="button" class="ui-button ui-button--danger ui-button--icon review-delete" data-action="delete" data-id="${item.id}"
         aria-label="Xóa góp ý" title="Xóa góp ý">${adminIcon('trash')}</button>`;
 }
 
@@ -316,10 +324,16 @@ function renderFeedback() {
         const pendingComments = comments.filter(comment =>
           !comment.deleted_at && comment.status === 'pending').length;
         const collapsed = state.collapsed.get(item.id);
+        const bodyId = `review-card-body-${item.id}`;
         return `
         <article class="review-card ${item.deleted_at ? 'deleted' : ''}">
           <div class="review-title-row">
-            <h2>${escapeHtml(item.title)}</h2>
+            <h2>
+              <button class="review-title-toggle" type="button" data-thread-toggle="${item.id}"
+                aria-expanded="${!collapsed}" aria-controls="${bodyId}">
+                ${escapeHtml(item.title)}
+              </button>
+            </h2>
             <div class="review-card-controls">
               <label class="review-resolved">
                 <input type="checkbox" data-resolved="${item.id}"
@@ -334,11 +348,11 @@ function renderFeedback() {
           </div>
           <div class="review-card-summary">
             <span class="status ${item.deleted_at ? 'deleted' : item.status}">${escapeHtml(statusLabel(item))}</span>
-            <span>${escapeHtml(categoryLabels[item.category] || item.category)}</span>
+            <span class="review-category category-${escapeHtml(item.category)}">${escapeHtml(categoryLabels[item.category] || item.category)}</span>
             <span>${comments.length} bình luận${pendingComments ? ` · ${pendingComments} chờ duyệt` : ''}</span>
             <time>${escapeHtml(date(item.created_at))}</time>
           </div>
-          <div class="review-card-body" ${collapsed ? 'hidden' : ''}>
+          <div id="${bodyId}" class="review-card-body" ${collapsed ? 'hidden' : ''}>
             <p>${escapeHtml(item.body)}</p>
             <div class="review-target"><b>${escapeHtml(target(item))}</b><span>${item.visibility === 'private' ? 'Riêng tư' : 'Công khai'} · ${escapeHtml(adminAuthorName(item, state.emails))}</span></div>
             ${item.scope === 'place' ? `<a href="./?place=${encodeURIComponent(item.place_id)}" target="_blank" rel="noreferrer">Mở điểm trong Vi Vu ↗</a>` : ''}
@@ -457,7 +471,7 @@ function renderThreadComments(comments) {
             <div class="comment-branch" aria-hidden="true"></div>
             <div>
               <div class="comment-item-top">
-                <div class="review-meta"><span class="status ${item.deleted_at ? 'deleted' : item.status}">${escapeHtml(statusLabel(item))}</span><time>${escapeHtml(date(item.created_at))}</time></div>
+                <div class="review-meta"><span class="status ${item.deleted_at ? 'deleted' : item.status}">${escapeHtml(commentStatusLabel(item))}</span><time>${escapeHtml(date(item.created_at))}</time></div>
                 ${item.deleted_at ? '' : `<div class="review-actions">
                     <button class="visibility-toggle" type="button" role="switch" data-comment-action="visibility"
                       data-id="${item.id}" aria-checked="${visibleStatuses.has(item.status)}"
@@ -466,7 +480,7 @@ function renderThreadComments(comments) {
                       <span>${visibleStatuses.has(item.status) ? 'Hiện' : 'Ẩn'}</span>
                       <i aria-hidden="true"></i>
                     </button>
-                    <button type="button" class="danger review-delete" data-comment-action="delete"
+                    <button type="button" class="ui-button ui-button--danger ui-button--icon review-delete" data-comment-action="delete"
                       data-id="${item.id}" aria-label="Xóa bình luận" title="Xóa bình luận">${adminIcon('trash')}</button>
                   </div>`}
               </div>

@@ -5,7 +5,10 @@ import { thatchDoorway } from '../house-access.js';
 // Variants are additive: keep old styles and add e.g. `memorial-v2` when a design changes.
 export const buildingStyles = ['thatch','kitchen','memorial','dinh','nhatho','vanhoa',
   'baiduong','trungbay','memorial-v2','ngoi-tre','nha-go','loren','lao','den','thatch-open'];
-export const footprintBuildingStyles = ['exhibition-court','memorial-annex'];
+export const footprintBuildingStyles = [
+  'exhibition-court','memorial-annex','registration-hall','service-house',
+  'parking-office','service-kiosk'
+];
 
 function footprintShape(points, scale=1) {
   return new T.Shape(points.slice(0, -1).map(([x,z])=>new T.Vector2(x*scale,-z*scale)));
@@ -29,11 +32,14 @@ export function createFootprintBuilding(style, points, assets) {
   const {part,box,beam,textured,finish}=modelBuilder();
   const ring=points.map(([x,z])=>[x,z]);
   if(ring[0][0]!==ring.at(-1)[0]||ring[0][1]!==ring.at(-1)[1])ring.push([...ring[0]]);
-  const annex=style==='memorial-annex';
-  const height=annex?3.8:3.25;
-  const wallColor=annex?'#9d6b4f':'#d8cdb6';
-  const trimColor=annex?'#6e3024':'#8d5d43';
-  const glassColor=annex?'#4f625d':'#78958d';
+  const annex=style==='memorial-annex', registration=style==='registration-hall';
+  const kiosk=style==='service-kiosk', parking=style==='parking-office';
+  const height=kiosk?2.8:parking?3.15:registration?3.55:annex?3.8:3.25;
+  const wallColor=registration?'#c76845':parking?'#d4c9b2':kiosk?'#dfcfad':
+    annex?'#9d6b4f':'#d8cdb6';
+  const trimColor=registration?'#8c3829':parking?'#745441':kiosk?'#8a4b32':
+    annex?'#6e3024':'#8d5d43';
+  const glassColor=registration?'#51736b':parking?'#617b76':'#78958d';
   const wallGeometry=new T.ExtrudeGeometry(footprintShape(ring),{
     depth:height,bevelEnabled:false
   }).rotateX(-Math.PI/2);
@@ -79,6 +85,34 @@ export function createFootprintBuilding(style, points, assets) {
     part('#7b4935',clerestory);
     footprintRoof(footprintShape(ring,.62),assets.tile,height+clerestoryHeight,.3,
       {textured},'upper-tiled-footprint-roof');
+  }else if(registration){
+    const lengths=ring.slice(0,-1).map((p,i)=>[
+      Math.hypot(ring[i+1][0]-p[0],ring[i+1][1]-p[1]),p,ring[i+1]
+    ]).sort((a,b)=>b[0]-a[0]);
+    const [,a,b]=lengths[0],length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+    const angle=Math.atan2(b[1]-a[1],b[0]-a[0]);
+    const mid=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+    part('#7f3327',new T.BoxGeometry(length*.92,.28,.18).rotateY(-angle),
+      mid[0],height+.08,mid[1]);
+    for(let i=-2;i<=2;i++){
+      const x=mid[0]+Math.cos(angle)*length*i/6;
+      const z=mid[1]+Math.sin(angle)*length*i/6;
+      part('#7f3327',new T.CylinderGeometry(.11,.14,height-.15,10),
+        x,(height-.15)/2+.15,z);
+    }
+  }else if(kiosk){
+    const roof=footprintShape(ring,.92);
+    footprintRoof(roof,assets.tile,height+.12,.38,{textured},'awning-roof');
+    const edges=ring.slice(0,-1).map((p,i)=>[
+      Math.hypot(ring[i+1][0]-p[0],ring[i+1][1]-p[1]),p,ring[i+1]
+    ]).sort((a,b)=>b[0]-a[0]);
+    const [,a,b]=edges[0],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+    const normal=[-dz/length,dx/length];
+    for(let i=-1;i<=1;i++){
+      const t=.5+i*.22;
+      part(trimColor,new T.CylinderGeometry(.08,.11,height+.1,8),
+        a[0]+dx*t+normal[0]*.2,(height+.1)/2,a[1]+dz*t+normal[1]*.2);
+    }
   }else{
     const lengths=ring.slice(0,-1).map((p,i)=>[
       Math.hypot(ring[i+1][0]-p[0],ring[i+1][1]-p[1]),p,ring[i+1]
@@ -87,7 +121,9 @@ export function createFootprintBuilding(style, points, assets) {
     box('#80604b',(a[0]+b[0])/2,height+.55,(a[1]+b[1])/2,
       Math.max(4,Math.hypot(b[0]-a[0],b[1]-a[1])*.72),.25,.24);
   }
-  return finish();
+  const root=finish();
+  root.userData.confidence='estimated';
+  return root;
 }
 
 export function createBuilding(style, w, depth, assets) {

@@ -188,14 +188,19 @@ test('priority OSM footprints become detailed roofed models instead of skeleton 
   globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){}})})};
   try{
     const resources=assets(),scene=new T.Scene();
-    for(const id of ['way/428165577','way/428165576']){
+    for(const id of ['way/428165577','way/428165576','way/428165579','way/428165592',
+      'way/428165595','way/428165581','way/428165583','way/428165585','way/428165587','way/428165591']){
       const feature=map.features.find(f=>f.id===id);
       assert.ok(drawHeritage(feature,scene,resources),id);
       const model=scene.getObjectByName(id),bounds=new T.Box3().setFromObject(model);
       assert.ok(model.children.length>=3,id);
-      assert.ok(bounds.max.y>(id.endsWith('576')?5:3.5),id);
+      assert.equal(model.userData.confidence,'estimated',id);
+      assert.ok(bounds.max.y>(id.endsWith('576')?5:2.5),id);
       assert.ok(model.getObjectByName(`${id}/tiled-footprint-roof`),id);
       assert.equal(model.getObjectByName(`${id}/tiled-footprint-roof`).material,resources.tile,id);
+      if(['581','583','585','587','591'].some(suffix=>id.endsWith(suffix))){
+        assert.ok(model.getObjectByName(`${id}/awning-roof`),id);
+      }
     }
     assert.ok(scene.getObjectByName('way/428165576/upper-tiled-footprint-roof'));
   }finally{
@@ -227,7 +232,10 @@ test('landscape replacement removes an unrefined box and keeps the real footprin
 });
 
 test('footprint model factory validates supported styles and input',()=>{
-  assert.deepEqual(footprintBuildingStyles,['exhibition-court','memorial-annex']);
+  assert.deepEqual(footprintBuildingStyles,[
+    'exhibition-court','memorial-annex','registration-hall','service-house',
+    'parking-office','service-kiosk'
+  ]);
   const ring=[[0,0],[4,0],[4,3],[0,3],[0,0]];
   assert.throws(()=>createFootprintBuilding('unknown',ring,assets()),/không hợp lệ/);
   assert.throws(()=>createFootprintBuilding('exhibition-court',ring,{}),/không hợp lệ/);
