@@ -60,6 +60,14 @@ test('moderation filters sort trending and paginate stable pages', () => {
     ['two']
   );
   assert.deepEqual(
+    filterModerationItems(
+      [...items, { id: 'hidden', status: 'rejected', created_at: '2026-12-03' }],
+      new Set(['hidden']),
+      groups
+    ).map(item => item.id),
+    ['hidden']
+  );
+  assert.deepEqual(
     sortModerationItems(items, groups, 'comments', 'desc').map(item => item.id),
     ['one', 'two']
   );

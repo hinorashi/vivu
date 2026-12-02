@@ -38,8 +38,11 @@ export function filterModerationItems(
     const hasAnonymous = item.is_anonymous || comments.some(comment => comment.is_anonymous);
     const hasPending = item.status === 'pending'
       || comments.some(comment => !comment.deleted_at && comment.status === 'pending');
+    const hasHidden = item.status === 'rejected'
+      || comments.some(comment => !comment.deleted_at && comment.status === 'rejected');
     if (filters.has('anonymous') && !hasAnonymous) return false;
     if (filters.has('pending') && !hasPending) return false;
+    if (filters.has('hidden') && !hasHidden) return false;
     return true;
   });
 }

@@ -421,9 +421,18 @@ export function createFeedbackMap({
 
   function feedbackStatusLabel(status) {
     if (status === 'resolved') return 'Đã xử lý';
-    if (status === 'approved') return 'Đang xử lý';
+    if (status === 'approved') return '';
     return 'Chờ kiểm duyệt';
   }
+
+  function feedbackStatusBadge(item) {
+    const label = feedbackStatusLabel(item.status);
+    return label
+      ? `<span class="feedback-status ${escapeHtml(item.status)}">${label}</span>`
+      : '';
+  }
+
+  const resolvedIcon = '<svg class="feedback-resolved-icon" viewBox="0 0 24 24" role="img" aria-label="Đã xử lý"><circle cx="12" cy="12" r="9"/><path d="m7.5 12 3 3 6-6.5"/></svg>';
 
   function renderFeed() {
     const items = state.group ?? state.feedback.filter(item =>
@@ -431,16 +440,17 @@ export function createFeedbackMap({
     const cards = items.map(item => {
       const commentCount = Number(item.comments?.[0]?.count ?? state.comments.get(item.id)?.length ?? 0);
       return `
-        <div class="feedback-card-shell">
+        <div class="feedback-card-shell ${item.status === 'resolved' ? 'is-resolved' : ''}">
           <button class="feedback-card" type="button" data-feedback-id="${escapeHtml(item.id)}">
             <span class="feedback-title-row">
               <strong>${escapeHtml(item.title)}</strong>
+              ${item.status === 'resolved' ? resolvedIcon : ''}
               ${item.status === 'pending' ? '<span class="feedback-private-note">Chỉ bạn đang thấy</span>' : ''}
             </span>
             <span class="feedback-badges">
               <span class="feedback-scope">${escapeHtml(targetLabel(item))}</span>
               <span class="feedback-kind ${categoryClass(item.category)}">${escapeHtml(categoryLabels[item.category])}</span>
-              <span class="feedback-status ${escapeHtml(item.status)}">${feedbackStatusLabel(item.status)}</span>
+              ${feedbackStatusBadge(item)}
             </span>
             <span class="feedback-excerpt">${escapeHtml(item.body)}</span>
             <span class="feedback-card-byline">
@@ -496,13 +506,14 @@ export function createFeedbackMap({
         <button type="button" data-feedback-action="close" aria-label="Đóng">×</button>
       </div>
       <div class="feedback-thread-scroll">
-        <article class="feedback-original">
+        <article class="feedback-original ${item.status === 'resolved' ? 'is-resolved' : ''}">
           <div class="feedback-card-topline">
             <span class="feedback-badges">
               <span class="feedback-scope">${escapeHtml(targetLabel(item))}</span>
               <span class="feedback-kind ${categoryClass(item.category)}">${escapeHtml(categoryLabels[item.category])}</span>
-              <span class="feedback-status ${escapeHtml(item.status)}">${feedbackStatusLabel(item.status)}</span>
+              ${feedbackStatusBadge(item)}
             </span>
+            ${item.status === 'resolved' ? resolvedIcon : ''}
             ${item.author_id === state.session?.user.id ? `<button class="feedback-delete-own" type="button" data-delete-feedback="${escapeHtml(item.id)}">Xóa góp ý</button>` : ''}
           </div>
           <p class="feedback-thread-body">${escapeHtml(item.body)}</p>

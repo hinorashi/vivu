@@ -244,7 +244,7 @@ function statusLabel(item) {
   if (item.status === 'resolved') return 'Đã xử lý';
   if (item.status === 'approved') return 'Chờ xử lý';
   if (item.status === 'rejected') return 'Đang ẩn';
-  return 'Chờ duyệt · Đang ẩn';
+  return 'Chờ duyệt';
 }
 
 function feedbackActions(item) {
@@ -291,6 +291,7 @@ function renderFeedback() {
         <span>Lọc</span>
         <button type="button" data-admin-filter="anonymous" aria-pressed="${state.filters.has('anonymous')}">${adminIcon('anonymous')}Ẩn danh</button>
         <button type="button" data-admin-filter="pending" aria-pressed="${state.filters.has('pending')}">${adminIcon('pending')}Chờ duyệt</button>
+        <button type="button" data-admin-filter="hidden" aria-pressed="${state.filters.has('hidden')}">${adminIcon('eyeOff')}Đang ẩn</button>
       </div>
       <div class="review-filter-group">
         <span>Sắp xếp</span>
@@ -455,14 +456,12 @@ function renderThreadComments(comments) {
           <article class="comment-tree-item ${item.deleted_at ? 'deleted' : ''}">
             <div class="comment-branch" aria-hidden="true"></div>
             <div>
-              <div class="review-meta"><span class="status ${item.deleted_at ? 'deleted' : item.status}">${escapeHtml(statusLabel(item))}</span><time>${escapeHtml(date(item.created_at))}</time></div>
-              <p>${escapeHtml(item.body)}</p>
-              <div class="review-target"><span>${escapeHtml(adminAuthorName(item, state.emails))}</span></div>
-              ${item.deleted_at
-                ? '<span class="audit-note">Đã ẩn khỏi giao diện và giữ lại trong nhật ký.</span>'
-                : `<div class="review-actions">
+              <div class="comment-item-top">
+                <div class="review-meta"><span class="status ${item.deleted_at ? 'deleted' : item.status}">${escapeHtml(statusLabel(item))}</span><time>${escapeHtml(date(item.created_at))}</time></div>
+                ${item.deleted_at ? '' : `<div class="review-actions">
                     <button class="visibility-toggle" type="button" role="switch" data-comment-action="visibility"
-                      data-id="${item.id}" aria-checked="${visibleStatuses.has(item.status)}">
+                      data-id="${item.id}" aria-checked="${visibleStatuses.has(item.status)}"
+                      aria-label="${visibleStatuses.has(item.status) ? 'Ẩn bình luận' : 'Hiện bình luận'}">
                       ${adminIcon(visibleStatuses.has(item.status) ? 'eye' : 'eyeOff')}
                       <span>${visibleStatuses.has(item.status) ? 'Hiện' : 'Ẩn'}</span>
                       <i aria-hidden="true"></i>
@@ -470,6 +469,10 @@ function renderThreadComments(comments) {
                     <button type="button" class="danger review-delete" data-comment-action="delete"
                       data-id="${item.id}" aria-label="Xóa bình luận" title="Xóa bình luận">${adminIcon('trash')}</button>
                   </div>`}
+              </div>
+              <p>${escapeHtml(item.body)}</p>
+              <div class="review-target"><span>${escapeHtml(adminAuthorName(item, state.emails))}</span></div>
+              ${item.deleted_at ? '<span class="audit-note">Đã ẩn khỏi giao diện và giữ lại trong nhật ký.</span>' : ''}
             </div>
           </article>
         `).join('')}
@@ -507,7 +510,7 @@ function renderDashboard() {
   $('#admin-content').innerHTML = `
     <div class="metric-grid">
       ${['pending', 'approved', 'resolved', 'rejected'].map(status => `
-        <article><small>${({ pending: 'Chờ duyệt · Đang ẩn', approved: 'Chờ xử lý', resolved: 'Đã xử lý', rejected: 'Đang ẩn' })[status]}</small><strong>${counts[status]?.length || 0}</strong></article>
+        <article><small>${({ pending: 'Chờ duyệt', approved: 'Chờ xử lý', resolved: 'Đã xử lý', rejected: 'Đang ẩn' })[status]}</small><strong>${counts[status]?.length || 0}</strong></article>
       `).join('')}
       <article><small>Đã xóa</small><strong>${state.feedback.filter(item => item.deleted_at).length}</strong></article>
     </div>
