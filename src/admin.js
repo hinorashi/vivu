@@ -15,6 +15,7 @@ import {
   supabaseConfig as config
 } from './supabase-config.js';
 import { supabaseErrorMessage } from './supabase-error.js';
+import { toast } from './toast.js';
 
 const $ = selector => document.querySelector(selector);
 const requestedView = new URLSearchParams(location.search).get('view');
@@ -178,8 +179,13 @@ async function verifyAdmin() {
   $('#admin-uuid').textContent = state.session.user.id;
   $('#admin-command').textContent = `npm run admin:grant:${config.profile} -- --email ${JSON.stringify(email)}`;
   $('#copy-admin-command').onclick = async () => {
-    await navigator.clipboard.writeText($('#admin-command').textContent);
-    $('#copy-admin-command').textContent = 'Đã copy lệnh';
+    try {
+      await navigator.clipboard.writeText($('#admin-command').textContent);
+      toast.success('Đã chép lệnh cấp quyền.');
+    } catch (error) {
+      console.error(error);
+      toast.error('Chưa chép được lệnh cấp quyền.');
+    }
   };
   const access = await resolveAdminAccess(state.client, state.session);
   if (access.status !== 'granted') {
@@ -437,7 +443,7 @@ function bindFeedbackActions() {
       const feedback = state.feedback.find(item => item.id === button.dataset.id);
       if (!feedback) return;
       const action = button.dataset.action;
-      if (action === 'delete' && !window.confirm(`Xóa góp ý “${feedback.title}”? Nội dung sẽ được lưu trong nhật ký quản trị nhưng không còn hiện công khai.`)) return;
+      if (action === 'delete' && !await toast.confirmDelete('góp ý này')) return;
       const update = action === 'delete'
         ? { deleted_at: new Date().toISOString(), deleted_by: state.session.user.id }
         : {
@@ -448,8 +454,10 @@ function bindFeedbackActions() {
       const { error } = await state.client.from('feedback').update(update).eq('id', feedback.id);
       if (error) {
         $('#admin-status').textContent = `Không cập nhật được: ${error.message}`;
+        toast.error(`Không cập nhật được góp ý: ${error.message}`);
         return;
       }
+      toast.success(action === 'delete' ? 'Đã xóa góp ý.' : 'Đã cập nhật trạng thái hiển thị.');
       await load();
     };
   });
@@ -495,9 +503,11 @@ function bindThreadControls() {
         .eq('id', input.dataset.resolved);
       if (error) {
         $('#admin-status').textContent = `Không cập nhật được: ${error.message}`;
+        toast.error(`Không cập nhật được góp ý: ${error.message}`);
         input.checked = !input.checked;
         return;
       }
+      toast.success(input.checked ? 'Đã đánh dấu góp ý là đã xử lý.' : 'Đã chuyển góp ý về hàng chờ xử lý.');
       await load();
     };
   });
@@ -548,15 +558,17 @@ function bindCommentActions() {
       const comment = state.comments.find(item => item.id === button.dataset.id);
       if (!comment) return;
       const action = button.dataset.commentAction;
-      if (action === 'delete' && !window.confirm('Xóa bình luận này? Nội dung vẫn được giữ trong nhật ký quản trị.')) return;
+      if (action === 'delete' && !await toast.confirmDelete('bình luận này')) return;
       const update = action === 'delete'
         ? { deleted_at: new Date().toISOString(), deleted_by: state.session.user.id }
         : { status: toggleVisibleStatus(comment.status) };
       const { error } = await state.client.from('feedback_comments').update(update).eq('id', comment.id);
       if (error) {
         $('#admin-status').textContent = `Không cập nhật được: ${error.message}`;
+        toast.error(`Không cập nhật được bình luận: ${error.message}`);
         return;
       }
+      toast.success(action === 'delete' ? 'Đã xóa bình luận.' : 'Đã cập nhật trạng thái bình luận.');
       await load();
     };
   });
@@ -589,4 +601,5 @@ function renderDashboard() {
 init().catch(error => {
   console.error(error);
   $('#admin-status').textContent = `Không mở được trang quản trị: ${error.message}`;
+  toast.error(`Không mở được trang quản trị: ${error.message}`);
 });

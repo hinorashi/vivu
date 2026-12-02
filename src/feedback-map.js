@@ -17,6 +17,7 @@ import {
   supabaseConfig as config
 } from './supabase-config.js';
 import { supabaseErrorMessage } from './supabase-error.js';
+import { toast } from './toast.js';
 
 const $ = selector => document.querySelector(selector);
 const categoryLabels = Object.fromEntries(feedbackCategories.map(item => [item.id, item.label]));
@@ -403,12 +404,8 @@ export function createFeedbackMap({
   }
 
   function showNotice(message, error = false) {
-    const toast = $('#feedback-toast');
-    toast.textContent = message;
-    toast.classList.toggle('error', error);
-    toast.hidden = false;
-    window.clearTimeout(showNotice.timeout);
-    showNotice.timeout = window.setTimeout(() => { toast.hidden = true; }, 4500);
+    if (error) toast.error(message);
+    else toast.success(message);
   }
 
   function publicName(item) {
@@ -806,7 +803,7 @@ export function createFeedbackMap({
   }
 
   async function deleteOwnFeedback(id) {
-    if (!state.client || !window.confirm('Xóa góp ý này? Nội dung sẽ không còn hiện công khai nhưng được quản trị viên giữ lại trong nhật ký.')) return;
+    if (!state.client || !await toast.confirmDelete('góp ý này')) return;
     const { error } = await state.client.rpc('delete_my_feedback', { target_id: id });
     if (error) {
       showNotice(`Không xóa được góp ý: ${error.message}`, true);
@@ -819,7 +816,7 @@ export function createFeedbackMap({
   }
 
   async function deleteOwnComment(id) {
-    if (!state.client || !window.confirm('Xóa bình luận này? Nội dung sẽ không còn hiện công khai nhưng được quản trị viên giữ lại trong nhật ký.')) return;
+    if (!state.client || !await toast.confirmDelete('bình luận này')) return;
     const { error } = await state.client.rpc('delete_my_feedback_comment', { target_id: id });
     if (error) {
       showNotice(`Không xóa được bình luận: ${error.message}`, true);

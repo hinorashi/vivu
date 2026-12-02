@@ -15,17 +15,17 @@ import graphData from '../assets/place-graph.json';
 import { createPlaceGraph,confidenceLabels,relationLabels } from './place-graph.js';
 import { captureLink } from './reference-links.js';
 import { createFeedbackMap } from './feedback-map.js';
+import { toast } from './toast.js';
 
 const $ = selector => document.querySelector(selector);
 const canvas = $('#scene'), status = $('#status'), about = $('#about');
 const viewButtons = [...document.querySelectorAll('[data-view]')];
-const coordinateTools = $('#copy-coords'), coordinateMap = $('#coords-map'), coordinateNotice = $('#coords-notice');
+const coordinateTools = $('#copy-coords'), coordinateMap = $('#coords-map');
 const mapPanels = [...document.querySelectorAll('.map-disclosures > details')];
 const mapDisclosures = $('.map-disclosures');
 const mobileLayout = matchMedia('(max-width: 700px)');
 const placeDetail = $('#place-detail');
 let coordinateValue = '';
-let coordinateNoticeTimer;
 
 const panelResize = new ResizeObserver(() => {
   const summaries = mapPanels.map(panel => panel.querySelector('summary').getBoundingClientRect().bottom);
@@ -69,17 +69,13 @@ coordinateTools.addEventListener('click', async () => {
   try {
     if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(coordinateValue);
     else fallbackCopy(coordinateValue);
-    coordinateNotice.textContent = 'Đã chép!';
+    toast.success('Đã chép tọa độ.');
     coordinateTools.classList.add('copied');
   } catch (error) {
     console.error('Không sao chép được tọa độ.', error);
-    coordinateNotice.textContent = 'Chưa sao chép được';
+    toast.error('Chưa sao chép được tọa độ.');
   }
-  clearTimeout(coordinateNoticeTimer);
-  coordinateNoticeTimer = setTimeout(() => {
-    coordinateNotice.textContent = '';
-    coordinateTools.classList.remove('copied');
-  }, 1800);
+  window.setTimeout(() => coordinateTools.classList.remove('copied'), 1800);
 });
 
 $('#download').href = dataUrl;

@@ -45,8 +45,8 @@
           <svg aria-hidden="true"><use href="#logout-icon"/></svg><span>Đăng xuất</span>
         </button>
       </div>
-      <button id="info" class="ui-button ui-button--ghost info" type="button" aria-label="Lời mở đầu">
-        <svg aria-hidden="true"><use href="#info-icon"/></svg><span>Lời mở đầu</span>
+      <button id="info" class="ui-button ui-button--ghost info" type="button" aria-label="Lời tựa">
+        <svg aria-hidden="true"><use href="#info-icon"/></svg><span>Lời tựa</span>
       </button>
     </header>
     <main>
@@ -111,7 +111,6 @@
       </div>
       <p id="status" role="status">Đang dựng bản đồ…</p>
       <aside id="feedback-panel" class="feedback-panel" aria-label="Góp ý Vi Vu" hidden></aside>
-      <p id="feedback-toast" class="feedback-toast" role="status" hidden></p>
     </main>
     <footer>
       <span class="draft"><i></i> BẢN DỰNG SƠ BỘ</span>
@@ -122,14 +121,13 @@
         <a id="coords-map" class="ui-button ui-button--secondary ui-button--small" target="_blank" rel="noopener noreferrer" aria-label="Tìm tọa độ hiện tại trên Google Maps">
           <svg aria-hidden="true"><use href="#external-map-icon"/></svg><span>Mở Google Maps</span>
         </a>
-        <span id="coords-notice" role="status" aria-live="polite"></span>
       </div>
       <span class="credits">Sentinel‑2 · Meta/WRI · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a> · <a href="./privacy.html">Quyền riêng tư</a> · <a href="./terms.html">Điều khoản</a></span>
     </footer>
     <dialog id="about">
       <div class="eyebrow"><i></i> THUYẾT MINH</div>
-      <h2>Lời mở đầu</h2>
-      <p><strong>Xin chào Làng Sen!</strong> Đây là bản đồ 3D để bạn “vi vu” quanh quê nội Bác. Chúng mình (tôi và mấy con AI agent) dựng từ dữ liệu <a id="download" download="lang-sen.geo.json">OpenStreetMap (GeoJSON)</a> theo giấy phép <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>; <a href="https://maps.app.goo.gl/6HNV7NbQZ4jLYAFt6" target="_blank" rel="noreferrer">ghim Google Maps</a> chỉ giúp bạn đứng đúng chỗ và đối chiếu trên map.</p>
+      <h2>Lời tựa</h2>
+      <p><strong>Xin chào Làng Sen!</strong> Đây là bản đồ 3D để bạn “vi vu” quanh quê nội Bác Hồ. Chúng mình (tôi và mấy con AI agent) dựng từ dữ liệu <a id="download" download="lang-sen.geo.json">OpenStreetMap (GeoJSON)</a> theo giấy phép <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>; <a href="https://maps.app.goo.gl/6HNV7NbQZ4jLYAFt6" target="_blank" rel="noreferrer">ghim Google Maps</a> chỉ giúp bạn đứng đúng chỗ và đối chiếu trên map.</p>
       <p><strong>Nhìn từ trên trời:</strong> nền là ảnh <a href="https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2C_T48QWF_20260407T034116_L2A">Sentinel‑2C ngày 07/04/2026</a>, 10 m/pixel. Đường, ao và sân được “kẻ thêm” từ OSM. Contains modified Copernicus Sentinel data (2026).</p>
       <p><strong>Cây cối chơi góp sức:</strong> vị trí và chiều cao cây được ước tính từ <a href="https://registry.opendata.aws/dataforgood-fb-forests/">Meta/WRI Canopy Height Maps</a> (2024, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; ảnh © 2016 Maxar), rồi đối chiếu ảnh vệ tinh và OSM. Sẽ từng bước dựng và tô màu đến từng chiếc lá của quê hương.</p>
       <p><strong>Chạm điểm đến:</strong> chọn nhãn hoặc danh sách để xem Google Maps, ảnh và tour 360°. Một vài ghim lấy theo nguồn công bố hoặc góc ảnh; không phải mọi điểm đều là chính xác từng viên gạch. Tuyến cam chỉ dẫn đường từ Quốc lộ 46 vào bãi xe, không phải ranh giới khu di tích.</p>
