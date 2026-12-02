@@ -234,7 +234,7 @@
     18.674053649999998
    ],
    "role": "landmark",
-   "note": "Mặt bãi theo footprint OpenStreetMap. Làn xe chạy bám centerline OSM way/428480895; hàng cây và băng cỏ tham khảo góc StarGlobal “Khu vực cổng ra vào 3”. Bề mặt là bê tông liền khối, không lát gạch. Xe khách 29 chỗ, xe khách 9 chỗ, xe con, vạch đỗ, chủng loại cây và mật độ hoạt cảnh là phục dựng minh họa, không phải kiểm kê hiện trạng. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
+   "note": "Mặt bãi theo footprint OpenStreetMap. Làn xe chạy bám centerline OSM way/428481082; hai dải cây ở giữa bãi, gồm một hàng hẹp/thưa và một băng rộng/rậm, tham khảo góc StarGlobal trên cao “Khu vực cổng ra vào 3”. Bề mặt là bê tông liền khối, không lát gạch. Xe khách 29 chỗ, xe khách 9 chỗ, xe con, vạch đỗ, chủng loại cây và mật độ hoạt cảnh là phục dựng minh họa, không phải kiểm kê hiện trạng. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "vivu:way/428165583",
@@ -8126,7 +8126,7 @@
    "relation": "appearance_reference",
    "confidence": "approximate",
    "method": "EXTRACTED",
-   "evidence": "Góc nguồn nhìn thấy đường nội bộ cong, hàng cây liên tục dọc băng cỏ và mặt đỗ bê tông. Dùng để chỉnh hướng hàng cây, băng cỏ và trục chuyển động; footprint và tuyến xe vẫn neo OSM way/428480338, way/428480895.",
+   "evidence": "Góc trên cao nhìn thấy một trục nội bộ thẳng, hai dải cây ở giữa bãi (một dải rộng rậm, một dải hẹp thưa) và mặt đỗ bê tông. Dùng để chỉnh hướng hàng cây, băng cỏ và trục chuyển động; footprint và tuyến xe neo OSM way/428480338, way/428481082.",
    "sourceFile": "assets/place-links.json",
    "sourceLocator": "mappings[0]"
   },

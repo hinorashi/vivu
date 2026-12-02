@@ -197,44 +197,45 @@ const parkingStrip=(id,a,b,width,offset,seed)=> {
     width,depth:length,yaw:Math.atan2(dx,dz),seed
   };
 };
-// OSM way/428480338 fixes the slab; three strips follow sampled OSM road
-// way/428480895. StarGlobal entrance scene 3 shows aligned roadside trees and
-// grass verges. Parking bays, species and traffic density remain illustrative.
-const parkingLane=[
-  [-171.1999,110.9282],[-203.2867,94.6493],[-206.9947,90.6796],
-  [-208.2904,86.3319],[-209.2385,81.506],[-208.4379,65.4272],
-  [-206.5312,58.9223],[-205.3514,56.0979],[-203.7081,54.1631],
-  [-202.0542,53.218],[-199.7051,52.6842],[-195.6495,52.963],
-  [-153.3657,81.3726]
-];
-const parkingTrees=[
-  [-176.2,116.0,8.8],[-185.8,111.1,9.1],[-195.3,106.2,8.7],[-204.9,101.4,9],
-  [-213.1,80.1,8.5],[-212.6,68.4,9],
-  [-190.2,52.4,8.8],[-178.9,60,9.2],[-167.6,67.6,8.6],[-156.3,75.2,9.1]
-].map(([x,z,height],i)=>({
-  id:`model/west-parking/tree/${i}`,species:'bang',position:[x,z],height,seed:581+i,yaw:i*2.39996
-}));
+// OSM way/428480338 fixes the slab. The StarGlobal aerial view shows two
+// central planted medians parallel to OSM way/428481082, one broad and dense,
+// one narrow and sparse, with the moving lane kept clear between them.
+const parkingLane=[[-204.76,67.9],[-166.08,93.88]];
+const parkingTreeLine=(prefix,count,offset,spread,species)=>Array.from({length:count},(_,i)=>{
+  const t=.11+i*.78/(count-1),[a,b]=parkingLane,dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+  const side=offset+(spread?((i%2?1:-1)*spread):0);
+  return {
+    id:`model/west-parking/tree/${prefix}-${i}`,
+    species:species[i%species.length],
+    position:[
+      a[0]+t*dx-dz/length*side,
+      a[1]+t*dz+dx/length*side
+    ],
+    height:8.2+(i%3)*.55,seed:581+(prefix*10)+i,yaw:i*2.39996
+  };
+});
+const parkingTrees=parkingTreeLine(0,4,-9,0,['bang'])
+  .concat(parkingTreeLine(1,7,9,1.25,['bang','dai']));
 export const westParkingSite={
   id:'way/428480338',
   center:[-193,77],
   eye:[-160,112],
   bayYaw:.98,
   parked:[
-    {id:'model/west-parking/coach-29-a',variant:'coach-29-a',center:[-195,85]},
-    {id:'model/west-parking/coach-29-b',variant:'coach-29-b',center:[-175,100]},
-    {id:'model/west-parking/minibus-9-a',variant:'minibus-9-a',center:[-182,88]},
-    {id:'model/west-parking/car-sedan',variant:'car-sedan',center:[-164,108]},
-    {id:'model/west-parking/car-hatchback',variant:'car-hatchback',center:[-151,90]},
-    {id:'model/west-parking/car-suv',variant:'car-suv',center:[-182,70]}
+    {id:'model/west-parking/coach-29-a',variant:'coach-29-a',center:[-200,90]},
+    {id:'model/west-parking/coach-29-b',variant:'coach-29-b',center:[-170,115]},
+    {id:'model/west-parking/minibus-9-a',variant:'minibus-9-a',center:[-190,60]},
+    {id:'model/west-parking/car-sedan',variant:'car-sedan',center:[-210,80]},
+    {id:'model/west-parking/car-hatchback',variant:'car-hatchback',center:[-165,75]},
+    {id:'model/west-parking/car-suv',variant:'car-suv',center:[-175,65]}
   ].map(vehicle=>({...vehicle,yaw:.98,confidence:'estimated'})),
   lawns:[
-    parkingStrip(0,parkingLane[0],parkingLane[1],2.6,-4,581),
-    parkingStrip(1,parkingLane[4],parkingLane[5],2.6,-4,582),
-    parkingStrip(2,parkingLane[11],parkingLane[12],2.4,-3.2,583)
+    parkingStrip(0,parkingLane[0],parkingLane[1],2.8,-9,581),
+    parkingStrip(1,parkingLane[0],parkingLane[1],5.8,9,582)
   ],
   trees:parkingTrees,
   traffic:{
-    roadId:'way/428480895',
+    roadId:'way/428481082',
     reference: 'https://sanpham.starglobal3d.com/smart-heritage-3d/kdt-kim-lien/?startscene=scene_khu-vuc-cong-ra-vao-view_(3)&startactions=lookat(143.54,6.35,120,0,0);',
     vehicles:[
       {id:'model/west-parking/coach-29-c',variant:'coach-29-c',phase:.08,speed:5.2,lane:-.7},

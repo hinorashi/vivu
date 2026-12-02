@@ -94,7 +94,7 @@ test('cars, motorcycles and bicycles advance independently and pause at zero ela
 });
 
 test('western parking has mixed moving coach, minibus and pickup traffic with an exact pause',()=>{
-  const road=map.features.find(feature=>feature.id==='way/428480895');
+  const road=map.features.find(feature=>feature.id==='way/428481082');
   assert.deepEqual(readWestParkingPath(map).points,road.points);
   const scene=new Scene(),traffic=createParkingTraffic(scene,map);
   const root=scene.getObjectByName('west-parking-traffic');

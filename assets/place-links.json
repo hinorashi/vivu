@@ -9,7 +9,7 @@
       "relation": "appearance_reference",
       "confidence": "approximate",
       "method": "EXTRACTED",
-      "evidence": "Góc nguồn nhìn thấy đường nội bộ cong, hàng cây liên tục dọc băng cỏ và mặt đỗ bê tông. Dùng để chỉnh hướng hàng cây, băng cỏ và trục chuyển động; footprint và tuyến xe vẫn neo OSM way/428480338, way/428480895."
+      "evidence": "Góc trên cao nhìn thấy một trục nội bộ thẳng, hai dải cây ở giữa bãi (một dải rộng rậm, một dải hẹp thưa) và mặt đỗ bê tông. Dùng để chỉnh hướng hàng cây, băng cỏ và trục chuyển động; footprint và tuyến xe neo OSM way/428480338, way/428481082."
     },
     {
       "place": "way/428481681",

@@ -7,6 +7,7 @@ import {
   feedbackCategories,
   feedbackLimits,
   mergeOwnPendingFeedback,
+  moderateFeedback,
   providerDisplayName,
   publicAuthorName,
   validateFeedback
