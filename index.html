@@ -19,17 +19,28 @@
       <symbol id="location-tag-icon" viewBox="0 0 24 24"><path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11Z"/><path d="m8.5 10 2.25 2.25L15.5 7.5"/></symbol>
       <symbol id="feedback-icon" viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-1-2V7a2 2 0 0 1 2-2Z"/><path d="M7 9h10M7 13h7"/></symbol>
       <symbol id="copy-icon" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
+      <symbol id="external-map-icon" viewBox="0 0 24 24"><path d="m3 5 6-2 6 3 6-2v6M9 3v14m6-11v5"/><path d="M3 5v15l6-2 4 2m1-1h7m-3-3 3 3-3 3"/></symbol>
+      <symbol id="login-icon" viewBox="0 0 24 24"><path d="M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4m4-10 3 3-3 3m3-3H9"/></symbol>
+      <symbol id="logout-icon" viewBox="0 0 24 24"><path d="M14 5h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-4m-3-4-3-3 3-3m-3 3h11"/></symbol>
     </svg>
     <header>
       <div class="brand"><img src="./lotus.svg" width="38" height="38" alt=""><b>Vi Vu</b></div>
       <span class="collection">TẬP BẢN ĐỒ DI SẢN</span>
-      <button id="feedback-general-link" class="feedback-nav" type="button" hidden>Góp ý</button>
-      <button id="header-login" class="header-login" type="button" hidden>Đăng nhập</button>
+      <button id="feedback-general-link" class="ui-button ui-button--ghost feedback-nav" type="button" hidden>
+        <svg aria-hidden="true"><use href="#feedback-icon"/></svg><span>Góp ý</span>
+      </button>
+      <button id="header-login" class="ui-button ui-button--secondary header-login" type="button" hidden>
+        <svg aria-hidden="true"><use href="#login-icon"/></svg><span>Đăng nhập</span>
+      </button>
       <div id="header-session" class="header-session" tabindex="0" aria-label="Tài khoản đã đăng nhập" hidden>
         <span id="header-greeting" class="header-greeting"></span>
-        <button id="header-logout" class="header-logout" type="button">Đăng xuất</button>
+        <button id="header-logout" class="ui-button ui-button--ghost ui-button--small header-logout" type="button">
+          <svg aria-hidden="true"><use href="#logout-icon"/></svg><span>Đăng xuất</span>
+        </button>
       </div>
-      <button id="info" class="info"><svg><use href="#info-icon"/></svg><span>Về bản đồ</span></button>
+      <button id="info" class="ui-button ui-button--ghost info" type="button" aria-label="Lời mở đầu">
+        <svg aria-hidden="true"><use href="#info-icon"/></svg><span>Lời mở đầu</span>
+      </button>
     </header>
     <main>
       <canvas id="scene" tabindex="0" aria-label="Không gian 3D Làng Sen"></canvas>
@@ -85,18 +96,20 @@
     <footer>
       <span class="draft"><i></i> BẢN DỰNG SƠ BỘ</span>
       <div class="coordinate-tools">
-        <button id="copy-coords" type="button" title="Sao chép tọa độ" aria-label="Sao chép tọa độ hiện tại">
+        <button id="copy-coords" class="ui-button ui-button--ghost ui-button--small" type="button" title="Sao chép tọa độ" aria-label="Sao chép tọa độ hiện tại">
           <svg aria-hidden="true"><use href="#copy-icon"/></svg><output id="coords">Đang xác định tọa độ…</output>
         </button>
-        <a id="coords-map" target="_blank" rel="noopener noreferrer" aria-label="Tìm tọa độ hiện tại trên Google Maps">Mở Google Maps ↗</a>
+        <a id="coords-map" class="ui-button ui-button--secondary ui-button--small" target="_blank" rel="noopener noreferrer" aria-label="Tìm tọa độ hiện tại trên Google Maps">
+          <svg aria-hidden="true"><use href="#external-map-icon"/></svg><span>Mở Google Maps</span>
+        </a>
         <span id="coords-notice" role="status" aria-live="polite"></span>
       </div>
       <span class="credits">Sentinel‑2 · Meta/WRI · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a> · <a href="./privacy.html">Quyền riêng tư</a> · <a href="./terms.html">Điều khoản</a></span>
     </footer>
     <dialog id="about">
       <div class="eyebrow"><i></i> THUYẾT MINH</div>
-      <h2>Về bản đồ</h2>
-      <p><strong>Xin chào Làng Sen!</strong> Đây là bản đồ 3D để bạn “vi vu” quanh quê nội Bác. Chúng mình (tôi và mấy con AI agent) dựng từ dữ liệu <a id="download" download="lang-sen.geo.json">OpenStreetMap (GeoJSON)</a> theo giấy phép <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>; <a href="https://maps.app.goo.gl/6HNV7NbQZ4jLYAFt6" target="_blank" rel="noreferrer">ghim Google Maps</a> chỉ giúp bạn đứng đúng chỗ.</p>
+      <h2>Lời mở đầu</h2>
+      <p><strong>Xin chào Làng Sen!</strong> Đây là bản đồ 3D để bạn “vi vu” quanh quê nội Bác. Chúng mình (tôi và mấy con AI agent) dựng từ dữ liệu <a id="download" download="lang-sen.geo.json">OpenStreetMap (GeoJSON)</a> theo giấy phép <a href="https://opendatacommons.org/licenses/odbl/1-0/">ODbL</a>; <a href="https://maps.app.goo.gl/6HNV7NbQZ4jLYAFt6" target="_blank" rel="noreferrer">ghim Google Maps</a> chỉ giúp bạn đứng đúng chỗ và đối chiếu trên map.</p>
       <p><strong>Nhìn từ trên trời:</strong> nền là ảnh <a href="https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2C_T48QWF_20260407T034116_L2A">Sentinel‑2C ngày 07/04/2026</a>, 10 m/pixel. Đường, ao và sân được “kẻ thêm” từ OSM. Contains modified Copernicus Sentinel data (2026).</p>
       <p><strong>Cây cối chơi góp sức:</strong> vị trí và chiều cao cây được ước tính từ <a href="https://registry.opendata.aws/dataforgood-fb-forests/">Meta/WRI Canopy Height Maps</a> (2024, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; ảnh © 2016 Maxar), rồi đối chiếu ảnh vệ tinh và OSM. Sẽ từng bước dựng và tô màu đến từng chiếc lá của quê hương.</p>
       <p><strong>Chạm điểm đến:</strong> chọn nhãn hoặc danh sách để xem Google Maps, ảnh và tour 360°. Một vài ghim lấy theo nguồn công bố hoặc góc ảnh; không phải mọi điểm đều là chính xác từng viên gạch. Tuyến cam chỉ dẫn đường từ Quốc lộ 46 vào bãi xe, không phải ranh giới khu di tích.</p>

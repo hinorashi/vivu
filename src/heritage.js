@@ -1,4 +1,4 @@
-import { createBuilding } from './models/buildings.js';
+import { createBuilding, createFootprintBuilding } from './models/buildings.js';
 import { createBamboo, createKiosk, createPalm, createPitch, createSign, createVillageWell } from './models/scenery.js';
 import { createBanyanV2 } from './models/banyan-v2.js';
 import { createCourtyardBanyan } from './models/courtyard-banyan.js';
@@ -29,6 +29,13 @@ const halls = {
   'way/428165593':['lao',5,95],
   ...Object.fromEntries(villageHouses.map(h=>[h.id,[h.style,...h.eye]]))
 };
+// Mặt bằng OSM is the position source. The architecture is an illustrative reconstruction
+// from exterior/nearby VR360 views: node55–56 for the exhibition court, nodes 164–173
+// for the memorial complex. Exact façades and internal layout are not surveyed.
+const footprintHalls={
+  'way/428165577':'exhibition-court',
+  'way/428165576':'memorial-annex'
+};
 
 function place(model,id,scene,x,z,yaw=0) {
   model.traverse(object=>{if(object.name) object.name=`${id}/${object.name}`;});
@@ -38,6 +45,15 @@ function place(model,id,scene,x,z,yaw=0) {
 
 export function drawHeritage(f, scene, assets) {
   const shop=shopSites.find(s=>s.id===f.id), hall=halls[f.id];
+  const footprintStyle=footprintHalls[f.id];
+  if(footprintStyle){
+    const ring=f.points[0],center=ring.slice(0,-1).reduce(
+      (sum,p)=>[sum[0]+p[0]/(ring.length-1),sum[1]+p[1]/(ring.length-1)],[0,0]
+    );
+    const local=ring.map(([x,z])=>[x-center[0],z-center[1]]);
+    place(createFootprintBuilding(footprintStyle,local,assets),f.id,scene,...center);
+    return true;
+  }
   if (!shop && !hall) return false;
   if (shop) {
     const {center:[cx,cz],width,depth,yaw}=shopPlacement(f);

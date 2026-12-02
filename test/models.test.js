@@ -2,7 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFileSync } from 'node:fs';
 import * as T from 'three';
-import { createBuilding } from '../src/models/buildings.js';
+import { createBuilding, createFootprintBuilding, footprintBuildingStyles } from '../src/models/buildings.js';
 import { createBanyan, createBonsai, createFlowerBed, createFountain, createGate, createKiosk, createPitch, createVillageWell, gateBlocks, starPoints } from '../src/models/scenery.js';
 import { tourOpener } from '../src/tour-link.js';
 import { createGroundGeometry, createPond } from '../src/models/water.js';
@@ -24,6 +24,7 @@ import { drawHeritage, drawVillage } from '../src/heritage.js';
 import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, onAxis, shopPlacement, shopSites, stadiumSite, villageHouses, wellSite } from '../src/village-layout.js';
 import { houseEntrances, housePoint, thatchDoorway } from '../src/house-access.js';
 import { createSceneGrowth } from '../src/scene-growth.js';
+import { drawLandscapeBuilding } from '../src/landscape-buildings.js';
 
 const map=readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json',import.meta.url))));
 test('scene growth eases models from the ground and restores exact transforms',()=>{
@@ -180,6 +181,56 @@ test('building factories can be placed independently while sharing imported mode
   const small=new T.Box3().setFromObject(createBuilding('kitchen',9,5,resources));
   assert.ok(small.max.x-small.min.x<11 && small.max.z-small.min.z<7);
   assert.throws(()=>createBuilding('unknown',14,7,resources),/không hợp lệ/);
+});
+
+test('priority OSM footprints become detailed roofed models instead of skeleton boxes',()=>{
+  const oldDocument=globalThis.document;
+  globalThis.document={createElement:()=>({getContext:()=>({fillRect(){},fillText(){}})})};
+  try{
+    const resources=assets(),scene=new T.Scene();
+    for(const id of ['way/428165577','way/428165576']){
+      const feature=map.features.find(f=>f.id===id);
+      assert.ok(drawHeritage(feature,scene,resources),id);
+      const model=scene.getObjectByName(id),bounds=new T.Box3().setFromObject(model);
+      assert.ok(model.children.length>=3,id);
+      assert.ok(bounds.max.y>(id.endsWith('576')?5:3.5),id);
+      assert.ok(model.getObjectByName(`${id}/tiled-footprint-roof`),id);
+      assert.equal(model.getObjectByName(`${id}/tiled-footprint-roof`).material,resources.tile,id);
+    }
+    assert.ok(scene.getObjectByName('way/428165576/upper-tiled-footprint-roof'));
+  }finally{
+    if(oldDocument===undefined)delete globalThis.document;
+    else globalThis.document=oldDocument;
+  }
+});
+
+test('landscape replacement removes an unrefined box and keeps the real footprint geometry',()=>{
+  const id='way/427764859',feature=map.features.find(f=>f.id===id);
+  const scene=new T.Scene(),skeleton=new T.Group(),placeholder=new T.Mesh(
+    new T.BoxGeometry(1,3,1),new T.MeshLambertMaterial()
+  );
+  placeholder.name=id;skeleton.add(placeholder);scene.add(skeleton);
+  const groups=new Map();
+  const roots=drawLandscapeBuilding(feature,scene,undefined,{skeleton},{
+    group(color,geometry){
+      if(!groups.has(color))groups.set(color,[]);
+      groups.get(color).push(geometry);
+    },
+    roofHeight:3.4
+  });
+  assert.equal(roots.length,0);
+  assert.equal(skeleton.getObjectByName(id),undefined);
+  assert.ok([...groups.values()].flat().length>=2);
+  for(const geometries of groups.values()){
+    assert.ok(geometries.every(g=>g.attributes.position.count>0));
+  }
+});
+
+test('footprint model factory validates supported styles and input',()=>{
+  assert.deepEqual(footprintBuildingStyles,['exhibition-court','memorial-annex']);
+  const ring=[[0,0],[4,0],[4,3],[0,3],[0,0]];
+  assert.throws(()=>createFootprintBuilding('unknown',ring,assets()),/không hợp lệ/);
+  assert.throws(()=>createFootprintBuilding('exhibition-court',ring,{}),/không hợp lệ/);
 });
 
 test('well is a sunken bowl, and the same footprint cuts the ground and blocks walking',()=>{

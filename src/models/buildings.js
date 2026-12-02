@@ -5,6 +5,90 @@ import { thatchDoorway } from '../house-access.js';
 // Variants are additive: keep old styles and add e.g. `memorial-v2` when a design changes.
 export const buildingStyles = ['thatch','kitchen','memorial','dinh','nhatho','vanhoa',
   'baiduong','trungbay','memorial-v2','ngoi-tre','nha-go','loren','lao','den','thatch-open'];
+export const footprintBuildingStyles = ['exhibition-court','memorial-annex'];
+
+function footprintShape(points, scale=1) {
+  return new T.Shape(points.slice(0, -1).map(([x,z])=>new T.Vector2(x*scale,-z*scale)));
+}
+
+function footprintRoof(shape, material, y, bevelSize, builder, name) {
+  const geometry=new T.ExtrudeGeometry(shape,{
+    depth:.22,
+    bevelEnabled:true,
+    bevelThickness:.18,
+    bevelSize,
+    bevelSegments:1
+  }).rotateX(-Math.PI/2).translate(0,y,0);
+  builder.textured(name,material,geometry);
+}
+
+export function createFootprintBuilding(style, points, assets) {
+  if(!footprintBuildingStyles.includes(style)||!Array.isArray(points)||points.length<4||!assets?.tile){
+    throw new Error('Kiểu, mặt bằng hoặc tài nguyên mô hình footprint không hợp lệ.');
+  }
+  const {part,box,beam,textured,finish}=modelBuilder();
+  const ring=points.map(([x,z])=>[x,z]);
+  if(ring[0][0]!==ring.at(-1)[0]||ring[0][1]!==ring.at(-1)[1])ring.push([...ring[0]]);
+  const annex=style==='memorial-annex';
+  const height=annex?3.8:3.25;
+  const wallColor=annex?'#9d6b4f':'#d8cdb6';
+  const trimColor=annex?'#6e3024':'#8d5d43';
+  const glassColor=annex?'#4f625d':'#78958d';
+  const wallGeometry=new T.ExtrudeGeometry(footprintShape(ring),{
+    depth:height,bevelEnabled:false
+  }).rotateX(-Math.PI/2);
+  part(wallColor,wallGeometry);
+  const baseGeometry=new T.ExtrudeGeometry(footprintShape(ring),{
+    depth:.28,bevelEnabled:false
+  }).rotateX(-Math.PI/2);
+  part('#aaa69b',baseGeometry);
+
+  const center=ring.slice(0,-1).reduce((sum,p)=>[sum[0]+p[0]/(ring.length-1),sum[1]+p[1]/(ring.length-1)],[0,0]);
+  for(let i=0;i<ring.length-1;i++){
+    const a=ring[i],b=ring[i+1],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+    if(length<2)continue;
+    const middle=[(a[0]+b[0])/2,(a[1]+b[1])/2];
+    let normal=[-dz/length,dx/length];
+    if((normal[0]*(middle[0]-center[0])+normal[1]*(middle[1]-center[1]))<0){
+      normal=[-normal[0],-normal[1]];
+    }
+    const angle=-Math.atan2(dz,dx);
+    const bays=Math.max(1,Math.floor(length/(annex?3.8:3.2)));
+    const width=Math.min(2.35,length/bays*.68);
+    for(let bay=0;bay<bays;bay++){
+      const t=(bay+.5)/bays;
+      const x=a[0]+dx*t+normal[0]*.055,z=a[1]+dz*t+normal[1]*.055;
+      const window=new T.BoxGeometry(width,annex?1.55:1.35,.1).rotateY(angle);
+      part(glassColor,window,x,annex?2.05:1.85,z);
+      const sill=new T.BoxGeometry(width+.15,.1,.18).rotateY(angle);
+      part('#eee2c9',sill,x,annex?1.22:1.12,z+normal[1]*.01);
+    }
+    for(let bay=0;bay<=bays;bay++){
+      const t=bay/bays,x=a[0]+dx*t+normal[0]*.1,z=a[1]+dz*t+normal[1]*.1;
+      part(trimColor,new T.CylinderGeometry(.09,.12,height-.15,8),x,(height-.15)/2+.15,z);
+    }
+    beam(trimColor,[a[0],height-.12,a[1]],[b[0],height-.12,b[1]],.08);
+  }
+
+  footprintRoof(footprintShape(ring),assets.tile,height-.05,.45,{textured},'tiled-footprint-roof');
+  if(annex){
+    const clerestoryHeight=1.1;
+    const clerestory=new T.ExtrudeGeometry(footprintShape(ring,.58),{
+      depth:clerestoryHeight,bevelEnabled:false
+    }).rotateX(-Math.PI/2).translate(0,height+.18,0);
+    part('#7b4935',clerestory);
+    footprintRoof(footprintShape(ring,.62),assets.tile,height+clerestoryHeight,.3,
+      {textured},'upper-tiled-footprint-roof');
+  }else{
+    const lengths=ring.slice(0,-1).map((p,i)=>[
+      Math.hypot(ring[i+1][0]-p[0],ring[i+1][1]-p[1]),p,ring[i+1]
+    ]).sort((a,b)=>b[0]-a[0]);
+    const [,a,b]=lengths[0];
+    box('#80604b',(a[0]+b[0])/2,height+.55,(a[1]+b[1])/2,
+      Math.max(4,Math.hypot(b[0]-a[0],b[1]-a[1])*.72),.25,.24);
+  }
+  return finish();
+}
 
 export function createBuilding(style, w, depth, assets) {
   if (!buildingStyles.includes(style)

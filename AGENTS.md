@@ -21,6 +21,7 @@
 - Khi dựng/sửa mô hình, vật liệu hoặc bố trí cảnh: đọc [models.instructions.md](.github/instructions/models.instructions.md).
 - Khi sửa đường đi, va chạm, cửa nhà, camera hoặc hoạt cảnh: đọc [walking-motion.instructions.md](.github/instructions/walking-motion.instructions.md).
 - Khi thêm địa điểm, khai thác tour, sửa metadata hoặc graph: đọc [reference-data.instructions.md](.github/instructions/reference-data.instructions.md).
+- Khi thêm/sửa nút, link hành động hoặc icon điều khiển: đọc [ui-buttons.instructions.md](.github/instructions/ui-buttons.instructions.md).
 - Khi phục dựng từ ảnh/bản đồ hoặc chọn procedural/Blender/AI: dùng skill [web-3d-reconstruction](.agents/skills/web-3d-reconstruction/SKILL.md). Chỉ đọc skill con trong [.agents/skills/](.agents/skills/) liên quan tới công việc.
 
 Copilot dùng `applyTo` để nạp hướng dẫn theo đường dẫn. Agent khác đọc các tệp được dẫn theo loại công việc; không cần nạp toàn bộ hướng dẫn chuyên biệt mỗi lượt.
