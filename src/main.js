@@ -4,11 +4,8 @@ import dataUrl from '../lang-sen.geo.json?url';
 import satelliteUrl from '../assets/sentinel.png';
 import { project, readMap, unproject } from './map.js';
 import { readPlaces } from './places.js';
-import { completeLandscape, createLandscapeSkeleton } from './landscape.js';
-import { loadHeritageAssets } from './heritage-assets.js';
+import { createLandscapeSkeleton } from './landscape-skeleton.js';
 import { readArrival } from './arrival.js';
-import { createVisitors } from './visitors.js';
-import { createPeople } from './people.js';
 import { panOverview } from './navigation.js';
 import { wind } from './models/scenery.js';
 import { openTour } from './tour-link.js';
@@ -24,6 +21,14 @@ $('#download').href = dataUrl;
 $('#info').onclick = () => about.showModal();
 const clamp = T.MathUtils.clamp;
 const yieldFrame = () => new Promise(resolve => requestAnimationFrame(() => resolve()));
+
+if(import.meta.env.PROD&&'serviceWorker' in navigator){
+  addEventListener('load',()=>{
+    navigator.serviceWorker.register('./sw.js').catch(error=>{
+      console.error('Không đăng ký được bộ nhớ đệm ngoại tuyến.',error);
+    });
+  });
+}
 
 async function start() {
   const satellite = new Image();
@@ -54,9 +59,9 @@ async function start() {
   sun.shadow.camera.updateProjectionMatrix(); sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.normalBias = .12;
   scene.add(sun);
-  const heritageAssetsReady=loadHeritageAssets(renderer,message=>{
+  const heritageAssetsReady=import('./heritage-assets.js').then(({loadHeritageAssets})=>loadHeritageAssets(renderer,message=>{
     status.textContent=`Đang mở bản đồ · ${message.toLowerCase()}…`;
-  });
+  }));
   const landscape=createLandscapeSkeleton(scene,renderer,map,satellite,arrival);
   renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
   camera.aspect=canvas.clientWidth/canvas.clientHeight;
@@ -380,12 +385,14 @@ async function start() {
     if(dirty) drawHUD(); dirty = false;
   });
   await yieldFrame();
+  const [{createVisitors},{createPeople}]=await Promise.all([import('./visitors.js'),import('./people.js')]);
   visitors=createVisitors(scene,arrival);
   dirty=true;
   await yieldFrame();
   people=createPeople(scene,map);
   dirty=true;
   const heritageAssets=await heritageAssetsReady;
+  const {completeLandscape}=await import('./landscape.js');
   await completeLandscape(scene,map,heritageAssets,landscape,{
     yieldFrame,
     onProgress(message){

@@ -5,6 +5,7 @@ import {
   toggleVisibleStatus,
   visibleStatuses
 } from './admin-domain.js';
+import { resolveAdminAccess } from './admin-access.js';
 import { feedbackCategories } from './feedback-domain.js';
 import {
   authProviders,
@@ -133,13 +134,13 @@ async function verifyAdmin() {
     await navigator.clipboard.writeText($('#admin-command').textContent);
     $('#copy-admin-command').textContent = 'Đã copy lệnh';
   };
-  const { data, error } = await state.client
-    .from('admins')
-    .select('user_id')
-    .eq('user_id', state.session.user.id)
-    .maybeSingle();
-  if (error || !data) {
+  const access = await resolveAdminAccess(state.client, state.session);
+  if (access.status !== 'granted') {
     $('#admin-denied').hidden = false;
+    if (access.status === 'error') {
+      $('#admin-denied').querySelector('p').textContent =
+        `Không kiểm tra được quyền quản trị: ${access.error.message}`;
+    }
     return;
   }
   $('#admin-app').hidden = false;
@@ -197,7 +198,7 @@ function render() {
 function statusLabel(item) {
   if (item.deleted_at) return 'Đã xóa';
   if (item.status === 'resolved') return 'Đã xử lý';
-  if (item.status === 'approved') return 'Đang hiện';
+  if (item.status === 'approved') return 'Đang xử lý';
   if (item.status === 'rejected') return 'Đang ẩn';
   return 'Chờ xử lý';
 }
@@ -209,7 +210,7 @@ function feedbackActions(item) {
     ? '<span class="review-private-note">Chỉ admin đọc</span>'
     : `<button class="review-switch" type="button" role="switch" data-action="visibility"
         data-id="${item.id}" aria-checked="${isVisible}">
-        <i aria-hidden="true"></i><span>${isVisible ? 'Đang hiện' : 'Đang ẩn'}</span>
+        <i aria-hidden="true"></i><span>${isVisible ? 'Đang xử lý' : 'Đang ẩn'}</span>
       </button>`;
   return `
     <div class="review-actions">
@@ -293,7 +294,7 @@ function renderThreadComments(comments) {
                 : `<div class="review-actions">
                     <button class="review-switch" type="button" role="switch" data-comment-action="visibility"
                       data-id="${item.id}" aria-checked="${visibleStatuses.has(item.status)}">
-                      <i aria-hidden="true"></i><span>${visibleStatuses.has(item.status) ? 'Đang hiện' : 'Đang ẩn'}</span>
+                      <i aria-hidden="true"></i><span>${visibleStatuses.has(item.status) ? 'Đang xử lý' : 'Đang ẩn'}</span>
                     </button>
                     <button type="button" class="danger" data-comment-action="delete" data-id="${item.id}">Xóa</button>
                   </div>`}
@@ -334,7 +335,7 @@ function renderDashboard() {
   $('#admin-content').innerHTML = `
     <div class="metric-grid">
       ${['pending', 'approved', 'resolved', 'rejected'].map(status => `
-        <article><small>${({ pending: 'Chờ xử lý', approved: 'Đang hiện', resolved: 'Đã xử lý', rejected: 'Đang ẩn' })[status]}</small><strong>${counts[status]?.length || 0}</strong></article>
+        <article><small>${({ pending: 'Chờ xử lý', approved: 'Đang xử lý', resolved: 'Đã xử lý', rejected: 'Đang ẩn' })[status]}</small><strong>${counts[status]?.length || 0}</strong></article>
       `).join('')}
       <article><small>Đã xóa</small><strong>${state.feedback.filter(item => item.deleted_at).length}</strong></article>
     </div>

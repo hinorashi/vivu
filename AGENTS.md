@@ -32,6 +32,13 @@ Copilot dùng `applyTo` để nạp hướng dẫn theo đường dẫn. Agent k
 - Chỉ sửa tài liệu/instruction: kiểm tra liên kết, phạm vi áp dụng và `git diff --check`; không cần build hay chạy test ứng dụng.
 - Không thêm dependency, test runner hay công cụ build khi chưa cần thiết.
 
+## Hiệu năng tải 3D
+
+- Giữ chiến lược **skeleton-first**: [src/landscape-skeleton.js](src/landscape-skeleton.js) phải dựng nền bản đồ, cây và footprint nhà ngay trong frame đầu; phần chi tiết ở [src/landscape.js](src/landscape.js) chỉ được `import()` và dựng tăng dần sau đó. Không đưa các factory mô hình/phần tử người trở lại import tĩnh của bundle khởi động, không chặn toàn bộ render bằng `await` một nhóm asset lớn.
+- Chia công việc dựng chi tiết thành các chặng có `requestAnimationFrame` hoặc cơ chế nhường frame tương đương; gọi `onProgress` khi chuyển chặng để UI luôn phản hồi. Interface đồng bộ cũ cho test chỉ là wrapper, không được làm nhánh production mất tính tăng dần.
+- Asset dùng trong runtime ưu tiên bản tối ưu đã kiểm chứng: GLB dạng Meshopt trong `assets/` và texture WebP. `EXT_meshopt_compression` bắt buộc cấu hình `MeshoptDecoder` cho `GLTFLoader`; mỗi asset nén phải qua `inspect`, `validate` và smoke test browser. Giữ bản nguồn JPG/GLB gốc cạnh bản tối ưu để bảo toàn nguồn/giấy phép và khả năng tái tạo.
+- Service Worker [public/sw.js](public/sw.js) chỉ đăng ký khi `import.meta.env.PROD`: HTML dùng network-first, asset tĩnh bất biến dùng cache-first. Khi chiến lược hoặc tập asset có thể gây cache cũ, tăng `CACHE_VERSION`; không cache truy vấn API/auth và không chặn development bằng SW.
+
 ## Quy trình và ranh giới
 
 - Kiểm tra worktree trước khi sửa; giữ nguyên thay đổi không thuộc yêu cầu vì có thể có công việc song song.

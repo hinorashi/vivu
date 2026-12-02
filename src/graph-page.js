@@ -1,6 +1,12 @@
 import data from '../assets/place-graph.json';
+import { resolveAdminAccess } from './admin-access.js';
 import { createPlaceGraph,providers,confidenceLabels,relationLabels } from './place-graph.js';
 import { captureLink } from './reference-links.js';
+import {
+  authProviders,
+  supabaseClientOptions,
+  supabaseConfig as config
+} from './supabase-config.js';
 
 const $=selector=>document.querySelector(selector);
 const element=(tag,text,className)=>{
@@ -101,6 +107,115 @@ function start() {
   filters.onsubmit=event=>event.preventDefault();filters.oninput=list;
   select(selected);
 }
-try {start();} catch(error) {
-  console.error(error);$('#graph-status').textContent=`Không mở được graph: ${error.message}`;$('#graph-status').classList.add('error');
+
+const adminState = {
+  client: null,
+  session: null,
+  started: false,
+  verification: 0
+};
+
+function showGate(title, message, canSignIn = false) {
+  $('#graph-app').hidden = true;
+  $('#graph-gate').hidden = false;
+  $('#graph-gate-title').textContent = title;
+  $('#graph-gate-message').textContent = message;
+  $('#graph-auth-actions').hidden = !canSignIn;
 }
+
+function renderSession() {
+  const container = $('#graph-session');
+  container.replaceChildren();
+  if (!adminState.session) return;
+  const displayName = adminState.session.user.user_metadata?.full_name
+    || adminState.session.user.user_metadata?.name
+    || adminState.session.user.email?.split('@')[0]
+    || 'bạn';
+  const greeting = document.createElement('span');
+  greeting.textContent = `Xin chào ${displayName}`;
+  const logout = document.createElement('button');
+  logout.type = 'button';
+  logout.textContent = 'Đăng xuất';
+  logout.onclick = () => adminState.client.auth.signOut();
+  container.append(greeting, logout);
+}
+
+async function signIn(provider) {
+  if (!authProviders.includes(provider)) return;
+  const redirect = new URL(location.href);
+  redirect.hash = '';
+  const { error } = await adminState.client.auth.signInWithOAuth({
+    provider,
+    options: { redirectTo: redirect.href }
+  });
+  if (error) showGate('Không đăng nhập được', error.message);
+}
+
+async function verifyAccess() {
+  const verification = ++adminState.verification;
+  renderSession();
+  if (!adminState.session) {
+    const message = authProviders.length
+      ? 'Dùng tài khoản quản trị đã được cấp quyền để xem graph nguồn.'
+      : 'Chưa có nhà cung cấp xác thực nào được bật trong cấu hình môi trường.';
+    showGate('Đăng nhập quản trị', message, authProviders.length > 0);
+    return;
+  }
+  showGate('Đang kiểm tra quyền quản trị', 'Vui lòng chờ trong khi hệ thống kiểm tra quyền truy cập.');
+  const access = await resolveAdminAccess(adminState.client, adminState.session);
+  if (verification !== adminState.verification) return;
+  if (access.status === 'error') {
+    showGate('Không kiểm tra được quyền quản trị', access.error.message);
+    return;
+  }
+  if (access.status !== 'granted') {
+    showGate(
+      'Không có quyền quản trị',
+      'Tài khoản này chưa nằm trong danh sách quản trị viên của Supabase.'
+    );
+    return;
+  }
+  $('#graph-gate').hidden = true;
+  $('#graph-app').hidden = false;
+  if (adminState.started) return;
+  adminState.started = true;
+  try {
+    start();
+  } catch (error) {
+    console.error(error);
+    $('#graph-status').textContent = `Không mở được graph: ${error.message}`;
+    $('#graph-status').classList.add('error');
+  }
+}
+
+async function init() {
+  if (!config.url || !config.key) {
+    showGate(
+      'Chưa cấu hình Supabase',
+      'Thiết lập hai biến VITE_SUPABASE_* để mở trang quản trị graph.'
+    );
+    return;
+  }
+  const { createClient } = await import('@supabase/supabase-js');
+  adminState.client = createClient(
+    config.url,
+    config.key,
+    supabaseClientOptions({ persistSession: true, detectSessionInUrl: true })
+  );
+  document.querySelectorAll('[data-graph-auth]').forEach(button => {
+    button.hidden = !authProviders.includes(button.dataset.graphAuth);
+    button.onclick = () => signIn(button.dataset.graphAuth);
+  });
+  const result = await adminState.client.auth.getSession();
+  adminState.session = result.data.session;
+  adminState.client.auth.onAuthStateChange((_event, session) => {
+    adminState.session = session;
+    verifyAccess();
+  });
+  await verifyAccess();
+}
+
+init().catch(error => {
+  console.error(error);
+  showGate('Không mở được trang quản trị graph', error.message);
+});

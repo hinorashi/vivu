@@ -1,13 +1,14 @@
 import * as T from 'three';
 import { GLTFLoader } from 'three/addons/loaders/GLTFLoader.js';
-import panelUrl from '../assets/bamboo-panel.glb?url';
+import { MeshoptDecoder } from 'three/addons/libs/meshopt_decoder.module.js';
+import panelUrl from '../assets/bamboo-panel-opt.glb?url';
 import potUrl from '../assets/clay-pot.glb?url';
-import thatchUrl from '../assets/thatch-roof.jpg';
-import bambooUrl from '../assets/bamboo-weave.jpg';
-import tileUrl from '../assets/clay-roof.jpg';
+import thatchUrl from '../assets/thatch-roof.webp';
+import bambooUrl from '../assets/bamboo-weave.webp';
+import tileUrl from '../assets/clay-roof.webp';
 
 export async function loadHeritageAssets(renderer,onProgress=()=>{}) {
-  const gltf = new GLTFLoader(), images = new T.TextureLoader();
+  const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), images = new T.TextureLoader();
   const load = (loader, url, label) => loader.loadAsync(url).catch(error => {
     throw new Error(`Không tải được ${label}.`, { cause: error });
   });
