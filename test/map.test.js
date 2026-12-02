@@ -9,11 +9,19 @@ import { vehicleSizes } from '../src/models/vehicles.js';
 import { Box3, BoxGeometry, Group, Mesh, MeshLambertMaterial, Scene, Matrix4, PerspectiveCamera, Vector3 } from 'three';
 import { readPlaces } from '../src/places.js';
 import { drawHeritage } from '../src/heritage.js';
-import { advanceToTarget, movementSpeed, panOverview, targetMarkerKind } from '../src/navigation.js';
+import { advanceToTarget, movementSpeed, overviewAutoRotateDelay, panOverview, targetMarkerKind } from '../src/navigation.js';
 import { centerSite, langSenParkingSite, onAxis, westParkingSite } from '../src/village-layout.js';
 
 const map = readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json', import.meta.url))));
 const stops = readPlaces(map);
+
+test('overview auto-rotate reads a configurable idle delay and defaults to ten seconds', () => {
+  assert.equal(overviewAutoRotateDelay(), 10000);
+  assert.equal(overviewAutoRotateDelay(''), 10000);
+  assert.equal(overviewAutoRotateDelay('2.5'), 2500);
+  assert.throws(() => overviewAutoRotateDelay('0'), /VITE_OVERVIEW_AUTO_ROTATE_IDLE_SECONDS/);
+  assert.throws(() => overviewAutoRotateDelay('sau'), /VITE_OVERVIEW_AUTO_ROTATE_IDLE_SECONDS/);
+});
 
 test('overview panning follows the view, preserves the camera offset and normalizes diagonals', () => {
   function view(yaw = 0) {

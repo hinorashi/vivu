@@ -8,7 +8,7 @@ import { fountainSite } from './village-layout.js';
 import { createLandscapeSkeleton } from './landscape-skeleton.js';
 import { createSceneGrowth } from './scene-growth.js';
 import { readArrival } from './arrival.js';
-import { advanceToTarget, movementSpeed, panOverview, targetMarkerKind } from './navigation.js';
+import { advanceToTarget, movementSpeed, overviewAutoRotateDelay, panOverview, targetMarkerKind } from './navigation.js';
 import { wind } from './models/scenery.js';
 import { openTour } from './tour-link.js';
 import graphData from '../assets/place-graph.json';
@@ -87,7 +87,8 @@ about.addEventListener('click',event=>{
   if(event.clientX<left||event.clientX>right||event.clientY<top||event.clientY>bottom) about.close();
 });
 const clamp = T.MathUtils.clamp;
-const overviewIdleDelay = 5000;
+const overviewIdleDelay = overviewAutoRotateDelay(import.meta.env.VITE_OVERVIEW_AUTO_ROTATE_IDLE_SECONDS);
+const overviewIdleDelaySeconds = overviewIdleDelay / 1000;
 // Resume on the following frame so the renderer gets a paint between expensive batches.
 const yieldFrame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
@@ -303,8 +304,8 @@ async function start() {
     autoRotateButton.setAttribute('aria-pressed', String(autoRotateEnabled));
     autoRotateButton.querySelector('span').textContent = autoRotateEnabled ? 'Dừng tự xoay' : 'Bật tự xoay';
     autoRotateButton.title = autoRotateEnabled
-      ? 'Đã bật: khi đứng yên 5 giây ở Toàn cảnh, camera sẽ xoay quanh địa điểm đã chọn'
-      : 'Bật xoay ngược chiều kim đồng hồ quanh địa điểm đã chọn sau 5 giây không thao tác';
+      ? `Đã bật: khi đứng yên ${overviewIdleDelaySeconds} giây ở Toàn cảnh, camera sẽ xoay quanh địa điểm đã chọn`
+      : `Bật xoay ngược chiều kim đồng hồ quanh địa điểm đã chọn sau ${overviewIdleDelaySeconds} giây không thao tác`;
   }
   function stopOverviewAutoRotate() {
     orbit.autoRotate = false;

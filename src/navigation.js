@@ -1,5 +1,14 @@
 import { MathUtils } from 'three';
 
+export function overviewAutoRotateDelay(rawSeconds) {
+  if (rawSeconds === undefined || rawSeconds === null || String(rawSeconds).trim() === '') return 10000;
+  const seconds = Number(rawSeconds);
+  if (!Number.isFinite(seconds) || seconds <= 0) {
+    throw new Error('VITE_OVERVIEW_AUTO_ROTATE_IDLE_SECONDS phải là số giây lớn hơn 0.');
+  }
+  return seconds * 1000;
+}
+
 export function movementSpeed(mode, fast) {
   return (mode === 'fly' ? 27 : 3.3) * (fast ? 2 : 1);
 }
