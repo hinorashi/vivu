@@ -21,6 +21,8 @@ const viewButtons = [...document.querySelectorAll('[data-view]')];
 const coordinateTools = $('#copy-coords'), coordinateMap = $('#coords-map'), coordinateNotice = $('#coords-notice');
 const mapPanels = [...document.querySelectorAll('.map-disclosures > details')];
 const mapDisclosures = $('.map-disclosures');
+const mobileLayout = matchMedia('(max-width: 700px)');
+const placeDetail = $('#place-detail');
 let coordinateValue = '';
 let coordinateNoticeTimer;
 
@@ -33,6 +35,12 @@ const panelResize = new ResizeObserver(() => {
 function closeMapPanels() {
   mapPanels.forEach(panel => { panel.open = false; });
 }
+function resetPlaceDetail() {
+  closeMapPanels();
+  placeDetail.open = !mobileLayout.matches;
+}
+resetPlaceDetail();
+mobileLayout.addEventListener('change', resetPlaceDetail);
 mapPanels.forEach(panel => panel.addEventListener('keydown', event => {
   if (event.key !== 'Escape') return;
   event.stopPropagation();
@@ -194,6 +202,9 @@ async function start() {
     if(open){wideState(true);fitArrival();$('#hint').textContent=`${touch?'Vuốt để xoay':'WASD / mũi tên di chuyển'} · QL46 → bãi xe · ${routeLength} km`;}
     canvas.focus();
   };
+  canvas.addEventListener('pointerdown', () => {
+    if (wide) setMode('overview');
+  });
   orbit.addEventListener('change', () => { dirty = true; });
   const layer = $('#layer'), placeSelect = $('#place'), photoLink = $('#photo-link'), sourceLink = $('#source-link'), tourLink = $('#tour-link');
   layer.disabled = placeSelect.disabled = false;
@@ -245,6 +256,7 @@ async function start() {
       const li=document.createElement('li');li.textContent='Chưa ánh xạ với hai tour. Xem nguồn vị trí riêng của điểm đến.';referenceList.append(li);
     }
     $('#place-detail').hidden = false;
+    placeDetail.open = !mobileLayout.matches;
     buttons.forEach((b, i) => b.setAttribute('aria-current', String(i === selected)));
   }
   function chooseStop(i, fromList) {

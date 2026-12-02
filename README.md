@@ -27,7 +27,7 @@ Script chỉ dừng process đang listen chính xác port đó.
 
 ## Góp ý trực tiếp trong cảnh 3D
 
-Trên mobile và máy tính, danh sách điểm đến luôn hiện trên bản đồ. Bấm **Chi tiết** để đọc mô tả, mở Google Maps/360° hoặc góp ý; **Nguồn đối chiếu** chứa ảnh và tài liệu tham khảo. **Tùy chọn** gom nền bản đồ, tuyến từ QL46 và nút dừng/bật chuyển động. Hai bảng mở lần lượt để không che nhau; chạm lại nút, chạm vào cảnh hoặc nhấn `Esc` để thu gọn.
+Trên mobile và máy tính, danh sách điểm đến luôn hiện trên bản đồ. **Chi tiết** mặc định mở trên PC/tablet (rộng hơn 700 px), thu gọn trên mobile; trạng thái này được áp dụng khi mở trang, chọn điểm đến hoặc chuyển qua ngưỡng kích thước màn hình. Bạn vẫn có thể tự đóng/mở bảng. Bảng chứa mô tả, Google Maps/360° và **Nguồn đối chiếu**; nút **Góp ý địa điểm này** nằm bên ngoài để bấm ngay cả khi bảng đóng. **Tùy chọn** gom nền bản đồ, tuyến từ QL46 và nút dừng/bật chuyển động. Hai bảng mở lần lượt để không che nhau; chạm lại nút, chạm vào cảnh hoặc nhấn `Esc` để thu gọn. Khi đang xem tuyến từ QL46, chạm vào cảnh để tắt tuyến và trở lại toàn cảnh mặc định.
 
 Góp ý là một lớp tương tác trong bản đồ, không phải form tách biệt. Khách chưa đăng nhập có thể đọc các ghim và bình luận đã duyệt khi tính năng được bật. Người dùng đăng nhập qua OAuth provider đang được bật trong môi trường có thể:
 
@@ -242,7 +242,7 @@ Trong phạm vi mô hình cụm **Làng Sen** (không phải toàn bộ các c�
 
 - Đá/gạch **ngà sáng**, mạch nhỏ và xếp so le cho sân, cổng, lối đi bộ và vỉa hè; bê tông chia ô cho đường nội bộ, lối ven hồ và sân nhà văn hóa. Đường xe chạy chính giữ màu nhựa, không lát gạch toàn bộ lòng đường.
 - Lối ven hai hồ sen rộng minh họa 2,2 m, các khoảng lát trước sáu ghế đá và nhánh nối ra đường chung; cỏ được chừa khỏi phần lát. Vỉa hè 1,5 m trên một số đường bao, đường phía bắc và gần vòng xuyến là **phỏng dựng**, không suy diễn mọi tuyến đường đều có vỉa hè.
-- Rà soát kết nối từ bãi xe tới **27 điểm đến**, gồm cổng–sân–các nhà tưởng niệm/trưng bày, hồ phun nước, hồ sen–giếng Cốc, các nếp nhà, đình, nhà thờ, cây đa–sân vận động, đền và nhà văn hóa. Hai ghim góc ảnh và nút QL46 không phải đích bắt buộc của mạng nội bộ. Nhánh tới nhà cụ Nhậm đi vòng mặt bằng nhà, không xuyên nhà.
+- Rà soát kết nối từ bãi xe tới **36 điểm đến**, gồm cổng–sân–các nhà tưởng niệm/trưng bày, hội trường, các điểm dịch vụ và vệ sinh, hồ phun nước, hồ sen–giếng Cốc, các nếp nhà, đình, nhà thờ, cây đa–sân vận động, đền và nhà văn hóa. Hai ghim góc ảnh và nút QL46 không phải đích bắt buộc của mạng nội bộ. Nhánh tới nhà cụ Nhậm và cụm dịch vụ phía tây đi vòng mặt bằng nhà, không xuyên nhà; điểm đứng hội trường tránh bồn cây. Các nhánh dịch vụ là phỏng dựng, không xác nhận lối đi thực địa.
 - Mặt lát được cắt theo nhà, nước, bồn cây, tường, tiện ích và thân cây; giữ các lỗ/đảo OSM. Cây OSM và bụi tre/cau trang trí dùng footprint va chạm chung trong [map.js](./src/map.js). Cây nền suy luận không mọc giữa các lối lát mới.
 
 Vị trí đường/sân gốc theo OSM, tham khảo bề mặt bê tông ở [hồ sen](https://vr360.com.vn/projects/ditich-langkimlien-vr360/#node57) và đá lát sáng ở [cổng tam quan](https://vr360.com.vn/projects/ditich-langkimlien-vr360/#node54), [sân chính](https://vr360.com.vn/projects/ditich-langkimlien-vr360/#node60). **Bề rộng, nhánh nối thiếu trong OSM, vỉa hè, khoảng nghỉ và vật liệu chưa xác minh là ước tính/minh họa**, không phải khảo sát hoặc hướng dẫn tham quan thực địa. Không sử dụng ảnh tour làm texture.
