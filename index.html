@@ -18,6 +18,7 @@
       <symbol id="pin-icon" viewBox="0 0 24 24"><path d="M19 10c0 5-7 11-7 11S5 15 5 10a7 7 0 0 1 14 0Z"/><circle cx="12" cy="10" r="2"/></symbol>
       <symbol id="location-tag-icon" viewBox="0 0 24 24"><path d="M12 21s7-6 7-11a7 7 0 1 0-14 0c0 5 7 11 7 11Z"/><path d="m8.5 10 2.25 2.25L15.5 7.5"/></symbol>
       <symbol id="feedback-icon" viewBox="0 0 24 24"><path d="M5 5h14a2 2 0 0 1 2 2v8a2 2 0 0 1-2 2H9l-5 4v-4a2 2 0 0 1-1-2V7a2 2 0 0 1 2-2Z"/><path d="M7 9h10M7 13h7"/></symbol>
+      <symbol id="copy-icon" viewBox="0 0 24 24"><rect x="8" y="8" width="11" height="11" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v8a2 2 0 0 0 2 2h2"/></symbol>
     </svg>
     <header>
       <div class="brand"><img src="./lotus.svg" width="38" height="38" alt=""><b>Vi Vu</b></div>
@@ -81,7 +82,17 @@
       <aside id="feedback-panel" class="feedback-panel" aria-label="Góp ý Vi Vu" hidden></aside>
       <p id="feedback-toast" class="feedback-toast" role="status" hidden></p>
     </main>
-    <footer><span class="draft"><i></i> BẢN DỰNG SƠ BỘ</span><output id="coords"></output><span class="credits">Sentinel‑2 · Meta/WRI · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a> · <a href="./privacy.html">Quyền riêng tư</a> · <a href="./terms.html">Điều khoản</a></span></footer>
+    <footer>
+      <span class="draft"><i></i> BẢN DỰNG SƠ BỘ</span>
+      <div class="coordinate-tools">
+        <button id="copy-coords" type="button" title="Sao chép tọa độ" aria-label="Sao chép tọa độ hiện tại">
+          <svg aria-hidden="true"><use href="#copy-icon"/></svg><output id="coords">Đang xác định tọa độ…</output>
+        </button>
+        <a id="coords-map" target="_blank" rel="noopener noreferrer" aria-label="Tìm tọa độ hiện tại trên Google Maps">Mở Google Maps ↗</a>
+        <span id="coords-notice" role="status" aria-live="polite"></span>
+      </div>
+      <span class="credits">Sentinel‑2 · Meta/WRI · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a> · <a href="./privacy.html">Quyền riêng tư</a> · <a href="./terms.html">Điều khoản</a></span>
+    </footer>
     <dialog id="about">
       <div class="eyebrow"><i></i> THUYẾT MINH</div>
       <h2>Về bản đồ</h2>

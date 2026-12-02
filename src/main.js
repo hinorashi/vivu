@@ -18,6 +18,40 @@ import { createFeedbackMap } from './feedback-map.js';
 const $ = selector => document.querySelector(selector);
 const canvas = $('#scene'), status = $('#status'), about = $('#about');
 const viewButtons = [...document.querySelectorAll('[data-view]')];
+const coordinateTools = $('#copy-coords'), coordinateMap = $('#coords-map'), coordinateNotice = $('#coords-notice');
+let coordinateValue = '';
+let coordinateNoticeTimer;
+
+function fallbackCopy(text) {
+  const field = document.createElement('textarea');
+  field.value = text;
+  field.style.position = 'fixed';
+  field.style.opacity = '0';
+  document.body.append(field);
+  field.select();
+  const copied = document.execCommand('copy');
+  field.remove();
+  if (!copied) throw new Error('Trình duyệt không cho phép sao chép.');
+}
+
+coordinateTools.addEventListener('click', async () => {
+  if (!coordinateValue) return;
+  try {
+    if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(coordinateValue);
+    else fallbackCopy(coordinateValue);
+    coordinateNotice.textContent = 'Đã chép!';
+    coordinateTools.classList.add('copied');
+  } catch (error) {
+    console.error('Không sao chép được tọa độ.', error);
+    coordinateNotice.textContent = 'Chưa sao chép được';
+  }
+  clearTimeout(coordinateNoticeTimer);
+  coordinateNoticeTimer = setTimeout(() => {
+    coordinateNotice.textContent = '';
+    coordinateTools.classList.remove('copied');
+  }, 1800);
+});
+
 $('#download').href = dataUrl;
 $('#info').onclick = () => about.showModal();
 about.addEventListener('click',event=>{
@@ -323,7 +357,9 @@ async function start() {
     $('.compass').style.transform = `rotate(${-heading}rad)`;
     $('.compass b').style.transform = `rotate(${heading}rad)`;
     const [lon, lat] = unproject([p.x, p.z]);
-    $('#coords').textContent = `${lat.toFixed(5)}° B   ${lon.toFixed(5)}° Đ${orbit.enabled ? '' : `   ·   ${camera.position.y.toFixed(1)} m`}`;
+    coordinateValue = `${lat.toFixed(7)}, ${lon.toFixed(7)}`;
+    $('#coords').textContent = `${lat.toFixed(5)}° B · ${lon.toFixed(5)}° Đ${orbit.enabled ? '' : ` · ${camera.position.y.toFixed(1)} m`}`;
+    coordinateMap.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coordinateValue)}`;
     if(wide){
       const ink=$('#route-ink'),pen=ink.getContext('2d'),w=ink.width,h=ink.height;
       pen.clearRect(0,0,w,h);pen.lineJoin=pen.lineCap='round';
