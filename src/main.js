@@ -4,6 +4,7 @@ import dataUrl from '../lang-sen.geo.json?url';
 import satelliteUrl from '../assets/sentinel.png';
 import { project, readMap, unproject } from './map.js';
 import { readPlaces } from './places.js';
+import { fountainSite } from './village-layout.js';
 import { createLandscapeSkeleton } from './landscape-skeleton.js';
 import { createSceneGrowth } from './scene-growth.js';
 import { readArrival } from './arrival.js';
@@ -107,8 +108,11 @@ async function start() {
   if (!res.ok) throw new Error(`Không tải được dữ liệu bản đồ (${res.status}).`);
   const map = readMap(await res.json());
   const stops = readPlaces(map);
+  const fountainOverview = stops.find(stop => stop.id === fountainSite.id);
+  const centralExhibition = stops.find(stop => stop.id === 'way/241936043');
+  if (!fountainOverview || !centralExhibition) throw new Error('Thiếu điểm nhìn hồ phun nước hoặc nhà trưng bày trung tâm.');
   const graph = createPlaceGraph(graphData), requestedPlace=new URLSearchParams(location.search).get('place');
-  const initialStop=requestedPlace===null?0:stops.findIndex(stop=>stop.id===requestedPlace);
+  const initialStop=requestedPlace===null?stops.indexOf(fountainOverview):stops.findIndex(stop=>stop.id===requestedPlace);
   if (initialStop<0) throw new Error(`Không tìm thấy điểm đến “${requestedPlace}”. Bỏ tham số place để mở bản đồ chung.`);
   const arrival = readArrival(map);
   const scene = new T.Scene();
@@ -122,6 +126,24 @@ async function start() {
   renderer.shadowMap.needsUpdate = true;
   const camera = new T.PerspectiveCamera(54, 1, .12, 12000);
   camera.rotation.order = 'YXZ';
+  function setFountainOverview(controls) {
+    const target = new T.Vector3(fountainOverview.target[0], 0, fountainOverview.target[1]);
+    const offset = new T.Vector3(
+      fountainOverview.target[0] - centralExhibition.target[0],
+      0,
+      fountainOverview.target[1] - centralExhibition.target[1]
+    ).setLength(120);
+    const scale = clamp(1.05 / camera.aspect, 1, 2);
+    offset.multiplyScalar(scale);
+    offset.y = 80 * scale;
+    camera.position.copy(target).add(offset);
+    if (controls) {
+      controls.target.copy(target);
+      controls.update();
+    } else {
+      camera.lookAt(target);
+    }
+  }
   scene.add(new T.HemisphereLight('#fff8e4', '#b8c5a6', 1.65));
   const sun = new T.DirectionalLight('#fff2d6', 1.65);
   sun.position.set(-170, 230, -110); sun.castShadow = true;
@@ -137,8 +159,7 @@ async function start() {
   renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
   camera.aspect=canvas.clientWidth/canvas.clientHeight;
   camera.updateProjectionMatrix();
-  camera.position.set(50,177,-125);
-  camera.lookAt(-50,0,27);
+  setFountainOverview();
   renderer.render(scene,camera);
   await yieldFrame();
   status.classList.add('compact');
@@ -228,9 +249,13 @@ async function start() {
     $('#markers').append(b); buttons.push(b);
   }
   function setOverview(close) {
-    const a = close ? anchors[selected] : new T.Vector3(-50, 0, 27);
+    if (!close) {
+      setFountainOverview(orbit);
+      return;
+    }
+    const a = anchors[selected];
     orbit.target.set(a.x, 0, a.z);
-    const offset = close ? new T.Vector3(45, 70, 72) : new T.Vector3(100, 177, -152);
+    const offset = new T.Vector3(45, 70, 72);
     offset.multiplyScalar(clamp(1.05 / camera.aspect, 1, 2));
     camera.position.copy(orbit.target).add(offset);
     orbit.update();

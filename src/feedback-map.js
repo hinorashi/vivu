@@ -442,12 +442,11 @@ export function createFeedbackMap({
     const cards = items.map(item => {
       const commentCount = Number(item.comments?.[0]?.count ?? state.comments.get(item.id)?.length ?? 0);
       return `
-        <div class="feedback-card-shell ${item.status === 'resolved' ? 'is-resolved' : ''}">
+        <div class="feedback-card-shell ${item.status === 'resolved' ? 'is-resolved' : ''} ${item.author_id === state.session?.user.id ? 'is-own' : ''}">
           <button class="feedback-card" type="button" data-feedback-id="${escapeHtml(item.id)}">
             <span class="feedback-title-row">
               <strong>${escapeHtml(item.title)}</strong>
               ${item.status === 'resolved' ? resolvedIcon : ''}
-              ${item.status === 'pending' ? '<span class="feedback-private-note">Chỉ bạn đang thấy</span>' : ''}
             </span>
             <span class="feedback-badges">
               <span class="feedback-scope">${escapeHtml(targetLabel(item))}</span>
