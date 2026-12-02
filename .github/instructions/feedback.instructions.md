@@ -13,3 +13,4 @@ applyTo: "src/feedback-map.js,src/feedback-domain.js,src/admin.js,src/admin-doma
 - Admin quản lý feedback/comment trong cùng thread. Giữ action top-right, filter chip, sort asc/desc, pagination 10 item và auto-collapse thread không có comment pending.
 - Không thêm cooldown ghi vào bảng nghiệp vụ. Dùng OAuth, pending review, Supabase Auth Rate Limits; chỉ thêm rate limiter/CAPTCHA có log khi lưu lượng thật sự cần.
 - Khi sửa schema, đồng bộ đúng ba schema `public`, `vivu_dev`, `vivu_prod` nếu thiết kế hiện yêu cầu; kiểm tra bằng targeted test và build.
+- Auto-approve phải do trigger server-side quyết định từ `feedback_settings`: user chỉ insert `pending`, switch admin chỉ ảnh hưởng bản ghi mới và không thay đổi nội dung cũ.

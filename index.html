@@ -23,6 +23,9 @@
       <symbol id="login-icon" viewBox="0 0 24 24"><path d="M10 5H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h4m4-10 3 3-3 3m3-3H9"/></symbol>
       <symbol id="logout-icon" viewBox="0 0 24 24"><path d="M14 5h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-4m-3-4-3-3 3-3m-3 3h11"/></symbol>
       <symbol id="admin-icon" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5c0 4.8 3.1 8.2 7.5 10 4.4-1.8 7.5-5.2 7.5-10V6L12 3Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></symbol>
+      <symbol id="settings-icon" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></symbol>
+      <symbol id="pause-icon" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
+      <symbol id="play-icon" viewBox="0 0 24 24"><path d="m8 4 12 8-12 8Z"/></symbol>
     </svg>
     <header>
       <div class="brand"><img src="./lotus.svg" width="38" height="38" alt=""><b>Vi Vu</b></div>
@@ -53,23 +56,36 @@
         <h1>Làng Sen</h1>
         <p><svg><use href="#pin-icon"/></svg> Xã Kim Liên, Nghệ An, Việt Nam</p>
         <div class="map-tools">
-          <label>Nền <select id="layer" aria-label="Lớp nền" disabled><option value="satellite">Vệ tinh</option><option value="plan">Sơ đồ</option></select></label>
-          <label>Điểm đến <select id="place" aria-label="Điểm đến" disabled></select></label>
+          <label><svg aria-hidden="true"><use href="#pin-icon"/></svg><select id="place" aria-label="Điểm đến" disabled></select></label>
         </div>
-        <aside class="place-detail" id="place-detail" aria-label="Thông tin điểm đã chọn" hidden>
-          <small id="place-note"></small>
-          <div><a id="maps-link" target="_blank" rel="noopener noreferrer">Mở Google Maps ↗</a>
-          <a id="photo-link" target="_blank" rel="noopener noreferrer" hidden>Mở ảnh gốc ↗</a>
-          <a id="tour-link" target="vivu-vr360" rel="noreferrer" title="Trong tab 360°, bấm “Bắt đầu tham quan” rồi bấm lại link này để tới đúng điểm" hidden>Xem 360° ↗</a>
-          <a id="source-link" target="_blank" rel="noopener noreferrer" hidden>Nguồn tham khảo ↗</a></div>
-          <button id="place-feedback-link" type="button" hidden><svg aria-hidden="true"><use href="#location-tag-icon"/></svg><span>Góp ý địa điểm này</span></button>
-          <details id="place-references"><summary id="reference-summary">Nguồn đối chiếu</summary><ul id="reference-list"></ul></details>
-        </aside>
-        <div class="arrival-tools">
-          <button id="arrival-view" disabled aria-pressed="false">↗ Tuyến từ QL46</button>
-          <button id="traffic" disabled aria-pressed="true">Ⅱ Cảnh vật tĩnh</button>
-          <button id="map-feedback-link" type="button" hidden><svg aria-hidden="true"><use href="#location-tag-icon"/></svg><span>Góp ý địa điểm này</span></button>
-          <small><i></i> Đường vào khu di tích</small>
+        <div class="map-disclosures">
+          <details class="place-detail" id="place-detail" name="map-panel" hidden>
+            <summary><svg aria-hidden="true"><use href="#info-icon"/></svg>Chi tiết</summary>
+            <div class="map-popover">
+              <p id="place-note"></p>
+              <div class="place-links">
+                <a id="maps-link" class="ui-button ui-button--secondary" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#external-map-icon"/></svg><span>Google Maps ↗</span></a>
+                <a id="tour-link" class="ui-button ui-button--secondary" target="vivu-vr360" rel="noreferrer" title="Trong tab 360°, bấm “Bắt đầu tham quan” rồi bấm lại link này để tới đúng điểm" hidden><svg aria-hidden="true"><use href="#fly-icon"/></svg><span>Xem 360° ↗</span></a>
+                <button id="place-feedback-link" class="ui-button ui-button--ghost" type="button" hidden><svg aria-hidden="true"><use href="#location-tag-icon"/></svg><span>Góp ý địa điểm này</span></button>
+              </div>
+              <details id="place-references">
+                <summary id="reference-summary">Nguồn đối chiếu</summary>
+                <div class="reference-links"><a id="photo-link" target="_blank" rel="noopener noreferrer" hidden>Ảnh gốc ↗</a><a id="source-link" target="_blank" rel="noopener noreferrer" hidden>Nguồn tham khảo ↗</a></div>
+                <ul id="reference-list"></ul>
+              </details>
+            </div>
+          </details>
+          <details class="map-options" id="map-options" name="map-panel">
+            <summary><svg aria-hidden="true"><use href="#settings-icon"/></svg>Tùy chọn</summary>
+            <div class="map-popover">
+              <label class="layer-control">Nền bản đồ <select id="layer" aria-label="Lớp nền" disabled><option value="satellite">Vệ tinh</option><option value="plan">Sơ đồ</option></select></label>
+              <div class="arrival-tools">
+                <button id="arrival-view" class="ui-button ui-button--secondary" type="button" disabled aria-pressed="false"><svg aria-hidden="true"><use href="#fly-icon"/></svg><span>Tuyến từ QL46</span></button>
+                <button id="traffic" class="ui-button ui-button--secondary" type="button" disabled aria-pressed="true"><svg aria-hidden="true"><use href="#pause-icon"/></svg><span>Cảnh vật tĩnh</span></button>
+                <button id="map-feedback-link" class="ui-button ui-button--ghost" type="button" hidden><svg aria-hidden="true"><use href="#location-tag-icon"/></svg><span>Góp ý địa điểm này</span></button>
+              </div>
+            </div>
+          </details>
         </div>
       </section>
       <div class="compass" aria-label="La bàn"><b>B</b><svg id="needle" viewBox="0 0 36 42"><path fill="#935534" d="m18 2 6 20-6-3Z"/><path fill="#bf7c52" d="m18 2-6 20 6-3Z"/><path fill="#8a9686" d="m18 40-6-18 6-3Z"/><path fill="#526452" d="m18 40 6-18-6-3Z"/></svg></div>

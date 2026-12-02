@@ -19,8 +19,27 @@ const $ = selector => document.querySelector(selector);
 const canvas = $('#scene'), status = $('#status'), about = $('#about');
 const viewButtons = [...document.querySelectorAll('[data-view]')];
 const coordinateTools = $('#copy-coords'), coordinateMap = $('#coords-map'), coordinateNotice = $('#coords-notice');
+const mapPanels = [...document.querySelectorAll('.map-disclosures > details')];
+const mapDisclosures = $('.map-disclosures');
 let coordinateValue = '';
 let coordinateNoticeTimer;
+
+const panelResize = new ResizeObserver(() => {
+  const available = $('.controls').getBoundingClientRect().top - mapDisclosures.getBoundingClientRect().bottom - 18;
+  mapDisclosures.style.setProperty('--map-panel-height', `${Math.max(0, available)}px`);
+});
+[$('.title'), $('.controls'), canvas].forEach(element => panelResize.observe(element));
+
+function closeMapPanels() {
+  mapPanels.forEach(panel => { panel.open = false; });
+}
+mapPanels.forEach(panel => panel.addEventListener('keydown', event => {
+  if (event.key !== 'Escape') return;
+  event.stopPropagation();
+  panel.open = false;
+  panel.querySelector('summary').focus();
+}));
+canvas.addEventListener('pointerdown', closeMapPanels);
 
 function fallbackCopy(text) {
   const field = document.createElement('textarea');
@@ -149,7 +168,8 @@ async function start() {
   routeButton.disabled=motionButton.disabled=false;
   function showMotionState(){
     motionButton.setAttribute('aria-pressed',String(moving));
-    motionButton.textContent=moving?'Ⅱ Cảnh vật tĩnh':'▷ Bật chuyển động';
+    motionButton.querySelector('span').textContent=moving?'Cảnh vật tĩnh':'Bật chuyển động';
+    motionButton.querySelector('use').setAttribute('href',moving?'#pause-icon':'#play-icon');
     motionButton.title=moving?'Dừng người, xe, cờ, mặt nước và vòi phun':'Bật chuyển động cho người và cảnh vật';
   }
   showMotionState();
@@ -169,6 +189,7 @@ async function start() {
     camera.position.copy(orbit.target).add(new T.Vector3(0,height,height*.06)); orbit.update();dirty=true;
   }
   routeButton.onclick=()=>{
+    closeMapPanels();
     const open=!wide;setMode('overview');
     if(open){wideState(true);fitArrival();$('#hint').textContent=`${touch?'Vuốt để xoay':'WASD / mũi tên di chuyển'} · QL46 → bãi xe · ${routeLength} km`;}
     canvas.focus();
@@ -180,7 +201,7 @@ async function start() {
   placeSelect.onchange = () => chooseStop(placeSelect.selectedIndex, true);
   tourLink.onclick = event => {
     if (!openTour(tourLink.href)) return;
-    event.preventDefault(); tourLink.textContent = 'Tới điểm này trong tab 360° ↗';
+    event.preventDefault(); tourLink.querySelector('span').textContent = 'Tới điểm này ↗';
   };
   for (const [i, stop] of stops.entries()) {
     anchors.push(new T.Vector3(stop.anchor[0], stop.labelHeight, stop.anchor[1]));
@@ -227,6 +248,8 @@ async function start() {
     buttons.forEach((b, i) => b.setAttribute('aria-current', String(i === selected)));
   }
   function chooseStop(i, fromList) {
+    closeMapPanels();
+    $('#place-references').open = false;
     feedback.dismiss();
     if(wide) setMode('overview');
     selected = i;

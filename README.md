@@ -27,6 +27,8 @@ Script chỉ dừng process đang listen chính xác port đó.
 
 ## Góp ý trực tiếp trong cảnh 3D
 
+Trên mobile và máy tính, danh sách điểm đến luôn hiện trên bản đồ. Bấm **Chi tiết** để đọc mô tả, mở Google Maps/360° hoặc góp ý; **Nguồn đối chiếu** chứa ảnh và tài liệu tham khảo. **Tùy chọn** gom nền bản đồ, tuyến từ QL46 và nút dừng/bật chuyển động. Hai bảng mở lần lượt để không che nhau; chạm lại nút, chạm vào cảnh hoặc nhấn `Esc` để thu gọn.
+
 Góp ý là một lớp tương tác trong bản đồ, không phải form tách biệt. Khách chưa đăng nhập có thể đọc các ghim và bình luận đã duyệt khi tính năng được bật. Người dùng đăng nhập qua OAuth provider đang được bật trong môi trường có thể:
 
 1. Bấm **Góp ý** để đọc góp ý tổng thể hoặc thảo luận đã duyệt.
@@ -34,13 +36,13 @@ Góp ý là một lớp tương tác trong bản đồ, không phải form tách
 3. Trong panel góp ý, bấm **Ghim góp ý trên bản đồ** để chuyển chuột thành pin nhấp nháy rồi chọn trực tiếp một tọa độ trong cảnh 3D.
 4. Bấm nhãn loại góp ý để chọn; bấm lại để bỏ chọn. Có thể chọn `Đề xuất`, báo thiếu/sai vị trí, sai mô hình, nguồn hoặc lỗi sử dụng. Không chọn loại nào được lưu thành `Góp ý chung`.
 5. Thêm mô tả, chọn công khai/riêng và tùy chọn ẩn danh. Nội dung không ẩn danh hiển thị `tên (email)` bằng snapshot tại thời điểm gửi. Khi ẩn danh, snapshot public chỉ chứa bí danh do user chọn và hiển thị dạng `<bí danh> (ẩn danh)`; bí danh cũng được lưu trong hồ sơ để tái sử dụng.
-6. Trả lời một thread; bình luận mới cũng chờ duyệt để tránh spam và ngôn từ không phù hợp. Tác giả có thể xóa mềm góp ý hoặc bình luận của mình; nội dung biến khỏi giao diện nhưng vẫn hiện trong nhật ký quản trị.
+6. Trả lời một thread. Bình luận mới theo cùng chế độ kiểm duyệt với góp ý: mặc định chờ quản trị viên duyệt; khi admin bật **Tự duyệt nội dung mới**, nội dung mới của tài khoản đã đăng nhập được duyệt ngay. Tác giả có thể xóa mềm góp ý hoặc bình luận của mình; nội dung biến khỏi giao diện nhưng vẫn hiện trong nhật ký quản trị.
 
 Pin công khai được project vào cùng camera/tọa độ của bản đồ. Marker unresolved dùng màu cam; group đã xử lý dùng màu xanh lá. Góp ý `resolved` trong form có nền xanh nhạt và tick tròn ở bên phải. Bài `pending` của chính người gửi hiện trong feed kèm trạng thái **Chờ kiểm duyệt**, nhưng không tạo marker public. Thay đổi feedback, trạng thái và bình luận được Realtime đồng bộ cho các khách đang xem; riêng tư và nội dung `pending/rejected` bị Row Level Security chặn khỏi frontend công khai.
 
 ### Supabase
 
-GitHub Pages chỉ phục vụ frontend. [Migration nền](./supabase/migrations/20261201140000_feedback.sql) và [migration môi trường](./supabase/migrations/20261202030000_environment_schemas.sql) tạo bảng `profiles`, `admins`, `feedback`, `feedback_comments`, event, trigger, RPC, Realtime và toàn bộ RLS trong hai schema:
+GitHub Pages chỉ phục vụ frontend. [Migration nền](./supabase/migrations/20261201140000_feedback.sql) và [migration môi trường](./supabase/migrations/20261202030000_environment_schemas.sql) tạo bảng `profiles`, `admins`, `feedback`, `feedback_comments`, event, trigger, RPC, Realtime và toàn bộ RLS trong hai schema. [Migration tự duyệt](./supabase/migrations/20261202221500_feedback_auto_approve.sql) thêm cấu hình singleton `feedback_settings` và trigger server-side cho ba schema.
 
 | Profile | File cấu hình | Schema |
 |---|---|---|
@@ -186,12 +188,14 @@ Kế hoạch hiện tại đủ dùng với Supabase Free ở quy mô nhỏ: unl
 Trang quản trị có hai khu chính: [góp ý cộng đồng](./admin.html) và [graph nguồn](./admin/graph.html). Góp ý và bình luận được quản lý chung theo thread:
 
 - Checkbox **Đã xử lý**, switch **Hiện/Ẩn**, nút xóa và collapse nằm cùng cụm action trên góc phải.
+- Switch toàn cục **Tự duyệt nội dung mới** điều khiển cả góp ý và bình luận. Mặc định tắt; chỉ nội dung tạo sau khi bật mới chuyển `pending → approved`, còn nội dung đã gửi giữ nguyên trạng thái.
+- Switch gọi RPC chỉ dành cho admin. Client người dùng vẫn chỉ được insert trạng thái `pending`; trigger trong Supabase mới là nơi quyết định tự duyệt nên publishable key không thể ép status `approved`.
 - Thread có bình luận `pending` tự mở; thread không có nội dung chờ duyệt tự thu gọn. Có nút thu/mở toàn bộ.
 - Có filter chip **Ẩn danh**, **Chờ duyệt**, **Đang ẩn**; sort asc/desc theo chờ duyệt, chờ xử lý, thời gian hoặc số bình luận; phân trang 10 thread/trang.
 - `pending` nghĩa là chờ duyệt. `rejected` nghĩa là admin chủ động ẩn. Hai trạng thái không được gộp dù cả hai đều không công khai.
 - Dashboard tổng hợp số lượng theo trạng thái và địa điểm có nhiều phản hồi.
 
-Nội dung đã xóa biến khỏi giao diện công khai nhưng vẫn hiện trong quản trị dưới nhãn **Đã xóa**. Nội dung ẩn danh chỉ hiện bí danh ở giao diện công khai; admin vẫn được tra danh tính thật để kiểm duyệt/chống lạm dụng. Mặc định hoàn toàn kiểm duyệt thủ công. Dữ liệu chưa hiện chỉ người gửi hoặc admin đọc được. Bộ lọc từ khóa phía client trong [feedback-domain.js](./src/feedback-domain.js) chỉ là tín hiệu UI, không được coi là kiểm soát bảo mật; quyết định cuối cùng nằm trong RLS, trạng thái dữ liệu và admin.
+Nội dung đã xóa biến khỏi giao diện công khai nhưng vẫn hiện trong quản trị dưới nhãn **Đã xóa**. Nội dung ẩn danh chỉ hiện bí danh ở giao diện công khai; admin vẫn được tra danh tính thật để kiểm duyệt/chống lạm dụng. Mặc định hoàn toàn kiểm duyệt thủ công. Dữ liệu chưa hiện chỉ người gửi hoặc admin đọc được. Khi bật tự duyệt, không có bộ lọc ngôn ngữ server-side; admin chịu trách nhiệm tắt chế độ và ẩn nội dung vi phạm nếu cộng đồng bị spam hoặc có ngôn từ không phù hợp. Bộ lọc từ khóa phía client trong [feedback-domain.js](./src/feedback-domain.js) chỉ là tín hiệu UI, không được coi là kiểm soát bảo mật; quyết định cuối cùng nằm trong RLS, trạng thái dữ liệu và admin.
 
 Chi tiết kiến trúc, status, snapshot danh tính, UX, pagination và checklist kiểm chứng được tổng hợp trong [KNOWLEDGE.md](./KNOWLEDGE.md#góp-ý-cộng-đồng-trên-bản-đồ-3d).
 
