@@ -8,6 +8,11 @@
 - Instruction cho agent và hội thoại với người dùng: **tiếng Việt**.
 - Định danh, lệnh, đường dẫn, mã nguồn giữ nguyên dạng gốc (thường là tiếng Anh).
 
+## Mã hóa
+
+- Tệp văn bản dùng **UTF-8 không BOM**. Giữ nguyên tiếng Việt có dấu; không lưu chuỗi mojibake như `Cáº¥u hÃ¬nh` hoặc `tiáº¿ng Viá»‡t`.
+- Khi sửa tệp đã có dấu (đặc biệt `.env*`, Markdown và file cấu hình): kiểm tra bằng bộ đọc UTF-8 và đọc lại các dòng tiếng Việt sau khi lưu. Giữ nguyên biến, khóa và giá trị cấu hình nếu chỉ sửa mã hóa/bình luận.
+
 ## Nguồn hướng dẫn
 
 `AGENTS.md` chứa quy tắc chung. Các tệp dưới đây chứa hợp đồng chuyên biệt, dùng bổ sung chứ không thay thế quy tắc chung:
