@@ -170,22 +170,91 @@ async function start() {
   const mini = $('#mini'), mc = mini.getContext('2d');
   const buttons = [], anchors = [];
   const keys = new Set(), touch = matchMedia('(pointer:coarse)').matches;
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const speedButton = $('#move-speed'), reticle = $('#reticle');
   const hints = {
     overview: touch ? 'Vuốt để xoay · Chụm để thu phóng' : 'WASD / ↑↓←→ di chuyển · Kéo xoay · Cuộn thu phóng · Q/E đổi điểm · R ngẫu nhiên',
-    walk: touch ? 'Chạm để tới điểm · Vuốt để nhìn · Dùng phím mũi tên để đi' : 'Click để tới điểm + khóa chuột · WASD / ↑↓←→ để đi · Shift chạy · Esc thả chuột',
-    fly: touch ? 'Chạm để tới điểm · Vuốt để nhìn · ＋ / − để đổi độ cao' : 'Click để tới điểm + khóa chuột · WASD bay · E lên / Q xuống · Shift nhanh · Esc thả chuột'
+    walk: touch ? 'Tự vi vu · Chạm điểm đến · Vuốt để nhìn · Dùng phím mũi tên' : 'Tự vi vu · Click điểm đến + khóa chuột · WASD đi · Shift chạy · Esc thả chuột',
+    fly: touch ? 'Tự vi vu · Chạm điểm đến · Vuốt để nhìn · ＋ / − đổi độ cao' : 'Tự vi vu · Click điểm đến + khóa chuột · WASD bay · Shift nhanh · Esc thả chuột'
   };
   let mode = 'overview', selected = initialStop, drag = null, dirty = true;
   let sprint = false, autoTarget = null, mouseLook = false;
   let pointerWasLocked = false, pointerUnlockedAt = 0;
   const raycaster = new T.Raycaster(), pointer = new T.Vector2();
   const groundPlane = new T.Plane(new T.Vector3(0, 1, 0), 0);
-  const targetMarker = new T.Mesh(
-    new T.RingGeometry(.72, 1, 32),
-    new T.MeshBasicMaterial({ color: '#f4eee0', transparent: true, opacity: .9, side: T.DoubleSide, depthWrite: false })
+  const targetMarker = new T.Group();
+  const markerMaterial = options => new T.MeshBasicMaterial({
+    color: '#f7df9a',
+    transparent: true,
+    opacity: .9,
+    side: T.DoubleSide,
+    depthTest: false,
+    depthWrite: false,
+    fog: false,
+    blending: T.AdditiveBlending,
+    ...options
+  });
+  const markerRing = (innerRadius, outerRadius, material) => {
+    const ring = new T.Mesh(new T.RingGeometry(innerRadius, outerRadius, 48), material);
+    ring.rotation.x = -Math.PI / 2;
+    ring.renderOrder = 30;
+    targetMarker.add(ring);
+    return ring;
+  };
+  const markerCore = markerRing(.14, .86, markerMaterial({ opacity: .95 }));
+  const markerWaveA = markerRing(1, 1.12, markerMaterial({ opacity: .8 }));
+  const markerWaveB = markerRing(1.28, 1.38, markerMaterial({ opacity: .48 }));
+  const markerLight = new T.Mesh(
+    new T.CylinderGeometry(.045, .2, 5.8, 12, 1, true),
+    markerMaterial({ opacity: .13, side: T.DoubleSide })
   );
-  targetMarker.rotation.x = -Math.PI / 2;
+  markerLight.position.y = 2.9;
+  markerLight.renderOrder = 30;
+  targetMarker.add(markerLight);
+  const markerBadgeCanvas = document.createElement('canvas');
+  markerBadgeCanvas.width = markerBadgeCanvas.height = 128;
+  const markerBadgeContext = markerBadgeCanvas.getContext('2d');
+  const markerBadgeGlow = markerBadgeContext.createRadialGradient(64, 64, 4, 64, 64, 62);
+  markerBadgeGlow.addColorStop(0, '#fff8dc');
+  markerBadgeGlow.addColorStop(.2, '#f7d58dcc');
+  markerBadgeGlow.addColorStop(.48, '#e8a54855');
+  markerBadgeGlow.addColorStop(1, '#e8a54800');
+  markerBadgeContext.fillStyle = markerBadgeGlow;
+  markerBadgeContext.fillRect(0, 0, 128, 128);
+  markerBadgeContext.lineWidth = 5;
+  markerBadgeContext.strokeStyle = '#fff4c7';
+  markerBadgeContext.shadowColor = '#e2a24c';
+  markerBadgeContext.shadowBlur = 10;
+  markerBadgeContext.beginPath();
+  markerBadgeContext.arc(64, 64, 31, 0, Math.PI * 2);
+  markerBadgeContext.stroke();
+  markerBadgeContext.fillStyle = '#d98532';
+  markerBadgeContext.beginPath();
+  markerBadgeContext.arc(64, 64, 18, 0, Math.PI * 2);
+  markerBadgeContext.fill();
+  markerBadgeContext.fillStyle = '#fff9e8';
+  markerBadgeContext.beginPath();
+  markerBadgeContext.arc(64, 64, 6, 0, Math.PI * 2);
+  markerBadgeContext.fill();
+  for (let i = 0; i < 4; i++) {
+    const angle = i * Math.PI / 2;
+    markerBadgeContext.beginPath();
+    markerBadgeContext.moveTo(64 + Math.cos(angle) * 42, 64 + Math.sin(angle) * 42);
+    markerBadgeContext.lineTo(64 + Math.cos(angle) * 49, 64 + Math.sin(angle) * 49);
+    markerBadgeContext.stroke();
+  }
+  const markerBadge = new T.Sprite(new T.SpriteMaterial({
+    map: new T.CanvasTexture(markerBadgeCanvas),
+    transparent: true,
+    depthTest: false,
+    depthWrite: false,
+    fog: false
+  }));
+  markerBadge.position.y = 3.8;
+  markerBadge.scale.set(2.7, 2.7, 1);
+  markerBadge.renderOrder = 31;
+  targetMarker.add(markerBadge);
+  targetMarker.renderOrder = 30;
   targetMarker.visible = false;
   scene.add(targetMarker);
   const feedback = createFeedbackMap({
@@ -335,14 +404,20 @@ async function start() {
   }
   function updateHint() {
     const locked = document.pointerLockElement === canvas;
-    $('#hint').textContent = mouseLook ? 'Rê chuột để nhìn xung quanh · Click chọn điểm mới · Esc để thả chuột' : hints[mode];
+    $('#hint').textContent = mouseLook
+      ? 'Tự vi vu · Rê chuột để nhìn · Click chọn điểm mới · Esc thả chuột'
+      : autoTarget
+        ? `Tự vi vu · Đang tới đích · ${touch ? 'Chạm điểm khác để đổi hướng' : 'Esc để thoát nhìn tự do'}`
+        : hints[mode];
     reticle.hidden = !mouseLook;
     document.body.classList.toggle('mouse-look', mouseLook);
     document.body.classList.toggle('pointer-locked', locked);
+    document.body.classList.toggle('auto-vi-vu', autoTarget !== null);
   }
   function stopAutoMove() {
     autoTarget = null;
     targetMarker.visible = false;
+    updateHint();
     dirty = true;
   }
   function syncSpeedButton() {
@@ -405,8 +480,12 @@ async function start() {
       return false;
     }
     autoTarget = { x: point.x, z: point.z };
-    targetMarker.position.set(point.x, mode === 'walk' ? map.heightAt(point.x, point.z) + .03 : .03, point.z);
+    targetMarker.position.set(point.x, map.heightAt(point.x, point.z) + .05, point.z);
     targetMarker.visible = true;
+    markerCore.scale.setScalar(1);
+    markerWaveA.scale.setScalar(1);
+    markerWaveB.scale.setScalar(1);
+    updateHint();
     dirty = true;
     return true;
   }
@@ -654,6 +733,22 @@ async function start() {
       visitors.update(dt);people.update(dt);parkingTraffic.update(dt);wind.value+=dt;lastMotion=time;
     }
     if(growth.update(time))dirty=true;
+    if (targetMarker.visible) {
+      if (!reducedMotion) {
+        const phase = time * .001;
+        const pulse = (phase * .75) % 1;
+        markerWaveA.scale.setScalar(1 + pulse * 1.45);
+        markerWaveA.material.opacity = .78 * (1 - pulse);
+        markerWaveB.scale.setScalar(.9 + ((pulse + .5) % 1) * 1.55);
+        markerWaveB.material.opacity = .5 * (1 - ((pulse + .5) % 1));
+        markerCore.scale.setScalar(.94 + Math.sin(phase * Math.PI * 2) * .07);
+        markerCore.material.opacity = .78 + Math.sin(phase * Math.PI * 2) * .17;
+        markerLight.material.opacity = .1 + (Math.sin(phase * Math.PI * 1.5) + 1) * .055;
+        markerBadge.position.y = 3.8 + Math.sin(phase * Math.PI * 2) * .14;
+        markerBadge.material.rotation = Math.sin(phase * .8) * .055;
+      }
+      dirty = true;
+    }
     if (!dirty&&!tick) return;
     renderer.render(scene, camera);
     if(dirty) drawHUD(); dirty = false;

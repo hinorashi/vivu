@@ -63,7 +63,7 @@ test('refined service footprints have provisional location tags and explicit nea
     const place=places.find(item=>item.id===id);
     assert.ok(place,id);
     assert.match(place.name,/tên tạm$/,id);
-    assert.match(place.note,/Tên tạm theo vị trí/,id);
+    assert.match(place.note,/tên gọi tạm theo vị trí/,id);
     const refs=graph.references(id);
     assert.equal(refs.length,1,id);
     assert.equal(refs[0].edge.relation,'nearby',id);

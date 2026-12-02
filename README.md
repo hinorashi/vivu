@@ -31,6 +31,7 @@ Script chỉ dừng process đang listen chính xác port đó.
 - Trong chế độ **Bay**, **Q / E** vẫn là hạ thấp / bay lên.
 - **R**: nhảy ngẫu nhiên đến một địa điểm khác, giữ nguyên chế độ tham quan.
 - **Esc**: khi đang khóa/rê chuột để nhìn quanh, thoát chế độ nhìn này trước; bấm lần nữa sẽ về Toàn cảnh.
+- **Chế độ Tự vi vu:** tên gọi cho thao tác click/chạm điểm đến rồi tự di chuyển và tùy ý nhìn quanh.
 - Giữ phím đổi điểm không gây nhảy liên tục. Phím tắt không chạy khi nhập liệu, chọn trong danh sách, dùng tổ hợp Alt/Ctrl/Meta hoặc mở Lời mở đầu.
 
 ## Góp ý trực tiếp trong cảnh 3D
@@ -234,7 +235,7 @@ Hoặc dùng một pattern `http://192.168.1.124:5173/**` để khớp cả root
 ## Tham quan
 
 - **Toàn cảnh:** dùng WASD hoặc phím mũi tên để di chuyển theo hướng nhìn (giữ Shift để đi nhanh), kéo để xoay, cuộn hoặc chụm hai ngón để thu phóng. Các phím cũng hoạt động khi xem toàn tuyến. Chọn nhãn trên bản đồ để ngắm một địa điểm, rồi bấm **Đi bộ** hoặc **Bay** để xuất phát tại đó. Bấm **Toàn cảnh** để lấy lại khung hình chung.
-- **Đi bộ:** click/chạm một điểm trên mặt đất để tự đi tới đó theo đoạn thẳng; nếu vật cản chắn đường, chức năng dừng để chọn đích gần hơn. Trên PC, click cũng khóa chuột và rê chuột để nhìn quanh; Esc thả chuột. Khi trình duyệt không cho khóa, vẫn có thể rê chuột trong bản đồ và thoát bằng Esc. WASD hoặc phím mũi tên tiếp tục điều khiển thủ công; nút **Chạy nhanh** hoặc Shift tăng gấp đôi tốc độ. Tầm mắt cao 1,65 m; không đi xuyên nhà, xuống ao hoặc ra ngoài vùng bản đồ.
+- **Đi bộ / Tự vi vu:** click/chạm một điểm trên mặt đất để tự đi tới đó theo đoạn thẳng; nếu vật cản chắn đường, chức năng dừng để chọn đích gần hơn. Đích hiện thành vòng sáng, nổi trên địa hình và có sóng lan để dễ nhận biết. Trên PC, click cũng khóa chuột và rê chuột để nhìn quanh bằng tâm `+` phát sáng; Esc thả chuột. Khi trình duyệt không cho khóa, vẫn có thể rê chuột trong bản đồ và thoát bằng Esc. WASD hoặc phím mũi tên tiếp tục điều khiển thủ công; nút **Chạy nhanh** hoặc Shift tăng gấp đôi tốc độ. Tầm mắt cao 1,65 m; không đi xuyên nhà, xuống ao hoặc ra ngoài vùng bản đồ.
 - **Bay:** click/chạm để tự bay ngang tới điểm chọn; E để lên, Q để xuống. Nút **Bay nhanh** và Shift tăng gấp đôi tốc độ. Có thể đổi qua lại giữa bay và đi bộ; nếu hạ xuống ao hoặc nhà, ứng dụng tìm đất trống lân cận.
 - Trên màn hình cảm ứng, chạm để tới điểm, vuốt để nhìn và dùng cụm phím điều hướng, kể cả nút tăng/giảm độ cao khi bay. Sơ đồ nhỏ luôn hướng bắc; mũi tên chỉ hướng nhìn. Ở chế độ toàn cảnh, nó đánh dấu tâm quan sát.
 - **Nền → Vệ tinh / Sơ đồ:** thay lớp nền mà không làm đổi vị trí người xem. Lớp vệ tinh mặc định giữ các nét đường, sân và ao OSM để vẫn đọc được ở tầm mắt.

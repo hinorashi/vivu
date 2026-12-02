@@ -308,13 +308,11 @@ test('western parking uses the OSM polygon, planted margins and solid parked veh
   }
 });
 
-test('featured place notes tell visitors at least three short sentences without implementation details',()=>{
-  const ids=[centerSite.gate.id,sacHouse.id,wellSite.id,'cay-da',fountainSite.id];
+test('all place notes tell visitors at least three short sentences without implementation details',()=>{
   const places=readPlaces(map);
-  for(const id of ids){
-    const note=places.find(place=>place.id===id).note;
-    assert.ok(note.match(/[.!?](?:\s|$)/g)?.length>=3,id);
-    assert.doesNotMatch(note,/VR360|StarGlobal|OSM|node\d+|footprint|model riêng|một số cảnh và lối đi/i,id);
+  for(const place of places){
+    assert.ok(place.note.match(/[.!?](?:\s|$)/g)?.length>=3,place.id);
+    assert.doesNotMatch(place.note,/VR360|StarGlobal|OpenStreetMap|OSM|node\d+|scene_|footprint|model riêng|mặt bằng theo|nhận diện theo|một số cảnh và lối đi/i,place.id);
   }
 });
 

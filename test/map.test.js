@@ -268,7 +268,7 @@ test('photo-inspired buildings render textured roofs, bamboo screens and planter
   assert.equal(screens[0].children[0].geometry, panel.children[0].geometry);
   assert.equal(planters[0].children[0].geometry, pot.children[0].geometry);
   assert.ok(scene.getObjectByName('way/428165580/sign').material.map);
-  assert.match(stops.find(s => s.id === 'way/428165580').note, /ước tính/);
+  assert.match(stops.find(s => s.id === 'way/428165580').note, /sự bình dị/);
 });
 
 test('memorial footprints match VR360 and the gate axis stays open outside the mapped beds', () => {
