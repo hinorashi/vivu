@@ -7,6 +7,7 @@
 - Tài liệu cho người đọc (README, docs, ghi chú trong UI): **tiếng Việt** có dấu đầy đủ.
 - Instruction cho agent và hội thoại với người dùng: **tiếng Việt**.
 - Định danh, lệnh, đường dẫn, mã nguồn giữ nguyên dạng gốc (thường là tiếng Anh).
+- Mọi nội dung trên giao diện dùng giọng vui vẻ, hóm hỉnh nhưng ôn hòa; câu ngắn, súc tích, đơn giản, dễ hiểu. Ưu tiên sự thân thiện, gắn kết cộng đồng; không kích động hoặc làm ai thấy bị xa lánh.
 
 ## Mã hóa
 

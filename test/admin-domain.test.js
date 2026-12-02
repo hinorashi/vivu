@@ -3,7 +3,10 @@ import assert from 'node:assert/strict';
 import {
   adminAuthorName,
   groupCommentsByFeedback,
+  filterModerationItems,
   moderationPriority,
+  paginateItems,
+  sortModerationItems,
   toggleResolvedStatus,
   toggleVisibleStatus
 } from '../src/admin-domain.js';
@@ -36,6 +39,33 @@ test('moderation queue prioritizes pending before processing feedback', () => {
   assert.equal(
     moderationPriority({ status: 'resolved' }, [{ status: 'pending' }]),
     0
+  );
+});
+
+test('moderation filters sort trending and paginate stable pages', () => {
+  const groups = new Map([
+    ['one', [{ id: 'a' }, { id: 'b' }]],
+    ['two', [{ id: 'c' }]]
+  ]);
+  const items = [
+    { id: 'one', status: 'approved', is_anonymous: true, created_at: '2026-12-01' },
+    { id: 'two', status: 'pending', is_anonymous: false, created_at: '2026-12-02' }
+  ];
+  assert.deepEqual(
+    filterModerationItems(items, new Set(['anonymous']), groups).map(item => item.id),
+    ['one']
+  );
+  assert.deepEqual(
+    filterModerationItems(items, new Set(['pending']), groups).map(item => item.id),
+    ['two']
+  );
+  assert.deepEqual(
+    sortModerationItems(items, groups, 'comments', 'desc').map(item => item.id),
+    ['one', 'two']
+  );
+  assert.deepEqual(
+    paginateItems(items, 2, 1),
+    { items: [items[1]], page: 2, pageCount: 2 }
   );
 });
 

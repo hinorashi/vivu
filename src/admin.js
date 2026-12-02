@@ -1,7 +1,9 @@
 import {
   adminAuthorName,
+  filterModerationItems,
   groupCommentsByFeedback,
-  moderationPriority,
+  paginateItems,
+  sortModerationItems,
   toggleVisibleStatus,
   visibleStatuses
 } from './admin-domain.js';
@@ -25,6 +27,11 @@ const state = {
   comments: [],
   emails: new Map(),
   collapsed: new Map(),
+  filters: new Set(),
+  sort: 'pending',
+  sortDirection: 'desc',
+  page: 1,
+  pageSize: 10,
   view: validViews.has(requestedView) ? requestedView : 'feedback'
 };
 
@@ -34,6 +41,23 @@ const escapeHtml = value => String(value ?? '')
   .replaceAll('>', '&gt;')
   .replaceAll('"', '&quot;')
   .replaceAll("'", '&#039;');
+
+const adminIcons = {
+  trash: '<path d="M3 6h18M8 6V4h8v2m-9 0 1 14h8l1-14M10 10v6m4-6v6"/>',
+  chevronRight: '<path d="m9 18 6-6-6-6"/>',
+  chevronDown: '<path d="m6 9 6 6 6-6"/>',
+  arrowDown: '<path d="M12 4v16m-5-5 5 5 5-5"/>',
+  arrowUp: '<path d="M12 20V4m-5 5 5-5 5 5"/>',
+  arrowLeft: '<path d="m15 18-6-6 6-6"/>',
+  arrowRight: '<path d="m9 18 6-6-6-6"/>',
+  anonymous: '<circle cx="12" cy="8" r="4"/><path d="M4 21c.5-5 3.2-7 8-7s7.5 2 8 7"/>',
+  pending: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+  eye: '<path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/>',
+  eyeOff: '<path d="m3 3 18 18M10.6 6.1A11 11 0 0 1 12 6c6 0 9.5 6 9.5 6a16 16 0 0 1-2.1 2.7M6.2 6.4C3.8 8.2 2.5 12 2.5 12S6 18 12 18a10 10 0 0 0 4-.8"/><path d="M9.8 9.8a3.1 3.1 0 0 0 4.4 4.4"/>',
+  refresh: '<path d="M20 6v5h-5M4 18v-5h5"/><path d="M6.1 9a7 7 0 0 1 11.6-2L20 11M4 13l2.3 4A7 7 0 0 0 18 15"/>'
+};
+const adminIcon = (name, className = '') =>
+  `<svg class="admin-icon ${className}" viewBox="0 0 24 24" aria-hidden="true">${adminIcons[name]}</svg>`;
 
 const date = value => new Date(value).toLocaleString('vi-VN');
 const groupBy = (items, key) => items.reduce((groups, item) => {
@@ -226,15 +250,14 @@ function statusLabel(item) {
 function feedbackActions(item) {
   if (item.deleted_at) return '<span class="audit-note">Chỉ còn trong nhật ký quản trị; không hiện công khai.</span>';
   const isVisible = visibleStatuses.has(item.status);
-  const visibilityControl = `<button class="review-switch" type="button" role="switch" data-action="visibility"
+  return `<button class="visibility-toggle" type="button" role="switch" data-action="visibility"
         data-id="${item.id}" aria-checked="${isVisible}">
-        <i aria-hidden="true"></i><span>${isVisible ? 'Hiện' : 'Ẩn'}</span>
-      </button>`;
-  return `
-    <div class="review-actions">
-      ${visibilityControl}
-      <button type="button" class="danger" data-action="delete" data-id="${item.id}">Xóa</button>
-    </div>`;
+        ${adminIcon(isVisible ? 'eye' : 'eyeOff')}
+        <span>${isVisible ? 'Hiện' : 'Ẩn'}</span>
+        <i aria-hidden="true"></i>
+      </button>
+      <button type="button" class="danger review-delete" data-action="delete" data-id="${item.id}"
+        aria-label="Xóa góp ý" title="Xóa góp ý">${adminIcon('trash')}</button>`;
 }
 
 function renderFeedback() {
@@ -243,11 +266,16 @@ function renderFeedback() {
   for (const [feedbackId, comments] of groups) {
     if (!state.feedback.some(item => item.id === feedbackId)) orphanComments.push(...comments);
   }
-  const feedback = [...state.feedback].sort((a, b) => {
-    const priority = moderationPriority(a, groups.get(a.id))
-      - moderationPriority(b, groups.get(b.id));
-    return priority || new Date(b.created_at) - new Date(a.created_at);
-  });
+  const filtered = filterModerationItems(state.feedback, state.filters, groups);
+  const sorted = sortModerationItems(
+    filtered,
+    groups,
+    state.sort,
+    state.sortDirection
+  );
+  const paged = paginateItems(sorted, state.page, state.pageSize);
+  const feedback = paged.items;
+  state.page = paged.page;
   for (const item of feedback) {
     if (!state.collapsed.has(item.id)) {
       state.collapsed.set(
@@ -258,9 +286,28 @@ function renderFeedback() {
   }
   const allCollapsed = feedback.length > 0 && feedback.every(item => state.collapsed.get(item.id));
   $('#admin-content').innerHTML = `
+    <div class="review-filterbar">
+      <div class="review-filter-group">
+        <span>Lọc</span>
+        <button type="button" data-admin-filter="anonymous" aria-pressed="${state.filters.has('anonymous')}">${adminIcon('anonymous')}Ẩn danh</button>
+        <button type="button" data-admin-filter="pending" aria-pressed="${state.filters.has('pending')}">${adminIcon('pending')}Chờ duyệt</button>
+      </div>
+      <div class="review-filter-group">
+        <span>Sắp xếp</span>
+        ${[
+          ['pending', 'Chờ duyệt'],
+          ['processing', 'Chờ xử lý'],
+          ['created', 'Thời gian'],
+          ['comments', 'Nhiều bình luận']
+        ].map(([key, label]) => `
+          <button type="button" data-admin-sort="${key}" aria-pressed="${state.sort === key}">
+            ${label}${state.sort === key ? adminIcon(state.sortDirection === 'desc' ? 'arrowDown' : 'arrowUp', 'sort-direction') : ''}
+          </button>`).join('')}
+      </div>
+    </div>
     <div class="review-list-toolbar">
-      <span>${feedback.length} góp ý · Ưu tiên chờ duyệt, sau đó chờ xử lý</span>
-      <button type="button" data-toggle-all>${allCollapsed ? 'Mở tất cả' : 'Thu gọn tất cả'}</button>
+      <span>${sorted.length} góp ý${state.filters.size ? ' đã lọc' : ''} · Trang ${paged.page}/${paged.pageCount}</span>
+      <button type="button" data-toggle-all>${adminIcon(allCollapsed ? 'chevronRight' : 'chevronDown')}${allCollapsed ? 'Mở tất cả' : 'Thu gọn tất cả'}</button>
     </div>
     <div class="review-list">
       ${feedback.map(item => {
@@ -271,14 +318,18 @@ function renderFeedback() {
         return `
         <article class="review-card ${item.deleted_at ? 'deleted' : ''}">
           <div class="review-title-row">
-            <button class="thread-toggle" type="button" data-thread-toggle="${item.id}"
-              aria-expanded="${!collapsed}" aria-label="${collapsed ? 'Mở góp ý' : 'Thu gọn góp ý'}">${collapsed ? '▸' : '▾'}</button>
             <h2>${escapeHtml(item.title)}</h2>
-            <label class="review-resolved">
-              <input type="checkbox" data-resolved="${item.id}"
-                ${item.status === 'resolved' ? 'checked' : ''} ${item.deleted_at ? 'disabled' : ''}>
-              <span>Đã xử lý</span>
-            </label>
+            <div class="review-card-controls">
+              <label class="review-resolved">
+                <input type="checkbox" data-resolved="${item.id}"
+                  ${item.status === 'resolved' ? 'checked' : ''} ${item.deleted_at ? 'disabled' : ''}>
+                <span>Đã xử lý</span>
+              </label>
+              <div class="review-inline-actions">${feedbackActions(item)}</div>
+              <button class="thread-toggle" type="button" data-thread-toggle="${item.id}"
+                aria-expanded="${!collapsed}" aria-label="${collapsed ? 'Mở góp ý' : 'Thu gọn góp ý'}"
+                title="${collapsed ? 'Mở góp ý' : 'Thu gọn góp ý'}">${adminIcon(collapsed ? 'chevronRight' : 'chevronDown')}</button>
+            </div>
           </div>
           <div class="review-card-summary">
             <span class="status ${item.deleted_at ? 'deleted' : item.status}">${escapeHtml(statusLabel(item))}</span>
@@ -290,21 +341,31 @@ function renderFeedback() {
             <p>${escapeHtml(item.body)}</p>
             <div class="review-target"><b>${escapeHtml(target(item))}</b><span>${item.visibility === 'private' ? 'Riêng tư' : 'Công khai'} · ${escapeHtml(adminAuthorName(item, state.emails))}</span></div>
             ${item.scope === 'place' ? `<a href="./?place=${encodeURIComponent(item.place_id)}" target="_blank" rel="noreferrer">Mở điểm trong Vi Vu ↗</a>` : ''}
-            ${feedbackActions(item)}
             ${renderThreadComments(comments)}
           </div>
         </article>
-      `; }).join('') || '<p class="empty">Chưa có góp ý.</p>'}
+      `; }).join('') || '<p class="empty">Không có góp ý phù hợp bộ lọc.</p>'}
       ${orphanComments.length ? `
         <section class="review-card">
           <div class="review-meta"><span class="status pending">Cần đối chiếu</span></div>
           <h2>Bình luận thuộc góp ý ngoài 300 bản ghi gần nhất</h2>
           ${renderThreadComments(orphanComments)}
         </section>` : ''}
-    </div>`;
+    </div>
+    ${paginationMarkup(paged)}`;
   bindFeedbackActions();
   bindCommentActions();
-  bindThreadControls();
+  bindThreadControls(paged);
+}
+
+function paginationMarkup({ page, pageCount }) {
+  if (pageCount <= 1) return '';
+  return `
+    <nav class="review-pagination" aria-label="Phân trang góp ý">
+      <button type="button" data-admin-page="${page - 1}" ${page === 1 ? 'disabled' : ''}>${adminIcon('arrowLeft')}Trước</button>
+      <span>Trang ${page} / ${pageCount}</span>
+      <button type="button" data-admin-page="${page + 1}" ${page === pageCount ? 'disabled' : ''}>Sau${adminIcon('arrowRight')}</button>
+    </nav>`;
 }
 
 function bindFeedbackActions() {
@@ -332,6 +393,31 @@ function bindFeedbackActions() {
 }
 
 function bindThreadControls() {
+  document.querySelectorAll('[data-admin-filter]').forEach(button => {
+    button.onclick = () => {
+      const filter = button.dataset.adminFilter;
+      if (state.filters.has(filter)) state.filters.delete(filter);
+      else state.filters.add(filter);
+      state.page = 1;
+      renderFeedback();
+    };
+  });
+  document.querySelectorAll('[data-admin-sort]').forEach(button => {
+    button.onclick = () => {
+      const key = button.dataset.adminSort;
+      state.sortDirection = state.sort === key && state.sortDirection === 'desc' ? 'asc' : 'desc';
+      state.sort = key;
+      state.page = 1;
+      renderFeedback();
+    };
+  });
+  document.querySelectorAll('[data-admin-page]').forEach(button => {
+    button.onclick = () => {
+      state.page = Number(button.dataset.adminPage);
+      renderFeedback();
+      $('#admin-content').scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+  });
   document.querySelectorAll('[data-thread-toggle]').forEach(button => {
     button.onclick = () => {
       state.collapsed.set(button.dataset.threadToggle, !state.collapsed.get(button.dataset.threadToggle));
@@ -375,11 +461,14 @@ function renderThreadComments(comments) {
               ${item.deleted_at
                 ? '<span class="audit-note">Đã ẩn khỏi giao diện và giữ lại trong nhật ký.</span>'
                 : `<div class="review-actions">
-                    <button class="review-switch" type="button" role="switch" data-comment-action="visibility"
+                    <button class="visibility-toggle" type="button" role="switch" data-comment-action="visibility"
                       data-id="${item.id}" aria-checked="${visibleStatuses.has(item.status)}">
-                      <i aria-hidden="true"></i><span>${visibleStatuses.has(item.status) ? 'Hiện' : 'Ẩn'}</span>
+                      ${adminIcon(visibleStatuses.has(item.status) ? 'eye' : 'eyeOff')}
+                      <span>${visibleStatuses.has(item.status) ? 'Hiện' : 'Ẩn'}</span>
+                      <i aria-hidden="true"></i>
                     </button>
-                    <button type="button" class="danger" data-comment-action="delete" data-id="${item.id}">Xóa</button>
+                    <button type="button" class="danger review-delete" data-comment-action="delete"
+                      data-id="${item.id}" aria-label="Xóa bình luận" title="Xóa bình luận">${adminIcon('trash')}</button>
                   </div>`}
             </div>
           </article>

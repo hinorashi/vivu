@@ -28,6 +28,50 @@ export function moderationPriority(item, comments = []) {
   }[item.status] ?? 4;
 }
 
+export function filterModerationItems(
+  items,
+  filters = new Set(),
+  commentsByFeedback = new Map()
+) {
+  return items.filter(item => {
+    const comments = commentsByFeedback.get(item.id) ?? [];
+    const hasAnonymous = item.is_anonymous || comments.some(comment => comment.is_anonymous);
+    const hasPending = item.status === 'pending'
+      || comments.some(comment => !comment.deleted_at && comment.status === 'pending');
+    if (filters.has('anonymous') && !hasAnonymous) return false;
+    if (filters.has('pending') && !hasPending) return false;
+    return true;
+  });
+}
+
+export function sortModerationItems(items, commentsByFeedback, key, direction = 'desc') {
+  const factor = direction === 'asc' ? 1 : -1;
+  const commentCount = item =>
+    (commentsByFeedback.get(item.id) ?? []).filter(comment => !comment.deleted_at).length;
+  const value = item => {
+    if (key === 'pending') {
+      return moderationPriority(item, commentsByFeedback.get(item.id)) === 0 ? 1 : 0;
+    }
+    if (key === 'processing') return item.status === 'approved' ? 1 : 0;
+    if (key === 'comments') return commentCount(item);
+    return new Date(item.created_at).valueOf();
+  };
+  return [...items].sort((a, b) => {
+    const delta = (value(a) - value(b)) * factor;
+    return delta || new Date(b.created_at) - new Date(a.created_at);
+  });
+}
+
+export function paginateItems(items, page, pageSize = 10) {
+  const pageCount = Math.max(1, Math.ceil(items.length / pageSize));
+  const currentPage = Math.min(Math.max(1, page), pageCount);
+  return {
+    items: items.slice((currentPage - 1) * pageSize, currentPage * pageSize),
+    page: currentPage,
+    pageCount
+  };
+}
+
 export function adminAuthorName(item, emailById = new Map()) {
   const displayName = item.author?.display_name || 'Người dùng Vi Vu';
   const email = emailById.get(item.author_id);
