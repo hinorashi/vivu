@@ -1,5 +1,5 @@
 import { heritagePins, meanPoint, origin, project, unproject } from './map.js';
-import { centerSite, fountainSite, lotusSite, onAxis, sacHouse, stadiumSite, wellSite, westParkingSite } from './village-layout.js';
+import { centerSite, fountainSite, langSenParkingSite, lotusSite, onAxis, sacHouse, stadiumSite, wellSite, westParkingSite } from './village-layout.js';
 
 const vr360 = 'https://vr360.com.vn/projects/ditich-langkimlien-vr360/';
 const tour = node => `${vr360}#${node}`;
@@ -102,8 +102,9 @@ const places = [
     note: 'Làng Sen là quê hương gắn với tuổi thơ và cuộc đời Chủ tịch Hồ Chí Minh. Ngôi làng hôm nay vẫn giữ nét bình dị với nhà, cây, ao và nhịp sống cộng đồng đan xen. Từ điểm mở đầu này, bạn có thể đi theo nhiều hướng để gặp từng câu chuyện nhỏ của làng.' },
   { id: 'nut-re-ql46', name: 'Nút rẽ Quốc lộ 46', position: [105.5651961,18.6849095], eye: [1013,-1121],
     note: 'Nút rẽ Quốc lộ 46 là điểm nhận diện tuyến vào khu di tích Kim Liên. Từ đây, bạn có thể đổi nhịp từ đường quốc lộ sang lối dẫn về Làng Sen. Khi di chuyển thực tế, hãy quan sát biển báo và tình hình giao thông tại chỗ.' },
-  { id: 'bai-xe', name: 'Bãi xe Làng Sen', position: [105.5553694,18.673063], eye: [-15,178], target: [-8,202], tour360: tour('node67'),
-    note: 'Bãi xe Làng Sen là nơi tuyến đường đến tạm dừng và chuyến tham quan bắt đầu. Từ đây, bạn chỉ cần bước vào các cụm điểm tham quan theo biển hướng dẫn trong khu. Nhớ để ý vị trí gửi xe để lúc về không phải “đi tìm bạn thân của xe”.' }
+  { id: 'bai-xe', name: 'Bãi xe Làng Sen', position: [105.5553694,18.673063],
+    eye: langSenParkingSite.eye, target: langSenParkingSite.target, tour360: tour('node67'),
+    note: 'Bãi xe Làng Sen thoáng rộng với những dải cây xanh chia khoảng đỗ thành các hàng dễ nhận biết. Từ đây, bạn có thể quan sát nhịp xe ra vào bến rồi bắt đầu chuyến dạo quanh làng. Cây, ô đỗ và mật độ xe trong cảnh được phục dựng minh họa theo góc nhìn tham khảo.' }
 ];
 
 export function readPlaces(map) {

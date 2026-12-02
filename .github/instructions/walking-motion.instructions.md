@@ -23,7 +23,7 @@ applyTo: "src/map.js,src/walkways.js,src/house-access.js,src/people.js,src/peopl
 - Nút `#traffic` điều khiển **toàn cảnh**, mặc định chuyển động: “Ⅱ Cảnh vật tĩnh” / “▷ Bật chuyển động”; giữ `aria-pressed` đồng bộ.
 - Dùng cùng `dt` cho người, xe, cờ, mặt nước và vòi phun. Clock tích lũy thời gian chạy; pause khi tắt chuyển động, tab ẩn hoặc hộp giới thiệu mở. Resume không cộng thời gian đã nghỉ.
 - [people.js](../../src/people.js) gom instancing theo vai + variant; giữ người ngồi/chụp ảnh là mẫu gộp. Reset pose walker không bước về trạng thái nghỉ để batch dùng chung không truyền dáng giữa các actor.
-- Hoạt cảnh xe dùng footprint chữ nhật xoay theo hướng xe, không chỉ khoảng cách tâm. Với bãi phía tây, giữ tối thiểu 3 m giữa xe chạy và 0,6 m với xe đỗ/đảo cỏ/cây; kiểm tra cả pose đang rẽ và pose nhập lại làn.
+- Hoạt cảnh xe dùng footprint chữ nhật xoay theo hướng xe, không chỉ khoảng cách tâm. Với mỗi bãi xe (`westParkingSite`, `langSenParkingSite`), giữ tối thiểu 3 m giữa xe chạy và 0,6 m với xe đỗ/đảo cỏ/cây; kiểm tra cả pose đang rẽ và pose nhập lại làn.
 - Xe lớn có ưu tiên cao hơn theo diện tích footprint. Khi gặp nhau trên lộ trình hẹp, xe nhỏ phải lùi/né vào vị trí chờ đã qua kiểm tra va chạm, giữ chỗ cho xe lớn, rồi nhập làn từ từ khi đường thoáng. Không chỉ khóa bước tiến: phải có regression mô phỏng dài chứng minh không deadlock.
 - `update(0)` không ghi lại ma trận. Người chuyển động không đổ bóng vào shadow map tĩnh, tránh lưu bóng vị trí cũ.
 - Khi đo ma trận trong browser, dùng đúng instance module Three.js của Vite; import thêm bản raw có thể tạo Three thứ hai và khiến phép đo không tác động cảnh.

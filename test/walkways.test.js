@@ -93,18 +93,19 @@ test('grass can leave a paved opening while the original full lawn remains avail
   }
 });
 
-test('site paving renders four bounded batches and keeps west parking on smooth concrete',()=>{
+test('site paving renders four bounded batches and keeps both parking areas on smooth concrete',()=>{
   const root=createWalkwayPaving(walkways);
   assert.equal(root.children.length,4);
   assert.ok(root.getObjectByName('smooth-concrete'));
   assert.ok(!walkways.surfaces.find(s=>s.id==='way/428480338').style.includes('tiles'));
+  assert.equal(walkways.surfaces.find(s=>s.id==='way/428480343').style,'smooth-concrete');
   let triangles=0;
   for(const mesh of root.children) {
     assert.ok(mesh.receiveShadow);
     const p=mesh.geometry.attributes.position;triangles+=p.count/3;
     for(const n of p.array)assert.ok(Number.isFinite(n));
   }
-  assert.ok(triangles<32000,`Too many paving triangles: ${triangles}`);
+  assert.ok(triangles<38000,`Too many paving triangles: ${triangles}`);
 });
 
 test('all modeled destinations connect to parking on paving with 0.6m pedestrian clearance',()=>{

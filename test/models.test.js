@@ -21,7 +21,7 @@ import { wind } from '../src/models/scenery.js';
 import { inside, project, readMap, roadWidth, selectCanopy, unproject } from '../src/map.js';
 import { readPlaces } from '../src/places.js';
 import { drawHeritage, drawVillage } from '../src/heritage.js';
-import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, onAxis, sacHouse, shopPlacement, shopSites, stadiumSite, villageHouses, wellSite, westParkingSite } from '../src/village-layout.js';
+import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, langSenParkingSite, lotusSite, memorialGarden, onAxis, parkingSites, sacHouse, shopPlacement, shopSites, stadiumSite, villageHouses, wellSite, westParkingSite } from '../src/village-layout.js';
 import { houseEntrances, housePoint, thatchDoorway } from '../src/house-access.js';
 import { createSceneGrowth } from '../src/scene-growth.js';
 import { drawLandscapeBuilding } from '../src/landscape-buildings.js';
@@ -302,6 +302,40 @@ test('western parking uses the OSM polygon, planted margins and solid parked veh
       assert.ok(scene.getObjectByName(`${vehicle.id}/bay`));
     }
     for(const item of westParkingSite.lawns.concat(westParkingSite.trees))assert.ok(scene.getObjectByName(item.id));
+  }finally{
+    if(oldDocument===undefined)delete globalThis.document;
+    else globalThis.document=oldDocument;
+  }
+});
+
+test('Lang Sen parking follows the southern footprint, medians and reference viewpoint',()=>{
+  const polygon=map.features.find(f=>f.id===langSenParkingSite.id).points[0];
+  assert.equal(parkingSites.length,2);
+  assert.ok(langSenParkingSite.lawns.length===3&&langSenParkingSite.trees.length>=10);
+  assert.ok(map.canWalk(...langSenParkingSite.eye));
+  for(const item of langSenParkingSite.lawns){
+    assert.ok(map.features.find(f=>f.id===item.id).points[0].slice(0,-1)
+      .every(p=>inside(p,polygon)),item.id);
+  }
+  for(const vehicle of langSenParkingSite.parked){
+    const feature=map.features.find(f=>f.id===vehicle.id),[width,depth]=vehicleSizes[vehicle.variant];
+    assert.ok(feature&&feature.kind==='barrier',vehicle.id);
+    const c=Math.cos(vehicle.yaw),s=Math.sin(vehicle.yaw);
+    for(const [x,z] of [[-width/2,-depth/2],[-width/2,depth/2],[width/2,depth/2],[width/2,-depth/2]])
+      assert.ok(inside([vehicle.center[0]+x*c+z*s,vehicle.center[1]-x*s+z*c],polygon),vehicle.id);
+  }
+  const place=readPlaces(map).find(place=>place.id===langSenParkingSite.placeId);
+  assert.equal(place.name,'Bãi xe Làng Sen');
+  assert.match(place.note,/dải cây xanh/);
+  assert.match(place.note,/phục dựng minh họa/);
+  const oldDocument=globalThis.document;
+  globalThis.document={createElement:()=>({getContext:()=>({
+    fillRect(){},fillText(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){}
+  })})};
+  try{
+    const scene=new T.Scene();drawVillage(scene,map,assets());
+    for(const item of langSenParkingSite.lawns.concat(langSenParkingSite.trees,langSenParkingSite.parked))
+      assert.ok(scene.getObjectByName(item.id),item.id);
   }finally{
     if(oldDocument===undefined)delete globalThis.document;
     else globalThis.document=oldDocument;

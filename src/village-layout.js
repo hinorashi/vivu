@@ -189,10 +189,10 @@ export const shopSites = [
   {id:'way/428165590',label:'ĐẶC SẢN XỨ NGHỆ'}
 ];
 
-const parkingStrip=(id,a,b,width,offset,seed)=> {
+const parkingStrip=(prefix,id,a,b,width,offset,seed)=> {
   const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
   return {
-    id:`model/west-parking/lawn/${id}`,
+    id:`model/${prefix}-parking/lawn/${id}`,
     center:[(a[0]+b[0])/2-dz/length*offset,(a[1]+b[1])/2+dx/length*offset],
     width,depth:length,yaw:Math.atan2(dx,dz),seed
   };
@@ -230,8 +230,8 @@ export const westParkingSite={
     {id:'model/west-parking/car-suv',variant:'car-suv',center:[-165,115]}
   ].map(vehicle=>({...vehicle,yaw:.98,confidence:'estimated'})),
   lawns:[
-    parkingStrip(0,parkingLane[0],parkingLane[1],2.8,-9,581),
-    parkingStrip(1,parkingLane[0],parkingLane[1],5.8,9,582)
+    parkingStrip('west',0,parkingLane[0],parkingLane[1],2.8,-9,581),
+    parkingStrip('west',1,parkingLane[0],parkingLane[1],5.8,9,582)
   ],
   trees:parkingTrees,
   traffic:{
@@ -246,6 +246,72 @@ export const westParkingSite={
     ]
   }
 };
+
+// OSM way/428480343 fixes the Lang Sen parking footprint. Two long medians,
+// short outer islands and parked rows follow the north-east/south-west axis
+// visible in StarGlobal scene 4 and the supplied aerial/ground references.
+const langSenParkingAxis=[[-62.6,139.8],[-19.4,170.2]];
+const langSenParkingPoint=(t,offset)=>{
+  const [a,b]=langSenParkingAxis,dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+  return [a[0]+dx*t-dz/length*offset,a[1]+dz*t+dx/length*offset];
+};
+const langSenParkingTreeLine=(prefix,count,offset,width,species)=>Array.from({length:count},(_,i)=>{
+  const progresses=prefix===0?[.22,.32,.42,.7,.82,.94]:null;
+  const t=progresses?progresses[i]:.08+i*.84/(count-1);
+  const spread=(i%2?1:-1)*width/2;
+  return {
+    id:`model/lang-sen-parking/tree/${prefix}-${i}`,species:species[i%species.length],
+    position:langSenParkingPoint(t,offset+spread),height:6.8+(i%3)*.45,
+    seed:904+prefix*20+i,yaw:i*2.39996,confidence:'estimated'
+  };
+});
+const langSenParkingTrees=langSenParkingTreeLine(0,6,-10,1.8,['bang','phuong','dai'])
+  .concat(langSenParkingTreeLine(1,6,11,1.8,['phuong','bang']));
+export const langSenParkingSite={
+  id:'way/428480343',
+  placeId:'bai-xe',
+  center:[-42,160],
+  eye:[-82,160],
+  target:[-42,160],
+  parked:[
+    {id:'model/lang-sen-parking/vehicle/0',variant:'coach-29-a',center:[-65,155]},
+    {id:'model/lang-sen-parking/vehicle/1',variant:'coach-29-b',center:[-25,175]},
+    {id:'model/lang-sen-parking/vehicle/2',variant:'minibus-9-a',center:[-70,130]},
+    {id:'model/lang-sen-parking/vehicle/3',variant:'minibus-9-b',center:[-20,155]},
+    {id:'model/lang-sen-parking/vehicle/4',variant:'car-sedan',center:[-50,135]},
+    {id:'model/lang-sen-parking/vehicle/5',variant:'car-suv',center:[-40,165]},
+    {id:'model/lang-sen-parking/vehicle/6',variant:'car-hatchback',center:[-10,160]},
+    {id:'model/lang-sen-parking/vehicle/7',variant:'car-sedan',center:[0,175]},
+    {id:'model/lang-sen-parking/vehicle/8',variant:'car-suv',center:[5,170]}
+  ].map(vehicle=>({...vehicle,yaw:Math.atan2(54,38),confidence:'estimated'})),
+  lawns:[
+    parkingStrip('lang-sen',0,
+      langSenParkingPoint(.2,0),langSenParkingPoint(.45,0),3,-10,904),
+    parkingStrip('lang-sen',1,
+      langSenParkingAxis[0],langSenParkingAxis[1],3,11,905),
+    parkingStrip('lang-sen',2,
+      langSenParkingPoint(.65,0),langSenParkingAxis[1],3,-10,906)
+  ],
+  trees:langSenParkingTrees,
+  traffic:{
+    rootName:'lang-sen-parking-traffic',
+    path:[
+      [-7.6899,202.8532],[-13.5047,187.2303],[-6.2572,181.6928],
+      [-69.546,139.7722],
+      [-77.2675,151.4255],[-22.88,187.4527],[-13.5047,187.2303]
+    ],
+    clearance:3,
+    obstacleClearance:.6,
+    reference:'https://sanpham.starglobal3d.com/smart-heritage-3d/kdt-kim-lien/?startscene=scene_khu-vuc-cong-ra-vao-view_(4)&startactions=lookat(337.35,13.12,120,0,0);',
+    vehicles:[
+      {id:'model/lang-sen-parking/coach-29-c',variant:'coach-29-c',phase:.08,speed:4.5,lane:0},
+      {id:'model/lang-sen-parking/minibus-9-moving',variant:'minibus-9-b',phase:.4,speed:5.3,lane:0},
+      {id:'model/lang-sen-parking/car-pickup-moving',variant:'car-pickup',phase:.625,speed:6.2,lane:0}
+    ]
+  }
+};
+
+export const parkingSites=[westParkingSite,langSenParkingSite];
 
 export function shopPlacement(feature) {
   const corners=feature.points[0].slice(0,4);

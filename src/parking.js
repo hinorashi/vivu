@@ -1,23 +1,26 @@
 import * as T from 'three';
 import { makePath,onPath } from './arrival.js';
 import { createVehicle, vehicleSizes } from './models/vehicles.js';
-import { westParkingSite } from './village-layout.js';
+import { parkingSites, westParkingSite } from './village-layout.js';
 
-export function readWestParkingPath(map) {
-  const roads=westParkingSite.traffic.roadIds.map(id=>{
-    const road=map.features.find(feature=>feature.id===id);
-    if(!road?.points?.length)throw new Error(`Thiếu đường bãi xe ${id}.`);
-    return road.points;
-  });
-  const [access,approach,cross,perimeter]=roads;
-  const points=[
-    ...access.toReversed(),
-    ...approach.toReversed().slice(1,-1),
-    ...cross,
-    ...perimeter.slice(6),
-    ...approach.slice(1),
-    access.at(-1)
-  ].filter((point,index,all)=>index===0||point.some((value,i)=>value!==all[index-1][i]));
+export function readParkingPath(map,site=westParkingSite) {
+  let points=site.traffic.path;
+  if(!points){
+    const roads=site.traffic.roadIds.map(id=>{
+      const road=map.features.find(feature=>feature.id===id);
+      if(!road?.points?.length)throw new Error(`Thiếu đường bãi xe ${id}.`);
+      return road.points;
+    });
+    const [access,approach,cross,perimeter]=roads;
+    points=[
+      ...access.toReversed(),
+      ...approach.toReversed().slice(1,-1),
+      ...cross,
+      ...perimeter.slice(6),
+      ...approach.slice(1),
+      access.at(-1)
+    ].filter((point,index,all)=>index===0||point.some((value,i)=>value!==all[index-1][i]));
+  }
   const curve=new T.CatmullRomCurve3(
     points.slice(0,-1).map(([x,z])=>new T.Vector3(x,0,z)),true,'centripetal',.45
   );
@@ -25,6 +28,8 @@ export function readWestParkingPath(map) {
     .map(point=>[point.x,point.z]);
   return makePath(sampled);
 }
+
+export const readWestParkingPath=map=>readParkingPath(map,westParkingSite);
 
 export function orientedFootprintsOverlap(a,b,clearance=.35) {
   const [aw,ad]=a.variant?vehicleSizes[a.variant]:[a.width,a.depth];
@@ -47,12 +52,12 @@ export function vehicleFootprintsOverlap(a,b,clearance=.35) {
   return orientedFootprintsOverlap(a,b,clearance);
 }
 
-export function createParkingTraffic(scene,map) {
-  const path=readWestParkingPath(map);
+export function createParkingTraffic(scene,map,site=westParkingSite) {
+  const path=readParkingPath(map,site);
   const root=new T.Group();
-  root.name='west-parking-traffic';
+  root.name=site.traffic.rootName??'west-parking-traffic';
   scene.add(root);
-  const fleet=westParkingSite.traffic.vehicles.map(vehicle=>{
+  const fleet=site.traffic.vehicles.map(vehicle=>{
     const model=createVehicle(vehicle.variant);
     model.name=vehicle.id;
     root.add(model);
@@ -62,12 +67,12 @@ export function createParkingTraffic(scene,map) {
       priority:width*depth,yielding:false
     };
   });
-  const parked=westParkingSite.parked.map(vehicle=>({
+  const parked=site.parked.map(vehicle=>({
     id:vehicle.id,variant:vehicle.variant,x:vehicle.center[0],z:vehicle.center[1],yaw:vehicle.yaw
   }));
-  const scenery=westParkingSite.lawns.map(lawn=>({
+  const scenery=site.lawns.map(lawn=>({
     id:lawn.id,x:lawn.center[0],z:lawn.center[1],yaw:lawn.yaw,width:lawn.width,depth:lawn.depth
-  })).concat(westParkingSite.trees.map(tree=>({
+  })).concat(site.trees.map(tree=>({
     id:tree.id,x:tree.position[0],z:tree.position[1],yaw:0,width:.9,depth:.9
   })));
   const state=(vehicle,distance=vehicle.distance,laneOffset=vehicle.laneOffset)=>{
@@ -80,11 +85,11 @@ export function createParkingTraffic(scene,map) {
     };
   };
   const canOccupy=(candidate,ignored)=>!scenery.some(other=>
-    orientedFootprintsOverlap(candidate,other,westParkingSite.traffic.obstacleClearance))
+    orientedFootprintsOverlap(candidate,other,site.traffic.obstacleClearance))
     &&!parked.some(other=>
-    vehicleFootprintsOverlap(candidate,other,westParkingSite.traffic.obstacleClearance))
+    vehicleFootprintsOverlap(candidate,other,site.traffic.obstacleClearance))
     &&!fleet.some(other=>other!==ignored&&
-      vehicleFootprintsOverlap(candidate,state(other),westParkingSite.traffic.clearance));
+      vehicleFootprintsOverlap(candidate,state(other),site.traffic.clearance));
   const apply=(vehicle,next,laneOffset=vehicle.laneOffset,yielding=false)=>{
     vehicle.distance=next;
     vehicle.laneOffset=laneOffset;
@@ -96,7 +101,7 @@ export function createParkingTraffic(scene,map) {
     vehicle.model.userData.yielding=yielding;
   };
   const blockers=(candidate,ignored)=>fleet.filter(other=>other!==ignored
-    &&vehicleFootprintsOverlap(candidate,state(other),westParkingSite.traffic.clearance));
+    &&vehicleFootprintsOverlap(candidate,state(other),site.traffic.clearance));
   const yieldVehicle=(vehicle,priorityVehicle)=>{
     for(const offset of [0,2,-2,3.25,-3.25,4.5,-4.5,5.5,-5.5,6.5,-6.5])
       for(const retreat of [.8,.4,1.6,3.2,5,8]){
@@ -104,7 +109,7 @@ export function createParkingTraffic(scene,map) {
       const laneOffset=Math.sign(offset)*Math.max(Math.abs(vehicle.laneOffset),Math.abs(offset));
       const candidate=state(vehicle,distance,laneOffset);
       if(canOccupy(candidate,vehicle)
-        &&!vehicleFootprintsOverlap(candidate,state(priorityVehicle),westParkingSite.traffic.clearance)){
+        &&!vehicleFootprintsOverlap(candidate,state(priorityVehicle),site.traffic.clearance)){
         apply(vehicle,distance,laneOffset,true);
         return true;
       }
@@ -150,4 +155,9 @@ export function createParkingTraffic(scene,map) {
     apply(vehicle,vehicle.distance);
   });
   return {root,update};
+}
+
+export function createAllParkingTraffic(scene,map) {
+  const controllers=parkingSites.map(site=>createParkingTraffic(scene,map,site));
+  return {update(dt){controllers.forEach(controller=>controller.update(dt));}};
 }

@@ -1,5 +1,6 @@
 import {
   adminAuthorName,
+  canToggleResolvedStatus,
   filterModerationItems,
   groupCommentsByFeedback,
   paginateItems,
@@ -407,11 +408,11 @@ function renderFeedback() {
               </button>
             </h2>
             <div class="review-card-controls">
-              <label class="review-resolved">
+              ${canToggleResolvedStatus(item) ? `<label class="review-resolved">
                 <input type="checkbox" data-resolved="${item.id}"
-                  ${item.status === 'resolved' ? 'checked' : ''} ${item.deleted_at ? 'disabled' : ''}>
+                  ${item.status === 'resolved' ? 'checked' : ''}>
                 <span>Đã xử lý</span>
-              </label>
+              </label>` : ''}
               <div class="review-inline-actions">${feedbackActions(item)}</div>
               <button class="thread-toggle" type="button" data-thread-toggle="${item.id}"
                 aria-expanded="${!collapsed}" aria-label="${collapsed ? 'Mở góp ý' : 'Thu gọn góp ý'}"

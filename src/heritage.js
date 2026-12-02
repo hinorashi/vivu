@@ -14,7 +14,7 @@ import { createParkingBay } from './models/parking-bay.js';
 import { createVehicle, vehicleSizes } from './models/vehicles.js';
 import { readWalkways } from './walkways.js';
 import { inside } from './polygon.js';
-import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, onAxis, shopPlacement, shopSites, stadiumSite, villageHouses, wellSite, westParkingSite } from './village-layout.js';
+import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, onAxis, parkingSites, shopPlacement, shopSites, stadiumSite, villageHouses, wellSite } from './village-layout.js';
 
 // [style, eyeX, eyeZ]: the facade turns toward the eye point.
 const court=onAxis(23);
@@ -86,18 +86,21 @@ export function drawHeritage(f, scene, assets) {
 export function* drawVillageStages(scene,map,assets) {
   const walkways=readWalkways(map);
   scene.add(createWalkwayPaving(walkways));
-  for(const lawn of westParkingSite.lawns) {
-    place(createPondLawn(lawn.width,lawn.depth,lawn.seed),lawn.id,scene,...lawn.center,lawn.yaw);
+  for(const [siteIndex,site] of parkingSites.entries()){
+    for(const lawn of site.lawns) {
+      place(createPondLawn(lawn.width,lawn.depth,lawn.seed),lawn.id,scene,...lawn.center,lawn.yaw);
+    }
+    for(const tree of site.trees) {
+      place(createGardenTree(tree.species,tree.height,tree.seed),tree.id,scene,...tree.position,tree.yaw);
+    }
+    for(const vehicle of site.parked) {
+      const [width,depth]=vehicleSizes[vehicle.variant];
+      place(createParkingBay(width+.7,depth+1),`${vehicle.id}/bay`,scene,...vehicle.center,vehicle.yaw);
+      place(createVehicle(vehicle.variant),vehicle.id,scene,...vehicle.center,vehicle.yaw);
+    }
+    if(siteIndex===0)yield 'Bãi gửi xe phía tây, xe đỗ và thảm cỏ';
+    else yield 'Bãi xe Làng Sen, hàng cây và các ô đỗ';
   }
-  for(const tree of westParkingSite.trees) {
-    place(createGardenTree(tree.species,tree.height,tree.seed),tree.id,scene,...tree.position,tree.yaw);
-  }
-  for(const vehicle of westParkingSite.parked) {
-    const [width,depth]=vehicleSizes[vehicle.variant];
-    place(createParkingBay(width+.7,depth+1),`${vehicle.id}/bay`,scene,...vehicle.center,vehicle.yaw);
-    place(createVehicle(vehicle.variant),vehicle.id,scene,...vehicle.center,vehicle.yaw);
-  }
-  yield 'Bãi gửi xe phía tây, xe đỗ và thảm cỏ';
   const {gate,flowerBed}=centerSite;
   place(createMemorialGate(),gate.id,scene,...gate.center,gate.yaw);
   place(createMemorialFlowerBed(flowerBed.width,flowerBed.depth),flowerBed.id,scene,...flowerBed.center,flowerBed.yaw);

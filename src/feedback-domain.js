@@ -172,9 +172,13 @@ export function providerDisplayName(metadata = {}, email = '') {
 }
 
 export function mergeOwnPendingFeedback(publicItems, ownItems) {
-  const items = new Map(publicItems.map(item => [item.id, item]));
+  const items = new Map(
+    publicItems.filter(item => !item.deleted_at).map(item => [item.id, item])
+  );
   for (const item of ownItems) {
-    if (item.status === 'pending' && !items.has(item.id)) items.set(item.id, item);
+    if (!item.deleted_at && item.status === 'pending' && !items.has(item.id)) {
+      items.set(item.id, item);
+    }
   }
   return [...items.values()].sort((a, b) =>
     new Date(b.created_at).valueOf() - new Date(a.created_at).valueOf());

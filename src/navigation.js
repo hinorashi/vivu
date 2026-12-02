@@ -4,6 +4,13 @@ export function movementSpeed(mode, fast) {
   return (mode === 'fly' ? 27 : 3.3) * (fast ? 2 : 1);
 }
 
+export function targetMarkerKind(mode, distance) {
+  if (!['walk', 'fly'].includes(mode) || !Number.isFinite(distance) || distance < 0) {
+    throw new Error('Chế độ hoặc khoảng cách tới đích không hợp lệ.');
+  }
+  return mode === 'fly' || distance > 30 ? 'floating' : 'ground';
+}
+
 export function advanceToTarget(position, target, distance, canOccupy = () => true) {
   if (![distance, target.x, target.z, position.x, position.z].every(Number.isFinite) || distance < 0) {
     throw new Error('Điểm đến và quãng đường phải là số hữu hạn.');

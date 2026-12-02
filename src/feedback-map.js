@@ -80,7 +80,6 @@ export function createFeedbackMap({
   const feedbackAvailable = authProviders.length > 0;
   for (const selector of [
     '#feedback-general-link',
-    '#map-feedback-link',
     '#place-feedback-link',
     '#feedback-markers'
   ]) {
@@ -152,17 +151,21 @@ export function createFeedbackMap({
     if (!state.client) return;
     const publicQuery = state.client
       .from('feedback')
-      .select('id,scope,place_id,latitude,longitude,category,title,body,status,is_anonymous,anonymous_name,author_name,author_email,author_id,created_at,comments:feedback_comments(count)')
+      .select('id,scope,place_id,latitude,longitude,category,title,body,status,is_anonymous,anonymous_name,author_name,author_email,author_id,deleted_at,created_at,comments:feedback_comments(count)')
+      .is('deleted_at', null)
       .eq('visibility', 'public')
       .in('status', ['approved', 'resolved'])
+      .is('comments.deleted_at', null)
       .order('created_at', { ascending: false })
       .limit(250);
     const ownQuery = state.session
       ? state.client
         .from('feedback')
-        .select('id,scope,place_id,latitude,longitude,category,title,body,visibility,status,is_anonymous,anonymous_name,author_name,author_email,author_id,created_at,comments:feedback_comments(count)')
+        .select('id,scope,place_id,latitude,longitude,category,title,body,visibility,status,is_anonymous,anonymous_name,author_name,author_email,author_id,deleted_at,created_at,comments:feedback_comments(count)')
+        .is('deleted_at', null)
         .eq('author_id', state.session.user.id)
         .eq('status', 'pending')
+        .is('comments.deleted_at', null)
         .order('created_at', { ascending: false })
         .limit(50)
       : null;
@@ -298,7 +301,8 @@ export function createFeedbackMap({
     if (!state.client) return;
     const { data, error } = await state.client
       .from('feedback_comments')
-      .select('id,body,status,is_anonymous,anonymous_name,author_name,author_email,author_id,created_at')
+      .select('id,body,status,is_anonymous,anonymous_name,author_name,author_email,author_id,deleted_at,created_at')
+      .is('deleted_at', null)
       .eq('feedback_id', feedbackId)
       .order('created_at');
     if (error) {
@@ -978,16 +982,12 @@ export function createFeedbackMap({
     const target = event.target;
     if (!(target instanceof Element)) return;
     if (panel.contains(target)
-      || target.closest('#feedback-general-link, #map-feedback-link, #place-feedback-link, #feedback-markers')) {
+      || target.closest('#feedback-general-link, #place-feedback-link, #feedback-markers')) {
       return;
     }
     dismiss();
   });
   $('#feedback-general-link').addEventListener('click', () => openFeed());
-  $('#map-feedback-link').addEventListener('click', event => {
-    const place = event.currentTarget.feedbackPlace;
-    if (place) openPlace(place);
-  });
   $('#place-feedback-link').addEventListener('click', event => {
     const place = event.currentTarget.feedbackPlace;
     if (place) openPlace(place);
@@ -1013,7 +1013,6 @@ export function createFeedbackMap({
     },
     setSelectedPlace: place => {
       $('#place-feedback-link').feedbackPlace = place;
-      $('#map-feedback-link').feedbackPlace = place;
     },
     cancelPick: stopPicking,
     dismiss

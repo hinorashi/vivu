@@ -8,7 +8,7 @@ import { fountainSite } from './village-layout.js';
 import { createLandscapeSkeleton } from './landscape-skeleton.js';
 import { createSceneGrowth } from './scene-growth.js';
 import { readArrival } from './arrival.js';
-import { advanceToTarget, movementSpeed, panOverview } from './navigation.js';
+import { advanceToTarget, movementSpeed, panOverview, targetMarkerKind } from './navigation.js';
 import { wind } from './models/scenery.js';
 import { openTour } from './tour-link.js';
 import graphData from '../assets/place-graph.json';
@@ -87,6 +87,7 @@ about.addEventListener('click',event=>{
   if(event.clientX<left||event.clientX>right||event.clientY<top||event.clientY>bottom) about.close();
 });
 const clamp = T.MathUtils.clamp;
+const overviewIdleDelay = 5000;
 // Resume on the following frame so the renderer gets a paint between expensive batches.
 const yieldFrame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
@@ -174,15 +175,17 @@ async function start() {
   const speedButton = $('#move-speed'), reticle = $('#reticle');
   const hints = {
     overview: touch ? 'Vuốt để xoay · Chụm để thu phóng' : 'WASD / ↑↓←→ di chuyển · Kéo xoay · Cuộn thu phóng · Q/E đổi điểm · R ngẫu nhiên',
-    walk: touch ? 'Tự vi vu · Chạm điểm đến · Vuốt để nhìn · Dùng phím mũi tên' : 'Tự vi vu · Click điểm đến + khóa chuột · WASD đi · Shift chạy · Esc thả chuột',
-    fly: touch ? 'Tự vi vu · Chạm điểm đến · Vuốt để nhìn · ＋ / − đổi độ cao' : 'Tự vi vu · Click điểm đến + khóa chuột · WASD bay · Shift nhanh · Esc thả chuột'
+    walk: touch ? 'Tự vi vu · Chạm điểm đến · Vuốt để nhìn · Dùng phím mũi tên' : 'Tự vi vu · Click điểm đến + khóa chuột · WASD đi · Shift chạy · Esc hoặc chuột phải thả',
+    fly: touch ? 'Tự vi vu · Chạm điểm đến · Vuốt để nhìn · ＋ / − đổi độ cao' : 'Tự vi vu · Click điểm đến + khóa chuột · WASD bay · Shift nhanh · Esc hoặc chuột phải thả'
   };
   let mode = 'overview', selected = initialStop, drag = null, dirty = true;
   let sprint = false, autoTarget = null, mouseLook = false;
+  let autoRotateEnabled = true, autoRotating = false, lastOverviewInteraction = performance.now();
   let pointerWasLocked = false, pointerUnlockedAt = 0;
   const raycaster = new T.Raycaster(), pointer = new T.Vector2();
   const groundPlane = new T.Plane(new T.Vector3(0, 1, 0), 0);
-  const targetMarker = new T.Group();
+  const floatingMarker = new T.Group();
+  const groundMarker = new T.Group();
   const markerMaterial = options => new T.MeshBasicMaterial({
     color: '#f7df9a',
     transparent: true,
@@ -194,23 +197,23 @@ async function start() {
     blending: T.AdditiveBlending,
     ...options
   });
-  const markerRing = (innerRadius, outerRadius, material) => {
+  const markerRing = (parent, innerRadius, outerRadius, material) => {
     const ring = new T.Mesh(new T.RingGeometry(innerRadius, outerRadius, 48), material);
     ring.rotation.x = -Math.PI / 2;
     ring.renderOrder = 30;
-    targetMarker.add(ring);
+    parent.add(ring);
     return ring;
   };
-  const markerCore = markerRing(.14, .86, markerMaterial({ opacity: .95 }));
-  const markerWaveA = markerRing(1, 1.12, markerMaterial({ opacity: .8 }));
-  const markerWaveB = markerRing(1.28, 1.38, markerMaterial({ opacity: .48 }));
+  const markerCore = markerRing(floatingMarker, .14, .86, markerMaterial({ opacity: .95 }));
+  const markerWaveA = markerRing(floatingMarker, 1, 1.12, markerMaterial({ opacity: .8 }));
+  const markerWaveB = markerRing(floatingMarker, 1.28, 1.38, markerMaterial({ opacity: .48 }));
   const markerLight = new T.Mesh(
     new T.CylinderGeometry(.045, .2, 5.8, 12, 1, true),
     markerMaterial({ opacity: .13, side: T.DoubleSide })
   );
   markerLight.position.y = 2.9;
   markerLight.renderOrder = 30;
-  targetMarker.add(markerLight);
+  floatingMarker.add(markerLight);
   const markerBadgeCanvas = document.createElement('canvas');
   markerBadgeCanvas.width = markerBadgeCanvas.height = 128;
   const markerBadgeContext = markerBadgeCanvas.getContext('2d');
@@ -253,10 +256,29 @@ async function start() {
   markerBadge.position.y = 3.8;
   markerBadge.scale.set(2.7, 2.7, 1);
   markerBadge.renderOrder = 31;
-  targetMarker.add(markerBadge);
-  targetMarker.renderOrder = 30;
-  targetMarker.visible = false;
-  scene.add(targetMarker);
+  floatingMarker.add(markerBadge);
+  floatingMarker.renderOrder = 30;
+  floatingMarker.visible = false;
+  const groundMaterial = new T.MeshBasicMaterial({
+    color: '#d96f39',
+    transparent: true,
+    opacity: .88,
+    side: T.DoubleSide,
+    depthWrite: false,
+    polygonOffset: true,
+    polygonOffsetFactor: -2,
+    polygonOffsetUnits: -2,
+    fog: false
+  });
+  const groundCore = markerRing(groundMarker, .12, .48, groundMaterial);
+  const groundWave = markerRing(groundMarker, .58, .7, groundMaterial.clone());
+  const groundDot = new T.Mesh(new T.CircleGeometry(.1, 24), groundMaterial.clone());
+  groundDot.rotation.x = -Math.PI / 2;
+  groundDot.renderOrder = 29;
+  groundMarker.add(groundDot);
+  groundMarker.renderOrder = 29;
+  groundMarker.visible = false;
+  scene.add(floatingMarker, groundMarker);
   const feedback = createFeedbackMap({
     canvas,
     camera,
@@ -267,7 +289,7 @@ async function start() {
     onPickingChange: value => { orbit.enabled = !value && mode === 'overview' && !wide; },
     onFocusFeedback: focusFeedback
   });
-  const localFog=scene.fog, routeButton=$('#arrival-view'), motionButton=$('#traffic');
+  const localFog=scene.fog, routeButton=$('#arrival-view'), autoRotateButton=$('#auto-rotate'), motionButton=$('#traffic');
   let wide=false, moving=true;
   const roadLabels=[...arrival.labels,{text:'Khu di tích Kim Liên · cụm Làng Sen',point:[-100,-92]}].map(({text,point})=>{
     const b=document.createElement('span');b.className='road-label';b.textContent=text;
@@ -275,7 +297,34 @@ async function start() {
   });
   const routeLength=(arrival.route.length/1000).toLocaleString('vi-VN',{maximumFractionDigits:1});
   routeButton.title=`Xem toàn tuyến ${routeLength} km đến bãi xe`;
-  routeButton.disabled=motionButton.disabled=false;
+  routeButton.disabled=autoRotateButton.disabled=motionButton.disabled=false;
+  orbit.autoRotateSpeed = -1.2;
+  function showAutoRotateState() {
+    autoRotateButton.setAttribute('aria-pressed', String(autoRotateEnabled));
+    autoRotateButton.querySelector('span').textContent = autoRotateEnabled ? 'Dừng tự xoay' : 'Bật tự xoay';
+    autoRotateButton.title = autoRotateEnabled
+      ? 'Đã bật: khi đứng yên 5 giây ở Toàn cảnh, camera sẽ xoay quanh địa điểm đã chọn'
+      : 'Bật xoay ngược chiều kim đồng hồ quanh địa điểm đã chọn sau 5 giây không thao tác';
+  }
+  function stopOverviewAutoRotate() {
+    orbit.autoRotate = false;
+    autoRotating = false;
+  }
+  function noteOverviewInteraction() {
+    lastOverviewInteraction = performance.now();
+    if (!autoRotating) return;
+    stopOverviewAutoRotate();
+    updateHint();
+  }
+  showAutoRotateState();
+  autoRotateButton.onclick = () => {
+    autoRotateEnabled = !autoRotateEnabled;
+    stopOverviewAutoRotate();
+    lastOverviewInteraction = performance.now();
+    showAutoRotateState();
+    updateHint();
+    dirty = true;
+  };
   function showMotionState(){
     motionButton.setAttribute('aria-pressed',String(moving));
     motionButton.querySelector('span').textContent=moving?'Cảnh vật tĩnh':'Bật chuyển động';
@@ -307,6 +356,12 @@ async function start() {
   canvas.addEventListener('pointerdown', () => {
     if (wide) setMode('overview');
   });
+  window.addEventListener('pointerdown', noteOverviewInteraction, { capture: true });
+  window.addEventListener('pointerup', noteOverviewInteraction, { capture: true });
+  window.addEventListener('pointercancel', noteOverviewInteraction, { capture: true });
+  window.addEventListener('wheel', noteOverviewInteraction, { capture: true, passive: true });
+  window.addEventListener('keydown', noteOverviewInteraction, { capture: true });
+  window.addEventListener('keyup', noteOverviewInteraction, { capture: true });
   orbit.addEventListener('change', () => { dirty = true; });
   const layer = $('#layer'), placeSelect = $('#place'), photoLink = $('#photo-link'), sourceLink = $('#source-link'), tourLink = $('#tour-link');
   layer.disabled = placeSelect.disabled = false;
@@ -404,10 +459,12 @@ async function start() {
   }
   function updateHint() {
     const locked = document.pointerLockElement === canvas;
-    $('#hint').textContent = mouseLook
-      ? 'Tự vi vu · Rê chuột để nhìn · Click chọn điểm mới · Esc thả chuột'
+    $('#hint').textContent = mode === 'overview' && autoRotating
+      ? 'Camera đang tự xoay quanh địa điểm đã chọn · Thao tác để dừng'
+      : mouseLook
+      ? 'Tự vi vu · Rê chuột để nhìn · Click chọn điểm mới · Esc hoặc chuột phải thả'
       : autoTarget
-        ? `Tự vi vu · Đang tới đích · ${touch ? 'Chạm điểm khác để đổi hướng' : 'Esc để thoát nhìn tự do'}`
+        ? `Tự vi vu · Đang tới đích · ${touch ? 'Chạm điểm khác để đổi hướng' : 'Esc hoặc chuột phải dừng Tự vi vu'}`
         : hints[mode];
     reticle.hidden = !mouseLook;
     document.body.classList.toggle('mouse-look', mouseLook);
@@ -416,9 +473,21 @@ async function start() {
   }
   function stopAutoMove() {
     autoTarget = null;
-    targetMarker.visible = false;
+    floatingMarker.visible = false;
+    groundMarker.visible = false;
     updateHint();
     dirty = true;
+  }
+  function syncTargetMarker() {
+    if (!autoTarget) {
+      floatingMarker.visible = false;
+      groundMarker.visible = false;
+      return;
+    }
+    const distance = Math.hypot(autoTarget.x - camera.position.x, autoTarget.z - camera.position.z);
+    const kind = targetMarkerKind(mode, distance);
+    floatingMarker.visible = kind === 'floating';
+    groundMarker.visible = kind === 'ground';
   }
   function syncSpeedButton() {
     speedButton.hidden = mode === 'overview';
@@ -480,8 +549,10 @@ async function start() {
       return false;
     }
     autoTarget = { x: point.x, z: point.z };
-    targetMarker.position.set(point.x, map.heightAt(point.x, point.z) + .05, point.z);
-    targetMarker.visible = true;
+    const markerY = map.heightAt(point.x, point.z) + .05;
+    floatingMarker.position.set(point.x, markerY, point.z);
+    groundMarker.position.set(point.x, markerY, point.z);
+    syncTargetMarker();
     markerCore.scale.setScalar(1);
     markerWaveA.scale.setScalar(1);
     markerWaveB.scale.setScalar(1);
@@ -500,6 +571,7 @@ async function start() {
   }
   function setMode(next) {
     const prev = mode;
+    stopOverviewAutoRotate();
     exitMouseLook();
     stopAutoMove();
     mode = next; document.body.dataset.mode = mode;
@@ -521,7 +593,14 @@ async function start() {
     canvas.focus();
   });
   canvas.addEventListener('pointerdown', e => {
-    if (orbit.enabled || e.button !== 0 || feedback.isPicking()) return;
+    if (orbit.enabled || feedback.isPicking()) return;
+    if (e.button === 2) {
+      if (!mouseLook && !autoTarget) return;
+      e.preventDefault();
+      handleEscape();
+      return;
+    }
+    if (e.button !== 0) return;
     canvas.focus();
     if (touch) {
       if (drag !== null) return;
@@ -562,6 +641,9 @@ async function start() {
   });
   canvas.addEventListener('pointercancel', () => { drag = null; });
   canvas.addEventListener('lostpointercapture', () => { drag = null; });
+  canvas.addEventListener('contextmenu', e => {
+    if (!orbit.enabled && (mouseLook || autoTarget)) e.preventDefault();
+  });
   document.addEventListener('pointerlockchange', () => {
     const locked = document.pointerLockElement === canvas;
     if (pointerWasLocked && !locked) pointerUnlockedAt = performance.now();
@@ -570,6 +652,11 @@ async function start() {
     updateHint();
   });
   const movement = new Set(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyQ','KeyE','ShiftLeft','ShiftRight']);
+  function handleEscape() {
+    if (performance.now() - pointerUnlockedAt < 250) return;
+    if (mouseLook) exitMouseLook();
+    else if (!orbit.enabled) setMode('overview');
+  }
   window.addEventListener('keydown', e => {
     if (e.target instanceof Element && (e.target.matches('input,textarea,select') || e.target.isContentEditable)) {
       keys.clear();
@@ -577,9 +664,7 @@ async function start() {
     }
     if (about.open || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.code === 'Escape') {
-      if (performance.now() - pointerUnlockedAt < 250) return;
-      if (mouseLook) exitMouseLook();
-      else if (!orbit.enabled) setMode('overview');
+      handleEscape();
       return;
     }
     const changePlace = e.code === 'KeyR' || (mode !== 'fly' && (e.code === 'KeyQ' || e.code === 'KeyE'));
@@ -637,6 +722,7 @@ async function start() {
       mode === 'fly' ? undefined : (x, z) => map.canWalk(x, z)
     );
     camera.position.y = mode === 'walk' ? 1.65 + map.heightAt(camera.position.x, camera.position.z) : camera.position.y;
+    syncTargetMarker();
     if (result.arrived) stopAutoMove();
     else if (result.moved < .0001) {
       stopAutoMove();
@@ -716,14 +802,35 @@ async function start() {
   }
   let last = performance.now(), lastMotion=last;
   renderer.setAnimationLoop(time => {
+    const dt = Math.min(.05, Math.max(0, (time - last) / 1000));
     if (!about.open) {
-      const dt = Math.min(.05, Math.max(0, (time - last) / 1000));
       const manual = ['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyQ','KeyE'].some(code => keys.has(code));
       if (manual) {
         move(dt);
         dirty = true;
       } else if (moveToTarget(dt)) dirty = true;
     }
+    const canAutoRotate = autoRotateEnabled
+      && mode === 'overview'
+      && orbit.enabled
+      && !wide
+      && !about.open
+      && !feedback.isPicking()
+      && keys.size === 0
+      && time - lastOverviewInteraction >= overviewIdleDelay;
+    if (canAutoRotate !== autoRotating) {
+      autoRotating = canAutoRotate;
+      orbit.autoRotate = canAutoRotate;
+      if (canAutoRotate) {
+        const anchor = anchors[selected];
+        const offset = camera.position.clone().sub(orbit.target);
+        orbit.target.set(anchor.x, 0, anchor.z);
+        camera.position.copy(orbit.target).add(offset);
+      }
+      updateHint();
+      dirty = true;
+    }
+    if (autoRotating) orbit.update(dt);
     last = time;
     const animate=moving&&!document.hidden&&!about.open;
     if(!animate) lastMotion=time;
@@ -733,7 +840,7 @@ async function start() {
       visitors.update(dt);people.update(dt);parkingTraffic.update(dt);wind.value+=dt;lastMotion=time;
     }
     if(growth.update(time))dirty=true;
-    if (targetMarker.visible) {
+    if (floatingMarker.visible || groundMarker.visible) {
       if (!reducedMotion) {
         const phase = time * .001;
         const pulse = (phase * .75) % 1;
@@ -746,6 +853,9 @@ async function start() {
         markerLight.material.opacity = .1 + (Math.sin(phase * Math.PI * 1.5) + 1) * .055;
         markerBadge.position.y = 3.8 + Math.sin(phase * Math.PI * 2) * .14;
         markerBadge.material.rotation = Math.sin(phase * .8) * .055;
+        groundWave.scale.setScalar(1 + pulse * .65);
+        groundWave.material.opacity = .7 * (1 - pulse);
+        groundCore.material.opacity = .72 + Math.sin(phase * Math.PI * 2) * .14;
       }
       dirty = true;
     }
@@ -754,12 +864,12 @@ async function start() {
     if(dirty) drawHUD(); dirty = false;
   });
   await yieldFrame();
-  const [{createVisitors},{createPeople},{createParkingTraffic}]=await Promise.all([
+  const [{createVisitors},{createPeople},{createAllParkingTraffic}]=await Promise.all([
     import('./visitors.js'),import('./people.js'),import('./parking.js')
   ]);
   let addedFrom=scene.children.length;
   visitors=createVisitors(scene,arrival);
-  parkingTraffic=createParkingTraffic(scene,map);
+  parkingTraffic=createAllParkingTraffic(scene,map);
   growth.add(scene.children.slice(addedFrom),performance.now());
   dirty=true;
   await yieldFrame();

@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   adminAuthorName,
+  canToggleResolvedStatus,
   groupCommentsByFeedback,
   filterModerationItems,
   moderationPriority,
@@ -18,6 +19,12 @@ test('admin visibility and resolution controls toggle both ways', () => {
   assert.equal(toggleVisibleStatus('rejected'), 'approved');
   assert.equal(toggleResolvedStatus('approved'), 'resolved');
   assert.equal(toggleResolvedStatus('resolved'), 'approved');
+});
+
+test('admin resolution control is unavailable for deleted feedback', () => {
+  assert.equal(canToggleResolvedStatus({ status: 'approved', deleted_at: null }), true);
+  assert.equal(canToggleResolvedStatus({ status: 'resolved', deleted_at: null }), true);
+  assert.equal(canToggleResolvedStatus({ status: 'resolved', deleted_at: '2026-12-03' }), false);
 });
 
 test('comments are grouped by their feedback thread', () => {

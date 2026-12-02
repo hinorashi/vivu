@@ -24,6 +24,7 @@
       <symbol id="logout-icon" viewBox="0 0 24 24"><path d="M14 5h4a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-4m-3-4-3-3 3-3m-3 3h11"/></symbol>
       <symbol id="admin-icon" viewBox="0 0 24 24"><path d="M12 3 4.5 6v5c0 4.8 3.1 8.2 7.5 10 4.4-1.8 7.5-5.2 7.5-10V6L12 3Z"/><path d="m8.5 12 2.2 2.2 4.8-5"/></symbol>
       <symbol id="settings-icon" viewBox="0 0 24 24"><path d="M4 7h16M4 17h16"/><circle cx="9" cy="7" r="3"/><circle cx="15" cy="17" r="3"/></symbol>
+      <symbol id="rotate-icon" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 9A7 7 0 0 1 18 6l2 1M17.9 15A7 7 0 0 1 6 18l-2-1"/></symbol>
       <symbol id="pause-icon" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
       <symbol id="play-icon" viewBox="0 0 24 24"><path d="m8 4 12 8-12 8Z"/></symbol>
     </svg>
@@ -80,8 +81,8 @@
               <label class="layer-control">Nền bản đồ <select id="layer" aria-label="Lớp nền" disabled><option value="satellite">Vệ tinh</option><option value="plan">Sơ đồ</option></select></label>
               <div class="arrival-tools">
                 <button id="arrival-view" class="ui-button ui-button--secondary" type="button" disabled aria-pressed="false"><svg aria-hidden="true"><use href="#fly-icon"/></svg><span>Tuyến từ QL46</span></button>
+                <button id="auto-rotate" class="ui-button ui-button--secondary" type="button" disabled aria-pressed="true"><svg aria-hidden="true"><use href="#rotate-icon"/></svg><span>Dừng tự xoay</span></button>
                 <button id="traffic" class="ui-button ui-button--secondary" type="button" disabled aria-pressed="true"><svg aria-hidden="true"><use href="#pause-icon"/></svg><span>Cảnh vật tĩnh</span></button>
-                <button id="map-feedback-link" class="ui-button ui-button--ghost" type="button" hidden><svg aria-hidden="true"><use href="#location-tag-icon"/></svg><span>Góp ý địa điểm này</span></button>
               </div>
             </div>
           </details>

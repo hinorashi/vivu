@@ -8,6 +8,10 @@ export function toggleResolvedStatus(status) {
   return status === 'resolved' ? 'approved' : 'resolved';
 }
 
+export function canToggleResolvedStatus(item) {
+  return !item.deleted_at && visibleStatuses.has(item.status);
+}
+
 export function groupCommentsByFeedback(comments) {
   const groups = new Map();
   for (const comment of comments) {

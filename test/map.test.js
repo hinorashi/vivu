@@ -4,13 +4,13 @@ import { readFileSync } from 'node:fs';
 import { project, unproject, readMap, selectCanopy, inside } from '../src/map.js';
 import { readArrival, onPath, paintArrival } from '../src/arrival.js';
 import { createVisitors } from '../src/visitors.js';
-import { createParkingTraffic, readWestParkingPath } from '../src/parking.js';
+import { createParkingTraffic, orientedFootprintsOverlap, readParkingPath, readWestParkingPath } from '../src/parking.js';
 import { vehicleSizes } from '../src/models/vehicles.js';
 import { Box3, BoxGeometry, Group, Mesh, MeshLambertMaterial, Scene, Matrix4, PerspectiveCamera, Vector3 } from 'three';
 import { readPlaces } from '../src/places.js';
 import { drawHeritage } from '../src/heritage.js';
-import { advanceToTarget, movementSpeed, panOverview } from '../src/navigation.js';
-import { centerSite, onAxis, westParkingSite } from '../src/village-layout.js';
+import { advanceToTarget, movementSpeed, panOverview, targetMarkerKind } from '../src/navigation.js';
+import { centerSite, langSenParkingSite, onAxis, westParkingSite } from '../src/village-layout.js';
 
 const map = readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json', import.meta.url))));
 const stops = readPlaces(map);
@@ -75,6 +75,14 @@ test('click-to-move stops at an obstacle and can still slide along an open axis'
   assert.ok(first.moved > 0);
   const blocked = { x: 0, z: 0 };
   assert.equal(advanceToTarget(blocked, { x: 2, z: 0 }, 1, () => false).moved, 0);
+});
+
+test('walking changes from the floating anchor to the ground anchor at 30 metres', () => {
+  assert.equal(targetMarkerKind('fly', 3), 'floating');
+  assert.equal(targetMarkerKind('walk', 30.01), 'floating');
+  assert.equal(targetMarkerKind('walk', 30), 'ground');
+  assert.equal(targetMarkerKind('walk', 3), 'ground');
+  assert.throws(() => targetMarkerKind('walk', NaN));
 });
 
 test('arrival starts on QL46, turns at the real junction, ends inside parking and stays on roads', () => {
@@ -167,6 +175,7 @@ test('western parking moving vehicles never overlap through a full traffic cycle
         +bd/2*Math.abs(normal[0]*bz[0]+normal[1]*bz[1]);
       return Math.abs(dx*normal[0]+dz*normal[1])<ar+br+clearance;
     });
+
   };
   const progress=[];let yielded=false;
   for(let step=0;step<4000;step++){
@@ -186,6 +195,37 @@ test('western parking moving vehicles never overlap through a full traffic cycle
   assert.ok(yielded,'A smaller vehicle should yield when meeting a higher-priority vehicle');
   for(let start=0;start<progress.length;start+=100)
     assert.ok(progress.slice(start,start+100).some(Boolean),`Traffic deadlocked during steps ${start}-${start+99}`);
+});
+
+test('Lang Sen parking follows an OSM loop and keeps moving vehicles clear without deadlock',()=>{
+  const path=readParkingPath(map,langSenParkingSite);
+  assert.ok(path.length>180&&path.length<260,`Lang Sen loop is unexpectedly ${path.length.toFixed(1)}m`);
+  assert.ok(Math.hypot(path.points[0][0]-path.points.at(-1)[0],
+    path.points[0][1]-path.points.at(-1)[1])<1e-6);
+  const scene=new Scene(),traffic=createParkingTraffic(scene,map,langSenParkingSite);
+  const vehicles=scene.getObjectByName('lang-sen-parking-traffic').children;
+  const parked=langSenParkingSite.parked.map(vehicle=>({
+    id:vehicle.id,variant:vehicle.variant,x:vehicle.center[0],z:vehicle.center[1],yaw:vehicle.yaw
+  }));
+  const pose=model=>({variant:model.userData.vehicleVariant,x:model.position.x,z:model.position.z,
+    yaw:model.rotation.y});
+  let maxStopped=0,stopped=0;
+  for(let step=0;step<4000;step++){
+    const before=vehicles.map(vehicle=>[vehicle.position.x,vehicle.position.z]);
+    for(let a=0;a<vehicles.length;a++){
+      for(let b=a+1;b<vehicles.length;b++)
+        assert.equal(orientedFootprintsOverlap(pose(vehicles[a]),pose(vehicles[b]),3),false,
+          `${step}: ${vehicles[a].name} hits ${vehicles[b].name}`);
+      for(const obstacle of parked)
+        assert.equal(orientedFootprintsOverlap(pose(vehicles[a]),obstacle,.6),false,
+          `${step}: ${vehicles[a].name} hits ${obstacle.id}`);
+    }
+    traffic.update(.1);
+    const moved=vehicles.some((vehicle,i)=>Math.hypot(
+      vehicle.position.x-before[i][0],vehicle.position.z-before[i][1])>.0001);
+    stopped=moved?0:stopped+1;maxStopped=Math.max(maxStopped,stopped);
+  }
+  assert.ok(maxStopped<100,`Lang Sen parking stopped for ${maxStopped} consecutive steps`);
 });
 
 test('illustrated đình and ancestral hall have solid footprints and outdoor viewpoints',()=>{

@@ -3,6 +3,15 @@
   "note": "Ánh xạ biên tập; không suy ra đồng nhất địa điểm chỉ từ GPS hoặc tên gần giống. Prefix chọn các góc cùng nhóm do nguồn đặt tên, không xác nhận mọi ảnh đều thấy toàn bộ công trình.",
   "mappings": [
     {
+      "place": "bai-xe",
+      "provider": "starglobal",
+      "scenes": ["scene_khu-vuc-cong-ra-vao-view_(4)"],
+      "relation": "appearance_reference",
+      "confidence": "approximate",
+      "method": "EXTRACTED",
+      "evidence": "Góc nguồn nhìn từ khu bãi phía nam về hướng bãi xe phía tây cho thấy hành lang xe rộng, các dải cây/đảo cỏ song song và mô-típ nhà, hàng cây bao ngoài. Kết hợp hai ảnh tham khảo để bố trí dải cây, ô đỗ và góc nhìn; footprint và tuyến chạy bám OSM way/428480343 cùng các đường nội bộ kề bãi."
+    },
+    {
       "place": "way/428480338",
       "provider": "starglobal",
       "scenes": ["scene_khu-vuc-cong-ra-vao-view_(3)"],
