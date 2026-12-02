@@ -4,10 +4,10 @@
   "version": "0.1.0",
   "type": "module",
   "scripts": {
-    "dev": "vite --host 127.0.0.1 --mode dev",
+    "dev": "vite --host --mode dev",
     "build": "vite build --mode prod",
     "build:dev": "vite build --mode dev",
-    "preview": "vite preview --host 127.0.0.1 --mode prod",
+    "preview": "vite preview --host --mode prod",
     "test": "node --test",
     "blender": "node scripts/blender.mjs",
     "graph:build": "node scripts/build-place-graph.mjs",

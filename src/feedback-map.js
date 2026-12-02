@@ -374,7 +374,7 @@ export function createFeedbackMap({
   }
 
   function publicName(item) {
-    if (item.is_anonymous) return item.anonymous_name?.trim() || 'Người dùng ẩn danh';
+    if (item.is_anonymous) return `${item.anonymous_name?.trim() || 'Bí danh'} (ẩn danh)`;
     return item.author?.display_name || 'Người dùng Vi Vu';
   }
 
@@ -443,9 +443,7 @@ export function createFeedbackMap({
         ${comment.author_id === state.session?.user.id ? `<button class="feedback-delete-own comment-delete" type="button" data-delete-comment="${escapeHtml(comment.id)}">Xóa</button>` : ''}
       </article>
     `).join('');
-    const identity = state.session
-      ? `<div class="feedback-signed-in"><span>${escapeHtml(state.session.user.user_metadata?.full_name || 'Đã đăng nhập')}</span><button type="button" data-feedback-action="logout">Đăng xuất</button></div>`
-      : authButtons('Đăng nhập để trả lời');
+    const identity = state.session ? '' : authButtons('Đăng nhập để trả lời');
     return `
       <div class="feedback-panel-heading">
         <button type="button" class="feedback-back" data-feedback-action="back">←</button>
@@ -498,9 +496,7 @@ export function createFeedbackMap({
   }
 
   function renderComposer() {
-    const identity = state.session
-      ? `<div class="feedback-signed-in"><span>${escapeHtml(state.session.user.user_metadata?.full_name || 'Đã đăng nhập')}</span><button type="button" data-feedback-action="logout">Đăng xuất</button></div>`
-      : authButtons('Đăng nhập để gửi');
+    const identity = state.session ? '' : authButtons('Đăng nhập để gửi');
     return `
       <div class="feedback-panel-heading">
         <button type="button" class="feedback-back" data-feedback-action="back">←</button>
@@ -663,9 +659,6 @@ export function createFeedbackMap({
     panel.querySelector('[data-feedback-action="pick"]')?.addEventListener('click', beginPick);
     panel.querySelector('[data-feedback-action="system"]')?.addEventListener('click', () =>
       openComposer({ scope: 'system' }));
-    panel.querySelector('[data-feedback-action="logout"]')?.addEventListener('click', async () => {
-      await state.client?.auth.signOut();
-    });
     panel.querySelectorAll('[data-feedback-filter]').forEach(button => {
       button.onclick = () => {
         state.group = null;

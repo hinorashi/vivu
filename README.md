@@ -13,7 +13,7 @@ npm run dev
 
 Mở địa chỉ Vite in trên terminal. `npm test` kiểm tra phép chiếu và vị trí đi bộ; `npm run build` xuất trang tĩnh vào `dist`; `npm run preview` phục vụ bản đã build. Dữ liệu và thư viện của bản đồ 3D được đóng gói cùng ứng dụng, không cần API key, CDN hay truy vấn bản đồ lúc tham quan. Nếu bật góp ý cộng đồng, frontend nạp Supabase client theo nhu cầu và kết nối Auth, Postgres, Realtime qua cấu hình công khai.
 
-Dev server bind trực tiếp vào `127.0.0.1` và có thể mở bằng `http://127.0.0.1:5173/` hoặc `http://localhost:5173/`.
+Dev server dùng cờ `--host` chuẩn của Vite để nhận đồng thời `localhost`, `127.0.0.1` và các địa chỉ IP LAN của máy. Vite chỉ in một URL Local cùng các URL Network; `http://127.0.0.1:5173/` vẫn dùng được dù không được liệt kê riêng.
 
 Vite dùng hai mode cố định: `npm run dev` nạp `.env.dev`, còn `npm run build` và `npm run preview` nạp `.env.prod`. `npm run build:dev` chỉ dùng khi cần kiểm tra artifact của profile phát triển.
 
