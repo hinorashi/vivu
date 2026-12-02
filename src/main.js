@@ -20,6 +20,11 @@ const canvas = $('#scene'), status = $('#status'), about = $('#about');
 const viewButtons = [...document.querySelectorAll('[data-view]')];
 $('#download').href = dataUrl;
 $('#info').onclick = () => about.showModal();
+about.addEventListener('click',event=>{
+  if(event.target!==about) return;
+  const {left,right,top,bottom}=about.getBoundingClientRect();
+  if(event.clientX<left||event.clientX>right||event.clientY<top||event.clientY>bottom) about.close();
+});
 const clamp = T.MathUtils.clamp;
 // Resume on the following frame so the renderer gets a paint between expensive batches.
 const yieldFrame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));

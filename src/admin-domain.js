@@ -18,6 +18,16 @@ export function groupCommentsByFeedback(comments) {
   return groups;
 }
 
+export function moderationPriority(item, comments = []) {
+  if (comments.some(comment => !comment.deleted_at && comment.status === 'pending')) return 0;
+  return {
+    pending: 0,
+    approved: 1,
+    resolved: 2,
+    rejected: 3
+  }[item.status] ?? 4;
+}
+
 export function adminAuthorName(item, emailById = new Map()) {
   const displayName = item.author?.display_name || 'Người dùng Vi Vu';
   const email = emailById.get(item.author_id);

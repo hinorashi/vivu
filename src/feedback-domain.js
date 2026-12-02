@@ -118,7 +118,8 @@ export function publicFeedbackTarget(feedback) {
 
 export function publicAuthorName(item) {
   if (item.is_anonymous) {
-    return `${item.anonymous_name?.trim() || 'Bí danh'} (ẩn danh)`;
+    const alias = item.anonymous_name?.trim();
+    return alias ? `${alias} (ẩn danh)` : 'Người dùng ẩn danh';
   }
   const name = item.author_name?.trim()
     || item.author?.display_name?.trim()

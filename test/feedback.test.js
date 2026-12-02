@@ -71,6 +71,7 @@ test('public author labels show email but keep anonymous identity private', () =
     author_email: 'real@example.com',
     author: { display_name: 'Tên thật' }
   }), 'Bí danh 1 (ẩn danh)');
+  assert.equal(publicAuthorName({ is_anonymous: true }), 'Người dùng ẩn danh');
 });
 
 test('merges only pending feedback owned by the current user without duplicates', () => {

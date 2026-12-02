@@ -120,6 +120,7 @@ export function createFeedbackMap({
         schema: config.schema,
         table: 'feedback_comments'
       }, () => {
+        loadFeedback();
         if (state.selected) loadComments(state.selected.id);
       })
       .subscribe();
@@ -147,7 +148,7 @@ export function createFeedbackMap({
     if (!state.client) return;
     const publicQuery = state.client
       .from('feedback')
-      .select('id,scope,place_id,latitude,longitude,category,title,body,status,is_anonymous,anonymous_name,author_name,author_email,author_id,created_at')
+      .select('id,scope,place_id,latitude,longitude,category,title,body,status,is_anonymous,anonymous_name,author_name,author_email,author_id,created_at,comments:feedback_comments(count)')
       .eq('visibility', 'public')
       .in('status', ['approved', 'resolved'])
       .order('created_at', { ascending: false })
@@ -155,7 +156,7 @@ export function createFeedbackMap({
     const ownQuery = state.session
       ? state.client
         .from('feedback')
-        .select('id,scope,place_id,latitude,longitude,category,title,body,visibility,status,is_anonymous,anonymous_name,author_name,author_email,author_id,created_at')
+        .select('id,scope,place_id,latitude,longitude,category,title,body,visibility,status,is_anonymous,anonymous_name,author_name,author_email,author_id,created_at,comments:feedback_comments(count)')
         .eq('author_id', state.session.user.id)
         .eq('status', 'pending')
         .order('created_at', { ascending: false })
@@ -427,27 +428,30 @@ export function createFeedbackMap({
   function renderFeed() {
     const items = state.group ?? state.feedback.filter(item =>
       state.filter && state.filter !== 'all' ? item.scope === state.filter : true);
-    const cards = items.map(item => `
-      <div class="feedback-card-shell">
-        <button class="feedback-card" type="button" data-feedback-id="${escapeHtml(item.id)}">
-          <strong>${escapeHtml(item.title)}</strong>
-          <span class="feedback-excerpt">${escapeHtml(item.body)}</span>
-        </button>
-        <div class="feedback-card-topline">
-          <span class="feedback-badges">
-            <span class="feedback-scope">${escapeHtml(targetLabel(item))}</span>
-            <span class="feedback-kind ${categoryClass(item.category)}">${escapeHtml(categoryLabels[item.category])}</span>
-            <span class="feedback-status ${escapeHtml(item.status)}">${feedbackStatusLabel(item.status)}</span>
-          </span>
+    const cards = items.map(item => {
+      const commentCount = Number(item.comments?.[0]?.count ?? state.comments.get(item.id)?.length ?? 0);
+      return `
+        <div class="feedback-card-shell">
+          <button class="feedback-card" type="button" data-feedback-id="${escapeHtml(item.id)}">
+            <span class="feedback-title-row">
+              <strong>${escapeHtml(item.title)}</strong>
+              ${item.status === 'pending' ? '<span class="feedback-private-note">Chỉ bạn đang thấy</span>' : ''}
+            </span>
+            <span class="feedback-badges">
+              <span class="feedback-scope">${escapeHtml(targetLabel(item))}</span>
+              <span class="feedback-kind ${categoryClass(item.category)}">${escapeHtml(categoryLabels[item.category])}</span>
+              <span class="feedback-status ${escapeHtml(item.status)}">${feedbackStatusLabel(item.status)}</span>
+            </span>
+            <span class="feedback-excerpt">${escapeHtml(item.body)}</span>
+            <span class="feedback-card-byline">
+              <span>${escapeHtml(publicName(item))}</span>
+              <time datetime="${escapeHtml(item.created_at)}">${escapeHtml(formatDate(item.created_at))}</time>
+              <span class="feedback-comment-count">${commentCount} bình luận</span>
+            </span>
+          </button>
           ${item.author_id === state.session?.user.id ? `<button class="feedback-delete-own" type="button" data-delete-feedback="${escapeHtml(item.id)}">Xóa góp ý</button>` : ''}
-        </div>
-        <div class="feedback-card-byline">
-          <span>${escapeHtml(publicName(item))}</span>
-          <time datetime="${escapeHtml(item.created_at)}">${escapeHtml(formatDate(item.created_at))}</time>
-          ${item.status === 'pending' ? '<span class="feedback-private-note">Chỉ bạn đang thấy</span>' : ''}
-        </div>
-      </div>
-    `).join('');
+        </div>`;
+    }).join('');
     return `
       <div class="feedback-panel-heading">
         <div><small>GÓP Ý CỦA CỘNG ĐỒNG</small><h2>${state.group ? 'Góp ý tại vị trí này' : 'Trên bản đồ Vi Vu'}</h2></div>
@@ -493,22 +497,19 @@ export function createFeedbackMap({
       </div>
       <div class="feedback-thread-scroll">
         <article class="feedback-original">
-          <h3 class="feedback-original-title">${escapeHtml(item.title)}</h3>
-          <div class="feedback-original-topline">
-            <div>
-              <div class="feedback-original-label">GÓP Ý CHÍNH</div>
-              <span class="feedback-badges">
-                <span class="feedback-scope">${escapeHtml(targetLabel(item))}</span>
-                <span class="feedback-kind ${categoryClass(item.category)}">${escapeHtml(categoryLabels[item.category])}</span>
-                <span class="feedback-status ${escapeHtml(item.status)}">${feedbackStatusLabel(item.status)}</span>
-              </span>
-            </div>
+          <div class="feedback-card-topline">
+            <span class="feedback-badges">
+              <span class="feedback-scope">${escapeHtml(targetLabel(item))}</span>
+              <span class="feedback-kind ${categoryClass(item.category)}">${escapeHtml(categoryLabels[item.category])}</span>
+              <span class="feedback-status ${escapeHtml(item.status)}">${feedbackStatusLabel(item.status)}</span>
+            </span>
             ${item.author_id === state.session?.user.id ? `<button class="feedback-delete-own" type="button" data-delete-feedback="${escapeHtml(item.id)}">Xóa góp ý</button>` : ''}
           </div>
           <p class="feedback-thread-body">${escapeHtml(item.body)}</p>
           <div class="feedback-card-byline">
             <span>${escapeHtml(publicName(item))}</span>
             <time datetime="${escapeHtml(item.created_at)}">${escapeHtml(formatDate(item.created_at))}</time>
+            <span class="feedback-comment-count">${comments.length} bình luận</span>
           </div>
         </article>
         <h3>${comments.length ? `Bình luận · ${comments.length}` : 'Chưa có bình luận'}</h3>
@@ -519,7 +520,7 @@ export function createFeedbackMap({
       <form id="feedback-comment-form" class="feedback-comment-form" ${state.session ? '' : 'hidden'}>
         <textarea name="body" rows="2" minlength="2" maxlength="2000" required placeholder="Bổ sung thông tin hoặc nguồn đối chiếu…"></textarea>
         <label class="feedback-anonymous"><input type="checkbox" name="anonymous"> Ẩn danh</label>
-        <label class="feedback-alias" data-anonymous-field hidden>Bí danh<input name="anonymous_name" maxlength="60" value="${escapeHtml(state.anonymousName)}" placeholder="Tên hiển thị với cộng đồng"></label>
+        <label class="feedback-alias" data-anonymous-field hidden>Bí danh<input name="anonymous_name" maxlength="60" value="${escapeHtml(state.anonymousName)}" placeholder="Ví dụ: Lan Sen"></label>
         <button class="primary feedback-submit" type="submit">${sendIcon} Gửi bình luận</button>
       </form>`}
     `;
@@ -583,7 +584,7 @@ export function createFeedbackMap({
           </div>
           <label class="feedback-anonymous"><input type="checkbox" name="anonymous"> Ẩn danh công khai</label>
         </div>
-        <label class="feedback-alias" data-anonymous-field hidden>Bí danh<input name="anonymous_name" maxlength="60" value="${escapeHtml(state.anonymousName)}" placeholder="Tên hiển thị với cộng đồng"></label>
+        <label class="feedback-alias" data-anonymous-field hidden>Bí danh<input name="anonymous_name" maxlength="60" value="${escapeHtml(state.anonymousName)}" placeholder="Ví dụ: Lan Sen"></label>
         <p class="feedback-review-note">Nội dung công khai sẽ xuất hiện sau khi quản trị viên duyệt.</p>
         <button class="primary feedback-submit" type="submit" ${state.session && enabled ? '' : 'disabled'}>${sendIcon} Gửi góp ý</button>
       </form>

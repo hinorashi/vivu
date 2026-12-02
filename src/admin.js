@@ -1,7 +1,7 @@
 import {
   adminAuthorName,
   groupCommentsByFeedback,
-  toggleResolvedStatus,
+  moderationPriority,
   toggleVisibleStatus,
   visibleStatuses
 } from './admin-domain.js';
@@ -24,6 +24,7 @@ const state = {
   feedback: [],
   comments: [],
   emails: new Map(),
+  collapsed: new Map(),
   view: validViews.has(requestedView) ? requestedView : 'feedback'
 };
 
@@ -217,24 +218,21 @@ function render() {
 function statusLabel(item) {
   if (item.deleted_at) return 'Đã xóa';
   if (item.status === 'resolved') return 'Đã xử lý';
-  if (item.status === 'approved') return 'Đang xử lý';
+  if (item.status === 'approved') return 'Chờ xử lý';
   if (item.status === 'rejected') return 'Đang ẩn';
-  return 'Chờ xử lý';
+  return 'Chờ duyệt · Đang ẩn';
 }
 
 function feedbackActions(item) {
   if (item.deleted_at) return '<span class="audit-note">Chỉ còn trong nhật ký quản trị; không hiện công khai.</span>';
   const isVisible = visibleStatuses.has(item.status);
-  const visibilityControl = item.visibility === 'private'
-    ? '<span class="review-private-note">Chỉ admin đọc</span>'
-    : `<button class="review-switch" type="button" role="switch" data-action="visibility"
+  const visibilityControl = `<button class="review-switch" type="button" role="switch" data-action="visibility"
         data-id="${item.id}" aria-checked="${isVisible}">
-        <i aria-hidden="true"></i><span>${isVisible ? 'Đang xử lý' : 'Đang ẩn'}</span>
+        <i aria-hidden="true"></i><span>${isVisible ? 'Hiện' : 'Ẩn'}</span>
       </button>`;
   return `
     <div class="review-actions">
       ${visibilityControl}
-      <button type="button" data-action="resolved" data-id="${item.id}" aria-pressed="${item.status === 'resolved'}">Đã xử lý</button>
       <button type="button" class="danger" data-action="delete" data-id="${item.id}">Xóa</button>
     </div>`;
 }
@@ -245,19 +243,58 @@ function renderFeedback() {
   for (const [feedbackId, comments] of groups) {
     if (!state.feedback.some(item => item.id === feedbackId)) orphanComments.push(...comments);
   }
+  const feedback = [...state.feedback].sort((a, b) => {
+    const priority = moderationPriority(a, groups.get(a.id))
+      - moderationPriority(b, groups.get(b.id));
+    return priority || new Date(b.created_at) - new Date(a.created_at);
+  });
+  for (const item of feedback) {
+    if (!state.collapsed.has(item.id)) {
+      state.collapsed.set(
+        item.id,
+        !(groups.get(item.id) ?? []).some(comment => !comment.deleted_at && comment.status === 'pending')
+      );
+    }
+  }
+  const allCollapsed = feedback.length > 0 && feedback.every(item => state.collapsed.get(item.id));
   $('#admin-content').innerHTML = `
+    <div class="review-list-toolbar">
+      <span>${feedback.length} góp ý · Ưu tiên chờ duyệt, sau đó chờ xử lý</span>
+      <button type="button" data-toggle-all>${allCollapsed ? 'Mở tất cả' : 'Thu gọn tất cả'}</button>
+    </div>
     <div class="review-list">
-      ${state.feedback.map(item => `
+      ${feedback.map(item => {
+        const comments = groups.get(item.id) ?? [];
+        const pendingComments = comments.filter(comment =>
+          !comment.deleted_at && comment.status === 'pending').length;
+        const collapsed = state.collapsed.get(item.id);
+        return `
         <article class="review-card ${item.deleted_at ? 'deleted' : ''}">
-          <div class="review-meta"><span class="status ${item.deleted_at ? 'deleted' : item.status}">${escapeHtml(statusLabel(item))}</span><span>${escapeHtml(categoryLabels[item.category] || item.category)}</span><time>${escapeHtml(date(item.created_at))}</time></div>
-          <h2>${escapeHtml(item.title)}</h2>
-          <p>${escapeHtml(item.body)}</p>
-          <div class="review-target"><b>${escapeHtml(target(item))}</b><span>${item.visibility === 'private' ? 'Riêng tư' : 'Công khai'} · ${escapeHtml(adminAuthorName(item, state.emails))}</span></div>
-          ${item.scope === 'place' ? `<a href="./?place=${encodeURIComponent(item.place_id)}" target="_blank" rel="noreferrer">Mở điểm trong Vi Vu ↗</a>` : ''}
-          ${feedbackActions(item)}
-          ${renderThreadComments(groups.get(item.id) ?? [])}
+          <div class="review-title-row">
+            <button class="thread-toggle" type="button" data-thread-toggle="${item.id}"
+              aria-expanded="${!collapsed}" aria-label="${collapsed ? 'Mở góp ý' : 'Thu gọn góp ý'}">${collapsed ? '▸' : '▾'}</button>
+            <h2>${escapeHtml(item.title)}</h2>
+            <label class="review-resolved">
+              <input type="checkbox" data-resolved="${item.id}"
+                ${item.status === 'resolved' ? 'checked' : ''} ${item.deleted_at ? 'disabled' : ''}>
+              <span>Đã xử lý</span>
+            </label>
+          </div>
+          <div class="review-card-summary">
+            <span class="status ${item.deleted_at ? 'deleted' : item.status}">${escapeHtml(statusLabel(item))}</span>
+            <span>${escapeHtml(categoryLabels[item.category] || item.category)}</span>
+            <span>${comments.length} bình luận${pendingComments ? ` · ${pendingComments} chờ duyệt` : ''}</span>
+            <time>${escapeHtml(date(item.created_at))}</time>
+          </div>
+          <div class="review-card-body" ${collapsed ? 'hidden' : ''}>
+            <p>${escapeHtml(item.body)}</p>
+            <div class="review-target"><b>${escapeHtml(target(item))}</b><span>${item.visibility === 'private' ? 'Riêng tư' : 'Công khai'} · ${escapeHtml(adminAuthorName(item, state.emails))}</span></div>
+            ${item.scope === 'place' ? `<a href="./?place=${encodeURIComponent(item.place_id)}" target="_blank" rel="noreferrer">Mở điểm trong Vi Vu ↗</a>` : ''}
+            ${feedbackActions(item)}
+            ${renderThreadComments(comments)}
+          </div>
         </article>
-      `).join('') || '<p class="empty">Chưa có góp ý.</p>'}
+      `; }).join('') || '<p class="empty">Chưa có góp ý.</p>'}
       ${orphanComments.length ? `
         <section class="review-card">
           <div class="review-meta"><span class="status pending">Cần đối chiếu</span></div>
@@ -267,6 +304,7 @@ function renderFeedback() {
     </div>`;
   bindFeedbackActions();
   bindCommentActions();
+  bindThreadControls();
 }
 
 function bindFeedbackActions() {
@@ -281,9 +319,7 @@ function bindFeedbackActions() {
         : {
           status: action === 'visibility'
             ? toggleVisibleStatus(feedback.status)
-            : action === 'resolved'
-              ? toggleResolvedStatus(feedback.status)
-              : feedback.status
+            : feedback.status
         };
       const { error } = await state.client.from('feedback').update(update).eq('id', feedback.id);
       if (error) {
@@ -292,6 +328,34 @@ function bindFeedbackActions() {
       }
       await load();
     };
+  });
+}
+
+function bindThreadControls() {
+  document.querySelectorAll('[data-thread-toggle]').forEach(button => {
+    button.onclick = () => {
+      state.collapsed.set(button.dataset.threadToggle, !state.collapsed.get(button.dataset.threadToggle));
+      renderFeedback();
+    };
+  });
+  document.querySelectorAll('[data-resolved]').forEach(input => {
+    input.onchange = async () => {
+      const { error } = await state.client
+        .from('feedback')
+        .update({ status: input.checked ? 'resolved' : 'approved' })
+        .eq('id', input.dataset.resolved);
+      if (error) {
+        $('#admin-status').textContent = `Không cập nhật được: ${error.message}`;
+        input.checked = !input.checked;
+        return;
+      }
+      await load();
+    };
+  });
+  $('[data-toggle-all]')?.addEventListener('click', () => {
+    const allCollapsed = state.feedback.every(item => state.collapsed.get(item.id));
+    for (const item of state.feedback) state.collapsed.set(item.id, !allCollapsed);
+    renderFeedback();
   });
 }
 
@@ -313,7 +377,7 @@ function renderThreadComments(comments) {
                 : `<div class="review-actions">
                     <button class="review-switch" type="button" role="switch" data-comment-action="visibility"
                       data-id="${item.id}" aria-checked="${visibleStatuses.has(item.status)}">
-                      <i aria-hidden="true"></i><span>${visibleStatuses.has(item.status) ? 'Đang xử lý' : 'Đang ẩn'}</span>
+                      <i aria-hidden="true"></i><span>${visibleStatuses.has(item.status) ? 'Hiện' : 'Ẩn'}</span>
                     </button>
                     <button type="button" class="danger" data-comment-action="delete" data-id="${item.id}">Xóa</button>
                   </div>`}
@@ -354,7 +418,7 @@ function renderDashboard() {
   $('#admin-content').innerHTML = `
     <div class="metric-grid">
       ${['pending', 'approved', 'resolved', 'rejected'].map(status => `
-        <article><small>${({ pending: 'Chờ xử lý', approved: 'Đang xử lý', resolved: 'Đã xử lý', rejected: 'Đang ẩn' })[status]}</small><strong>${counts[status]?.length || 0}</strong></article>
+        <article><small>${({ pending: 'Chờ duyệt · Đang ẩn', approved: 'Chờ xử lý', resolved: 'Đã xử lý', rejected: 'Đang ẩn' })[status]}</small><strong>${counts[status]?.length || 0}</strong></article>
       `).join('')}
       <article><small>Đã xóa</small><strong>${state.feedback.filter(item => item.deleted_at).length}</strong></article>
     </div>
