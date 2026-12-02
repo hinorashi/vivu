@@ -189,6 +189,18 @@ export const shopSites = [
   {id:'way/428165590',label:'ĐẶC SẢN XỨ NGHỆ'}
 ];
 
+export function shopPlacement(feature) {
+  const corners=feature.points[0].slice(0,4);
+  if (Math.hypot(corners[1][0]-corners[0][0],corners[1][1]-corners[0][1])
+    < Math.hypot(corners[2][0]-corners[1][0],corners[2][1]-corners[1][1])) corners.push(corners.shift());
+  const [a,b,c,d]=corners;
+  const center=[(a[0]+b[0]+c[0]+d[0])/4,(a[1]+b[1]+c[1]+d[1])/4];
+  const width=Math.hypot(b[0]-a[0],b[1]-a[1]),depth=Math.hypot(c[0]-b[0],c[1]-b[1]);
+  let yaw=Math.atan2(a[1]-b[1],b[0]-a[0]);
+  if ((-163-center[0])*Math.sin(yaw)+(85-center[1])*Math.cos(yaw)<0) yaw+=Math.PI;
+  return {center,width,depth,yaw};
+}
+
 export const gardenPlants = [
   {kind:'palm',position:[-44,-84],height:8},
   {kind:'palm',position:[-56,-82],height:9},

@@ -1,6 +1,6 @@
 import { makePath, onPath } from './arrival.js';
-import { entranceGarden, lotusSite, memorialGarden, onAxis } from './village-layout.js';
-import { personVariants } from './models/people.js';
+import { entranceGarden, lotusSite, memorialGarden, onAxis, shopPlacement, shopSites } from './village-layout.js';
+import { personVariants, vendorVariants } from './models/people.js';
 import { walkwayApproaches } from './walkways.js';
 import { houseEntrances, houseHeightAt, housePoint } from './house-access.js';
 
@@ -21,7 +21,7 @@ export function readPeople(map) {
     {id:'lotus',points:lake.points.slice(3,8),count:8},
     ...surrounding
   ].map(route=>({...route,path:makePath(route.points)}));
-  const visitors=personVariants.filter(v=>v!=='security');
+  const visitors=personVariants.filter(v=>v!=='security'&&!vendorVariants.includes(v));
   let visitor=0;
   const people=routes.flatMap((route,k)=>Array.from({length:route.count},(_,i)=>({
     id:`people/${route.id}/${i}`,role:'walker',route:route.path,speed:.82+(k%5)*.045,
@@ -64,6 +64,20 @@ export function readPeople(map) {
       entrance,route,lane:.25,dwell:8+i*2,speed:.68,phase:.1+j*.5,scale:.98,tint:.94+j*.04
     });
   }
+  for(const [i,shop] of shopSites.entries()) {
+    const feature=map.features.find(f=>f.id===shop.id);
+    if(!feature)throw new Error(`Thiếu quầy hàng ${shop.id} để bố trí nhân viên.`);
+    const {center,width,depth,yaw}=shopPlacement(feature);
+    const side=(i%2?1:-1)*Math.min(.55,width*.12),forward=depth/2-1.35;
+    people.push({
+      id:`people/vendor/${i}`,role:'vendor',variant:vendorVariants[i%vendorVariants.length],
+      center:[
+        center[0]+side*Math.cos(yaw)+forward*Math.sin(yaw),
+        center[1]-side*Math.sin(yaw)+forward*Math.cos(yaw)
+      ],
+      y:.2,yaw,scale:.94+(i%3)*.025,tint:.96
+    });
+  }
   return people;
 }
 
@@ -72,7 +86,7 @@ export function personCycle(person) {
 }
 
 export function personPosition(person,time) {
-  if(!person.route)return {x:person.center[0],y:0,z:person.center[1],yaw:person.yaw,walking:false};
+  if(!person.route)return {x:person.center[0],y:person.y??0,z:person.center[1],yaw:person.yaw,walking:false};
   const path=person.route,travel=path.length/person.speed,turn=1.4,cycle=personCycle(person),lane=person.lane??.38,dwell=person.dwell??0;
   const t=(time+person.phase*cycle)%cycle;
   let distance,offset,arc=0,rotation=0,walking=true;

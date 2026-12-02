@@ -13,7 +13,17 @@ npm run dev
 
 Mở địa chỉ Vite in trên terminal. `npm test` kiểm tra phép chiếu và vị trí đi bộ; `npm run build` xuất trang tĩnh vào `dist`; `npm run preview` phục vụ bản đã build. Dữ liệu và thư viện của bản đồ 3D được đóng gói cùng ứng dụng, không cần API key, CDN hay truy vấn bản đồ lúc tham quan. Nếu bật góp ý cộng đồng, frontend nạp Supabase client theo nhu cầu và kết nối Auth, Postgres, Realtime qua cấu hình công khai.
 
+Dev server bind trực tiếp vào `127.0.0.1` và có thể mở bằng `http://127.0.0.1:5173/` hoặc `http://localhost:5173/`.
+
 Vite dùng hai mode cố định: `npm run dev` nạp `.env.dev`, còn `npm run build` và `npm run preview` nạp `.env.prod`. `npm run build:dev` chỉ dùng khi cần kiểm tra artifact của profile phát triển.
+
+Nếu một port đang bị process khác chiếm, truyền số port cần giải phóng:
+
+```sh
+npm run port:kill -- 5173
+```
+
+Script chỉ dừng process đang listen chính xác port đó.
 
 ## Góp ý trực tiếp trong cảnh 3D
 
@@ -39,9 +49,9 @@ GitHub Pages chỉ phục vụ frontend. [Migration nền](./supabase/migrations
 
 Nên dùng **hai Supabase project riêng**, mỗi project chỉ được frontend của một profile truy cập. Hai schema giúp lệnh SQL/RPC/Realtime chọn đúng namespace; hai project riêng thêm cách ly hoàn toàn cho `auth.users`, Storage và các dữ liệu do Supabase quản lý. Không dùng chung một project nếu không chấp nhận cùng danh sách tài khoản và thao tác xóa tài khoản tác động cả hai môi trường.
 
-1. Tạo một project Supabase cho dev và một project cho production. Từ project đã có dữ liệu, migration mới tự sao chép bảng `public` sang `vivu_prod`; `vivu_dev` bắt đầu rỗng.
-2. Trong repo, sao chép [.env.dev.example](./.env.dev.example) thành `.env.dev` và [.env.prod.example](./.env.prod.example) thành `.env.prod`. Điền URL, Publishable Key và giữ đúng cặp profile/schema.
-3. Trong **Supabase Dashboard → Data API → Exposed schemas**, thêm `vivu_dev` ở project dev và `vivu_prod` ở project production. CLI local đọc danh sách schema từ [config.jsonc](./supabase/config.jsonc).
+1. Tạo một project Supabase cho dev và một project cho production. Dữ liệu hiện tại trong `public` toàn là dữ liệu test nên migration mới chuyển toàn bộ sang `vivu_dev`; `vivu_prod` bắt đầu rỗng.
+2. Trong repo, sao chép [.env.dev.example](./.env.dev.example) thành `.env.dev` và [.env.prod.example](./.env.prod.example) thành `.env.prod`. Điền URL, Publishable Key và giữ đúng cặp profile/schema. `.env.local` legacy vẫn được Vite hiểu là cấu hình dev; production tuyệt đối phải có profile `prod` trong `.env.prod` hoặc biến CI.
+3. Trong **Supabase Dashboard → Project Settings → Data API → Exposed schemas**, thêm `vivu_dev` ở project dev và `vivu_prod` ở project production. Đây là bước bắt buộc cho project Supabase hosted; [config.jsonc](./supabase/config.jsonc) chỉ cấu hình Supabase local, không thay đổi project hosted. Nếu frontend báo `Invalid schema: vivu_dev` hoặc `Invalid schema: vivu_prod`, schema đã chưa được expose hoặc cần đợi Data API tải lại cấu hình.
 4. Cài dependencies và chạy migration bằng Supabase CLI trên từng project thay vì copy từng file vào SQL Editor:
 
    ```powershell
@@ -99,7 +109,7 @@ Trong Supabase **Authentication → Providers → Facebook**, dán App ID vào C
 
 Trước khi kiểm tra, xác nhận trang **Settings → Basic** đang thuộc chính App ID xuất hiện trong `client_id` của URL đăng nhập. Lưu thay đổi ở cả hai màn hình và chờ vài phút nếu Meta chưa áp dụng cấu hình mới.
 
-Để test Facebook local, `http://localhost:5173/` vẫn phải nằm trong **Supabase Authentication → URL Configuration → Redirect URLs**, nhưng không được thêm vào Meta App Domains. Nếu Meta vẫn chặn URL quay về local, kiểm tra flow trên bản deploy production trước; khi cần hoàn tất đăng nhập ngay trong dev server, dùng một HTTPS tunnel có tên miền hợp lệ hoặc tạm cấu hình `redirectTo` về production.
+Để test Facebook local, cả `http://localhost:5173/` và `http://127.0.0.1:5173/` vẫn phải nằm trong **Supabase Authentication → URL Configuration → Redirect URLs**, nhưng không được thêm vào Meta App Domains. Nếu Meta vẫn chặn URL quay về local, kiểm tra flow trên bản deploy production trước; khi cần hoàn tất đăng nhập ngay trong dev server, dùng một HTTPS tunnel có tên miền hợp lệ hoặc tạm cấu hình `redirectTo` về production.
 
 Thông tin bắt buộc cho Facebook Basic Settings:
 
@@ -128,6 +138,7 @@ Google là lựa chọn phù hợp để cho người dùng công chúng đăng 
 4. Thêm **Authorized JavaScript origins**:
    - `https://hinorashi.github.io`
    - `http://localhost:5173` khi phát triển cục bộ
+   - `http://127.0.0.1:5173` khi truy cập bằng loopback IP
 5. Thêm **Authorized redirect URI** bằng callback lấy trực tiếp từ Supabase **Authentication → Providers → Google**:
    - dạng production: `https://<project-ref>.supabase.co/auth/v1/callback`
 6. Copy Google Client ID và Client Secret, rồi bật Google provider trong Supabase và dán hai giá trị đó tại **Authentication → Providers → Google**.
@@ -178,6 +189,14 @@ Trang quản trị có hai chức năng chính trên thanh tiêu đề: [góp ý
 - **Dashboard:** tổng quan số lượng và các địa điểm đang có nhiều phản hồi.
 
 Nội dung đã xóa biến khỏi giao diện công khai nhưng vẫn hiện trong quản trị dưới nhãn **Đã xóa**. Tài khoản ẩn danh vẫn hiển thị danh tính thật theo dạng `Bí danh (email@...)` cho admin. Mặc định hoàn toàn kiểm duyệt thủ công. Dữ liệu chưa hiện chỉ người gửi hoặc admin đọc được. Bộ lọc từ khóa phía client trong [feedback-domain.js](./src/feedback-domain.js) chỉ là tín hiệu UI, không được coi là kiểm soát bảo mật; quyết định cuối cùng nằm trong RLS, trạng thái dữ liệu và admin.
+
+## FAQ
+
+### Vì sao Supabase báo `Invalid schema: vivu_dev`?
+
+Schema phải được expose trong Supabase hosted. Cấu hình [supabase/config.jsonc](./supabase/config.jsonc) chỉ áp dụng cho Supabase local và không thay đổi project hosted.
+
+Vào **Supabase Dashboard → Project Settings → Data API → Exposed schemas**, thêm `vivu_dev` cho môi trường dev hoặc `vivu_prod` cho production, bấm **Save**, đợi Data API tải lại cấu hình rồi refresh ứng dụng.
 
 ## Tham quan
 

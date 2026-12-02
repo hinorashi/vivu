@@ -12,7 +12,7 @@ import { createLitterBin, createPondLawn, createPondRail } from './models/pond-g
 import { createWalkwayPaving } from './models/paving.js';
 import { readWalkways } from './walkways.js';
 import { inside } from './polygon.js';
-import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, onAxis, shopSites, stadiumSite, villageHouses, wellSite } from './village-layout.js';
+import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, onAxis, shopPlacement, shopSites, stadiumSite, villageHouses, wellSite } from './village-layout.js';
 
 // [style, eyeX, eyeZ]: the facade turns toward the eye point.
 const court=onAxis(23);
@@ -39,16 +39,19 @@ function place(model,id,scene,x,z,yaw=0) {
 export function drawHeritage(f, scene, assets) {
   const shop=shopSites.find(s=>s.id===f.id), hall=halls[f.id];
   if (!shop && !hall) return false;
+  if (shop) {
+    const {center:[cx,cz],width,depth,yaw}=shopPlacement(f);
+    place(createKiosk(width,depth,shop.label,assets),f.id,scene,cx,cz,yaw);
+    return true;
+  }
   const corners=f.points[0].slice(0,4);
-  if (shop && Math.hypot(corners[1][0]-corners[0][0],corners[1][1]-corners[0][1])
-    < Math.hypot(corners[2][0]-corners[1][0],corners[2][1]-corners[1][1])) corners.push(corners.shift());
   const [a,b,c,d]=corners;
   const cx=(a[0]+b[0]+c[0]+d[0])/4, cz=(a[1]+b[1]+c[1]+d[1])/4;
   const width=Math.hypot(b[0]-a[0],b[1]-a[1]), depth=Math.hypot(c[0]-b[0],c[1]-b[1]);
-  const [eyeX,eyeZ]=shop?[-163,85]:hall.slice(1);
+  const [eyeX,eyeZ]=hall.slice(1);
   let yaw=Math.atan2(a[1]-b[1],b[0]-a[0]);
   if ((eyeX-cx)*Math.sin(yaw)+(eyeZ-cz)*Math.cos(yaw)<0) yaw+=Math.PI;
-  const model=shop?createKiosk(width,depth,shop.label,assets):createBuilding(hall[0],width,depth,assets);
+  const model=createBuilding(hall[0],width,depth,assets);
   place(model,f.id,scene,cx,cz,yaw);
   return true;
 }

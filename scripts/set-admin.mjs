@@ -19,7 +19,8 @@ if (!schemas[profile]) {
 }
 
 const fileEnv = loadEnv(profile, process.cwd(), '');
-const fileProfile = fileEnv.VITE_SUPABASE_PROFILE?.trim();
+const fileProfile = fileEnv.VITE_SUPABASE_PROFILE?.trim()
+  || (profile === 'dev' ? 'dev' : '');
 if (fileProfile !== profile) {
   console.error(`VITE_SUPABASE_PROFILE trong .env.${profile} phải là ${profile}.`);
   process.exit(1);

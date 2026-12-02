@@ -162,6 +162,9 @@ Redirect URLs:
   http://localhost:5173/
   http://localhost:5173/admin.html
   http://localhost:5173/data-deletion.html
+  http://127.0.0.1:5173/
+  http://127.0.0.1:5173/admin.html
+  http://127.0.0.1:5173/data-deletion.html
 
 Nếu dùng một port local khác, hãy thêm đúng root và admin.html của port đó.
 '@
@@ -172,6 +175,9 @@ $productionDeletion = "$($productionRoot.TrimEnd('/'))/data-deletion.html"
 $localRoot = Normalize-RootUrl (Read-PublicValue 'Local Vite URL' 'http://localhost:5173/')
 $localAdmin = "$($localRoot.TrimEnd('/'))/admin.html"
 $localDeletion = "$($localRoot.TrimEnd('/'))/data-deletion.html"
+$loopbackRoot = 'http://127.0.0.1:5173/'
+$loopbackAdmin = 'http://127.0.0.1:5173/admin.html'
+$loopbackDeletion = 'http://127.0.0.1:5173/data-deletion.html'
 $stageText = @"
 Site URL: $productionRoot
 Redirect URLs:
@@ -181,6 +187,9 @@ Redirect URLs:
   $localRoot
   $localAdmin
   $localDeletion
+  $loopbackRoot
+  $loopbackAdmin
+  $loopbackDeletion
 "@
 Write-Host $stageText -ForegroundColor White
 if (Copy-Text $stageText) {

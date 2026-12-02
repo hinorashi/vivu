@@ -6,6 +6,7 @@ import {
   validateFeedback
 } from './feedback-domain.js';
 import { supabaseClientOptions, supabaseConfig as config } from './supabase-config.js';
+import { supabaseErrorMessage } from './supabase-error.js';
 
 const $ = selector => document.querySelector(selector);
 const categoryLabels = Object.fromEntries(feedbackCategories.map(item => [item.id, item.label]));
@@ -139,7 +140,7 @@ export function createFeedbackMap({
       .limit(250);
     if (error) {
       console.error(error);
-      showNotice(`Không tải được góp ý: ${error.message}`, true);
+      showNotice(`Không tải được góp ý: ${supabaseErrorMessage(error)}`, true);
       return;
     }
     state.feedback = data ?? [];

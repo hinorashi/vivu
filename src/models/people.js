@@ -2,7 +2,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { modelBuilder } from './builder.js';
 
-export const personRoles=['walker','guide','seated','photographer'];
+export const personRoles=['walker','guide','seated','photographer','vendor'];
 const styles={
   'ao-dai':{shirt:'#ed9eae',trousers:'#f4ead7',hairStyle:'long',outfit:'ao-dai',shoes:'#6e4249',height:1},
   'boy-cap':{shirt:'#c95745',trousers:'#394e73',hairStyle:'short',hat:'cap',shorts:true,shoes:'#ece4ce',height:.72,child:true},
@@ -18,8 +18,12 @@ const styles={
   soldier:{shirt:'#64774c',trousers:'#4d603e',hairStyle:'short',hat:'uniform',outfit:'uniform',height:1.02},
   doctor:{shirt:'#eeeede',trousers:'#719a96',hairStyle:'bob',outfit:'doctor',shoes:'#e1e2d5',height:1},
   farmer:{shirt:'#967152',trousers:'#464f57',hairStyle:'short',hat:'conical',outfit:'scarf',height:.98},
-  security:{shirt:'#55705a',trousers:'#354e43',hairStyle:'short',hat:'uniform',outfit:'uniform',height:1.04}
+  security:{shirt:'#55705a',trousers:'#354e43',hairStyle:'short',hat:'uniform',outfit:'uniform',height:1.04},
+  'vendor-cap':{shirt:'#568a7c',trousers:'#384b54',hairStyle:'short',hat:'cap',hatColor:'#456f68',apron:'#e9d9b5',outfit:'vendor',shoes:'#51453b',height:1},
+  'vendor-conical':{shirt:'#c59a4f',trousers:'#5b685b',hairStyle:'short',hat:'conical',apron:'#9f5947',outfit:'vendor',scarf:true,shoes:'#59443a',height:.97},
+  'vendor-scarf':{shirt:'#bd7180',trousers:'#4d5f66',hairStyle:'bun',headscarf:'#e6c77a',apron:'#7e4e58',outfit:'vendor',shoes:'#5a4140',height:.98}
 };
+export const vendorVariants=['vendor-cap','vendor-conical','vendor-scarf'];
 export const personVariants=['classic',...Object.keys(styles)];
 const material=new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
 
@@ -52,7 +56,7 @@ export function createPerson(role='walker',variant='classic') {
   // Keep the seat at its existing height; standing children use shorter proportions.
   if(style&&role!=='seated')root.scale.setScalar(style.height);
   const seated=role==='seated',skin='#c89370',hair=style?.hair??'#34332f',trousers=style?.trousers??(seated?'#655b70':'#465563');
-  const shirt=style?.shirt??{walker:'#7eafba',guide:'#bd5543',seated:'#d2ad71',photographer:'#e4ddc8'}[role];
+  const shirt=style?.shirt??{walker:'#7eafba',guide:'#bd5543',seated:'#d2ad71',photographer:'#e4ddc8',vendor:'#6a8f75'}[role];
   const hip=seated?.6:.86,shoulder=seated?1.13:1.36;
   function joint(name,parent,position,draw) {
     const b=modelBuilder();draw(b);
@@ -111,14 +115,19 @@ export function createPerson(role='walker',variant='classic') {
       if(style.hairStyle==='spiky')for(const x of [-.07,0,.07])
         part(hair,new T.ConeGeometry(.045,.1,5),x,head+.14,0);
       if(style.hat==='cap') {
-        part('#7b3949',new T.SphereGeometry(.14,10,6,0,Math.PI*2,0,Math.PI/2),0,head+.02,0);
-        box('#7b3949',0,head+.025,.13,.22,.025,.17);
+        part(style.hatColor??'#7b3949',new T.SphereGeometry(.14,10,6,0,Math.PI*2,0,Math.PI/2),0,head+.02,0);
+        box(style.hatColor??'#7b3949',0,head+.025,.13,.22,.025,.17);
       }
       if(style.hat==='conical')part('#d5bc7f',new T.ConeGeometry(.28,.18,16),0,head+.19,0);
       if(style.hat==='uniform') {
         part(shirt,new T.CylinderGeometry(.145,.135,.09,12),0,head+.13,0);
         box('#383e36',0,head+.092,.125,.23,.023,.14);
         box('#b7a24f',0,head+.13,.142,.037,.04,.012);
+      }
+      if(style.headscarf) {
+        part(style.headscarf,new T.SphereGeometry(.13,10,6,0,Math.PI*2,0,Math.PI*.58).scale(1.04,1.03,.96),0,head+.018,0);
+        for(const side of [-1,1])box(style.headscarf,side*.105,head-.1,-.005,.055,.22,.07);
+        box('#c59b4f',0,head-.015,.126,.19,.025,.018);
       }
       if(style.glasses) {
         for(const x of [-.052,.052]) {
@@ -172,6 +181,16 @@ export function createPerson(role='walker',variant='classic') {
           box('#c1ac61',.125,shoulder-.1,.149,.065,.055,.015);
         }
       }
+      if(style.outfit==='vendor') {
+        for(const x of [-.1,.1])box(style.apron,x,shoulder-.025,.14,.038,.45,.025);
+        box(style.apron,0,hip+.02,.145,.28,.5,.026);
+        box('#eadfc4',0,shoulder-.18,.165,.17,.13,.018);
+        for(const x of [-.055,.055])box('#eadfc4',x,hip+.07,.164,.075,.025,.012);
+        if(style.scarf) {
+          box('#eee3c4',-.055,shoulder+.01,.14,.08,.22,.022);
+          box('#eee3c4',.055,shoulder-.04,.14,.08,.22,.022);
+        }
+      }
       if(style.outfit==='doctor') {
         for(const x of [-.13,.13])box(shirt,x,hip-.04,.02,.12,.27,.25);
         for(const side of [-1,1])beam('#4d5a5a',[side*.085,shoulder,.14],[side*.09,shoulder-.25,.16],.013);
@@ -208,8 +227,8 @@ export function createPerson(role='walker',variant='classic') {
     });
     joint(`${name}-arm`,root,[side*.235,shoulder,0],({beam,part,box})=>{
       const camera=role==='photographer',guide=role==='guide'&&side===1;
-      const elbow=camera?[side*.045,-.18,.2]:guide?[.05,-.08,.14]:[side*.035,-.29,0];
-      const hand=camera?[-side*.135,.12,.32]:guide?[.055,.15,.29]:[side*.025,-.55,.055];
+      const elbow=camera?[side*.045,-.18,.2]:guide?[.05,-.08,.14]:role==='vendor'?[side*.02,-.17,.17]:[side*.035,-.29,0];
+      const hand=camera?[-side*.135,.12,.32]:guide?[.055,.15,.29]:role==='vendor'?[side*.02,-.25,.42]:[side*.025,-.55,.055];
       beam(shirt,[0,0,0],elbow,.068);
       beam(style&&['doctor','uniform','jacket'].includes(style.outfit)?shirt:skin,elbow,hand,.047);
       part(skin,new T.SphereGeometry(.055,7,5),...hand);

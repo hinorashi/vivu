@@ -8,7 +8,7 @@ export function createPeople(scene,map) {
   const clear=(x,z,r)=>[0,1,2,3,4,5,6,7].every(i=>
     walkways.contains(x+r*Math.cos(i*Math.PI/4),z+r*Math.sin(i*Math.PI/4)));
   for(const person of people) {
-    if(person.role==='seated')continue;
+    if(['seated','vendor'].includes(person.role))continue;
     const duration=personCycle(person);
     for(let t=0;t<=duration;t+=.2) {
       const p=personPosition(person,t);
@@ -25,7 +25,7 @@ export function createPeople(scene,map) {
   }
   const batches=Array.from(groups.values(),actors=>{
     const {role,variant='classic'}=actors[0],template=createPerson(role,variant),parts=[];
-    if(['seated','photographer'].includes(role)) {
+    if(['seated','photographer','vendor'].includes(role)) {
       parts.push({geometry:mergePersonGeometry(template),bone:null});
       template.traverse(o=>{if(o.isMesh)o.geometry.dispose();});
     } else template.traverse(o=>{if(o.isMesh)parts.push({geometry:o.geometry,bone:o});});

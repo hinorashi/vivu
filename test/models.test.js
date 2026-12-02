@@ -12,7 +12,7 @@ import { createLotus, createLotusLeaf } from '../src/models/lotus.js';
 import { createEntranceProp, createPavedPath, entrancePropSizes } from '../src/models/entrance-garden.js';
 import { createBanyanV2 } from '../src/models/banyan-v2.js';
 import { createCourtyardBanyan } from '../src/models/courtyard-banyan.js';
-import { createPerson, mergePersonGeometry, personRoles, personVariants, posePerson } from '../src/models/people.js';
+import { createPerson, mergePersonGeometry, personRoles, personVariants, posePerson, vendorVariants } from '../src/models/people.js';
 import { createCourtyardDetail } from '../src/models/courtyard-details.js';
 import { createLitterBin, createPondLawn, createPondRail, litterBinSize, pondRailDepth } from '../src/models/pond-garden.js';
 import { distanceToRing } from '../src/polygon.js';
@@ -21,7 +21,7 @@ import { wind } from '../src/models/scenery.js';
 import { inside, project, readMap, roadWidth, selectCanopy, unproject } from '../src/map.js';
 import { readPlaces } from '../src/places.js';
 import { drawHeritage, drawVillage } from '../src/heritage.js';
-import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, onAxis, shopSites, stadiumSite, villageHouses, wellSite } from '../src/village-layout.js';
+import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, onAxis, shopPlacement, shopSites, stadiumSite, villageHouses, wellSite } from '../src/village-layout.js';
 import { houseEntrances, housePoint, thatchDoorway } from '../src/house-access.js';
 
 const map=readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json',import.meta.url))));
@@ -89,6 +89,21 @@ test('new visitor variants have distinct silhouettes, child proportions and grou
  }
  assert.equal(silhouettes.size,personVariants.length,'Variants must differ in geometry, not only shirt colour');
  assert.throws(()=>createPerson('walker','unknown'));
+});
+
+test('three vendor variants have distinct grounded shop-counter poses',()=>{
+  assert.equal(vendorVariants.length,3);
+  const silhouettes=new Set();
+  for(const variant of vendorVariants) {
+    const model=createPerson('vendor',variant),bounds=new T.Box3().setFromObject(model);
+    const hands=['left','right'].map(side=>new T.Box3().setFromObject(model.getObjectByName(`${side}-arm`)));
+    assert.ok(Math.abs(bounds.min.y)<1e-6,`${variant} grounded`);
+    assert.ok(hands.every(hand=>hand.max.z>.38),`${variant} reaches toward the counter`);
+    const geometry=mergePersonGeometry(model);
+    silhouettes.add(Array.from(geometry.attributes.position.array).join(','));
+    geometry.dispose();
+  }
+  assert.equal(silhouettes.size,3);
 });
 
 function assets() {
@@ -786,6 +801,9 @@ test('kiosk modules render on the mapped shops, with distinct signs and a clear 
     const resources=assets(), scene=new T.Scene();
     for (const shop of shopSites) {
       const f=map.features.find(f=>f.id===shop.id);
+      const placement=shopPlacement(f);
+      assert.ok(placement.width>placement.depth);
+      assert.ok(Number.isFinite(placement.yaw));
       assert.ok(drawHeritage(f,scene,resources));
       assert.ok(scene.getObjectByName(`${shop.id}/kiosk-roof`));
       assert.ok(labels.includes(shop.label));

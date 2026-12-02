@@ -6,8 +6,8 @@ import { readMap } from '../src/map.js';
 import { readWalkways } from '../src/walkways.js';
 import { readPeople, personCycle, personPosition } from '../src/people-layout.js';
 import { createPeople } from '../src/people.js';
-import { personVariants } from '../src/models/people.js';
-import { entranceGarden, lotusSite, memorialGarden } from '../src/village-layout.js';
+import { personVariants, vendorVariants } from '../src/models/people.js';
+import { entranceGarden, lotusSite, memorialGarden, shopPlacement, shopSites } from '../src/village-layout.js';
 import { houseEntrances, houseHeightAt, housePoint } from '../src/house-access.js';
 
 const map=readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json',import.meta.url))));
@@ -15,7 +15,7 @@ const layout=readPeople(map),walkways=readWalkways(map);
 
 test('visitors stay on paved, obstacle-free ground through complete outward, return and turning cycles',()=>{
   const routes=new Set();
-  for(const person of layout.filter(p=>p.role!=='seated')) {
+  for(const person of layout.filter(p=>!['seated','vendor'].includes(p.role))) {
     if(person.route&&routes.has(person.route))continue;
     if(person.route)routes.add(person.route);
     const duration=personCycle(person);
@@ -121,6 +121,21 @@ test('all visitor variants appear in the scene and security officers patrol pave
   }
 });
 
+test('three distinct vendors staff every mapped shop outside the parking area',()=>{
+  const vendors=layout.filter(p=>p.role==='vendor');
+  assert.equal(vendors.length,shopSites.length);
+  assert.equal(new Set(vendors.map(p=>p.variant)).size,3);
+  for(const [i,shop] of shopSites.entries()) {
+    const vendor=vendors.find(p=>p.id===`people/vendor/${i}`),feature=map.features.find(f=>f.id===shop.id);
+    const {center:[cx,cz],depth,yaw}=shopPlacement(feature);
+    const localX=(vendor.center[0]-cx)*Math.cos(yaw)-(vendor.center[1]-cz)*Math.sin(yaw);
+    const localZ=(vendor.center[0]-cx)*Math.sin(yaw)+(vendor.center[1]-cz)*Math.cos(yaw);
+    assert.ok(Math.abs(localX)<.6&&Math.abs(localZ-(depth/2-1.35))<1e-8,shop.id);
+    assert.equal(personPosition(vendor,0).y,.2,`${shop.id} staff stand on the raised kiosk floor`);
+    assert.equal(vendor.yaw,yaw);
+  }
+});
+
 test('instanced people advance their gait and gestures, freeze exactly, resume and keep resting visitors fixed',()=>{
   const scene=new Scene(),people=createPeople(scene,map),root=scene.getObjectByName('people');
   const snapshot=()=>root.children.map(m=>Array.from(m.instanceMatrix.array));
@@ -132,7 +147,7 @@ test('instanced people advance their gait and gestures, freeze exactly, resume a
   people.update(0);assert.deepEqual(snapshot(),advanced);
   people.update(.3);assert.notDeepEqual(snapshot()[0],advanced[0]);
   for(const [i,mesh] of root.children.entries()) {
-    if(/^people-(seated|photographer)-/.test(mesh.name))
+    if(/^people-(seated|photographer|vendor)-/.test(mesh.name))
       assert.deepEqual(snapshot()[i],initial[i],`${mesh.name} keeps their pose and placement`);
   }
   const listener=layout.find(p=>p.role==='walker'&&!p.route);
@@ -143,7 +158,7 @@ test('instanced people advance their gait and gestures, freeze exactly, resume a
   const patrol=root.getObjectByName('people-walker-security-3'),before=new Matrix4(),after=new Matrix4();
   patrol.getMatrixAt(0,before);people.update(.25);patrol.getMatrixAt(0,after);
   assert.ok(!before.equals(after),'Patrol gait and placement animate');
-  assert.ok(root.children.length<=160,'Batch each variant instead of adding meshes per visitor');
+  assert.ok(root.children.length<=160+vendorVariants.length,'Batch each vendor variant instead of adding meshes per shop');
   let triangles=0;
   for(const mesh of root.children) {
     triangles+=mesh.geometry.attributes.position.count/3*mesh.count;

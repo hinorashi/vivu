@@ -1,19 +1,64 @@
-import { defineConfig } from 'vite';
+import { defineConfig, loadEnv } from 'vite';
 import { fileURLToPath } from 'node:url';
 
-export default defineConfig({
-  base:'./',
-  build:{
-    rollupOptions:{
-      input:{
-        main:fileURLToPath(new URL('./index.html',import.meta.url)),
-        graph:fileURLToPath(new URL('./graph.html',import.meta.url)),
-        adminGraph:fileURLToPath(new URL('./admin/graph.html',import.meta.url)),
-        admin:fileURLToPath(new URL('./admin.html',import.meta.url)),
-        privacy:fileURLToPath(new URL('./privacy.html',import.meta.url)),
-        terms:fileURLToPath(new URL('./terms.html',import.meta.url)),
-        dataDeletion:fileURLToPath(new URL('./data-deletion.html',import.meta.url))
+export default defineConfig(({ mode }) => {
+  const fileEnv = loadEnv(mode, process.cwd(), 'VITE_');
+  const profile = process.env.VITE_SUPABASE_PROFILE?.trim()
+    || fileEnv.VITE_SUPABASE_PROFILE?.trim()
+    || '';
+  const schema = process.env.VITE_SUPABASE_SCHEMA?.trim()
+    || fileEnv.VITE_SUPABASE_SCHEMA?.trim()
+    || '';
+  const url = process.env.VITE_SUPABASE_URL?.trim()
+    || fileEnv.VITE_SUPABASE_URL?.trim()
+    || '';
+  const key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
+    || fileEnv.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
+    || '';
+  const expectedSchema = {
+    dev: 'vivu_dev',
+    prod: 'vivu_prod'
+  }[mode];
+  const resolvedProfile = profile || (mode === 'dev' ? 'dev' : '');
+  const resolvedSchema = schema || expectedSchema;
+
+  if (!expectedSchema) {
+    throw new Error(`Vite mode "${mode}" không được hỗ trợ. Chỉ chấp nhận dev hoặc prod.`);
+  }
+  if (profile && profile !== mode) {
+    throw new Error(`VITE_SUPABASE_PROFILE "${profile}" không khớp mode Vite "${mode}".`);
+  }
+  if (schema && schema !== expectedSchema) {
+    throw new Error(`VITE_SUPABASE_SCHEMA "${schema}" phải là "${expectedSchema}" cho mode "${mode}".`);
+  }
+  if ((url || key) && (!resolvedProfile || !url || !key)) {
+    throw new Error(
+      `Cấu hình Supabase mode "${mode}" chưa đủ. ` +
+      `Điền đủ biến VITE_SUPABASE_* trong .env.${mode}; ` +
+      `profile prod không được lấy ngầm từ .env.local.`
+    );
+  }
+
+  return {
+    base:'./',
+    define:{
+      'import.meta.env.VITE_SUPABASE_PROFILE':JSON.stringify(resolvedProfile),
+      'import.meta.env.VITE_SUPABASE_SCHEMA':JSON.stringify(resolvedSchema),
+      'import.meta.env.VITE_SUPABASE_URL':JSON.stringify(url),
+      'import.meta.env.VITE_SUPABASE_PUBLISHABLE_KEY':JSON.stringify(key)
+    },
+    build:{
+      rollupOptions:{
+        input:{
+          main:fileURLToPath(new URL('./index.html',import.meta.url)),
+          graph:fileURLToPath(new URL('./graph.html',import.meta.url)),
+          adminGraph:fileURLToPath(new URL('./admin/graph.html',import.meta.url)),
+          admin:fileURLToPath(new URL('./admin.html',import.meta.url)),
+          privacy:fileURLToPath(new URL('./privacy.html',import.meta.url)),
+          terms:fileURLToPath(new URL('./terms.html',import.meta.url)),
+          dataDeletion:fileURLToPath(new URL('./data-deletion.html',import.meta.url))
+        }
       }
     }
-  }
+  };
 });

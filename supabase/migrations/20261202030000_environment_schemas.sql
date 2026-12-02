@@ -536,39 +536,39 @@ revoke all on function public.install_vivu_environment(text) from public, anon, 
 select public.install_vivu_environment('vivu_dev');
 select public.install_vivu_environment('vivu_prod');
 
-insert into vivu_prod.profiles
+insert into vivu_dev.profiles
 select * from public.profiles
 on conflict (id) do nothing;
 
-insert into vivu_prod.admins
+insert into vivu_dev.admins
 select * from public.admins
 on conflict (user_id) do nothing;
 
-insert into vivu_prod.feedback
+insert into vivu_dev.feedback
 select * from public.feedback
 on conflict (id) do nothing;
 
-insert into vivu_prod.feedback_comments
+insert into vivu_dev.feedback_comments
 select * from public.feedback_comments
 on conflict (id) do nothing;
 
-insert into vivu_prod.feedback_events
+insert into vivu_dev.feedback_events
 select * from public.feedback_events
 on conflict (id) do nothing;
 
-insert into vivu_prod.feedback_comment_events
+insert into vivu_dev.feedback_comment_events
 select * from public.feedback_comment_events
 on conflict (id) do nothing;
 
 select setval(
-  pg_get_serial_sequence('vivu_prod.feedback_events', 'id'),
-  coalesce((select max(id) from vivu_prod.feedback_events), 1),
-  exists (select 1 from vivu_prod.feedback_events)
+  pg_get_serial_sequence('vivu_dev.feedback_events', 'id'),
+  coalesce((select max(id) from vivu_dev.feedback_events), 1),
+  exists (select 1 from vivu_dev.feedback_events)
 );
 select setval(
-  pg_get_serial_sequence('vivu_prod.feedback_comment_events', 'id'),
-  coalesce((select max(id) from vivu_prod.feedback_comment_events), 1),
-  exists (select 1 from vivu_prod.feedback_comment_events)
+  pg_get_serial_sequence('vivu_dev.feedback_comment_events', 'id'),
+  coalesce((select max(id) from vivu_dev.feedback_comment_events), 1),
+  exists (select 1 from vivu_dev.feedback_comment_events)
 );
 
 create or replace function public.handle_new_profile()

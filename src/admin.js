@@ -7,6 +7,7 @@ import {
   visibleStatuses
 } from './admin-domain.js';
 import { supabaseClientOptions, supabaseConfig as config } from './supabase-config.js';
+import { supabaseErrorMessage } from './supabase-error.js';
 
 const $ = selector => document.querySelector(selector);
 const requestedView = new URLSearchParams(location.search).get('view');
@@ -150,7 +151,8 @@ async function load() {
       .limit(300)
   ]);
   if (feedback.error || comments.error) {
-    $('#admin-status').textContent = `Không tải được dữ liệu: ${feedback.error?.message || comments.error?.message}`;
+    const error = feedback.error || comments.error;
+    $('#admin-status').textContent = `Không tải được dữ liệu: ${supabaseErrorMessage(error)}`;
     return;
   }
   state.feedback = feedback.data ?? [];
