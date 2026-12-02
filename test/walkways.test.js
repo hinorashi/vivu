@@ -93,9 +93,11 @@ test('grass can leave a paved opening while the original full lawn remains avail
   }
 });
 
-test('site paving renders in three batches with finite geometry and a bounded triangle budget',()=>{
+test('site paving renders four bounded batches and keeps west parking on smooth concrete',()=>{
   const root=createWalkwayPaving(walkways);
-  assert.equal(root.children.length,3);
+  assert.equal(root.children.length,4);
+  assert.ok(root.getObjectByName('smooth-concrete'));
+  assert.ok(!walkways.surfaces.find(s=>s.id==='way/428480338').style.includes('tiles'));
   let triangles=0;
   for(const mesh of root.children) {
     assert.ok(mesh.receiveShadow);

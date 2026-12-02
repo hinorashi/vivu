@@ -1,8 +1,9 @@
-import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, sacHouse, stadiumSite, villageHouses, wellSite } from './village-layout.js';
+import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, sacHouse, stadiumSite, villageHouses, wellSite, westParkingSite } from './village-layout.js';
 import { gardenBorderDepth, memorialFenceDepth, memorialGateBlocks } from './models/memorial-garden.js';
 import { entrancePropSizes } from './models/entrance-garden.js';
 import { courtyardDetailSizes } from './models/courtyard-details.js';
 import { litterBinSize, pondRailDepth } from './models/pond-garden.js';
+import { vehicleSizes } from './models/vehicles.js';
 import { inside } from './polygon.js';
 import { houseEntrances, houseHeightAt, housePoint } from './house-access.js';
 export { inside } from './polygon.js';
@@ -77,6 +78,18 @@ export function readMap(data) {
   for (const prop of entranceGarden.props) {
     const [width,depth]=entrancePropSizes[prop.kind];
     features.push({id:prop.id,kind:'barrier',points:[rect(prop.center,prop.yaw,width,depth)]});
+  }
+  for(const lawn of westParkingSite.lawns) {
+    features.push({id:lawn.id,kind:'garden',
+      points:[rect(lawn.center,lawn.yaw,lawn.width,lawn.depth)]});
+  }
+  for(const vehicle of westParkingSite.parked) {
+    const [width,depth]=vehicleSizes[vehicle.variant];
+    features.push({id:vehicle.id,kind:'barrier',
+      points:[rect(vehicle.center,vehicle.yaw,width+.8,depth+.4)]});
+  }
+  for(const tree of westParkingSite.trees) {
+    features.push({id:tree.id,kind:'barrier',points:[rect(tree.position,0,.9,.9)]});
   }
   for(const prop of lotusSite.props){
     const [width,depth]=prop.kind==='bin'?litterBinSize:entrancePropSizes[prop.kind];

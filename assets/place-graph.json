@@ -224,6 +224,19 @@
    "note": "Tên địa điểm đã được xác nhận. Kiến trúc theo footprint OSM và ngữ cảnh tour 360°; kích thước chi tiết là minh họa. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
+   "id": "vivu:way/428480338",
+   "kind": "place",
+   "provider": "vivu",
+   "placeId": "way/428480338",
+   "label": "Bãi gửi xe phía tây",
+   "position": [
+    105.55366556666667,
+    18.674053649999998
+   ],
+   "role": "landmark",
+   "note": "Mặt bãi theo footprint OpenStreetMap. Bề mặt là bê tông liền khối, không lát gạch. Xe khách 29 chỗ, xe khách 9 chỗ, xe con, vạch đỗ, cây và thảm cỏ là phục dựng minh họa theo yêu cầu; số lượng, kiểu dáng và hoạt cảnh không phải kiểm kê hiện trạng. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
+  },
+  {
    "id": "vivu:way/428165583",
    "kind": "place",
    "provider": "vivu",
@@ -7895,6 +7908,17 @@
    "method": "EXTRACTED",
    "sourceFile": "src/places.js",
    "sourceLocator": "way/428165581.tour360",
+   "evidence": "Liên kết tour có sẵn trong danh mục Vi Vu; việc trích xuất liên kết không tự xác nhận mọi chi tiết trong ảnh."
+  },
+  {
+   "id": "vivu:way/428480338|nearby|vr360:node67",
+   "source": "vivu:way/428480338",
+   "target": "vr360:node67",
+   "relation": "nearby",
+   "confidence": "approximate",
+   "method": "EXTRACTED",
+   "sourceFile": "src/places.js",
+   "sourceLocator": "way/428480338.tour360",
    "evidence": "Liên kết tour có sẵn trong danh mục Vi Vu; việc trích xuất liên kết không tự xác nhận mọi chi tiết trong ảnh."
   },
   {

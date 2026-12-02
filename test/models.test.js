@@ -21,10 +21,12 @@ import { wind } from '../src/models/scenery.js';
 import { inside, project, readMap, roadWidth, selectCanopy, unproject } from '../src/map.js';
 import { readPlaces } from '../src/places.js';
 import { drawHeritage, drawVillage } from '../src/heritage.js';
-import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, onAxis, shopPlacement, shopSites, stadiumSite, villageHouses, wellSite } from '../src/village-layout.js';
+import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, onAxis, shopPlacement, shopSites, stadiumSite, villageHouses, wellSite, westParkingSite } from '../src/village-layout.js';
 import { houseEntrances, housePoint, thatchDoorway } from '../src/house-access.js';
 import { createSceneGrowth } from '../src/scene-growth.js';
 import { drawLandscapeBuilding } from '../src/landscape-buildings.js';
+import { createVehicle, vehicleSizes, vehicleVariants } from '../src/models/vehicles.js';
+import { createParkingBay } from '../src/models/parking-bay.js';
 
 const map=readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json',import.meta.url))));
 test('scene growth eases models from the ground and restores exact transforms',()=>{
@@ -243,6 +245,67 @@ test('footprint model factory validates supported styles and input',()=>{
   const ring=[[0,0],[4,0],[4,3],[0,3],[0,0]];
   assert.throws(()=>createFootprintBuilding('unknown',ring,assets()),/không hợp lệ/);
   assert.throws(()=>createFootprintBuilding('exhibition-court',ring,{}),/không hợp lệ/);
+});
+
+test('western parking vehicle families have grounded distinct silhouettes and valid bays',()=>{
+  assert.equal(vehicleVariants.filter(v=>v.startsWith('coach-29-')).length,3);
+  assert.equal(vehicleVariants.filter(v=>v.startsWith('minibus-9-')).length,2);
+  assert.equal(vehicleVariants.filter(v=>v.startsWith('car-')).length,4);
+  const silhouettes=new Set();
+  for(const variant of vehicleVariants){
+    const model=createVehicle(variant),bounds=new T.Box3().setFromObject(model);
+    assert.ok(bounds.min.y>=-1e-6,`${variant} grounded`);
+    assert.ok(bounds.max.y>1.4&&bounds.max.y<3.6,variant);
+    assert.ok(bounds.max.z>vehicleSizes[variant][1]*.49
+      &&bounds.max.z-bounds.min.z>vehicleSizes[variant][1]*.98,variant);
+    const geometry=model.children.flatMap(mesh=>mesh.isMesh?[...mesh.geometry.attributes.position.array]:[]);
+    assert.ok(geometry.every(Number.isFinite),variant);
+    silhouettes.add(geometry.join(','));
+    assert.equal(vehicleSizes[variant].length,3);
+  }
+  assert.equal(silhouettes.size,vehicleVariants.length);
+  const bay=new T.Box3().setFromObject(createParkingBay(3.2,9.6));
+  assert.ok(bay.min.y>=0&&bay.max.y<.06&&bay.max.z-bay.min.z>=9.59);
+  assert.throws(()=>createVehicle('rocket'));
+  assert.throws(()=>createParkingBay(0,5));
+});
+
+test('western parking uses the OSM polygon, planted margins and solid parked vehicles',()=>{
+  const polygon=map.features.find(f=>f.id===westParkingSite.id).points[0];
+  for(const vehicle of westParkingSite.parked){
+    const feature=map.features.find(f=>f.id===vehicle.id),[width,depth,height]=vehicleSizes[vehicle.variant];
+    assert.ok(feature&&feature.kind==='barrier'&&height>1,vehicle.id);
+    const c=Math.cos(vehicle.yaw),s=Math.sin(vehicle.yaw);
+    for(const [x,z] of [[-width/2,-depth/2],[-width/2,depth/2],[width/2,depth/2],[width/2,-depth/2]]){
+      assert.ok(inside([vehicle.center[0]+x*c+z*s,vehicle.center[1]-x*s+z*c],polygon),vehicle.id);
+    }
+    assert.equal(map.canWalk(...vehicle.center),false);
+  }
+  for(const lawn of westParkingSite.lawns){
+    const feature=map.features.find(f=>f.id===lawn.id);
+    assert.equal(feature.kind,'garden');
+    assert.ok(feature.points[0].slice(0,-1).every(p=>inside(p,polygon)),lawn.id);
+  }
+  const place=readPlaces(map).find(p=>p.id===westParkingSite.id);
+  assert.equal(place.name,'Bãi gửi xe phía tây');
+  assert.ok(map.canWalk(...place.eye));
+  assert.match(place.note,/bê tông liền khối/);
+  assert.match(place.note,/không phải kiểm kê/);
+  const oldDocument=globalThis.document;
+  globalThis.document={createElement:()=>({getContext:()=>({
+    fillRect(){},fillText(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){}
+  })})};
+  try{
+    const scene=new T.Scene();drawVillage(scene,map,assets());
+    for(const vehicle of westParkingSite.parked){
+      assert.ok(scene.getObjectByName(vehicle.id));
+      assert.ok(scene.getObjectByName(`${vehicle.id}/bay`));
+    }
+    for(const item of westParkingSite.lawns.concat(westParkingSite.trees))assert.ok(scene.getObjectByName(item.id));
+  }finally{
+    if(oldDocument===undefined)delete globalThis.document;
+    else globalThis.document=oldDocument;
+  }
 });
 
 test('well is a sunken bowl, and the same footprint cuts the ground and blocks walking',()=>{

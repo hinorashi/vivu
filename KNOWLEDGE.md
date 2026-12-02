@@ -75,7 +75,11 @@ Tự duyệt được cấu hình riêng theo schema trong bảng singleton `fee
 
 - Giá trị mặc định `auto_approve = false`; chỉ admin đọc cấu hình và gọi RPC `set_feedback_auto_approve(boolean)`.
 - User vẫn chỉ insert `pending`. Trigger `AFTER INSERT` server-side mới chuyển bài hoặc comment mới sang `approved` khi switch đang bật; client không thể ghi trực tiếp `approved` để bỏ qua RLS.
-- Trigger chỉ chạy cho bản ghi mới từ tài khoản đã đăng nhập. Bật/tắt không cập nhật nội dung cũ và chưa có engine lọc ngôn ngữ server-side.
+- Trigger chỉ chạy cho bản ghi mới từ tài khoản đã đăng nhập. Bật/tắt không cập nhật nội dung cũ.
+- Khi auto-approve bật, frontend gửi `moderation_reasons` cùng bản ghi. Trigger Supabase tự duyệt khi mảng rỗng; nội dung nghi ngờ giữ `pending`.
+- Bộ lọc local chỉ dùng luật/regex JavaScript, không dependency, API hay gửi dữ liệu ra bên ngoài. Các tín hiệu hiện tại là tục tĩu/xúc phạm, link/quảng cáo và chuỗi vô nghĩa.
+- Tín hiệu moderation không phải án phạt: không tự đổi sang `rejected`, không xóa và không có quyết định ngữ nghĩa tự động. Human-in-the-loop là admin duyệt/ẩn/xóa sau khi đọc nội dung.
+- `moderation_reasons` là tín hiệu tin cậy từ frontend theo lựa chọn hiện tại, không phải bằng chứng chống bypass. RLS vẫn yêu cầu insert bắt đầu bằng `pending`; nếu yêu cầu bảo vệ trước request thủ công, chuyển luật vào Edge Function/trigger và không tin mảng do client gửi.
 - `feedback_settings` cùng trigger/RPC phải được cài đồng bộ cho `public`, `vivu_dev`, `vivu_prod` bằng migration.
 
 ### Danh tính và ẩn danh
@@ -114,7 +118,7 @@ Quy ước tương tác:
 ### Admin moderation
 
 - Góp ý và bình luận quản lý trong cùng một giao diện thread, không tách tab.
-- Switch **Tự duyệt nội dung mới** là cấu hình toàn cục cho cả feedback/comment trong schema đang dùng. Khi tắt, luồng mới về `pending`; khi bật, luồng mới được trigger server-side chuyển sang `approved`.
+- Switch **Tự duyệt nội dung mới** là cấu hình toàn cục cho cả feedback/comment trong schema đang dùng. Khi tắt, luồng mới về `pending`; khi bật, luồng sạch theo kiểm tra frontend được trigger chuyển sang `approved`, còn luồng có `moderation_reasons` vẫn ở `pending`.
 - Hàng chờ ưu tiên thread có feedback/comment `pending`, sau đó feedback `approved` chờ xử lý.
 - Filter chip không dùng dropdown:
   - `Ẩn danh`: feedback hoặc comment con có `is_anonymous`.
@@ -144,5 +148,5 @@ Quy ước tương tác:
 1. Chạy `node --test test/feedback.test.js test/admin-domain.test.js`.
 2. Chạy `npm run build` khi sửa UI hoặc module.
 3. Với thay đổi schema/RLS, kiểm tra migration theo cả `public`, `vivu_dev`, `vivu_prod`; chạy dry-run/push đúng profile trước khi test live.
-4. Với chế độ tự duyệt, kiểm tra cả hai chiều trên dev/prod: tắt → feedback/comment mới vào `pending`; bật → bản ghi mới vào `approved`; xác nhận bản ghi cũ không đổi và user không thể insert trực tiếp `approved`.
+4. Với chế độ tự duyệt, kiểm tra cả hai chiều trên dev/prod: tắt → feedback/comment mới vào `pending`; bật → nội dung bình thường vào `approved`, nội dung bị gắn cờ vào `pending`; xác nhận bản ghi cũ không đổi và user không thể insert trực tiếp `approved`.
 5. Với thay đổi bản đồ/panel, kiểm tra browser ở desktop và mobile: login, pending riêng, approved, resolved, anonymous, click ngoài, camera focus, typing không làm map di chuyển, marker/camera, Realtime.

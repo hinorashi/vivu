@@ -14,3 +14,4 @@ applyTo: "src/feedback-map.js,src/feedback-domain.js,src/admin.js,src/admin-doma
 - Không thêm cooldown ghi vào bảng nghiệp vụ. Dùng OAuth, pending review, Supabase Auth Rate Limits; chỉ thêm rate limiter/CAPTCHA có log khi lưu lượng thật sự cần.
 - Khi sửa schema, đồng bộ đúng ba schema `public`, `vivu_dev`, `vivu_prod` nếu thiết kế hiện yêu cầu; kiểm tra bằng targeted test và build.
 - Auto-approve phải do trigger server-side quyết định từ `feedback_settings`: user chỉ insert `pending`, switch admin chỉ ảnh hưởng bản ghi mới và không thay đổi nội dung cũ.
+- Bộ lọc auto-approve chạy ở frontend bằng luật local nhẹ. Kết quả nghi ngờ vẫn ở `pending` kèm `moderation_reasons`; trigger chỉ tự duyệt khi mảng rỗng. Không tự `rejected`, xóa nội dung hoặc gọi API third-party.

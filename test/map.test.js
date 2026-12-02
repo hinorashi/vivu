@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { project, unproject, readMap, selectCanopy, inside } from '../src/map.js';
 import { readArrival, onPath, paintArrival } from '../src/arrival.js';
 import { createVisitors } from '../src/visitors.js';
+import { createParkingTraffic } from '../src/parking.js';
 import { Box3, BoxGeometry, Group, Mesh, MeshLambertMaterial, Scene, Matrix4, PerspectiveCamera, Vector3 } from 'three';
 import { readPlaces } from '../src/places.js';
 import { drawHeritage } from '../src/heritage.js';
@@ -90,6 +91,22 @@ test('cars, motorcycles and bicycles advance independently and pause at zero ela
     mesh.getMatrixAt(0,a);visitors.update(.2);mesh.getMatrixAt(0,b);
     assert.ok(!a.equals(b)); visitors.update(0);mesh.getMatrixAt(0,a);assert.ok(a.equals(b));
   }
+});
+
+test('western parking has mixed moving coach, minibus and pickup traffic with an exact pause',()=>{
+  const scene=new Scene(),traffic=createParkingTraffic(scene);
+  const root=scene.getObjectByName('west-parking-traffic');
+  assert.equal(root.children.length,3);
+  assert.ok(root.getObjectByName('model/west-parking/coach-29-c'));
+  assert.ok(root.getObjectByName('model/west-parking/minibus-9-b'));
+  assert.ok(root.getObjectByName('model/west-parking/car-pickup'));
+  const matrix=()=>root.children.map(model=>model.matrix.clone());
+  const before=matrix();traffic.update(.25);const moved=matrix();
+  assert.ok(moved.every((item,i)=>!item.equals(before[i])));
+  traffic.update(0);
+  assert.ok(matrix().every((item,i)=>item.equals(moved[i])));
+  assert.throws(()=>traffic.update(-1));
+  assert.throws(()=>traffic.update(NaN));
 });
 
 test('illustrated đình and ancestral hall have solid footprints and outdoor viewpoints',()=>{

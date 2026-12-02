@@ -59,6 +59,16 @@ test('flags unsafe language for admin review', () => {
   assert.deepEqual(moderateFeedback('đm đồ ngốc').reasons, ['tục tĩu', 'xúc phạm']);
 });
 
+test('flags local spam and gibberish signals without blocking normal Vietnamese', () => {
+  assert.deepEqual(
+    moderateFeedback('Mua ngay qua Zalo 0901234567 https://spam.example').reasons,
+    ['nghi spam/quảng cáo']
+  );
+  assert.deepEqual(moderateFeedback('asdfqwerzxcv').reasons, ['nội dung vô nghĩa']);
+  assert.equal(moderateFeedback('Lối này hơi hẹp, nên bổ sung biển chỉ dẫn.').flagged, false);
+  assert.equal(moderateFeedback('Hay quá!').flagged, false);
+});
+
 test('public author labels show email but keep anonymous identity private', () => {
   assert.equal(publicAuthorName({
     is_anonymous: false,

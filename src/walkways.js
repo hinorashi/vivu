@@ -72,7 +72,9 @@ export function readWalkways(map) {
   }
   for(const f of map.features) {
     if(['building','water','barrier','garden'].includes(f.kind))exclusions.push(f.blocking??f.points);
-    if(['plaza','parking'].includes(f.kind)||f.id==='way/446762236')add(f.id,f.kind==='plaza'?'ivory':'concrete',f.points);
+    if(['plaza','parking'].includes(f.kind)||f.id==='way/446762236') {
+      add(f.id,f.kind==='plaza'?'ivory':f.id==='way/428480338'?'smooth-concrete':'concrete',f.points);
+    }
     if(f.kind!=='road')continue;
     const b=bounds(f.points);
     if(b[2]<extent[0][0]||b[0]>extent[1][0]||b[3]<extent[0][1]||b[1]>extent[2][1])continue;

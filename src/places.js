@@ -1,5 +1,5 @@
 import { heritagePins, meanPoint, origin, project, unproject } from './map.js';
-import { centerSite, fountainSite, lotusSite, onAxis, sacHouse, stadiumSite, wellSite } from './village-layout.js';
+import { centerSite, fountainSite, lotusSite, onAxis, sacHouse, stadiumSite, wellSite, westParkingSite } from './village-layout.js';
 
 const vr360 = 'https://vr360.com.vn/projects/ditich-langkimlien-vr360/';
 const tour = node => `${vr360}#${node}`;
@@ -44,6 +44,9 @@ const places = [
     tour360: tour('node80'), tourRelation: 'nearby', note: confirmedServiceNote },
   { id: 'way/428165581', name: 'Nhà vệ sinh phía tây', eye: [-196,34.5],
     tour360: tour('node67'), tourRelation: 'nearby', note: confirmedServiceNote },
+  { id: westParkingSite.id, name: 'Bãi gửi xe phía tây', eye: westParkingSite.eye,
+    target: westParkingSite.center, tour360: tour('node67'), tourRelation: 'nearby',
+    note: 'Mặt bãi theo footprint OpenStreetMap. Bề mặt là bê tông liền khối, không lát gạch. Xe khách 29 chỗ, xe khách 9 chỗ, xe con, vạch đỗ, cây và thảm cỏ là phục dựng minh họa theo yêu cầu; số lượng, kiểu dáng và hoạt cảnh không phải kiểm kê hiện trạng.' },
   { id: 'way/428165583', name: 'Công trình cạnh đường vào phía đông · tên tạm', eye: [-66.5,113.5],
     tour360: tour('node3'), tourRelation: 'nearby', note: refinedServiceNote },
   { id: 'way/428165585', name: 'Quầy gần hồ phun nước · tên tạm', eye: [-79.5,106.5],

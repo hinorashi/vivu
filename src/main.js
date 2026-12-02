@@ -160,7 +160,7 @@ async function start() {
   await yieldFrame();
   status.classList.add('compact');
   status.textContent='Đã mở khung cảnh · đang tải chi tiết công trình…';
-  let visitors={update(){}},people={update(){}};
+  let visitors={update(){}},people={update(){}},parkingTraffic={update(){}};
   const orbit = new OrbitControls(camera, canvas);
   orbit.enablePan = false; orbit.minDistance = 25; orbit.maxDistance = 520;
   orbit.maxPolarAngle = Math.PI * .46;
@@ -487,7 +487,7 @@ async function start() {
     const tick=animate&&time-lastMotion>=1000/25;
     if(tick){
       const dt=Math.min(.15,(time-lastMotion)/1000);
-      visitors.update(dt);people.update(dt);wind.value+=dt;lastMotion=time;
+      visitors.update(dt);people.update(dt);parkingTraffic.update(dt);wind.value+=dt;lastMotion=time;
     }
     if(growth.update(time))dirty=true;
     if (!dirty&&!tick) return;
@@ -495,9 +495,12 @@ async function start() {
     if(dirty) drawHUD(); dirty = false;
   });
   await yieldFrame();
-  const [{createVisitors},{createPeople}]=await Promise.all([import('./visitors.js'),import('./people.js')]);
+  const [{createVisitors},{createPeople},{createParkingTraffic}]=await Promise.all([
+    import('./visitors.js'),import('./people.js'),import('./parking.js')
+  ]);
   let addedFrom=scene.children.length;
   visitors=createVisitors(scene,arrival);
+  parkingTraffic=createParkingTraffic(scene);
   growth.add(scene.children.slice(addedFrom),performance.now());
   dirty=true;
   await yieldFrame();

@@ -27,7 +27,7 @@ export const feedbackLimits = Object.freeze({
 });
 
 const blockedPatterns = [
-  ['tục tĩu', /(?<!\p{L})(?:đ[uụ]\s?m[aáàạảã]|đm|đéo|c[aá]i\s+l[oồ]n|clgt|dmm)(?!\p{L})/iu],
+  ['tục tĩu', /(?<!\p{L})(?:đ[uụ]\s?m[aáàạảã]|đm+|dmm+|đéo|deo|vcl|c[aá]i\s+l[oồ]n|clgt|dmm)(?!\p{L})/iu],
   ['xúc phạm', /(?<!\p{L})(?:ngu\s+ng[oố]c|đồ\s+ng[uố]c|vô\s+liêm\s+sỉ)(?!\p{L})/iu]
 ];
 
@@ -41,9 +41,29 @@ export class FeedbackValidationError extends Error {
 
 export function moderateFeedback(content, terms = blockedPatterns) {
   const value = String(content ?? '');
+  const compact = value.toLocaleLowerCase('vi').replace(/[\s._*-]+/gu, '');
   const matches = terms
     .filter(([, pattern]) => pattern.test(value))
     .map(([label]) => label);
+  if (/(?:đm|dmm|đéo|deo|vcl|clgt|lồn|cặc)/u.test(compact)) {
+    matches.push('tục tĩu');
+  }
+  const links = value.match(/https?:\/\/|www\./giu)?.length ?? 0;
+  if (links > 1 || (
+    /(https?:\/\/|www\.|t\.me\/|zalo\.me\/|zalo|telegram|inbox|mua ngay|khuyến mãi|giảm giá|kiếm tiền|vay tiền)/iu.test(value)
+    && /((?:\+?84|0)[\d .-]{8,}|[\w.%+-]+@[\w.-]+\.[a-z]{2,}|https?:\/\/|www\.)/iu.test(value)
+  )) {
+    matches.push('nghi spam/quảng cáo');
+  }
+  if (value.length >= 8 && (
+    (value.length >= 40 && !/\s/u.test(value))
+    || /(.)\1{5,}/u.test(value)
+    || /(?:^|\s)(?:asdf|qwer|zxcv|lkjh|hjkl)[a-z0-9]*(?:$|\s)/iu.test(value)
+    || /[!?.,;:_~-]{6,}/u.test(value)
+    || !/\p{L}/u.test(value)
+  )) {
+    matches.push('nội dung vô nghĩa');
+  }
   return { flagged: matches.length > 0, reasons: [...new Set(matches)] };
 }
 

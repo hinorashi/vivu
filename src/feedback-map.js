@@ -862,6 +862,7 @@ export function createFeedbackMap({
         visibility: form.get('visibility'),
         anonymous: form.has('anonymous')
       });
+      const moderation = moderateFeedback(`${feedback.title}\n${feedback.content}`);
       const anonymousName = await saveAnonymousName(form);
       const { data: created, error } = await state.client.from('feedback').insert({
         scope: feedback.scope,
@@ -873,6 +874,7 @@ export function createFeedbackMap({
         body: feedback.content,
         visibility: feedback.visibility,
         status: 'pending',
+        moderation_reasons: moderation.reasons,
         is_anonymous: feedback.anonymous,
         anonymous_name: anonymousName,
         author_id: state.session.user.id
@@ -920,7 +922,8 @@ export function createFeedbackMap({
       author_id: state.session.user.id,
       is_anonymous: form.has('anonymous'),
       anonymous_name: anonymousName,
-      status: 'pending'
+      status: 'pending',
+      moderation_reasons: moderateFeedback(body).reasons
     }).select('id').single();
     if (error) {
       showNotice(`Không gửi được bình luận: ${error.message}`, true);

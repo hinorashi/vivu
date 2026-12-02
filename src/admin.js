@@ -207,13 +207,13 @@ async function load() {
   const [feedback, comments, settings] = await Promise.all([
     state.client
       .from('feedback')
-      .select('id,scope,place_id,latitude,longitude,category,title,body,visibility,status,is_anonymous,anonymous_name,author_id,deleted_at,deleted_by,created_at,author:profiles(display_name)')
+      .select('id,scope,place_id,latitude,longitude,category,title,body,visibility,status,is_anonymous,anonymous_name,moderation_reasons,moderation_checked_at,author_id,deleted_at,deleted_by,created_at,author:profiles(display_name)')
       .in('status', ['pending', 'approved', 'resolved', 'rejected'])
       .order('created_at', { ascending: false })
       .limit(300),
     state.client
       .from('feedback_comments')
-      .select('id,feedback_id,body,status,is_anonymous,anonymous_name,author_id,deleted_at,deleted_by,created_at,author:profiles(display_name)')
+      .select('id,feedback_id,body,status,is_anonymous,anonymous_name,moderation_reasons,moderation_checked_at,author_id,deleted_at,deleted_by,created_at,author:profiles(display_name)')
       .order('created_at', { ascending: false })
       .limit(300),
     state.client
@@ -265,7 +265,7 @@ function renderAutoApprove() {
       ? 'Đang tự duyệt'
       : 'Đang chờ quản trị duyệt';
   description.textContent = state.autoApprove
-    ? 'Góp ý và bình luận mới do tài khoản đã đăng nhập gửi sẽ được duyệt ngay.'
+    ? 'Nội dung mới bình thường được duyệt ngay; nội dung nghi ngờ sẽ vào hàng chờ để quản trị viên kiểm tra.'
     : 'Góp ý và bình luận mới sẽ vào hàng chờ duyệt. Nội dung cũ không thay đổi.';
 }
 
@@ -284,7 +284,7 @@ async function updateAutoApprove() {
   }
   state.autoApprove = Boolean(data);
   $('#admin-status').textContent = state.autoApprove
-    ? 'Đã bật tự duyệt cho góp ý và bình luận mới.'
+    ? 'Đã bật tự duyệt cho nội dung sạch; nội dung nghi ngờ vẫn chờ quản trị.'
     : 'Đã tắt tự duyệt. Nội dung mới sẽ vào hàng chờ quản trị.';
   renderAutoApprove();
 }
@@ -404,6 +404,7 @@ function renderFeedback() {
             <span class="status ${item.deleted_at ? 'deleted' : item.status}">${escapeHtml(statusLabel(item))}</span>
             <span class="review-category category-${escapeHtml(item.category)}">${escapeHtml(categoryLabels[item.category] || item.category)}</span>
             <span>${comments.length} bình luận${pendingComments ? ` · ${pendingComments} chờ duyệt` : ''}</span>
+            ${moderationReasonsMarkup(item)}
             <time>${escapeHtml(date(item.created_at))}</time>
           </div>
           <div id="${bodyId}" class="review-card-body" ${collapsed ? 'hidden' : ''}>
@@ -542,6 +543,7 @@ function renderThreadComments(comments) {
                       data-id="${item.id}" aria-label="Xóa bình luận" title="Xóa bình luận">${adminIcon('trash')}</button>
                   </div>`}
               </div>
+              ${moderationReasonsMarkup(item)}
               <p>${escapeHtml(item.body)}</p>
               <div class="review-target"><span>${escapeHtml(adminAuthorName(item, state.emails))}</span></div>
               ${item.deleted_at ? '<span class="audit-note">Đã ẩn khỏi giao diện và giữ lại trong nhật ký.</span>' : ''}
@@ -550,6 +552,16 @@ function renderThreadComments(comments) {
         `).join('')}
       </div>
     </section>`;
+}
+
+function moderationReasonsMarkup(item) {
+  const reasons = Array.isArray(item.moderation_reasons)
+    ? item.moderation_reasons.filter(Boolean)
+    : [];
+  if (item.status !== 'pending' || !reasons.length) return '';
+  return `<span class="moderation-reasons" title="Bộ lọc local đánh dấu để quản trị viên kiểm tra">
+    Nghi ngờ: ${reasons.map(escapeHtml).join(' · ')}
+  </span>`;
 }
 
 function bindCommentActions() {

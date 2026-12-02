@@ -189,6 +189,47 @@ export const shopSites = [
   {id:'way/428165590',label:'ĐẶC SẢN XỨ NGHỆ'}
 ];
 
+// OSM way/428480338 fixes the slab footprint. Parking bays, vehicle models and
+// planting are illustrative reconstructions; species and live traffic are not a survey.
+export const westParkingSite={
+  id:'way/428480338',
+  center:[-193,77],
+  eye:[-160,112],
+  bayYaw:.98,
+  parked:[
+    {id:'model/west-parking/coach-29-a',variant:'coach-29-a',center:[-195,85]},
+    {id:'model/west-parking/coach-29-b',variant:'coach-29-b',center:[-175,100]},
+    {id:'model/west-parking/minibus-9-a',variant:'minibus-9-a',center:[-182,88]},
+    {id:'model/west-parking/car-sedan',variant:'car-sedan',center:[-170,106]},
+    {id:'model/west-parking/car-hatchback',variant:'car-hatchback',center:[-158,75]},
+    {id:'model/west-parking/car-suv',variant:'car-suv',center:[-182,70]}
+  ].map(vehicle=>({...vehicle,yaw:.98,confidence:'estimated'})),
+  lawns:[
+    {id:'model/west-parking/lawn/0',center:[-206,46],width:4,depth:7},
+    {id:'model/west-parking/lawn/1',center:[-214,66],width:3,depth:5},
+    {id:'model/west-parking/lawn/2',center:[-154,90],width:3,depth:5},
+    {id:'model/west-parking/lawn/3',center:[-166,114],width:3,depth:5}
+  ].map(lawn=>({...lawn,yaw:.98,seed:581})),
+  trees:[
+    {id:'model/west-parking/tree/0',species:'bang',position:[-206,46],height:8.8,seed:581},
+    {id:'model/west-parking/tree/1',species:'cau',position:[-214,66],height:10.2,seed:582},
+    {id:'model/west-parking/tree/2',species:'dai',position:[-154,90],height:5.4,seed:583},
+    {id:'model/west-parking/tree/3',species:'phuong',position:[-166,114],height:8.4,seed:584}
+  ],
+  traffic:{
+    path:[
+      [-136,75],[-143.5,81],[-153,81],[-170,91],[-188,98],
+      [-204,91],[-211,79],[-209,65],[-207,54],[-199,52],
+      [-185,61],[-169,72],[-153,81],[-143.5,81],[-136,75]
+    ],
+    vehicles:[
+      {id:'model/west-parking/coach-29-c',variant:'coach-29-c',phase:.08,speed:5.2},
+      {id:'model/west-parking/minibus-9-b',variant:'minibus-9-b',phase:.43,speed:6.1},
+      {id:'model/west-parking/car-pickup',variant:'car-pickup',phase:.71,speed:7.2}
+    ]
+  }
+};
+
 export function shopPlacement(feature) {
   const corners=feature.points[0].slice(0,4);
   if (Math.hypot(corners[1][0]-corners[0][0],corners[1][1]-corners[0][1])
