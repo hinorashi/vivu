@@ -198,6 +198,18 @@ Schema phải được expose trong Supabase hosted. Cấu hình [supabase/confi
 
 Vào **Supabase Dashboard → Project Settings → Data API → Exposed schemas**, thêm `vivu_dev` cho môi trường dev hoặc `vivu_prod` cho production, bấm **Save**, đợi Data API tải lại cấu hình rồi refresh ứng dụng.
 
+### Vì sao đăng nhập Google từ IP LAN quay về trang production?
+
+Nếu mở `http://192.168.1.124:5173/` nhưng sau OAuth hệ thống quay về `https://hinorashi.github.io/vivu/`, Supabase đang bỏ `redirect_to` và fallback về **Site URL** vì URL LAN không khớp Redirect URL allowlist hosted. App đã gửi đúng origin LAN trong request OAuth.
+
+Trong **Supabase Dashboard → Authentication → URL Configuration → Redirect URLs**, thêm:
+
+- `http://192.168.1.124:5173/`
+- `http://192.168.1.124:5173/admin.html`
+- `http://192.168.1.124:5173/data-deletion.html`
+
+Hoặc dùng một pattern `http://192.168.1.124:5173/**` để khớp cả root và các trang con. Nếu IP LAN đổi theo DHCP, cập nhật IP hoặc dùng hostname DNS nội bộ ổn định. Không thêm IP LAN vào Google Authorized redirect URI; Google chỉ gọi callback Supabase `https://<project-ref>.supabase.co/auth/v1/callback`.
+
 ## Tham quan
 
 - **Toàn cảnh:** dùng WASD hoặc phím mũi tên để di chuyển theo hướng nhìn (giữ Shift để đi nhanh), kéo để xoay, cuộn hoặc chụm hai ngón để thu phóng. Các phím cũng hoạt động khi xem toàn tuyến. Chọn nhãn trên bản đồ để ngắm một địa điểm, rồi bấm **Đi bộ** hoặc **Bay** để xuất phát tại đó. Bấm **Toàn cảnh** để lấy lại khung hình chung.

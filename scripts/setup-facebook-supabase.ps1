@@ -165,8 +165,12 @@ Redirect URLs:
   http://127.0.0.1:5173/
   http://127.0.0.1:5173/admin.html
   http://127.0.0.1:5173/data-deletion.html
+  http://<LAN-IP>:5173/
+  http://<LAN-IP>:5173/admin.html
+  http://<LAN-IP>:5173/data-deletion.html
 
-Nếu dùng một port local khác, hãy thêm đúng root và admin.html của port đó.
+Nếu dùng port hoặc IP LAN khác, thêm đúng các URL theo IP/port đang hiện trong Vite.
+Có thể dùng wildcard: http://<LAN-IP>:5173/**
 '@
 Show-Stage 4 'Cấu hình URL redirect trong Supabase' $stageSummary
 $productionRoot = Normalize-RootUrl $ProductionUrl
@@ -178,6 +182,24 @@ $localDeletion = "$($localRoot.TrimEnd('/'))/data-deletion.html"
 $loopbackRoot = 'http://127.0.0.1:5173/'
 $loopbackAdmin = 'http://127.0.0.1:5173/admin.html'
 $loopbackDeletion = 'http://127.0.0.1:5173/data-deletion.html'
+$localPort = ([Uri]$localRoot).Port
+$lanRoots = @(
+  Get-NetIPAddress -AddressFamily IPv4 -ErrorAction SilentlyContinue |
+    Where-Object {
+      $_.AddressState -eq 'Preferred'
+      -and $_.IPAddress -notlike '127.*'
+      -and $_.IPAddress -notlike '169.254.*'
+    } |
+    ForEach-Object { "http://$($_.IPAddress):$localPort/" }
+)
+$lanRedirectText = (
+  $lanRoots |
+    ForEach-Object {
+      $_
+      "$($_.TrimEnd('/'))/admin.html"
+      "$($_.TrimEnd('/'))/data-deletion.html"
+    }
+) -join "`n  "
 $stageText = @"
 Site URL: $productionRoot
 Redirect URLs:
@@ -190,6 +212,7 @@ Redirect URLs:
   $loopbackRoot
   $loopbackAdmin
   $loopbackDeletion
+  $lanRedirectText
 "@
 Write-Host $stageText -ForegroundColor White
 if (Copy-Text $stageText) {
