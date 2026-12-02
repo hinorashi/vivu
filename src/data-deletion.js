@@ -3,6 +3,7 @@ import {
   supabaseClientOptions,
   supabaseConfig as config
 } from './supabase-config.js';
+import { providerDisplayName } from './feedback-domain.js';
 
 const $ = selector => document.querySelector(selector);
 let client;
@@ -22,7 +23,7 @@ async function render() {
     $('#deletion-login p').textContent = 'Chưa có nhà cung cấp xác thực nào được bật. Liên hệ quản trị viên nếu bạn cần xóa dữ liệu.';
   }
   if (authenticated) {
-    $('#deletion-identity').textContent = `Đang đăng nhập: ${session.user.user_metadata?.full_name || session.user.email || session.user.id}`;
+    $('#deletion-identity').textContent = `Đang đăng nhập: ${providerDisplayName(session.user.user_metadata, session.user.email)}`;
   }
 }
 

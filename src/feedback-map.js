@@ -3,7 +3,9 @@ import { project, unproject } from './map.js';
 import {
   FeedbackValidationError,
   feedbackCategories,
+  feedbackLimits,
   mergeOwnPendingFeedback,
+  providerDisplayName,
   publicAuthorName,
   validateFeedback
 } from './feedback-domain.js';
@@ -33,11 +35,7 @@ const formatDate = value => {
 
 const sessionDisplayName = session => {
   const user = session?.user;
-  const metadata = user?.user_metadata ?? {};
-  const name = metadata.full_name || metadata.name || metadata.preferred_username
-    || user?.email?.split('@')[0]
-    || 'bạn';
-  return String(name).trim() || 'bạn';
+  return providerDisplayName(user?.user_metadata, user?.email);
 };
 
 export function createFeedbackMap({
@@ -558,8 +556,8 @@ export function createFeedbackMap({
           <small>Không chọn loại nào sẽ ghi là “Góp ý chung”.</small>
           <input type="hidden" name="category" value="general">
         </fieldset>
-        <label>Tiêu đề<input name="title" minlength="3" maxlength="120" required placeholder="Mô tả ngắn điều bạn nhận thấy"></label>
-        <label>Chi tiết<textarea name="body" rows="4" minlength="10" maxlength="3000" required placeholder="Vị trí có gì? Phần nào cần bổ sung, sửa hoặc kiểm chứng? Có thể kèm liên kết nguồn."></textarea></label>
+        <label>Tiêu đề<input name="title" minlength="${feedbackLimits.titleMin}" maxlength="${feedbackLimits.titleMax}" required placeholder="Mô tả ngắn điều bạn nhận thấy"></label>
+        <label>Chi tiết<textarea name="body" rows="4" minlength="${feedbackLimits.bodyMin}" maxlength="${feedbackLimits.bodyMax}" required placeholder="Vị trí có gì? Phần nào cần bổ sung, sửa hoặc kiểm chứng? Có thể kèm liên kết nguồn."></textarea></label>
         <div class="feedback-compose-options">
           <div class="feedback-visibility-picker">
             <span>Cách gửi</span>

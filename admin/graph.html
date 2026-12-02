@@ -6,6 +6,7 @@
     <meta name="theme-color" content="#f6f5ee">
     <title>Graph nguồn · Vi Vu Làng Sen</title>
     <link rel="icon" type="image/svg+xml" href="../lotus.svg">
+    <link rel="stylesheet" href="../src/admin.css">
     <link rel="stylesheet" href="../src/graph.css">
   </head>
   <body>
@@ -14,17 +15,30 @@
       <nav class="header-nav" aria-label="Chức năng quản trị">
         <a href="../admin.html">Góp ý cộng đồng</a>
         <a href="./graph.html" aria-current="page">Graph nguồn</a>
+        <a href="../">Mở bản đồ 3D ↗</a>
       </nav>
-      <div id="graph-session" class="graph-session"></div>
+      <div id="admin-session"></div>
     </header>
     <main>
       <section id="graph-gate" class="notice graph-gate">
         <h1 id="graph-gate-title">Đang kiểm tra quyền quản trị</h1>
         <p id="graph-gate-message">Vui lòng chờ trong khi hệ thống kiểm tra phiên đăng nhập.</p>
         <div id="graph-auth-actions" hidden>
-          <button type="button" data-graph-auth="google" hidden>Đăng nhập Google</button>
-          <button type="button" data-graph-auth="facebook" hidden>Đăng nhập Facebook</button>
+          <button type="button" data-auth="google" data-graph-auth="google" hidden>Google</button>
+          <button type="button" data-auth="facebook" data-graph-auth="facebook" hidden>Facebook</button>
         </div>
+      </section>
+      <section id="admin-denied" class="notice" hidden>
+        <h1>Không có quyền quản trị</h1>
+        <p id="admin-denied-message">Tài khoản này chưa nằm trong bảng <code>admins</code> của Supabase.</p>
+        <dl class="admin-identity">
+          <div><dt>Email</dt><dd id="admin-email"></dd></div>
+          <div><dt>UUID</dt><dd><code id="admin-uuid"></code></dd></div>
+        </dl>
+        <p>Quản trị viên dự án cấp quyền trong terminal local bằng secret key phía server:</p>
+        <button id="copy-admin-command" type="button" class="copy-command">Copy lệnh cấp quyền</button>
+        <code id="admin-command" class="admin-command"></code>
+        <p class="admin-contact">Muốn trở thành quản trị viên? Liên hệ: <span id="admin-contact">Đang tải email quản trị…</span></p>
       </section>
       <section id="graph-app" hidden>
         <div class="admin-title">
@@ -32,7 +46,7 @@
           <a class="title-action" href="../admin.html?view=dashboard">Dashboard</a>
         </div>
         <p class="intro">Tra cứu hai chiều giữa điểm Vi Vu, góc chụp VR360 và StarGlobal. Trang chỉ lưu metadata và liên kết, không chứa ảnh tour.</p>
-        <p class="notice">GPS là vị trí chụp, không phải tâm công trình. “Đã đối chiếu” không có nghĩa model đã chính xác về kích thước. Quan hệ “cùng khu vực” và “tham khảo hình dáng” không đồng nhất địa điểm.</p>
+        <p class="graph-help">GPS là vị trí chụp, không phải tâm công trình. “Đã đối chiếu” không có nghĩa model đã chính xác về kích thước. Quan hệ “cùng khu vực” và “tham khảo hình dáng” không đồng nhất địa điểm.</p>
         <form id="filters" role="search">
           <label>Tìm tên hoặc ID<input id="search" type="search" placeholder="Ví dụ: hồ phun nước, node54" autocomplete="off"></label>
           <label>Loại<select id="kind"><option value="place">Điểm Vi Vu</option><option value="">Tất cả</option><option value="capture">Góc chụp</option><option value="tour">Tour</option></select></label>

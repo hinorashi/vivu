@@ -62,9 +62,9 @@ Nên dùng **hai Supabase project riêng**, mỗi project chỉ được fronten
    ```
 
    `db:push:dev` và `db:push:prod` đọc Project URL từ `.env.dev`/`.env.prod`, tự liên kết đúng project rồi chạy `db push --remote`. Hai lệnh không ghi đè cấu hình môi trường của nhau; lệnh sau thay project liên kết cục bộ. Có thể truyền cờ CLI như `npm run db:push:dev -- --dry-run`. Lệnh `npm run db:push` vẫn dùng project đang liên kết gần nhất. Nếu cố ý dùng local stack, chạy `npx supabase start` rồi `npx supabase db push`. Migration vẫn nằm trong `supabase/migrations/` và có lịch sử áp dụng trong database.
-5. Trong **Authentication → URL Configuration** của từng project, thêm URL GitHub Pages và URL phát triển vào Redirect URLs. Site URL production nên là URL trang chủ chính thức.
+5. Trong **Authentication → URL Configuration** của từng project, thêm URL GitHub Pages, URL phát triển, `admin.html` và `admin/graph.html` vào Redirect URLs. Site URL production nên là URL trang chủ chính thức.
 6. Chỉ bật các OAuth provider đang sẵn sàng trong **Authentication → Providers**, lưu Client Secret chỉ trong Supabase Dashboard. Trạng thái nút frontend được điều khiển độc lập bằng `VITE_AUTH_GOOGLE_ENABLED` và `VITE_AUTH_FACEBOOK_ENABLED`; mặc định Google bật, Facebook tắt.
-7. Đăng nhập tài khoản quản trị một lần qua [trang admin](./admin.html). Nếu chưa có quyền, trang sẽ hiện email + UUID của phiên hiện tại và nút copy lệnh cấp quyền đúng profile.
+7. Đăng nhập tài khoản quản trị một lần qua [trang admin](./admin.html). Nếu chưa có quyền, trang sẽ hiện email + UUID của phiên hiện tại, nút copy lệnh cấp quyền đúng profile và email liên hệ lấy từ các tài khoản trong bảng `admins`. Migration `admin_contact_emails` chỉ trả email liên hệ cho người dùng đã xác thực.
 8. Trong terminal local, cấp quyền bằng email:
 
    ```powershell

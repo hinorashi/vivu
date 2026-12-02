@@ -5,8 +5,8 @@ import {
   toggleVisibleStatus,
   visibleStatuses
 } from './admin-domain.js';
-import { resolveAdminAccess } from './admin-access.js';
-import { feedbackCategories } from './feedback-domain.js';
+import { loadAdminContactEmails, resolveAdminAccess } from './admin-access.js';
+import { feedbackCategories, providerDisplayName } from './feedback-domain.js';
 import {
   authProviders,
   supabaseClientOptions,
@@ -99,17 +99,35 @@ function renderAuth() {
   $('#admin-session').tabIndex = 0;
   $('#admin-session').setAttribute('aria-label', 'Tài khoản quản trị');
   const name = document.createElement('span');
-  const displayName = state.session.user.user_metadata?.full_name
-    || state.session.user.user_metadata?.name
-    || state.session.user.user_metadata?.preferred_username
-    || state.session.user.email?.split('@')[0]
-    || 'bạn';
+  const displayName = providerDisplayName(
+    state.session.user.user_metadata,
+    state.session.user.email
+  );
   name.textContent = `Xin chào ${displayName}`;
   const logout = document.createElement('button');
   logout.type = 'button';
   logout.textContent = 'Đăng xuất';
   logout.onclick = () => state.client.auth.signOut();
   $('#admin-session').append(name, logout);
+}
+
+async function renderAdminContact() {
+  const contact = $('#admin-contact');
+  try {
+    const emails = await loadAdminContactEmails(state.client);
+    if (!emails.length) {
+      contact.textContent = 'Chưa cấu hình email quản trị';
+      return;
+    }
+    contact.replaceChildren(...emails.flatMap((email, index) => {
+      const link = document.createElement('a');
+      link.href = `mailto:${email}`;
+      link.textContent = email;
+      return index ? [document.createTextNode(', '), link] : [link];
+    }));
+  } catch (error) {
+    contact.textContent = `Không tải được email quản trị (${error.message})`;
+  }
 }
 
 async function signIn(provider) {
@@ -141,6 +159,7 @@ async function verifyAdmin() {
       $('#admin-denied').querySelector('p').textContent =
         `Không kiểm tra được quyền quản trị: ${access.error.message}`;
     }
+    await renderAdminContact();
     return;
   }
   $('#admin-app').hidden = false;

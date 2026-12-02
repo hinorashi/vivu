@@ -19,6 +19,13 @@ export const feedbackCategories = [
   { id: 'bug', label: 'Lỗi sử dụng' }
 ];
 
+export const feedbackLimits = Object.freeze({
+  titleMin: 3,
+  titleMax: 120,
+  bodyMin: 10,
+  bodyMax: 3000
+});
+
 const blockedPatterns = [
   ['tục tĩu', /(?<!\p{L})(?:đ[uụ]\s?m[aáàạảã]|đm|đéo|c[aá]i\s+l[oồ]n|clgt|dmm)(?!\p{L})/iu],
   ['xúc phạm', /(?<!\p{L})(?:ngu\s+ng[oố]c|đồ\s+ng[uố]c|vô\s+liêm\s+sỉ)(?!\p{L})/iu]
@@ -56,11 +63,17 @@ export function validateFeedback(input) {
 
   const title = String(input.title ?? '').trim();
   const content = String(input.content ?? '').trim();
-  if (title.length < 3 || title.length > 120) {
-    throw new FeedbackValidationError('title', 'Tiêu đề phải có từ 3 đến 120 ký tự.');
+  if (title.length < feedbackLimits.titleMin || title.length > feedbackLimits.titleMax) {
+    throw new FeedbackValidationError(
+      'title',
+      `Tiêu đề phải có từ ${feedbackLimits.titleMin} đến ${feedbackLimits.titleMax} ký tự.`
+    );
   }
-  if (content.length < 10 || content.length > 3000) {
-    throw new FeedbackValidationError('content', 'Nội dung phải có từ 10 đến 3000 ký tự.');
+  if (content.length < feedbackLimits.bodyMin || content.length > feedbackLimits.bodyMax) {
+    throw new FeedbackValidationError(
+      'content',
+      `Nội dung phải có từ ${feedbackLimits.bodyMin} đến ${feedbackLimits.bodyMax} ký tự.`
+    );
   }
 
   const feedback = {
@@ -112,6 +125,18 @@ export function publicAuthorName(item) {
     || 'Người dùng Vi Vu';
   const email = item.author_email?.trim();
   return email ? `${name} (${email})` : name;
+}
+
+export function providerDisplayName(metadata = {}, email = '') {
+  const clean = value => String(value ?? '').trim().replace(/\s+/g, ' ');
+  const familyName = clean(metadata.family_name || metadata.last_name || metadata.surname);
+  const givenName = clean(metadata.given_name || metadata.first_name);
+  const structuredName = clean([familyName, givenName].filter(Boolean).join(' '));
+  const providerName = structuredName
+    || clean(metadata.full_name)
+    || clean(metadata.name)
+    || clean(email).split('@')[0];
+  return providerName || 'bạn';
 }
 
 export function mergeOwnPendingFeedback(publicItems, ownItems) {

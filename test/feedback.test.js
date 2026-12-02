@@ -5,6 +5,7 @@ import {
   feedbackCategories,
   mergeOwnPendingFeedback,
   moderateFeedback,
+  providerDisplayName,
   publicAuthorName,
   publicFeedbackTarget,
   validateFeedback
@@ -81,4 +82,19 @@ test('merges only pending feedback owned by the current user without duplicates'
     ['own', 'public']
   );
   assert.ok(feedbackCategories.some(item => item.id === 'suggestion' && item.label === 'Đề xuất'));
+});
+
+test('orders structured provider names for Vietnamese display and validates length limits', () => {
+  assert.equal(providerDisplayName(
+    { full_name: 'Quan Nguyen', given_name: 'Quan', family_name: 'Nguyen' },
+    'quannt247@gmail.com'
+  ), 'Nguyen Quan');
+  assert.throws(
+    () => validateFeedback({ ...common, title: 'x'.repeat(121) }),
+    error => error instanceof FeedbackValidationError && error.field === 'title'
+  );
+  assert.throws(
+    () => validateFeedback({ ...common, content: 'x'.repeat(3001) }),
+    error => error instanceof FeedbackValidationError && error.field === 'content'
+  );
 });

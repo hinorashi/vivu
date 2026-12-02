@@ -1,5 +1,6 @@
 import data from '../assets/place-graph.json';
-import { resolveAdminAccess } from './admin-access.js';
+import { loadAdminContactEmails, resolveAdminAccess } from './admin-access.js';
+import { providerDisplayName } from './feedback-domain.js';
 import { createPlaceGraph,providers,confidenceLabels,relationLabels } from './place-graph.js';
 import { captureLink } from './reference-links.js';
 import {
@@ -117,20 +118,57 @@ const adminState = {
 
 function showGate(title, message, canSignIn = false) {
   $('#graph-app').hidden = true;
+  $('#admin-denied').hidden = true;
   $('#graph-gate').hidden = false;
   $('#graph-gate-title').textContent = title;
   $('#graph-gate-message').textContent = message;
   $('#graph-auth-actions').hidden = !canSignIn;
 }
 
+async function renderAdminContact() {
+  const contact = $('#admin-contact');
+  try {
+    const emails = await loadAdminContactEmails(adminState.client);
+    if (!emails.length) {
+      contact.textContent = 'Chưa cấu hình email quản trị';
+      return;
+    }
+    contact.replaceChildren(...emails.flatMap((email, index) => {
+      const link = document.createElement('a');
+      link.href = `mailto:${email}`;
+      link.textContent = email;
+      return index ? [document.createTextNode(', '), link] : [link];
+    }));
+  } catch (error) {
+    contact.textContent = `Không tải được email quản trị (${error.message})`;
+  }
+}
+
+async function showDenied(message) {
+  $('#graph-app').hidden = true;
+  $('#graph-gate').hidden = true;
+  $('#admin-denied').hidden = false;
+  $('#admin-denied-message').textContent = message;
+  const email = adminState.session.user.email || 'Tài khoản này không cung cấp email';
+  $('#admin-email').textContent = email;
+  $('#admin-uuid').textContent = adminState.session.user.id;
+  $('#admin-command').textContent =
+    `npm run admin:grant:${config.profile} -- --email ${JSON.stringify(email)}`;
+  $('#copy-admin-command').onclick = async () => {
+    await navigator.clipboard.writeText($('#admin-command').textContent);
+    $('#copy-admin-command').textContent = 'Đã copy lệnh';
+  };
+  await renderAdminContact();
+}
+
 function renderSession() {
-  const container = $('#graph-session');
+  const container = $('#admin-session');
   container.replaceChildren();
   if (!adminState.session) return;
-  const displayName = adminState.session.user.user_metadata?.full_name
-    || adminState.session.user.user_metadata?.name
-    || adminState.session.user.email?.split('@')[0]
-    || 'bạn';
+  const displayName = providerDisplayName(
+    adminState.session.user.user_metadata,
+    adminState.session.user.email
+  );
   const greeting = document.createElement('span');
   greeting.textContent = `Xin chào ${displayName}`;
   const logout = document.createElement('button');
@@ -165,17 +203,15 @@ async function verifyAccess() {
   const access = await resolveAdminAccess(adminState.client, adminState.session);
   if (verification !== adminState.verification) return;
   if (access.status === 'error') {
-    showGate('Không kiểm tra được quyền quản trị', access.error.message);
+    await showDenied(`Không kiểm tra được quyền quản trị: ${access.error.message}`);
     return;
   }
   if (access.status !== 'granted') {
-    showGate(
-      'Không có quyền quản trị',
-      'Tài khoản này chưa nằm trong danh sách quản trị viên của Supabase.'
-    );
+    await showDenied('Tài khoản này chưa nằm trong bảng admins của Supabase.');
     return;
   }
   $('#graph-gate').hidden = true;
+  $('#admin-denied').hidden = true;
   $('#graph-app').hidden = false;
   if (adminState.started) return;
   adminState.started = true;

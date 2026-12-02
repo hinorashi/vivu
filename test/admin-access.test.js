@@ -1,6 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { resolveAdminAccess } from '../src/admin-access.js';
+import { loadAdminContactEmails, resolveAdminAccess } from '../src/admin-access.js';
 
 const clientReturning = result => ({
   from(table) {
@@ -51,4 +51,28 @@ test('surfaces admin allowlist lookup failures', async () => {
   );
 
   assert.deepEqual(access, { status: 'error', error });
+});
+
+test('loads unique admin contact emails and rejects lookup failures', async () => {
+  assert.deepEqual(await loadAdminContactEmails({
+    rpc(name) {
+      assert.equal(name, 'admin_contact_emails');
+      return Promise.resolve({
+        data: [
+          { email: ' admin@example.com ' },
+          { email: null },
+          { email: 'admin@example.com' }
+        ],
+        error: null
+      });
+    }
+  }), ['admin@example.com']);
+
+  const error = new Error('contact lookup unavailable');
+  await assert.rejects(
+    loadAdminContactEmails({
+      rpc: async () => ({ data: null, error })
+    }),
+    error
+  );
 });
