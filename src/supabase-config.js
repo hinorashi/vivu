@@ -1,3 +1,5 @@
+import { resolveAuthProviders } from './auth-config.js';
+
 const mode = import.meta.env.MODE;
 const declaredProfile = import.meta.env.VITE_SUPABASE_PROFILE?.trim() ?? '';
 const url = import.meta.env.VITE_SUPABASE_URL?.trim() ?? '';
@@ -38,6 +40,11 @@ export const supabaseConfig = Object.freeze({
   schema,
   url,
   key
+});
+
+export const authProviders = resolveAuthProviders({
+  google: import.meta.env.VITE_AUTH_GOOGLE_ENABLED,
+  facebook: import.meta.env.VITE_AUTH_FACEBOOK_ENABLED
 });
 
 export const supabaseClientOptions = auth => ({

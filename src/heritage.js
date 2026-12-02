@@ -56,7 +56,7 @@ export function drawHeritage(f, scene, assets) {
   return true;
 }
 
-export function drawVillage(scene,map,assets) {
+export function* drawVillageStages(scene,map,assets) {
   const walkways=readWalkways(map);
   scene.add(createWalkwayPaving(walkways));
   const {gate,flowerBed}=centerSite;
@@ -64,6 +64,7 @@ export function drawVillage(scene,map,assets) {
   place(createMemorialFlowerBed(flowerBed.width,flowerBed.depth),flowerBed.id,scene,...flowerBed.center,flowerBed.yaw);
   place(createCourtyardBanyan(courtyardBanyan.size,courtyardBanyan.seed),
     courtyardBanyan.id,scene,...courtyardBanyan.center,courtyardBanyan.yaw);
+  yield 'Cổng, sân tưởng niệm và cây đa';
   for (const fence of memorialGarden.fences) {
     place(createMemorialFence(fence.length),fence.id,scene,...fence.center,fence.yaw);
   }
@@ -80,12 +81,14 @@ export function drawVillage(scene,map,assets) {
     place(prop.kind==='lamp'?createCourtLamp():createEntranceProp(prop.kind),
       prop.id,scene,...prop.center,prop.yaw);
   }
+  yield 'Tường rào, bồn cây và đèn sân';
   const detailModels=new Map();
   for (const detail of memorialGarden.details) {
     const key=`${detail.kind}/${detail.species||''}/${detail.height||''}/${detail.seed||''}`;
     if (!detailModels.has(key)) detailModels.set(key,createCourtyardDetail(detail.kind,detail));
     place(detailModels.get(key).clone(true),detail.id,scene,...detail.center,detail.yaw);
   }
+  yield 'Chi tiết cảnh quan sân chính';
   for (const f of map.features.filter(f=>f.kind==='water'&&!f.excavation)) {
     const ring=f.points[0], cx=ring.reduce((s,p)=>s+p[0]/ring.length,0), cz=ring.reduce((s,p)=>s+p[1]/ring.length,0);
     const rings=f.points.map(r=>r.map(([x,z])=>[x-cx,z-cz]));
@@ -106,6 +109,7 @@ export function drawVillage(scene,map,assets) {
     if(!pondProps.has(key))pondProps.set(key,prop.kind==='bin'?createLitterBin():createEntranceProp(prop.kind,prop.label));
     place(pondProps.get(key).clone(true),prop.id,scene,...prop.center,prop.yaw);
   }
+  yield 'Ao sen, lan can và bãi cỏ';
   place(createVillageWell(wellSite.radius),wellSite.id,scene,...wellSite.center);
   place(createSign('GIẾNG CỐC\nPhỏng dựng · vị trí ước tính'),`${wellSite.id}/board`,scene,
     wellSite.center[0]-4,wellSite.center[1]-5.5);
@@ -116,6 +120,7 @@ export function drawVillage(scene,map,assets) {
   const width=Math.hypot(b[0]-a[0],b[1]-a[1]), depth=Math.hypot(c[0]-b[0],c[1]-b[1]);
   const center=[(a[0]+b[0]+c[0]+d[0])/4,(a[1]+b[1]+c[1]+d[1])/4];
   place(createFountainGarden(width,depth,{planting:'lotus-v2',paving:'ivory'}),fountainSite.id,scene,...center,Math.atan2(a[1]-b[1],b[0]-a[0]));
+  yield 'Giếng Cốc, sân vận động và đài phun nước';
   for (const prop of entranceGarden.props) {
     place(createEntranceProp(prop.kind,prop.label),prop.id,scene,...prop.center,prop.yaw);
   }
@@ -127,6 +132,7 @@ export function drawVillage(scene,map,assets) {
     model.scale.multiplyScalar(tree.height/8);
     place(model,tree.id,scene,...tree.position,tree.yaw);
   }
+  yield 'Nội thất, biển dẫn và cây cảnh lối vào';
   for (const [i,plant] of gardenPlants.entries()) {
     if (map.features.some(f=>['building','water','barrier'].includes(f.kind)
       &&f.id!==`model/garden-trunk/${i}`&&inside(plant.position,f.points[0]))) {
@@ -137,4 +143,11 @@ export function drawVillage(scene,map,assets) {
   }
   place(createSign('LÀNG SEN\nLối tham quan · minh họa',2.4),'village/wayfinding',scene,-36,125,-Math.PI/2);
   return walkways;
+}
+
+export function drawVillage(scene,map,assets) {
+  const stages=drawVillageStages(scene,map,assets);
+  let next;
+  do next=stages.next(); while(!next.done);
+  return next.value;
 }

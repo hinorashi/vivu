@@ -25,6 +25,9 @@ jobs:
       - run: npm test
       - run: npm run graph:check
       - run: npm run build
+        env:
+          VITE_AUTH_GOOGLE_ENABLED: ${{ vars.VITE_AUTH_GOOGLE_ENABLED || 'true' }}
+          VITE_AUTH_FACEBOOK_ENABLED: ${{ vars.VITE_AUTH_FACEBOOK_ENABLED || 'false' }}
         # ko cần bảo mật nên dùng .env.prod luôn
         # env:
           # VITE_SUPABASE_PROFILE: prod

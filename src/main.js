@@ -4,7 +4,7 @@ import dataUrl from '../lang-sen.geo.json?url';
 import satelliteUrl from '../assets/sentinel.png';
 import { project, readMap, unproject } from './map.js';
 import { readPlaces } from './places.js';
-import { buildLandscape } from './landscape.js';
+import { completeLandscape, createLandscapeSkeleton } from './landscape.js';
 import { loadHeritageAssets } from './heritage-assets.js';
 import { readArrival } from './arrival.js';
 import { createVisitors } from './visitors.js';
@@ -23,6 +23,7 @@ const viewButtons = [...document.querySelectorAll('[data-view]')];
 $('#download').href = dataUrl;
 $('#info').onclick = () => about.showModal();
 const clamp = T.MathUtils.clamp;
+const yieldFrame = () => new Promise(resolve => requestAnimationFrame(() => resolve()));
 
 async function start() {
   const satellite = new Image();
@@ -53,10 +54,20 @@ async function start() {
   sun.shadow.camera.updateProjectionMatrix(); sun.shadow.mapSize.set(2048, 2048);
   sun.shadow.normalBias = .12;
   scene.add(sun);
-  const heritageAssets = await loadHeritageAssets(renderer);
-  const landscape = buildLandscape(scene, renderer, map, satellite, arrival, heritageAssets);
-  const visitors = createVisitors(scene, arrival);
-  const people = createPeople(scene,map);
+  const heritageAssetsReady=loadHeritageAssets(renderer,message=>{
+    status.textContent=`Đang mở bản đồ · ${message.toLowerCase()}…`;
+  });
+  const landscape=createLandscapeSkeleton(scene,renderer,map,satellite,arrival);
+  renderer.setSize(canvas.clientWidth,canvas.clientHeight,false);
+  camera.aspect=canvas.clientWidth/canvas.clientHeight;
+  camera.updateProjectionMatrix();
+  camera.position.set(50,177,-125);
+  camera.lookAt(-50,0,27);
+  renderer.render(scene,camera);
+  await yieldFrame();
+  status.classList.add('compact');
+  status.textContent='Đã mở khung cảnh · đang tải chi tiết công trình…';
+  let visitors={update(){}},people={update(){}};
   const orbit = new OrbitControls(camera, canvas);
   orbit.enablePan = false; orbit.minDistance = 25; orbit.maxDistance = 520;
   orbit.maxPolarAngle = Math.PI * .46;
@@ -367,6 +378,20 @@ async function start() {
     if (!dirty&&!tick) return;
     renderer.render(scene, camera);
     if(dirty) drawHUD(); dirty = false;
+  });
+  await yieldFrame();
+  visitors=createVisitors(scene,arrival);
+  dirty=true;
+  await yieldFrame();
+  people=createPeople(scene,map);
+  dirty=true;
+  const heritageAssets=await heritageAssetsReady;
+  await completeLandscape(scene,map,heritageAssets,landscape,{
+    yieldFrame,
+    onProgress(message){
+      status.textContent=`Đã mở khung cảnh · đang dựng ${message.toLowerCase()}…`;
+      dirty=true;
+    }
   });
   status.hidden = true;
 }

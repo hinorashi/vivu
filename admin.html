@@ -22,8 +22,8 @@
         <h1>Đăng nhập quản trị</h1>
         <p>Trang này chạy trên GitHub Pages nhưng quyền duyệt vẫn được kiểm tra bằng RLS trên Supabase.</p>
         <div>
-          <button type="button" data-auth="google">Google</button>
-          <button type="button" data-auth="facebook">Facebook</button>
+          <button type="button" data-auth="google" hidden>Google</button>
+          <button type="button" data-auth="facebook" hidden>Facebook</button>
         </div>
       </section>
       <section id="admin-denied" class="notice" hidden>
@@ -43,8 +43,7 @@
           <button id="refresh-admin" type="button">↻ Tải lại</button>
         </div>
         <nav class="admin-tabs" aria-label="Quản trị">
-          <button type="button" data-view="feedback" aria-current="page">Hàng chờ · <span id="feedback-count">0</span></button>
-          <button type="button" data-view="comments">Bình luận · <span id="comment-count">0</span></button>
+          <button type="button" data-view="feedback" aria-current="page">Góp ý & bình luận · <span id="feedback-count">0</span></button>
           <button type="button" data-view="dashboard">Dashboard</button>
         </nav>
         <p id="admin-status" role="status">Đang tải dữ liệu…</p>

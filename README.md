@@ -27,12 +27,12 @@ Script chỉ dừng process đang listen chính xác port đó.
 
 ## Góp ý trực tiếp trong cảnh 3D
 
-Góp ý là một lớp tương tác trong bản đồ, không phải form tách biệt. Khách chưa đăng nhập có thể đọc các ghim và bình luận đã duyệt. Người dùng đăng nhập qua Google hoặc Facebook có thể:
+Góp ý là một lớp tương tác trong bản đồ, không phải form tách biệt. Khách chưa đăng nhập có thể đọc các ghim và bình luận đã duyệt khi tính năng được bật. Người dùng đăng nhập qua OAuth provider đang được bật trong môi trường có thể:
 
 1. Bấm **Góp ý** để đọc góp ý hệ thống hoặc thảo luận đã duyệt.
 2. Nút **Ghim góp ý trên bản đồ** ở khu thông tin mở form cho địa điểm Vi Vu đang chọn và tự gắn `place_id`.
 3. Trong panel góp ý, bấm **Góp ý trên bản đồ** để chuyển chuột thành pin nhấp nháy rồi chọn trực tiếp một tọa độ trong cảnh 3D.
-4. Bấm nhãn loại góp ý để chọn; bấm lại để bỏ chọn. Không chọn loại nào được lưu thành `Góp ý chung`.
+4. Bấm nhãn loại góp ý để chọn; bấm lại để bỏ chọn. Có thể chọn `Đề xuất`, báo thiếu/sai vị trí, sai mô hình, nguồn hoặc lỗi sử dụng. Không chọn loại nào được lưu thành `Góp ý chung`.
 5. Thêm mô tả, chọn công khai/riêng và tùy chọn ẩn danh. Nội dung không ẩn danh hiển thị `tên (email)` bằng snapshot tại thời điểm gửi. Khi ẩn danh, snapshot công khai chỉ chứa bí danh và giao diện hiển thị dạng `Bí danh (ẩn danh)`; bí danh cũng được lưu trong hồ sơ để tái sử dụng.
 6. Trả lời một thread; bình luận mới cũng chờ duyệt để tránh spam và ngôn từ không phù hợp. Tác giả có thể xóa mềm góp ý hoặc bình luận của mình; nội dung biến khỏi giao diện nhưng vẫn hiện trong nhật ký quản trị.
 
@@ -63,7 +63,7 @@ Nên dùng **hai Supabase project riêng**, mỗi project chỉ được fronten
 
    `db:push:dev` và `db:push:prod` đọc Project URL từ `.env.dev`/`.env.prod`, tự liên kết đúng project rồi chạy `db push --remote`. Hai lệnh không ghi đè cấu hình môi trường của nhau; lệnh sau thay project liên kết cục bộ. Có thể truyền cờ CLI như `npm run db:push:dev -- --dry-run`. Lệnh `npm run db:push` vẫn dùng project đang liên kết gần nhất. Nếu cố ý dùng local stack, chạy `npx supabase start` rồi `npx supabase db push`. Migration vẫn nằm trong `supabase/migrations/` và có lịch sử áp dụng trong database.
 5. Trong **Authentication → URL Configuration** của từng project, thêm URL GitHub Pages và URL phát triển vào Redirect URLs. Site URL production nên là URL trang chủ chính thức.
-6. Bật Google/Facebook trong **Authentication → Providers**, lưu Client Secret chỉ trong Supabase Dashboard. Cấu hình từng provider theo các mục bên dưới.
+6. Chỉ bật các OAuth provider đang sẵn sàng trong **Authentication → Providers**, lưu Client Secret chỉ trong Supabase Dashboard. Trạng thái nút frontend được điều khiển độc lập bằng `VITE_AUTH_GOOGLE_ENABLED` và `VITE_AUTH_FACEBOOK_ENABLED`; mặc định Google bật, Facebook tắt.
 7. Đăng nhập tài khoản quản trị một lần qua [trang admin](./admin.html). Nếu chưa có quyền, trang sẽ hiện email + UUID của phiên hiện tại và nút copy lệnh cấp quyền đúng profile.
 8. Trong terminal local, cấp quyền bằng email:
 
@@ -75,7 +75,9 @@ Nên dùng **hai Supabase project riêng**, mỗi project chỉ được fronten
 
    Có thể thu hồi bằng cách thêm `--remove`. URL được đọc từ `.env.dev` hoặc `.env.prod`; script bắt buộc profile và từ chối schema không khớp. Secret key chỉ tồn tại trong process terminal hiện tại; đừng đặt vào `.env.dev`, `.env.prod`, `VITE_*`, commit hoặc GitHub Variables.
 
-9. Khi deploy GitHub Pages, tạo repository variables `VITE_SUPABASE_URL` và `VITE_SUPABASE_PUBLISHABLE_KEY` cho project production. [Workflow](./.github/workflows/deploy.yml) cố định `VITE_SUPABASE_PROFILE=prod` và `VITE_SUPABASE_SCHEMA=vivu_prod` cho bản build.
+9. Khi deploy GitHub Pages, tạo repository variables `VITE_SUPABASE_URL` và `VITE_SUPABASE_PUBLISHABLE_KEY` cho project production. Tùy chọn tạo `VITE_AUTH_GOOGLE_ENABLED` hoặc `VITE_AUTH_FACEBOOK_ENABLED` (`true`/`false`) để đổi provider được hiển thị; nếu không đặt, workflow dùng Google bật và Facebook tắt. Profile/schema production được đọc từ `.env.prod`.
+
+Khi cả hai biến auth provider đều là `false`, frontend ẩn toàn bộ nút, marker, panel góp ý và không kết nối lớp feedback của Supabase. Vi Vu không tự chuyển sang anonymous sign-in: Supabase hiện tắt anonymous sign-ins, còn RLS/schema yêu cầu người dùng đã xác thực và `author_id` thuộc `profiles`; bật ghi anonymous sẽ cần thiết kế quota, chính sách dữ liệu và luồng xóa tài khoản riêng.
 
 Có thể chạy wizard PowerShell để đi qua toàn bộ Facebook/Supabase/GitHub setup:
 
@@ -157,7 +159,7 @@ Publishable key thiết kế để dùng ở browser và được RLS bảo vệ
 
 #### Các biến Supabase: biến nào thực sự cần?
 
-Kiến trúc Vi Vu hiện tại là **GitHub Pages → Supabase REST/Auth/Realtime trực tiếp**, không có backend riêng. Frontend chỉ cần bốn biến, trong đó hai biến profile/schema là cặp cố định theo mode:
+Kiến trúc Vi Vu hiện tại là **GitHub Pages → Supabase REST/Auth/Realtime trực tiếp**, không có backend riêng. Frontend cần bốn biến Supabase, trong đó hai biến profile/schema là cặp cố định theo mode; hai biến auth provider bên dưới là tùy chọn:
 
 | Biến | Cần trong Vi Vu hiện tại? | Ghi chú bảo mật |
 |---|---:|---|
@@ -165,6 +167,8 @@ Kiến trúc Vi Vu hiện tại là **GitHub Pages → Supabase REST/Auth/Realti
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Có | Khóa công khai, được quyền Postgres `anon`/`authenticated` và RLS giới hạn. Có thể xuất hiện trong bundle trình duyệt. |
 | `VITE_SUPABASE_PROFILE` | Có | `dev` hoặc `prod`; phải khớp mode Vite. |
 | `VITE_SUPABASE_SCHEMA` | Có | `vivu_dev` hoặc `vivu_prod`; cấu hình không khớp profile sẽ dừng build/runtime. |
+| `VITE_AUTH_GOOGLE_ENABLED` | Có | `true` bật nút đăng nhập Google; mặc định `true`. |
+| `VITE_AUTH_FACEBOOK_ENABLED` | Có | `true` bật nút đăng nhập Facebook; mặc định `false`. Giá trị chỉ hiện nút, không thay thế việc bật provider trong Supabase Dashboard. |
 | `SUPABASE_SECRET_KEY` / `service_role` | Không | Bypass RLS, chỉ dùng ở server, Edge Function hoặc job mà bạn hoàn toàn kiểm soát. Không đặt trong `VITE_*`, GitHub Pages bundle hay GitHub Variables. |
 | `SUPABASE_JWKS_URL` | Không | URL công khai chứa khóa xác minh JWT; chỉ cần khi một backend riêng tự verify JWT. Supabase client hiện đã nhận, refresh và gửi JWT; Supabase REST/Auth/Realtime tự xác minh. |
 | Google/Facebook Client Secret | Không ở frontend | Chỉ lưu trong Supabase **Authentication → Providers**. OAuth Client ID/App ID là thông tin công khai, nhưng trong luồng hiện tại frontend không cần chúng vì Supabase quản lý OAuth. |

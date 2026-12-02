@@ -3,8 +3,9 @@ import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { readTreeSites, roadWidth, selectCanopy } from './map.js';
 import canopy from '../assets/canopy.json';
 import { paintArrival } from './arrival.js';
-import { drawHeritage, drawVillage } from './heritage.js';
+import { drawHeritage, drawVillageStages } from './heritage.js';
 import { createGroundGeometry } from './models/water.js';
+import { readWalkways } from './walkways.js';
 import { entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, stadiumSite } from './village-layout.js';
 
 function randomSource(seed) {
@@ -84,7 +85,7 @@ function roofOf(ring, height) {
   return g;
 }
 
-export function buildLandscape(scene, renderer, map, satellite, arrival, heritageAssets) {
+function createLandscapeSurface(scene, renderer, map, satellite, arrival) {
   const { left, right, top, bottom, features } = map;
   if (map.bbox.some((value, i) => value !== canopy.bbox[i])
     || satellite.naturalWidth !== canopy.rgbSize[0] || satellite.naturalHeight !== canopy.rgbSize[1]) {
@@ -102,30 +103,28 @@ export function buildLandscape(scene, renderer, map, satellite, arrival, heritag
     new T.MeshLambertMaterial({ map: texture }));
   ground.receiveShadow = true;
   scene.add(ground);
+  return {canvas,texture};
+}
 
-  const groups = new Map(), rand = randomSource(91);
-  function group(color, g) {
-    if (!groups.has(color)) groups.set(color, []);
-    g.deleteAttribute('uv');
-    groups.get(color).push(g);
+function drawSkeletonBuildings(scene,features) {
+  const group=new T.Group();
+  group.name='landscape-skeleton';
+  for(const f of features.filter(f=>f.kind==='building')){
+    const xs=f.points[0].map(p=>p[0]),zs=f.points[0].map(p=>p[1]);
+    const width=Math.max(...xs)-Math.min(...xs),depth=Math.max(...zs)-Math.min(...zs);
+    const mesh=new T.Mesh(new T.BoxGeometry(Math.max(.1,width),3,Math.max(.1,depth)),
+      new T.MeshLambertMaterial({color:'#bca786'}));
+    mesh.name=f.id;
+    mesh.position.set((Math.max(...xs)+Math.min(...xs))/2,1.5,(Math.max(...zs)+Math.min(...zs))/2);
+    mesh.castShadow=mesh.receiveShadow=true;
+    group.add(mesh);
   }
-  for (const f of features.filter(f => f.kind === 'building')) {
-    if (drawHeritage(f, scene, heritageAssets)) continue;
-    const ring = f.points[0], height = 2.9 + rand() * 1.5;
-    const shape = new T.Shape(ring.slice(0, -1).map(([x, z]) => new T.Vector2(x, -z)));
-    const wall = new T.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false }).rotateX(-Math.PI / 2);
-    group('#e5cda6', wall);
-    const roof = roofOf(ring, height);
-    if (roof) group(f.id === 'way/241936043' ? '#a78550' : rand() > .5 ? '#b38561' : '#b59672', roof);
-    else group('#aa896e', new T.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(0, height + .02, 0));
-  }
-  const walkways=drawVillage(scene,map,heritageAssets);
-  for (const [color, geometries] of groups) {
-    const mesh = new T.Mesh(mergeGeometries(geometries), new T.MeshLambertMaterial({ color, side: T.DoubleSide }));
-    mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
-    geometries.forEach(g => g.dispose());
-  }
+  scene.add(group);
+  return group;
+}
 
+function drawTrees(scene,map,walkways,rand) {
+  const {features}=map;
   const trees=readTreeSites(features).map(tree=>[...tree.position,tree.height]);
   const mappedTrees=trees.concat(gardenPlants.map(p=>[...p.position,p.height]));
   const fountainTrees=fountainSite.trees.concat(entranceGarden.trees,memorialGarden.trees,lotusSite.trees)
@@ -147,8 +146,71 @@ export function buildLandscape(scene, renderer, map, satellite, arrival, heritag
   });
   leaves.castShadow = trunks.castShadow = true;
   scene.add(trunks, leaves);
-  return { canvas, setSatellite(enabled) {
-    paintMap(canvas, map, enabled ? satellite : null, arrival);
-    texture.needsUpdate = true;
-  } };
+}
+
+export function createLandscapeSkeleton(scene, renderer, map, satellite, arrival) {
+  const {features}=map,{canvas,texture}=createLandscapeSurface(scene,renderer,map,satellite,arrival);
+  const skeleton=drawSkeletonBuildings(scene,features);
+  drawTrees(scene,map,readWalkways(map),randomSource(91));
+  return {
+    canvas,
+    skeleton,
+    ready:false,
+    setSatellite(enabled) {
+      paintMap(canvas,map,enabled?satellite:null,arrival);
+      texture.needsUpdate=true;
+    }
+  };
+}
+
+export async function completeLandscape(scene,map,heritageAssets,landscape,{yieldFrame,onProgress=()=>{}}={}) {
+  const {features}=map,groups=new Map(),rand=randomSource(91);
+  function group(color, g) {
+    if (!groups.has(color)) groups.set(color, []);
+    g.deleteAttribute('uv');
+    groups.get(color).push(g);
+  }
+  for (const f of features.filter(f => f.kind === 'building')) {
+    if (drawHeritage(f, scene, heritageAssets)) {
+      const placeholder=landscape.skeleton.getObjectByName(f.id);
+      if(placeholder){
+        placeholder.geometry.dispose();
+        landscape.skeleton.remove(placeholder);
+      }
+      if(yieldFrame) await yieldFrame();
+      continue;
+    }
+    if(landscape.skeleton.getObjectByName(f.id)) continue;
+    const ring = f.points[0], height = 2.9 + rand() * 1.5;
+    const shape = new T.Shape(ring.slice(0, -1).map(([x, z]) => new T.Vector2(x, -z)));
+    const wall = new T.ExtrudeGeometry(shape, { depth: height, bevelEnabled: false }).rotateX(-Math.PI / 2);
+    group('#e5cda6', wall);
+    const roof = roofOf(ring, height);
+    if (roof) group(f.id === 'way/241936043' ? '#a78550' : rand() > .5 ? '#b38561' : '#b59672', roof);
+    else group('#aa896e', new T.ShapeGeometry(shape).rotateX(-Math.PI / 2).translate(0, height + .02, 0));
+  }
+  const village=drawVillageStages(scene,map,heritageAssets);
+  let stage;
+  do {
+    stage=village.next();
+    if(!stage.done){
+      onProgress(stage.value);
+      if(yieldFrame) await yieldFrame();
+    }
+  } while(!stage.done);
+  for (const [color, geometries] of groups) {
+    const mesh = new T.Mesh(mergeGeometries(geometries), new T.MeshLambertMaterial({ color, side: T.DoubleSide }));
+    mesh.castShadow = mesh.receiveShadow = true; scene.add(mesh);
+    geometries.forEach(g => g.dispose());
+  }
+  landscape.ready=true;
+  return landscape;
+}
+
+export function buildLandscape(scene,renderer,map,satellite,arrival,heritageAssets) {
+  const landscape=createLandscapeSkeleton(scene,renderer,map,satellite,arrival);
+  const completion=completeLandscape(scene,map,heritageAssets,landscape);
+  if(!landscape.ready) throw new Error('Bản dựng đồng bộ chưa hoàn tất.');
+  completion.catch(error=>console.error(error));
+  return landscape;
 }

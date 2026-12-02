@@ -1,11 +1,7 @@
 export const visibleStatuses = new Set(['approved', 'resolved']);
 
 export function toggleVisibleStatus(status) {
-  return visibleStatuses.has(status) ? 'pending' : 'approved';
-}
-
-export function toggleHiddenStatus(status) {
-  return status === 'rejected' ? 'pending' : 'rejected';
+  return visibleStatuses.has(status) ? 'rejected' : 'approved';
 }
 
 export function toggleResolvedStatus(status) {

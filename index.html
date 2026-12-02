@@ -20,7 +20,7 @@
     <header>
       <div class="brand"><img src="./lotus.svg" width="38" height="38" alt=""><b>Vi Vu</b></div>
       <span class="collection">TẬP BẢN ĐỒ DI SẢN</span>
-      <button id="feedback-general-link" class="feedback-nav" type="button">Góp ý</button>
+      <button id="feedback-general-link" class="feedback-nav" type="button" hidden>Góp ý</button>
       <div id="header-session" class="header-session" tabindex="0" aria-label="Tài khoản đã đăng nhập" hidden>
         <span id="header-greeting" class="header-greeting"></span>
         <button id="header-logout" class="header-logout" type="button">Đăng xuất</button>
@@ -43,19 +43,19 @@
           <a id="photo-link" target="_blank" rel="noopener noreferrer" hidden>Mở ảnh gốc ↗</a>
           <a id="tour-link" target="vivu-vr360" rel="noreferrer" title="Trong tab 360°, bấm “Bắt đầu tham quan” rồi bấm lại link này để tới đúng điểm" hidden>Xem 360° ↗</a>
           <a id="source-link" target="_blank" rel="noopener noreferrer" hidden>Nguồn tham khảo ↗</a></div>
-          <button id="place-feedback-link" type="button">Góp ý về địa điểm này →</button>
+          <button id="place-feedback-link" type="button" hidden>Góp ý về địa điểm này →</button>
           <details id="place-references"><summary id="reference-summary">Nguồn đối chiếu</summary><ul id="reference-list"></ul></details>
         </aside>
         <div class="arrival-tools">
           <button id="arrival-view" disabled aria-pressed="false">↗ Tuyến từ QL46</button>
           <button id="traffic" disabled aria-pressed="true">Ⅱ Cảnh vật tĩnh</button>
-          <button id="map-feedback-link" type="button">＋ Ghim góp ý trên bản đồ</button>
+          <button id="map-feedback-link" type="button" hidden>＋ Ghim góp ý trên bản đồ</button>
           <small><i></i> Đường vào khu di tích</small>
         </div>
       </section>
       <div class="compass" aria-label="La bàn"><b>B</b><svg id="needle" viewBox="0 0 36 42"><path fill="#935534" d="m18 2 6 20-6-3Z"/><path fill="#bf7c52" d="m18 2-6 20 6-3Z"/><path fill="#8a9686" d="m18 40-6-18 6-3Z"/><path fill="#526452" d="m18 40 6-18-6-3Z"/></svg></div>
       <div id="markers" aria-label="Điểm tham quan"></div>
-      <div id="feedback-markers" aria-label="Góp ý công khai trên bản đồ"></div>
+      <div id="feedback-markers" aria-label="Góp ý công khai trên bản đồ" hidden></div>
       <div id="feedback-cursor-pin" class="feedback-cursor-pin" aria-hidden="true" hidden><span></span></div>
       <div id="road-labels" aria-label="Tuyến vào khu di tích" hidden><canvas id="route-ink" aria-hidden="true"></canvas></div>
       <div class="inset">

@@ -1,4 +1,8 @@
-import { supabaseClientOptions, supabaseConfig as config } from './supabase-config.js';
+import {
+  authProviders,
+  supabaseClientOptions,
+  supabaseConfig as config
+} from './supabase-config.js';
 
 const $ = selector => document.querySelector(selector);
 let client;
@@ -13,6 +17,10 @@ async function render() {
   const authenticated = Boolean(session);
   $('#deletion-login').hidden = authenticated;
   $('#deletion-confirm').hidden = !authenticated;
+  if (!authenticated && authProviders.length === 0) {
+    $('#deletion-login h2').textContent = 'Đăng nhập tạm thời không khả dụng';
+    $('#deletion-login p').textContent = 'Chưa có nhà cung cấp xác thực nào được bật. Liên hệ quản trị viên nếu bạn cần xóa dữ liệu.';
+  }
   if (authenticated) {
     $('#deletion-identity').textContent = `Đang đăng nhập: ${session.user.user_metadata?.full_name || session.user.email || session.user.id}`;
   }
@@ -36,12 +44,16 @@ async function init() {
   );
   const result = await client.auth.getSession();
   session = result.data.session;
+  document.querySelectorAll('[data-auth]').forEach(button => {
+    button.hidden = !authProviders.includes(button.dataset.auth);
+  });
   client.auth.onAuthStateChange((_event, nextSession) => {
     session = nextSession;
     render();
   });
   document.querySelectorAll('[data-auth]').forEach(button => {
     button.onclick = async () => {
+      if (!authProviders.includes(button.dataset.auth)) return;
       const { error } = await client.auth.signInWithOAuth({
         provider: button.dataset.auth,
         options: { redirectTo: new URL('./data-deletion.html', location.href).href }

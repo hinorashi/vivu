@@ -11,6 +11,7 @@ export const feedbackVisibilities = [
 
 export const feedbackCategories = [
   { id: 'general', label: 'Góp ý chung' },
+  { id: 'suggestion', label: 'Đề xuất' },
   { id: 'missing', label: 'Thiếu địa điểm' },
   { id: 'position', label: 'Sai vị trí' },
   { id: 'model', label: 'Sai mô hình' },
@@ -111,4 +112,13 @@ export function publicAuthorName(item) {
     || 'Người dùng Vi Vu';
   const email = item.author_email?.trim();
   return email ? `${name} (${email})` : name;
+}
+
+export function mergeOwnPendingFeedback(publicItems, ownItems) {
+  const items = new Map(publicItems.map(item => [item.id, item]));
+  for (const item of ownItems) {
+    if (item.status === 'pending' && !items.has(item.id)) items.set(item.id, item);
+  }
+  return [...items.values()].sort((a, b) =>
+    new Date(b.created_at).valueOf() - new Date(a.created_at).valueOf());
 }

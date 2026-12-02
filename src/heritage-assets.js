@@ -6,18 +6,21 @@ import thatchUrl from '../assets/thatch-roof.jpg';
 import bambooUrl from '../assets/bamboo-weave.jpg';
 import tileUrl from '../assets/clay-roof.jpg';
 
-export async function loadHeritageAssets(renderer) {
+export async function loadHeritageAssets(renderer,onProgress=()=>{}) {
   const gltf = new GLTFLoader(), images = new T.TextureLoader();
   const load = (loader, url, label) => loader.loadAsync(url).catch(error => {
     throw new Error(`Không tải được ${label}.`, { cause: error });
   });
-  const [panel, pot, thatch, bamboo, tile] = await Promise.all([
-    load(gltf, panelUrl, 'mẫu phên tre'),
-    load(gltf, potUrl, 'mẫu chậu cây'),
+  onProgress('Đang tải vật liệu kiến trúc');
+  const [thatch, bamboo, tile] = await Promise.all([
     load(images, thatchUrl, 'vật liệu mái tranh'),
     load(images, bambooUrl, 'vật liệu vách tre'),
     load(images, tileUrl, 'vật liệu mái ngói')
   ]);
+  onProgress('Đang tải mẫu chậu cây');
+  const pot = await load(gltf, potUrl, 'mẫu chậu cây');
+  onProgress('Đang tải mẫu phên tre');
+  const panel = await load(gltf, panelUrl, 'mẫu phên tre');
   for (const texture of [thatch, bamboo, tile]) {
     texture.colorSpace = T.SRGBColorSpace;
     texture.wrapS = texture.wrapT = T.RepeatWrapping;

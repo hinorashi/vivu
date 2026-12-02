@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   FeedbackValidationError,
+  feedbackCategories,
+  mergeOwnPendingFeedback,
   moderateFeedback,
   publicAuthorName,
   publicFeedbackTarget,
@@ -68,4 +70,15 @@ test('public author labels show email but keep anonymous identity private', () =
     author_email: 'real@example.com',
     author: { display_name: 'Tên thật' }
   }), 'Bí danh 1 (ẩn danh)');
+});
+
+test('merges only pending feedback owned by the current user without duplicates', () => {
+  const approved = { id: 'public', status: 'approved', created_at: '2026-12-01' };
+  const pending = { id: 'own', status: 'pending', created_at: '2026-12-02' };
+  const duplicate = { id: 'public', status: 'pending', created_at: '2026-12-03' };
+  assert.deepEqual(
+    mergeOwnPendingFeedback([approved], [pending, duplicate, { id: 'ignored', status: 'approved' }]).map(item => item.id),
+    ['own', 'public']
+  );
+  assert.ok(feedbackCategories.some(item => item.id === 'suggestion' && item.label === 'Đề xuất'));
 });

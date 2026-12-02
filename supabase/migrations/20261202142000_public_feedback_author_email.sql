@@ -11,13 +11,17 @@ begin
     return new;
   end if;
 
-  select
-    coalesce(profile.display_name, 'Người dùng Vi Vu'),
-    users.email
-  into new.author_name, new.author_email
-  from auth.users users
-  left join public.profiles profile on profile.id = users.id
-  where users.id = new.author_id;
+  execute format(
+    'select coalesce(display_name, $1) from %I.profiles where id = $2',
+    TG_TABLE_SCHEMA
+  )
+  into new.author_name
+  using 'Người dùng Vi Vu', new.author_id;
+
+  select email
+  into new.author_email
+  from auth.users
+  where id = new.author_id;
 
   return new;
 end;
@@ -54,7 +58,7 @@ begin
         set author_name = coalesce(profile.display_name, 'Người dùng Vi Vu'),
             author_email = users.email
         from auth.users users
-        left join public.profiles profile on profile.id = users.id
+        left join %1$I.profiles profile on profile.id = users.id
         where item.author_id = users.id
           and item.is_anonymous = false
       $sql$,
@@ -66,7 +70,7 @@ begin
         set author_name = coalesce(profile.display_name, 'Người dùng Vi Vu'),
             author_email = users.email
         from auth.users users
-        left join public.profiles profile on profile.id = users.id
+        left join %1$I.profiles profile on profile.id = users.id
         where item.author_id = users.id
           and item.is_anonymous = false
       $sql$,
@@ -104,6 +108,23 @@ begin
         before insert or update of author_id, is_anonymous
         on %1$I.feedback_comments
         for each row execute function public.set_feedback_author_email()
+      $sql$,
+      target_schema
+    );
+    execute format(
+      'drop policy if exists "Public profiles are readable" on %1$I.profiles',
+      target_schema
+    );
+    execute format(
+      'drop policy if exists "Users read own profile" on %1$I.profiles',
+      target_schema
+    );
+    execute format(
+      $sql$
+        create policy "Users read own profile"
+        on %1$I.profiles for select
+        to authenticated
+        using (id = auth.uid() or %1$I.is_feedback_admin())
       $sql$,
       target_schema
     );

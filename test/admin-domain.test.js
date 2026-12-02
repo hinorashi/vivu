@@ -3,17 +3,15 @@ import assert from 'node:assert/strict';
 import {
   adminAuthorName,
   groupCommentsByFeedback,
-  toggleHiddenStatus,
   toggleResolvedStatus,
   toggleVisibleStatus
 } from '../src/admin-domain.js';
 
 test('admin visibility and resolution controls toggle both ways', () => {
   assert.equal(toggleVisibleStatus('pending'), 'approved');
-  assert.equal(toggleVisibleStatus('approved'), 'pending');
-  assert.equal(toggleVisibleStatus('resolved'), 'pending');
-  assert.equal(toggleHiddenStatus('approved'), 'rejected');
-  assert.equal(toggleHiddenStatus('rejected'), 'pending');
+  assert.equal(toggleVisibleStatus('approved'), 'rejected');
+  assert.equal(toggleVisibleStatus('resolved'), 'rejected');
+  assert.equal(toggleVisibleStatus('rejected'), 'approved');
   assert.equal(toggleResolvedStatus('approved'), 'resolved');
   assert.equal(toggleResolvedStatus('resolved'), 'approved');
 });

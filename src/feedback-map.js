@@ -3,10 +3,15 @@ import { project, unproject } from './map.js';
 import {
   FeedbackValidationError,
   feedbackCategories,
+  mergeOwnPendingFeedback,
   publicAuthorName,
   validateFeedback
 } from './feedback-domain.js';
-import { supabaseClientOptions, supabaseConfig as config } from './supabase-config.js';
+import {
+  authProviders,
+  supabaseClientOptions,
+  supabaseConfig as config
+} from './supabase-config.js';
 import { supabaseErrorMessage } from './supabase-error.js';
 
 const $ = selector => document.querySelector(selector);
@@ -70,9 +75,19 @@ export function createFeedbackMap({
   const projected = new Vector3();
   const ground = new Plane(new Vector3(0, 1, 0), 0);
   const enabled = Boolean(config.url && config.key);
+  const feedbackAvailable = authProviders.length > 0;
+  for (const selector of [
+    '#feedback-general-link',
+    '#map-feedback-link',
+    '#place-feedback-link',
+    '#feedback-markers'
+  ]) {
+    const element = $(selector);
+    if (element) element.hidden = !feedbackAvailable;
+  }
 
   async function connect() {
-    if (!enabled) return;
+    if (!enabled || !feedbackAvailable) return;
     const { createClient } = await import('@supabase/supabase-js');
     state.client = createClient(
       config.url,
@@ -88,7 +103,7 @@ export function createFeedbackMap({
     await loadAnonymousName();
     state.client.auth.onAuthStateChange((_event, session) => {
       state.session = session;
-      loadAnonymousName().then(() => {
+      Promise.all([loadAnonymousName(), loadFeedback()]).then(() => {
         renderPanel();
         if (session) restoreAuthReturn();
       });
@@ -132,19 +147,33 @@ export function createFeedbackMap({
 
   async function loadFeedback() {
     if (!state.client) return;
-    const { data, error } = await state.client
+    const publicQuery = state.client
       .from('feedback')
       .select('id,scope,place_id,latitude,longitude,category,title,body,status,is_anonymous,anonymous_name,author_name,author_email,author_id,created_at')
       .eq('visibility', 'public')
       .in('status', ['approved', 'resolved'])
       .order('created_at', { ascending: false })
       .limit(250);
-    if (error) {
+    const ownQuery = state.session
+      ? state.client
+        .from('feedback')
+        .select('id,scope,place_id,latitude,longitude,category,title,body,visibility,status,is_anonymous,anonymous_name,author_name,author_email,author_id,created_at')
+        .eq('author_id', state.session.user.id)
+        .eq('status', 'pending')
+        .order('created_at', { ascending: false })
+        .limit(50)
+      : null;
+    const [publicResult, ownResult] = await Promise.all([
+      publicQuery,
+      ownQuery ?? Promise.resolve({ data: [], error: null })
+    ]);
+    if (publicResult.error || ownResult.error) {
+      const error = publicResult.error || ownResult.error;
       console.error(error);
       showNotice(`Không tải được góp ý: ${supabaseErrorMessage(error)}`, true);
       return;
     }
-    state.feedback = data ?? [];
+    state.feedback = mergeOwnPendingFeedback(publicResult.data ?? [], ownResult.data ?? []);
     if (state.selected && !state.feedback.some(item => item.id === state.selected.id)) {
       state.selected = null;
       state.view = 'feed';
@@ -158,7 +187,7 @@ export function createFeedbackMap({
   function buildGroups() {
     state.groups.clear();
     for (const feedback of state.feedback) {
-      if (feedback.scope === 'system') continue;
+      if (feedback.scope === 'system' || feedback.status === 'pending') continue;
       const key = feedback.scope === 'place'
         ? `place:${feedback.place_id}`
         : `location:${Number(feedback.latitude).toFixed(5)},${Number(feedback.longitude).toFixed(5)}`;
@@ -179,7 +208,8 @@ export function createFeedbackMap({
     for (const group of state.groups.values()) {
       if (!group.position) continue;
       const button = document.createElement('button');
-      button.className = `feedback-marker ${categoryClass(group.items[0].category)}`;
+      const resolved = group.items.every(item => item.status === 'resolved');
+      button.className = `feedback-marker ${resolved ? 'feedback-resolved' : 'feedback-pending'}`;
       button.type = 'button';
       button.title = group.items.length > 1
         ? `${group.items.length} góp ý tại vị trí này`
@@ -193,7 +223,7 @@ export function createFeedbackMap({
   }
 
   function update() {
-    markerLayer.hidden = !state.visible;
+    markerLayer.hidden = !feedbackAvailable || !state.visible;
     if (!state.visible) {
       if (!state.picking) cursorPin.hidden = true;
       return;
@@ -224,6 +254,7 @@ export function createFeedbackMap({
   }
 
   function openGroup(group) {
+    if (!feedbackAvailable) return;
     if (group.items.length === 1) {
       openThread(group.items[0]);
       return;
@@ -236,6 +267,7 @@ export function createFeedbackMap({
   }
 
   function openFeed(scope = 'all') {
+    if (!feedbackAvailable) return;
     clearPreview();
     stopPicking();
     state.view = 'feed';
@@ -247,6 +279,7 @@ export function createFeedbackMap({
   }
 
   async function openThread(feedback) {
+    if (!feedbackAvailable) return;
     onFocusFeedback?.(feedback);
     clearPreview();
     stopPicking();
@@ -275,6 +308,7 @@ export function createFeedbackMap({
   }
 
   function openComposer(compose) {
+    if (!feedbackAvailable) return;
     if (compose.scope !== 'location') clearPreview();
     stopPicking();
     state.compose = compose;
@@ -284,10 +318,12 @@ export function createFeedbackMap({
   }
 
   function openPlace(place) {
+    if (!feedbackAvailable) return;
     openComposer({ scope: 'place', placeId: place.id, placeName: place.name });
   }
 
   function beginPick() {
+    if (!feedbackAvailable) return;
     closePanel();
     clearPreview();
     state.picking = true;
@@ -402,7 +438,7 @@ export function createFeedbackMap({
           </span>
           <strong>${escapeHtml(item.title)}</strong>
           <span class="feedback-excerpt">${escapeHtml(item.body)}</span>
-          <small>${escapeHtml(targetLabel(item))} · ${escapeHtml(publicName(item))} · ${escapeHtml(formatDate(item.created_at))}</small>
+          <small>${escapeHtml(targetLabel(item))} · ${escapeHtml(publicName(item))} · ${escapeHtml(formatDate(item.created_at))}${item.status === 'pending' ? ' · Chỉ bạn đang thấy' : ''}</small>
         </button>
         ${item.author_id === state.session?.user.id ? `<button class="feedback-delete-own" type="button" data-delete-feedback="${escapeHtml(item.id)}">Xóa góp ý</button>` : ''}
       </div>
@@ -464,12 +500,13 @@ export function createFeedbackMap({
         <div class="feedback-comments">${list}</div>
       </div>
       ${identity}
+      ${item.status === 'pending' ? '<p class="feedback-waiting">Góp ý này đang chờ kiểm duyệt. Bạn có thể bình luận sau khi được duyệt.</p>' : `
       <form id="feedback-comment-form" class="feedback-comment-form" ${state.session ? '' : 'hidden'}>
         <textarea name="body" rows="2" minlength="2" maxlength="2000" required placeholder="Bổ sung thông tin hoặc nguồn đối chiếu…"></textarea>
         <label class="feedback-anonymous"><input type="checkbox" name="anonymous"> Ẩn danh</label>
         <label class="feedback-alias" data-anonymous-field hidden>Bí danh<input name="anonymous_name" maxlength="60" value="${escapeHtml(state.anonymousName)}" placeholder="Tên hiển thị với cộng đồng"></label>
         <button class="primary feedback-submit" type="submit">${sendIcon} Gửi bình luận</button>
-      </form>
+      </form>`}
     `;
   }
 
@@ -481,17 +518,22 @@ export function createFeedbackMap({
   }
 
   function authButtons(action) {
-    return `
-      <div class="feedback-login">
-        <span>${escapeHtml(action)}</span>
+    const providers = {
+      google: `
         <button class="auth-google" type="button" data-feedback-auth="google">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285f4" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92a5.06 5.06 0 0 1-2.2 3.32v2.76h3.56c2.08-1.92 3.28-4.74 3.28-8.09Z"/><path fill="#34a853" d="M12 23c2.97 0 5.46-.98 7.28-2.66l-3.56-2.76c-.98.66-2.23 1.06-3.72 1.06-2.86 0-5.29-1.93-6.16-4.53H2.17v2.85A11 11 0 0 0 12 23Z"/><path fill="#fbbc05" d="M5.84 14.11A6.6 6.6 0 0 1 5.5 12c0-.73.12-1.44.34-2.11V7.04H2.17A11 11 0 0 0 1 12c0 1.78.43 3.46 1.17 4.96l3.67-2.85Z"/><path fill="#ea4335" d="M12 5.36c1.62 0 3.07.56 4.21 1.64l3.16-3.16A10.57 10.57 0 0 0 12 1 11 11 0 0 0 2.17 7.04l3.67 2.85C6.71 7.29 9.14 5.36 12 5.36Z"/></svg>
           Google
-        </button>
+        </button>`,
+      facebook: `
         <button class="auth-facebook" type="button" data-feedback-auth="facebook">
           <svg viewBox="0 0 24 24" aria-hidden="true"><path fill="currentColor" d="M13.7 22v-9h3l.45-3.5H13.7V7.27c0-1.01.28-1.7 1.73-1.7h1.85V2.44c-.32-.04-1.42-.13-2.7-.13-2.67 0-4.5 1.63-4.5 4.62V9.5H7.06V13h3.02v9h3.62Z"/></svg>
           Facebook
-        </button>
+        </button>`
+    };
+    return `
+      <div class="feedback-login">
+        <span>${escapeHtml(action)}</span>
+        ${authProviders.map(provider => providers[provider]).join('')}
       </div>`;
   }
 
@@ -756,6 +798,10 @@ export function createFeedbackMap({
   }
 
   async function signIn(provider) {
+    if (!authProviders.includes(provider)) {
+      showNotice('Nhà cung cấp đăng nhập này hiện đã được tắt.', true);
+      return;
+    }
     if (!enabled || !state.client) {
       showNotice('Chưa cấu hình Supabase; không thể đăng nhập.', true);
       return;
@@ -803,6 +849,7 @@ export function createFeedbackMap({
         author_id: state.session.user.id
       });
       if (error) throw error;
+      await loadFeedback();
       closePanel();
       showNotice(feedback.visibility === 'private'
         ? 'Đã gửi riêng cho quản trị viên.'
@@ -846,6 +893,7 @@ export function createFeedbackMap({
   }
 
   function categoryClass(category) {
+    if (category === 'suggestion') return 'feedback-yellow';
     if (category === 'missing') return 'feedback-orange';
     if (category === 'position') return 'feedback-blue';
     if (category === 'source') return 'feedback-purple';
