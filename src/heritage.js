@@ -90,7 +90,7 @@ export function* drawVillageStages(scene,map,assets) {
     place(createPondLawn(lawn.width,lawn.depth,lawn.seed),lawn.id,scene,...lawn.center,lawn.yaw);
   }
   for(const tree of westParkingSite.trees) {
-    place(createGardenTree(tree.species,tree.height,tree.seed),tree.id,scene,...tree.position);
+    place(createGardenTree(tree.species,tree.height,tree.seed),tree.id,scene,...tree.position,tree.yaw);
   }
   for(const vehicle of westParkingSite.parked) {
     const [width,depth]=vehicleSizes[vehicle.variant];

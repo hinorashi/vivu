@@ -77,7 +77,7 @@ Tự duyệt được cấu hình riêng theo schema trong bảng singleton `fee
 - User vẫn chỉ insert `pending`. Trigger `AFTER INSERT` server-side mới chuyển bài hoặc comment mới sang `approved` khi switch đang bật; client không thể ghi trực tiếp `approved` để bỏ qua RLS.
 - Trigger chỉ chạy cho bản ghi mới từ tài khoản đã đăng nhập. Bật/tắt không cập nhật nội dung cũ.
 - Khi auto-approve bật, frontend gửi `moderation_reasons` cùng bản ghi. Trigger Supabase tự duyệt khi mảng rỗng; nội dung nghi ngờ giữ `pending`.
-- Bộ lọc local chỉ dùng luật/regex JavaScript, không dependency, API hay gửi dữ liệu ra bên ngoài. Các tín hiệu hiện tại là tục tĩu/xúc phạm, link/quảng cáo và chuỗi vô nghĩa.
+- Bộ lọc local chỉ dùng luật/regex JavaScript, không dependency, API hay gửi dữ liệu ra bên ngoài. Từ điển tiếng Việt duy nhất ở `bad-words-filter/vi.json`; các định dạng TXT trùng đã loại bỏ. Tín hiệu còn lại là link/quảng cáo và chuỗi vô nghĩa.
 - Tín hiệu moderation không phải án phạt: không tự đổi sang `rejected`, không xóa và không có quyết định ngữ nghĩa tự động. Human-in-the-loop là admin duyệt/ẩn/xóa sau khi đọc nội dung.
 - `moderation_reasons` là tín hiệu tin cậy từ frontend theo lựa chọn hiện tại, không phải bằng chứng chống bypass. RLS vẫn yêu cầu insert bắt đầu bằng `pending`; nếu yêu cầu bảo vệ trước request thủ công, chuyển luật vào Edge Function/trigger và không tin mảng do client gửi.
 - `feedback_settings` cùng trigger/RPC phải được cài đồng bộ cho `public`, `vivu_dev`, `vivu_prod` bằng migration.

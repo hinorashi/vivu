@@ -104,7 +104,7 @@ test('site paving renders four bounded batches and keeps west parking on smooth 
     const p=mesh.geometry.attributes.position;triangles+=p.count/3;
     for(const n of p.array)assert.ok(Number.isFinite(n));
   }
-  assert.ok(triangles<30000,`Too many paving triangles: ${triangles}`);
+  assert.ok(triangles<32000,`Too many paving triangles: ${triangles}`);
 });
 
 test('all modeled destinations connect to parking on paving with 0.6m pedestrian clearance',()=>{

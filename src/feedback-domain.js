@@ -1,3 +1,5 @@
+import vietnameseBadWords from '../bad-words-filter/vi.json' with { type: 'json' };
+
 export const feedbackScopes = [
   { id: 'system', label: 'Góp ý tổng thể', description: 'Góp ý về trải nghiệm, giao diện hoặc nội dung chung của Vi Vu.' },
   { id: 'place', label: 'Địa điểm Vi Vu', description: 'Phản hồi một điểm đã có trong chuyến tham quan.' },
@@ -26,10 +28,23 @@ export const feedbackLimits = Object.freeze({
   bodyMax: 3000
 });
 
-const blockedPatterns = [
-  ['tục tĩu', /(?<!\p{L})(?:đ[uụ]\s?m[aáàạảã]|đm+|dmm+|đéo|deo|vcl|c[aá]i\s+l[oồ]n|clgt|dmm)(?!\p{L})/iu],
-  ['xúc phạm', /(?<!\p{L})(?:ngu\s+ng[oố]c|đồ\s+ng[uố]c|vô\s+liêm\s+sỉ)(?!\p{L})/iu]
-];
+const escapeRegExp = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+const badWordSource = [...new Set(vietnameseBadWords.map(item =>
+  String(item).trim().toLocaleLowerCase('vi')
+).filter(Boolean))]
+  .sort((a, b) => b.length - a.length)
+  .map(term => {
+    const chars = [...term].map(char => /\s/u.test(char)
+      ? '[\\s._*-]*'
+      : `${escapeRegExp(char)}[\\s._*-]*`
+    );
+    return chars.join('');
+  })
+  .join('|');
+const badWordsPattern = new RegExp(
+  `(?<![\\p{L}\\p{N}])(?:${badWordSource})(?![\\p{L}\\p{N}])`,
+  'iu'
+);
 
 export class FeedbackValidationError extends Error {
   constructor(field, message) {
@@ -39,15 +54,11 @@ export class FeedbackValidationError extends Error {
   }
 }
 
-export function moderateFeedback(content, terms = blockedPatterns) {
+export function moderateFeedback(content, badWords = badWordsPattern) {
   const value = String(content ?? '');
-  const compact = value.toLocaleLowerCase('vi').replace(/[\s._*-]+/gu, '');
-  const matches = terms
-    .filter(([, pattern]) => pattern.test(value))
-    .map(([label]) => label);
-  if (/(?:đm|dmm|đéo|deo|vcl|clgt|lồn|cặc)/u.test(compact)) {
-    matches.push('tục tĩu');
-  }
+  const matches = badWords.test(value)
+    ? ['ngôn từ không phù hợp']
+    : [];
   const links = value.match(/https?:\/\/|www\./giu)?.length ?? 0;
   if (links > 1 || (
     /(https?:\/\/|www\.|t\.me\/|zalo\.me\/|zalo|telegram|inbox|mua ngay|khuyến mãi|giảm giá|kiếm tiền|vay tiền)/iu.test(value)

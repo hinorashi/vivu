@@ -234,7 +234,7 @@
     18.674053649999998
    ],
    "role": "landmark",
-   "note": "Mặt bãi theo footprint OpenStreetMap. Bề mặt là bê tông liền khối, không lát gạch. Xe khách 29 chỗ, xe khách 9 chỗ, xe con, vạch đỗ, cây và thảm cỏ là phục dựng minh họa theo yêu cầu; số lượng, kiểu dáng và hoạt cảnh không phải kiểm kê hiện trạng. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
+   "note": "Mặt bãi theo footprint OpenStreetMap. Làn xe chạy bám centerline OSM way/428480895; hàng cây và băng cỏ tham khảo góc StarGlobal “Khu vực cổng ra vào 3”. Bề mặt là bê tông liền khối, không lát gạch. Xe khách 29 chỗ, xe khách 9 chỗ, xe con, vạch đỗ, chủng loại cây và mật độ hoạt cảnh là phục dựng minh họa, không phải kiểm kê hiện trạng. Mặt lát, vỉa hè và các nhánh tiếp cận bổ sung là phỏng dựng, không phải chỉ dẫn lối đi thực địa."
   },
   {
    "id": "vivu:way/428165583",
@@ -7798,7 +7798,7 @@
    "method": "EXTRACTED",
    "evidence": "Đã xem hai hướng node60: sân trước nhà bái đường, chậu men xanh, bồn cây và cột cờ.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[3]"
+   "sourceLocator": "mappings[4]"
   },
   {
    "id": "vivu:model/cong-tam-quan|depicts|vr360:node54",
@@ -7809,7 +7809,7 @@
    "method": "EXTRACTED",
    "evidence": "Đã xem ảnh mặt đất node54: cổng đá ba lối, cửa đỏ và tường chia ô.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[2]"
+   "sourceLocator": "mappings[3]"
   },
   {
    "id": "vivu:model/nha-cu-sac|depicts|vr360:node24",
@@ -7842,7 +7842,7 @@
    "method": "EXTRACTED",
    "evidence": "Đã xem node57 nhiều hướng: hai hồ cạnh lối đi, một hồ có lan can xanh kiểu tre giằng chéo, hồ bên cạnh bờ thấp, thùng rác xanh nắp vàng và cây rợp bóng. Neo góc nhìn theo GPS ảnh mặt đất và hai đường bờ OSM way/428481681, way/428481677; mật độ sen, ghế đá, thảm cỏ và vị trí từng đồ vật minh họa.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[0]"
+   "sourceLocator": "mappings[1]"
   },
   {
    "id": "vivu:way/428165580|depicts|vr360:node47",
@@ -8084,7 +8084,7 @@
    "method": "EXTRACTED",
    "evidence": "Đã xem node176: thân cây đa, rễ buông, bia và bồn tròn cạnh sân vận động.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[5]"
+   "sourceLocator": "mappings[6]"
   },
   {
    "id": "vivu:model/den-lang-sen|depicts|vr360:node178",
@@ -8106,7 +8106,7 @@
    "method": "EXTRACTED",
    "evidence": "Đã xem node158 mặt đất: hồ, lan can, viền hoa sen bốn cánh và vòi phun.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[4]"
+   "sourceLocator": "mappings[5]"
   },
   {
    "id": "vivu:bai-xe|depicts|vr360:node67",
@@ -8120,6 +8120,17 @@
    "evidence": "Liên kết tour có sẵn trong danh mục Vi Vu; việc trích xuất liên kết không tự xác nhận mọi chi tiết trong ảnh."
   },
   {
+   "id": "vivu:way/428480338|appearance_reference|starglobal:scene_khu-vuc-cong-ra-vao-view_(3)",
+   "source": "vivu:way/428480338",
+   "target": "starglobal:scene_khu-vuc-cong-ra-vao-view_(3)",
+   "relation": "appearance_reference",
+   "confidence": "approximate",
+   "method": "EXTRACTED",
+   "evidence": "Góc nguồn nhìn thấy đường nội bộ cong, hàng cây liên tục dọc băng cỏ và mặt đỗ bê tông. Dùng để chỉnh hướng hàng cây, băng cỏ và trục chuyển động; footprint và tuyến xe vẫn neo OSM way/428480338, way/428480895.",
+   "sourceFile": "assets/place-links.json",
+   "sourceLocator": "mappings[0]"
+  },
+  {
    "id": "vivu:model/bon-hoa|appearance_reference|vr360:node62",
    "source": "vivu:model/bon-hoa",
    "target": "vr360:node62",
@@ -8128,7 +8139,7 @@
    "method": "EXTRACTED",
    "evidence": "Đã xem node62: cây đa thân chạc với cành ngang, rễ buông, cột chống; bồn vuông bó đá, viền cây cắt thấp và bia nhỏ. Model cây đa sân chính neo vào OSM way/428166825, khác cây đa sân vận động node176. Chậu đa giác và cây hoa cũng tham khảo góc này; kích thước, bố trí trang trí và nội dung bia minh họa.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[1]"
+   "sourceLocator": "mappings[2]"
   },
   {
    "id": "vivu:model/ho-phun-nuoc|appearance_reference|starglobal:scene_khu-vuc-cong-ra-vao-view_(1)",
@@ -8139,7 +8150,7 @@
    "method": "EXTRACTED",
    "evidence": "Các góc đã dùng đối chiếu cây và cảnh quan quanh hồ trong đợt phục dựng; đây là nguồn hình dáng, không phải ghim tâm hồ.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[6]"
+   "sourceLocator": "mappings[7]"
   },
   {
    "id": "vivu:model/ho-phun-nuoc|appearance_reference|starglobal:scene_khu-vuc-cong-ra-vao-view_(8)",
@@ -8150,7 +8161,7 @@
    "method": "EXTRACTED",
    "evidence": "Các góc đã dùng đối chiếu cây và cảnh quan quanh hồ trong đợt phục dựng; đây là nguồn hình dáng, không phải ghim tâm hồ.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[6]"
+   "sourceLocator": "mappings[7]"
   },
   {
    "id": "vivu:model/ho-phun-nuoc|appearance_reference|starglobal:scene_khu-vuc-cong-ra-vao-view_(9)",
@@ -8161,7 +8172,7 @@
    "method": "EXTRACTED",
    "evidence": "Các góc đã dùng đối chiếu cây và cảnh quan quanh hồ trong đợt phục dựng; đây là nguồn hình dáng, không phải ghim tâm hồ.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[6]"
+   "sourceLocator": "mappings[7]"
   },
   {
    "id": "vivu:model/ho-phun-nuoc|appearance_reference|starglobal:scene_khu-vuc-cong-ra-vao-view_(10)",
@@ -8172,7 +8183,7 @@
    "method": "EXTRACTED",
    "evidence": "Các góc đã dùng đối chiếu cây và cảnh quan quanh hồ trong đợt phục dựng; đây là nguồn hình dáng, không phải ghim tâm hồ.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[6]"
+   "sourceLocator": "mappings[7]"
   },
   {
    "id": "vivu:model/cong-tam-quan|nearby|starglobal:scene_khu-vuc-cong-ra-vao-view_(1)",
@@ -8183,7 +8194,7 @@
    "method": "INFERRED",
    "evidence": "Nhóm cổng ra vào và lối tiếp cận; chưa xác nhận đây là góc trực diện cổng tam quan bên trong. Không đồng nhất hai cổng.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[7]"
+   "sourceLocator": "mappings[8]"
   },
   {
    "id": "vivu:model/cong-tam-quan|nearby|starglobal:scene_khu-vuc-cong-ra-vao-view_(8)",
@@ -8194,7 +8205,7 @@
    "method": "INFERRED",
    "evidence": "Nhóm cổng ra vào và lối tiếp cận; chưa xác nhận đây là góc trực diện cổng tam quan bên trong. Không đồng nhất hai cổng.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[7]"
+   "sourceLocator": "mappings[8]"
   },
   {
    "id": "vivu:model/bon-hoa|nearby|starglobal:scene_04_khu_tuong_niem_chu_tich_hcm",
@@ -8205,7 +8216,7 @@
    "method": "INFERRED",
    "evidence": "Tiêu đề nguồn chỉ cả khu tưởng niệm, không chỉ riêng bồn hoa.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[8]"
+   "sourceLocator": "mappings[9]"
   },
   {
    "id": "vivu:way/241936043|nearby|starglobal:scene_04_khu_tuong_niem_chu_tich_hcm",
@@ -8216,7 +8227,7 @@
    "method": "INFERRED",
    "evidence": "Cảnh tổng thể khu tưởng niệm; nhà bái đường nhận diện riêng bằng VR360 node9 và dấu nhà OSM.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[9]"
+   "sourceLocator": "mappings[10]"
   },
   {
    "id": "vivu:way/428165586|depicts|starglobal:scene_nha-trung-bay-so-1-view_(1)",
@@ -8227,7 +8238,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà trưng bày số 1 của StarGlobal; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[10]"
+   "sourceLocator": "mappings[11]"
   },
   {
    "id": "vivu:way/428165586|depicts|starglobal:scene_nha-trung-bay-so-1-view_(10)",
@@ -8238,7 +8249,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà trưng bày số 1 của StarGlobal; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[10]"
+   "sourceLocator": "mappings[11]"
   },
   {
    "id": "vivu:way/428165586|depicts|starglobal:scene_nha-trung-bay-so-1-view_(11)",
@@ -8249,7 +8260,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà trưng bày số 1 của StarGlobal; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[10]"
+   "sourceLocator": "mappings[11]"
   },
   {
    "id": "vivu:way/428165586|depicts|starglobal:scene_nha-trung-bay-so-1-view_(12)",
@@ -8260,7 +8271,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà trưng bày số 1 của StarGlobal; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[10]"
+   "sourceLocator": "mappings[11]"
   },
   {
    "id": "vivu:way/428165586|depicts|starglobal:scene_nha-trung-bay-so-1-view_(13)",
@@ -8271,7 +8282,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà trưng bày số 1 của StarGlobal; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[10]"
+   "sourceLocator": "mappings[11]"
   },
   {
    "id": "vivu:way/428165586|depicts|starglobal:scene_nha-trung-bay-so-1-view_(2)",
@@ -8282,7 +8293,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà trưng bày số 1 của StarGlobal; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[10]"
+   "sourceLocator": "mappings[11]"
   },
   {
    "id": "vivu:way/428165586|depicts|starglobal:scene_nha-trung-bay-so-1-view_(3)",
@@ -8293,7 +8304,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà trưng bày số 1 của StarGlobal; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[10]"
+   "sourceLocator": "mappings[11]"
   },
   {
    "id": "vivu:way/428165586|depicts|starglobal:scene_nha-trung-bay-so-1-view_(4)",
@@ -8304,7 +8315,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà trưng bày số 1 của StarGlobal; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[10]"
+   "sourceLocator": "mappings[11]"
   },
   {
    "id": "vivu:way/428165586|depicts|starglobal:scene_nha-trung-bay-so-1-view_(5)",
@@ -8315,7 +8326,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà trưng bày số 1 của StarGlobal; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[10]"
+   "sourceLocator": "mappings[11]"
   },
   {
    "id": "vivu:way/428165586|depicts|starglobal:scene_nha-trung-bay-so-1-view_(6)",
@@ -8326,7 +8337,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà trưng bày số 1 của StarGlobal; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[10]"
+   "sourceLocator": "mappings[11]"
   },
   {
    "id": "vivu:way/428165586|depicts|starglobal:scene_nha-trung-bay-so-1-view_(7)",
@@ -8337,7 +8348,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà trưng bày số 1 của StarGlobal; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[10]"
+   "sourceLocator": "mappings[11]"
   },
   {
    "id": "vivu:way/428165586|depicts|starglobal:scene_nha-trung-bay-so-1-view_(8)",
@@ -8348,7 +8359,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà trưng bày số 1 của StarGlobal; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[10]"
+   "sourceLocator": "mappings[11]"
   },
   {
    "id": "vivu:way/428165586|depicts|starglobal:scene_nha-trung-bay-so-1-view_(9)",
@@ -8359,7 +8370,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà trưng bày số 1 của StarGlobal; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[10]"
+   "sourceLocator": "mappings[11]"
   },
   {
    "id": "vivu:way/428165582|depicts|starglobal:scene_nha-trung-bay-so-2-view_(1)",
@@ -8370,7 +8381,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà trưng bày số 2 của StarGlobal; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[11]"
+   "sourceLocator": "mappings[12]"
   },
   {
    "id": "vivu:way/428165582|depicts|starglobal:scene_nha-trung-bay-so-2-view_(10)",
@@ -8381,7 +8392,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà trưng bày số 2 của StarGlobal; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[11]"
+   "sourceLocator": "mappings[12]"
   },
   {
    "id": "vivu:way/428165582|depicts|starglobal:scene_nha-trung-bay-so-2-view_(11)",
@@ -8392,7 +8403,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà trưng bày số 2 của StarGlobal; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[11]"
+   "sourceLocator": "mappings[12]"
   },
   {
    "id": "vivu:way/428165582|depicts|starglobal:scene_nha-trung-bay-so-2-view_(12)",
@@ -8403,7 +8414,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà trưng bày số 2 của StarGlobal; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[11]"
+   "sourceLocator": "mappings[12]"
   },
   {
    "id": "vivu:way/428165582|depicts|starglobal:scene_nha-trung-bay-so-2-view_(13)",
@@ -8414,7 +8425,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà trưng bày số 2 của StarGlobal; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[11]"
+   "sourceLocator": "mappings[12]"
   },
   {
    "id": "vivu:way/428165582|depicts|starglobal:scene_nha-trung-bay-so-2-view_(2)",
@@ -8425,7 +8436,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà trưng bày số 2 của StarGlobal; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[11]"
+   "sourceLocator": "mappings[12]"
   },
   {
    "id": "vivu:way/428165582|depicts|starglobal:scene_nha-trung-bay-so-2-view_(3)",
@@ -8436,7 +8447,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà trưng bày số 2 của StarGlobal; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[11]"
+   "sourceLocator": "mappings[12]"
   },
   {
    "id": "vivu:way/428165582|depicts|starglobal:scene_nha-trung-bay-so-2-view_(4)",
@@ -8447,7 +8458,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà trưng bày số 2 của StarGlobal; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[11]"
+   "sourceLocator": "mappings[12]"
   },
   {
    "id": "vivu:way/428165582|depicts|starglobal:scene_nha-trung-bay-so-2-view_(5)",
@@ -8458,7 +8469,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà trưng bày số 2 của StarGlobal; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[11]"
+   "sourceLocator": "mappings[12]"
   },
   {
    "id": "vivu:way/428165582|depicts|starglobal:scene_nha-trung-bay-so-2-view_(6)",
@@ -8469,7 +8480,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà trưng bày số 2 của StarGlobal; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[11]"
+   "sourceLocator": "mappings[12]"
   },
   {
    "id": "vivu:way/428165582|depicts|starglobal:scene_nha-trung-bay-so-2-view_(7)",
@@ -8480,7 +8491,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà trưng bày số 2 của StarGlobal; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[11]"
+   "sourceLocator": "mappings[12]"
   },
   {
    "id": "vivu:way/428165582|depicts|starglobal:scene_nha-trung-bay-so-2-view_(8)",
@@ -8491,7 +8502,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà trưng bày số 2 của StarGlobal; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[11]"
+   "sourceLocator": "mappings[12]"
   },
   {
    "id": "vivu:way/428165582|depicts|starglobal:scene_nha-trung-bay-so-2-view_(9)",
@@ -8502,7 +8513,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà trưng bày số 2 của StarGlobal; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[11]"
+   "sourceLocator": "mappings[12]"
   },
   {
    "id": "vivu:way/428165580|depicts|starglobal:scene_nha-tuong-niem-ho-chi-minh-view_(1)",
@@ -8513,7 +8524,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà tưởng niệm Hồ Chí Minh; nhận diện dấu nhà dựa thêm VR360, không dùng GPS flycam làm tâm.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[12]"
+   "sourceLocator": "mappings[13]"
   },
   {
    "id": "vivu:way/428165580|depicts|starglobal:scene_nha-tuong-niem-ho-chi-minh-view_(10)",
@@ -8524,7 +8535,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà tưởng niệm Hồ Chí Minh; nhận diện dấu nhà dựa thêm VR360, không dùng GPS flycam làm tâm.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[12]"
+   "sourceLocator": "mappings[13]"
   },
   {
    "id": "vivu:way/428165580|depicts|starglobal:scene_nha-tuong-niem-ho-chi-minh-view_(11)",
@@ -8535,7 +8546,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà tưởng niệm Hồ Chí Minh; nhận diện dấu nhà dựa thêm VR360, không dùng GPS flycam làm tâm.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[12]"
+   "sourceLocator": "mappings[13]"
   },
   {
    "id": "vivu:way/428165580|depicts|starglobal:scene_nha-tuong-niem-ho-chi-minh-view_(12)",
@@ -8546,7 +8557,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà tưởng niệm Hồ Chí Minh; nhận diện dấu nhà dựa thêm VR360, không dùng GPS flycam làm tâm.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[12]"
+   "sourceLocator": "mappings[13]"
   },
   {
    "id": "vivu:way/428165580|depicts|starglobal:scene_nha-tuong-niem-ho-chi-minh-view_(13)",
@@ -8557,7 +8568,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà tưởng niệm Hồ Chí Minh; nhận diện dấu nhà dựa thêm VR360, không dùng GPS flycam làm tâm.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[12]"
+   "sourceLocator": "mappings[13]"
   },
   {
    "id": "vivu:way/428165580|depicts|starglobal:scene_nha-tuong-niem-ho-chi-minh-view_(14)",
@@ -8568,7 +8579,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà tưởng niệm Hồ Chí Minh; nhận diện dấu nhà dựa thêm VR360, không dùng GPS flycam làm tâm.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[12]"
+   "sourceLocator": "mappings[13]"
   },
   {
    "id": "vivu:way/428165580|depicts|starglobal:scene_nha-tuong-niem-ho-chi-minh-view_(2)",
@@ -8579,7 +8590,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà tưởng niệm Hồ Chí Minh; nhận diện dấu nhà dựa thêm VR360, không dùng GPS flycam làm tâm.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[12]"
+   "sourceLocator": "mappings[13]"
   },
   {
    "id": "vivu:way/428165580|depicts|starglobal:scene_nha-tuong-niem-ho-chi-minh-view_(3)",
@@ -8590,7 +8601,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà tưởng niệm Hồ Chí Minh; nhận diện dấu nhà dựa thêm VR360, không dùng GPS flycam làm tâm.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[12]"
+   "sourceLocator": "mappings[13]"
   },
   {
    "id": "vivu:way/428165580|depicts|starglobal:scene_nha-tuong-niem-ho-chi-minh-view_(4)",
@@ -8601,7 +8612,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà tưởng niệm Hồ Chí Minh; nhận diện dấu nhà dựa thêm VR360, không dùng GPS flycam làm tâm.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[12]"
+   "sourceLocator": "mappings[13]"
   },
   {
    "id": "vivu:way/428165580|depicts|starglobal:scene_nha-tuong-niem-ho-chi-minh-view_(5)",
@@ -8612,7 +8623,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà tưởng niệm Hồ Chí Minh; nhận diện dấu nhà dựa thêm VR360, không dùng GPS flycam làm tâm.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[12]"
+   "sourceLocator": "mappings[13]"
   },
   {
    "id": "vivu:way/428165580|depicts|starglobal:scene_nha-tuong-niem-ho-chi-minh-view_(6)",
@@ -8623,7 +8634,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà tưởng niệm Hồ Chí Minh; nhận diện dấu nhà dựa thêm VR360, không dùng GPS flycam làm tâm.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[12]"
+   "sourceLocator": "mappings[13]"
   },
   {
    "id": "vivu:way/428165580|depicts|starglobal:scene_nha-tuong-niem-ho-chi-minh-view_(7)",
@@ -8634,7 +8645,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà tưởng niệm Hồ Chí Minh; nhận diện dấu nhà dựa thêm VR360, không dùng GPS flycam làm tâm.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[12]"
+   "sourceLocator": "mappings[13]"
   },
   {
    "id": "vivu:way/428165580|depicts|starglobal:scene_nha-tuong-niem-ho-chi-minh-view_(8)",
@@ -8645,7 +8656,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà tưởng niệm Hồ Chí Minh; nhận diện dấu nhà dựa thêm VR360, không dùng GPS flycam làm tâm.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[12]"
+   "sourceLocator": "mappings[13]"
   },
   {
    "id": "vivu:way/428165580|depicts|starglobal:scene_nha-tuong-niem-ho-chi-minh-view_(9)",
@@ -8656,7 +8667,7 @@
    "method": "INFERRED",
    "evidence": "Ghép theo nhóm tiêu đề Nhà tưởng niệm Hồ Chí Minh; nhận diện dấu nhà dựa thêm VR360, không dùng GPS flycam làm tâm.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[12]"
+   "sourceLocator": "mappings[13]"
   },
   {
    "id": "vivu:nha-tuong-niem|appearance_reference|starglobal:scene_nha-tuong-niem-ho-chi-minh-view_(1)",
@@ -8667,7 +8678,7 @@
    "method": "INFERRED",
    "evidence": "Điểm Vi Vu này là ghim ảnh chia sẻ, không phải footprint; dùng nhóm ảnh để đối chiếu kiến trúc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[13]"
+   "sourceLocator": "mappings[14]"
   },
   {
    "id": "vivu:model/nha-cu-sac|depicts|starglobal:scene_nha-cu-pho-bang-nguyen-sinh-sac-view_(1)",
@@ -8678,7 +8689,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tên nhà cụ Phó bảng; vị trí model Vi Vu vẫn là phỏng dựng từ VR360 vì OSM chưa có footprint.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[14]"
+   "sourceLocator": "mappings[15]"
   },
   {
    "id": "vivu:model/nha-cu-sac|depicts|starglobal:scene_nha-cu-pho-bang-nguyen-sinh-sac-view_(2)",
@@ -8689,7 +8700,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tên nhà cụ Phó bảng; vị trí model Vi Vu vẫn là phỏng dựng từ VR360 vì OSM chưa có footprint.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[14]"
+   "sourceLocator": "mappings[15]"
   },
   {
    "id": "vivu:model/nha-cu-sac|depicts|starglobal:scene_nha-cu-pho-bang-nguyen-sinh-sac-view_(6)",
@@ -8700,7 +8711,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tên nhà cụ Phó bảng; vị trí model Vi Vu vẫn là phỏng dựng từ VR360 vì OSM chưa có footprint.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[14]"
+   "sourceLocator": "mappings[15]"
   },
   {
    "id": "vivu:model/nha-cu-sac|depicts|starglobal:scene_nha-cu-pho-bang-nguyen-sinh-sac-view_(7)",
@@ -8711,7 +8722,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tên nhà cụ Phó bảng; vị trí model Vi Vu vẫn là phỏng dựng từ VR360 vì OSM chưa có footprint.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[14]"
+   "sourceLocator": "mappings[15]"
   },
   {
    "id": "vivu:model/nha-cu-sac|depicts|starglobal:scene_nha-cu-pho-bang-nguyen-sinh-sac-view_(8)",
@@ -8722,7 +8733,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tên nhà cụ Phó bảng; vị trí model Vi Vu vẫn là phỏng dựng từ VR360 vì OSM chưa có footprint.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[14]"
+   "sourceLocator": "mappings[15]"
   },
   {
    "id": "vivu:model/nha-cu-sac|depicts|starglobal:scene_nha-cu-pho-bang-nguyen-sinh-sac-view_(9)",
@@ -8733,7 +8744,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tên nhà cụ Phó bảng; vị trí model Vi Vu vẫn là phỏng dựng từ VR360 vì OSM chưa có footprint.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[14]"
+   "sourceLocator": "mappings[15]"
   },
   {
    "id": "vivu:model/nha-cu-sac|depicts|starglobal:scene_nha-cu-pho-bang-nguyen-sinh-sac-view_(10)",
@@ -8744,7 +8755,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tên nhà cụ Phó bảng; vị trí model Vi Vu vẫn là phỏng dựng từ VR360 vì OSM chưa có footprint.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[14]"
+   "sourceLocator": "mappings[15]"
   },
   {
    "id": "vivu:model/gieng-coc|depicts|starglobal:scene_gieng-coc-view_(1)",
@@ -8755,7 +8766,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tên Giếng Cốc; hình dáng đã tham khảo nhưng chưa xác nhận riêng từng góc trong nhóm.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[15]"
+   "sourceLocator": "mappings[16]"
   },
   {
    "id": "vivu:model/gieng-coc|depicts|starglobal:scene_gieng-coc-view_(2)",
@@ -8766,7 +8777,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tên Giếng Cốc; hình dáng đã tham khảo nhưng chưa xác nhận riêng từng góc trong nhóm.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[15]"
+   "sourceLocator": "mappings[16]"
   },
   {
    "id": "vivu:model/gieng-coc|depicts|starglobal:scene_gieng-coc-view_(4)",
@@ -8777,7 +8788,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tên Giếng Cốc; hình dáng đã tham khảo nhưng chưa xác nhận riêng từng góc trong nhóm.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[15]"
+   "sourceLocator": "mappings[16]"
   },
   {
    "id": "vivu:model/gieng-coc|depicts|starglobal:scene_gieng-coc-view_(5)",
@@ -8788,7 +8799,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tên Giếng Cốc; hình dáng đã tham khảo nhưng chưa xác nhận riêng từng góc trong nhóm.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[15]"
+   "sourceLocator": "mappings[16]"
   },
   {
    "id": "vivu:model/nha-ong-tieng|depicts|starglobal:scene_ho-lang-gienh-hoang-xuan-tien-view_(1)",
@@ -8799,7 +8810,7 @@
    "method": "INFERRED",
    "evidence": "ID nguồn viết gienh/tien, tiêu đề nguồn ghi Hoàng Xuân Tiệng; giữ nguyên ID gốc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[16]"
+   "sourceLocator": "mappings[17]"
   },
   {
    "id": "vivu:model/nha-ong-tieng|depicts|starglobal:scene_ho-lang-gienh-hoang-xuan-tien-view_(10)",
@@ -8810,7 +8821,7 @@
    "method": "INFERRED",
    "evidence": "ID nguồn viết gienh/tien, tiêu đề nguồn ghi Hoàng Xuân Tiệng; giữ nguyên ID gốc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[16]"
+   "sourceLocator": "mappings[17]"
   },
   {
    "id": "vivu:model/nha-ong-tieng|depicts|starglobal:scene_ho-lang-gienh-hoang-xuan-tien-view_(2)",
@@ -8821,7 +8832,7 @@
    "method": "INFERRED",
    "evidence": "ID nguồn viết gienh/tien, tiêu đề nguồn ghi Hoàng Xuân Tiệng; giữ nguyên ID gốc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[16]"
+   "sourceLocator": "mappings[17]"
   },
   {
    "id": "vivu:model/nha-ong-tieng|depicts|starglobal:scene_ho-lang-gienh-hoang-xuan-tien-view_(3)",
@@ -8832,7 +8843,7 @@
    "method": "INFERRED",
    "evidence": "ID nguồn viết gienh/tien, tiêu đề nguồn ghi Hoàng Xuân Tiệng; giữ nguyên ID gốc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[16]"
+   "sourceLocator": "mappings[17]"
   },
   {
    "id": "vivu:model/nha-ong-tieng|depicts|starglobal:scene_ho-lang-gienh-hoang-xuan-tien-view_(4)",
@@ -8843,7 +8854,7 @@
    "method": "INFERRED",
    "evidence": "ID nguồn viết gienh/tien, tiêu đề nguồn ghi Hoàng Xuân Tiệng; giữ nguyên ID gốc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[16]"
+   "sourceLocator": "mappings[17]"
   },
   {
    "id": "vivu:model/nha-ong-tieng|depicts|starglobal:scene_ho-lang-gienh-hoang-xuan-tien-view_(5)",
@@ -8854,7 +8865,7 @@
    "method": "INFERRED",
    "evidence": "ID nguồn viết gienh/tien, tiêu đề nguồn ghi Hoàng Xuân Tiệng; giữ nguyên ID gốc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[16]"
+   "sourceLocator": "mappings[17]"
   },
   {
    "id": "vivu:model/nha-ong-tieng|depicts|starglobal:scene_ho-lang-gienh-hoang-xuan-tien-view_(6)",
@@ -8865,7 +8876,7 @@
    "method": "INFERRED",
    "evidence": "ID nguồn viết gienh/tien, tiêu đề nguồn ghi Hoàng Xuân Tiệng; giữ nguyên ID gốc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[16]"
+   "sourceLocator": "mappings[17]"
   },
   {
    "id": "vivu:model/nha-ong-tieng|depicts|starglobal:scene_ho-lang-gienh-hoang-xuan-tien-view_(7)",
@@ -8876,7 +8887,7 @@
    "method": "INFERRED",
    "evidence": "ID nguồn viết gienh/tien, tiêu đề nguồn ghi Hoàng Xuân Tiệng; giữ nguyên ID gốc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[16]"
+   "sourceLocator": "mappings[17]"
   },
   {
    "id": "vivu:model/nha-ong-tieng|depicts|starglobal:scene_ho-lang-gienh-hoang-xuan-tien-view_(8)",
@@ -8887,7 +8898,7 @@
    "method": "INFERRED",
    "evidence": "ID nguồn viết gienh/tien, tiêu đề nguồn ghi Hoàng Xuân Tiệng; giữ nguyên ID gốc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[16]"
+   "sourceLocator": "mappings[17]"
   },
   {
    "id": "vivu:model/nha-ong-tieng|depicts|starglobal:scene_ho-lang-gienh-hoang-xuan-tien-view_(9)",
@@ -8898,7 +8909,7 @@
    "method": "INFERRED",
    "evidence": "ID nguồn viết gienh/tien, tiêu đề nguồn ghi Hoàng Xuân Tiệng; giữ nguyên ID gốc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[16]"
+   "sourceLocator": "mappings[17]"
   },
   {
    "id": "vivu:model/nha-ong-danh-khai|depicts|starglobal:scene_ho-lang-gieng-nguyen-danh-khai-view_(1)",
@@ -8909,7 +8920,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề hộ Nguyễn Danh Khai, không tự gộp các scene có tên kỹ thuật khác.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[17]"
+   "sourceLocator": "mappings[18]"
   },
   {
    "id": "vivu:model/nha-ong-danh-khai|depicts|starglobal:scene_ho-lang-gieng-nguyen-danh-khai-view_(2)",
@@ -8920,7 +8931,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề hộ Nguyễn Danh Khai, không tự gộp các scene có tên kỹ thuật khác.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[17]"
+   "sourceLocator": "mappings[18]"
   },
   {
    "id": "vivu:model/nha-ong-danh-khai|depicts|starglobal:scene_ho-lang-gieng-nguyen-danh-khai-view_(3)",
@@ -8931,7 +8942,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề hộ Nguyễn Danh Khai, không tự gộp các scene có tên kỹ thuật khác.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[17]"
+   "sourceLocator": "mappings[18]"
   },
   {
    "id": "vivu:model/nha-ong-danh-khai|depicts|starglobal:scene_ho-lang-gieng-nguyen-danh-khai-view_(4)",
@@ -8942,7 +8953,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề hộ Nguyễn Danh Khai, không tự gộp các scene có tên kỹ thuật khác.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[17]"
+   "sourceLocator": "mappings[18]"
   },
   {
    "id": "vivu:model/nha-ong-danh-khai|depicts|starglobal:scene_ho-lang-gieng-nguyen-danh-khai-view_(5)",
@@ -8953,7 +8964,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề hộ Nguyễn Danh Khai, không tự gộp các scene có tên kỹ thuật khác.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[17]"
+   "sourceLocator": "mappings[18]"
   },
   {
    "id": "vivu:model/nha-ong-danh-khai|depicts|starglobal:scene_ho-lang-gieng-nguyen-danh-khai-view_(6)",
@@ -8964,7 +8975,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề hộ Nguyễn Danh Khai, không tự gộp các scene có tên kỹ thuật khác.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[17]"
+   "sourceLocator": "mappings[18]"
   },
   {
    "id": "vivu:model/nha-ong-danh-khai|depicts|starglobal:scene_ho-lang-gieng-nguyen-danh-khai-view_(7)",
@@ -8975,7 +8986,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề hộ Nguyễn Danh Khai, không tự gộp các scene có tên kỹ thuật khác.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[17]"
+   "sourceLocator": "mappings[18]"
   },
   {
    "id": "vivu:model/nha-ong-hoang-my|depicts|starglobal:scene_ho-lang-gieng-vuong-hoang-my-view_(1)",
@@ -8986,7 +8997,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề hộ Vương Hoàng Mỹ; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[18]"
+   "sourceLocator": "mappings[19]"
   },
   {
    "id": "vivu:model/nha-ong-hoang-my|depicts|starglobal:scene_ho-lang-gieng-vuong-hoang-my-view_(3)",
@@ -8997,7 +9008,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề hộ Vương Hoàng Mỹ; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[18]"
+   "sourceLocator": "mappings[19]"
   },
   {
    "id": "vivu:model/nha-ong-hoang-my|depicts|starglobal:scene_ho-lang-gieng-vuong-hoang-my-view_(5)",
@@ -9008,7 +9019,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề hộ Vương Hoàng Mỹ; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[18]"
+   "sourceLocator": "mappings[19]"
   },
   {
    "id": "vivu:model/nha-ong-hoang-my|depicts|starglobal:scene_ho-lang-gieng-vuong-hoang-my-view_(6)",
@@ -9019,7 +9030,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề hộ Vương Hoàng Mỹ; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[18]"
+   "sourceLocator": "mappings[19]"
   },
   {
    "id": "vivu:model/lo-ren-co-dien|depicts|starglobal:scene_lo-ren-co-dien_(1)",
@@ -9030,7 +9041,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề Lò rèn Cố Điền; model chưa phải bản quét thực địa.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[19]"
+   "sourceLocator": "mappings[20]"
   },
   {
    "id": "vivu:model/lo-ren-co-dien|depicts|starglobal:scene_lo-ren-co-dien_(10)",
@@ -9041,7 +9052,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề Lò rèn Cố Điền; model chưa phải bản quét thực địa.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[19]"
+   "sourceLocator": "mappings[20]"
   },
   {
    "id": "vivu:model/lo-ren-co-dien|depicts|starglobal:scene_lo-ren-co-dien_(2)",
@@ -9052,7 +9063,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề Lò rèn Cố Điền; model chưa phải bản quét thực địa.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[19]"
+   "sourceLocator": "mappings[20]"
   },
   {
    "id": "vivu:model/lo-ren-co-dien|depicts|starglobal:scene_lo-ren-co-dien_(3)",
@@ -9063,7 +9074,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề Lò rèn Cố Điền; model chưa phải bản quét thực địa.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[19]"
+   "sourceLocator": "mappings[20]"
   },
   {
    "id": "vivu:model/lo-ren-co-dien|depicts|starglobal:scene_lo-ren-co-dien_(4)",
@@ -9074,7 +9085,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề Lò rèn Cố Điền; model chưa phải bản quét thực địa.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[19]"
+   "sourceLocator": "mappings[20]"
   },
   {
    "id": "vivu:model/lo-ren-co-dien|depicts|starglobal:scene_lo-ren-co-dien_(5)",
@@ -9085,7 +9096,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề Lò rèn Cố Điền; model chưa phải bản quét thực địa.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[19]"
+   "sourceLocator": "mappings[20]"
   },
   {
    "id": "vivu:model/lo-ren-co-dien|depicts|starglobal:scene_lo-ren-co-dien_(6)",
@@ -9096,7 +9107,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề Lò rèn Cố Điền; model chưa phải bản quét thực địa.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[19]"
+   "sourceLocator": "mappings[20]"
   },
   {
    "id": "vivu:model/lo-ren-co-dien|depicts|starglobal:scene_lo-ren-co-dien_(7)",
@@ -9107,7 +9118,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề Lò rèn Cố Điền; model chưa phải bản quét thực địa.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[19]"
+   "sourceLocator": "mappings[20]"
   },
   {
    "id": "vivu:model/lo-ren-co-dien|depicts|starglobal:scene_lo-ren-co-dien_(8)",
@@ -9118,7 +9129,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề Lò rèn Cố Điền; model chưa phải bản quét thực địa.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[19]"
+   "sourceLocator": "mappings[20]"
   },
   {
    "id": "vivu:model/lo-ren-co-dien|depicts|starglobal:scene_lo-ren-co-dien_(9)",
@@ -9129,7 +9140,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề Lò rèn Cố Điền; model chưa phải bản quét thực địa.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[19]"
+   "sourceLocator": "mappings[20]"
   },
   {
    "id": "vivu:model/nha-cu-nham|depicts|starglobal:scene_nha-cu-nguyen-sinh-nham-view__(1)",
@@ -9140,7 +9151,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề Nhà cụ Nguyễn Sinh Nhậm; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[20]"
+   "sourceLocator": "mappings[21]"
   },
   {
    "id": "vivu:model/nha-cu-nham|depicts|starglobal:scene_nha-cu-nguyen-sinh-nham-view__(2)",
@@ -9151,7 +9162,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề Nhà cụ Nguyễn Sinh Nhậm; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[20]"
+   "sourceLocator": "mappings[21]"
   },
   {
    "id": "vivu:model/nha-cu-nham|depicts|starglobal:scene_nha-cu-nguyen-sinh-nham-view__(3)",
@@ -9162,7 +9173,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề Nhà cụ Nguyễn Sinh Nhậm; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[20]"
+   "sourceLocator": "mappings[21]"
   },
   {
    "id": "vivu:model/nha-cu-nham|depicts|starglobal:scene_nha-cu-nguyen-sinh-nham-view__(5)",
@@ -9173,7 +9184,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề Nhà cụ Nguyễn Sinh Nhậm; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[20]"
+   "sourceLocator": "mappings[21]"
   },
   {
    "id": "vivu:model/nha-cu-nham|depicts|starglobal:scene_nha-cu-nguyen-sinh-nham-view__(4)",
@@ -9184,7 +9195,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề Nhà cụ Nguyễn Sinh Nhậm; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[20]"
+   "sourceLocator": "mappings[21]"
   },
   {
    "id": "vivu:model/nha-cu-nham|depicts|starglobal:scene_nha-cu-nguyen-sinh-nham-view__(6)",
@@ -9195,7 +9206,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề Nhà cụ Nguyễn Sinh Nhậm; chưa đối chiếu độc lập mọi góc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[20]"
+   "sourceLocator": "mappings[21]"
   },
   {
    "id": "vivu:model/nha-thay-vuong-thuc-quy|depicts|starglobal:scene_nha-cu-vuong-thuc-quy-view_(1)",
@@ -9206,7 +9217,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề Nhà cụ Vương Thúc Quý; vị trí model Vi Vu là ước tính.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[21]"
+   "sourceLocator": "mappings[22]"
   },
   {
    "id": "vivu:model/nha-thay-vuong-thuc-quy|depicts|starglobal:scene_nha-cu-vuong-thuc-quy-view_(2)",
@@ -9217,7 +9228,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề Nhà cụ Vương Thúc Quý; vị trí model Vi Vu là ước tính.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[21]"
+   "sourceLocator": "mappings[22]"
   },
   {
    "id": "vivu:model/nha-thay-vuong-thuc-quy|depicts|starglobal:scene_nha-cu-vuong-thuc-quy-view_(3)",
@@ -9228,7 +9239,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề Nhà cụ Vương Thúc Quý; vị trí model Vi Vu là ước tính.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[21]"
+   "sourceLocator": "mappings[22]"
   },
   {
    "id": "vivu:model/nha-thay-vuong-thuc-quy|depicts|starglobal:scene_nha-cu-vuong-thuc-quy-view_(4)",
@@ -9239,7 +9250,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề Nhà cụ Vương Thúc Quý; vị trí model Vi Vu là ước tính.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[21]"
+   "sourceLocator": "mappings[22]"
   },
   {
    "id": "vivu:model/nha-thay-vuong-thuc-quy|depicts|starglobal:scene_nha-cu-vuong-thuc-quy-view_(5)",
@@ -9250,7 +9261,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề Nhà cụ Vương Thúc Quý; vị trí model Vi Vu là ước tính.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[21]"
+   "sourceLocator": "mappings[22]"
   },
   {
    "id": "vivu:nha-tho-nguyen-sinh|depicts|starglobal:scene_nha-tho-ho-nguyen-sinh-view_(1)",
@@ -9261,7 +9272,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề Nhà thờ họ Nguyễn Sinh; không nhầm với nhà cụ Sắc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[22]"
+   "sourceLocator": "mappings[23]"
   },
   {
    "id": "vivu:nha-tho-nguyen-sinh|depicts|starglobal:scene_nha-tho-ho-nguyen-sinh-view_(2)",
@@ -9272,7 +9283,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề Nhà thờ họ Nguyễn Sinh; không nhầm với nhà cụ Sắc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[22]"
+   "sourceLocator": "mappings[23]"
   },
   {
    "id": "vivu:nha-tho-nguyen-sinh|depicts|starglobal:scene_nha-tho-ho-nguyen-sinh-view_(3)",
@@ -9283,7 +9294,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề Nhà thờ họ Nguyễn Sinh; không nhầm với nhà cụ Sắc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[22]"
+   "sourceLocator": "mappings[23]"
   },
   {
    "id": "vivu:nha-tho-nguyen-sinh|depicts|starglobal:scene_nha-tho-ho-nguyen-sinh-view_(4)",
@@ -9294,7 +9305,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề Nhà thờ họ Nguyễn Sinh; không nhầm với nhà cụ Sắc.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[22]"
+   "sourceLocator": "mappings[23]"
   },
   {
    "id": "vivu:way/428165593|depicts|starglobal:scene_nha-luu-niem-nuoc-chnd-lao-view_(1)",
@@ -9305,7 +9316,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề Nhà lưu niệm nước CHND Lào; không tự gộp nhà hội trường/trung tâm dữ liệu.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[23]"
+   "sourceLocator": "mappings[24]"
   },
   {
    "id": "vivu:way/428165593|depicts|starglobal:scene_nha-luu-niem-nuoc-chnd-lao-view_(2)",
@@ -9316,7 +9327,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề Nhà lưu niệm nước CHND Lào; không tự gộp nhà hội trường/trung tâm dữ liệu.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[23]"
+   "sourceLocator": "mappings[24]"
   },
   {
    "id": "vivu:way/428165593|depicts|starglobal:scene_nha-luu-niem-nuoc-chnd-lao-view_(3)",
@@ -9327,7 +9338,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề Nhà lưu niệm nước CHND Lào; không tự gộp nhà hội trường/trung tâm dữ liệu.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[23]"
+   "sourceLocator": "mappings[24]"
   },
   {
    "id": "vivu:way/428165593|depicts|starglobal:scene_nha-luu-niem-nuoc-chnd-lao-view_(4)",
@@ -9338,7 +9349,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề Nhà lưu niệm nước CHND Lào; không tự gộp nhà hội trường/trung tâm dữ liệu.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[23]"
+   "sourceLocator": "mappings[24]"
   },
   {
    "id": "vivu:way/428165593|depicts|starglobal:scene_nha-luu-niem-nuoc-chnd-lao-view_(5)",
@@ -9349,7 +9360,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề Nhà lưu niệm nước CHND Lào; không tự gộp nhà hội trường/trung tâm dữ liệu.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[23]"
+   "sourceLocator": "mappings[24]"
   },
   {
    "id": "vivu:way/428165593|depicts|starglobal:scene_nha-luu-niem-nuoc-chnd-lao-view_(6)",
@@ -9360,7 +9371,7 @@
    "method": "INFERRED",
    "evidence": "Theo nhóm tiêu đề Nhà lưu niệm nước CHND Lào; không tự gộp nhà hội trường/trung tâm dữ liệu.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[23]"
+   "sourceLocator": "mappings[24]"
   },
   {
    "id": "vivu:cay-da|nearby|starglobal:scene_san-van-dong-cay-da-den-sen-view_(1)",
@@ -9371,7 +9382,7 @@
    "method": "INFERRED",
    "evidence": "Nhóm bao gồm sân vận động, cây đa và đền Sen; chưa xác định góc nào thấy rõ riêng cây đa.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[24]"
+   "sourceLocator": "mappings[25]"
   },
   {
    "id": "vivu:cay-da|nearby|starglobal:scene_san-van-dong-cay-da-den-sen-view_(2)",
@@ -9382,7 +9393,7 @@
    "method": "INFERRED",
    "evidence": "Nhóm bao gồm sân vận động, cây đa và đền Sen; chưa xác định góc nào thấy rõ riêng cây đa.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[24]"
+   "sourceLocator": "mappings[25]"
   },
   {
    "id": "vivu:cay-da|nearby|starglobal:scene_san-van-dong-cay-da-den-sen-view_(3)",
@@ -9393,7 +9404,7 @@
    "method": "INFERRED",
    "evidence": "Nhóm bao gồm sân vận động, cây đa và đền Sen; chưa xác định góc nào thấy rõ riêng cây đa.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[24]"
+   "sourceLocator": "mappings[25]"
   },
   {
    "id": "vivu:cay-da|nearby|starglobal:scene_san-van-dong-cay-da-den-sen-view_(4)",
@@ -9404,7 +9415,7 @@
    "method": "INFERRED",
    "evidence": "Nhóm bao gồm sân vận động, cây đa và đền Sen; chưa xác định góc nào thấy rõ riêng cây đa.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[24]"
+   "sourceLocator": "mappings[25]"
   },
   {
    "id": "vivu:cay-da|nearby|starglobal:scene_san-van-dong-cay-da-den-sen-view_(5)",
@@ -9415,7 +9426,7 @@
    "method": "INFERRED",
    "evidence": "Nhóm bao gồm sân vận động, cây đa và đền Sen; chưa xác định góc nào thấy rõ riêng cây đa.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[24]"
+   "sourceLocator": "mappings[25]"
   },
   {
    "id": "vivu:cay-da|nearby|starglobal:scene_san-van-dong-cay-da-den-sen-view_(6)",
@@ -9426,7 +9437,7 @@
    "method": "INFERRED",
    "evidence": "Nhóm bao gồm sân vận động, cây đa và đền Sen; chưa xác định góc nào thấy rõ riêng cây đa.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[24]"
+   "sourceLocator": "mappings[25]"
   },
   {
    "id": "vivu:model/den-lang-sen|nearby|starglobal:scene_san-van-dong-cay-da-den-sen-view_(1)",
@@ -9437,7 +9448,7 @@
    "method": "INFERRED",
    "evidence": "Ứng viên theo tên nhóm; cần xem ảnh để xác nhận đền và góc đứng. Không đồng nhất đền với đình làng Sen.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[25]"
+   "sourceLocator": "mappings[26]"
   },
   {
    "id": "vivu:model/den-lang-sen|nearby|starglobal:scene_san-van-dong-cay-da-den-sen-view_(2)",
@@ -9448,7 +9459,7 @@
    "method": "INFERRED",
    "evidence": "Ứng viên theo tên nhóm; cần xem ảnh để xác nhận đền và góc đứng. Không đồng nhất đền với đình làng Sen.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[25]"
+   "sourceLocator": "mappings[26]"
   },
   {
    "id": "vivu:model/den-lang-sen|nearby|starglobal:scene_san-van-dong-cay-da-den-sen-view_(3)",
@@ -9459,7 +9470,7 @@
    "method": "INFERRED",
    "evidence": "Ứng viên theo tên nhóm; cần xem ảnh để xác nhận đền và góc đứng. Không đồng nhất đền với đình làng Sen.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[25]"
+   "sourceLocator": "mappings[26]"
   },
   {
    "id": "vivu:model/den-lang-sen|nearby|starglobal:scene_san-van-dong-cay-da-den-sen-view_(4)",
@@ -9470,7 +9481,7 @@
    "method": "INFERRED",
    "evidence": "Ứng viên theo tên nhóm; cần xem ảnh để xác nhận đền và góc đứng. Không đồng nhất đền với đình làng Sen.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[25]"
+   "sourceLocator": "mappings[26]"
   },
   {
    "id": "vivu:model/den-lang-sen|nearby|starglobal:scene_san-van-dong-cay-da-den-sen-view_(5)",
@@ -9481,7 +9492,7 @@
    "method": "INFERRED",
    "evidence": "Ứng viên theo tên nhóm; cần xem ảnh để xác nhận đền và góc đứng. Không đồng nhất đền với đình làng Sen.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[25]"
+   "sourceLocator": "mappings[26]"
   },
   {
    "id": "vivu:model/den-lang-sen|nearby|starglobal:scene_san-van-dong-cay-da-den-sen-view_(6)",
@@ -9492,7 +9503,7 @@
    "method": "INFERRED",
    "evidence": "Ứng viên theo tên nhóm; cần xem ảnh để xác nhận đền và góc đứng. Không đồng nhất đền với đình làng Sen.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[25]"
+   "sourceLocator": "mappings[26]"
   },
   {
    "id": "vivu:ao-sen|appearance_reference|starglobal:scene_ho-sen-view_(1)",
@@ -9503,7 +9514,7 @@
    "method": "INFERRED",
    "evidence": "Nguồn tham khảo sen; điểm Vi Vu là ghim ảnh, chưa đồng nhất vị trí với hồ trong StarGlobal.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[26]"
+   "sourceLocator": "mappings[27]"
   },
   {
    "id": "vivu:ao-sen|appearance_reference|starglobal:scene_ho-sen-view_(2)",
@@ -9514,7 +9525,7 @@
    "method": "INFERRED",
    "evidence": "Nguồn tham khảo sen; điểm Vi Vu là ghim ảnh, chưa đồng nhất vị trí với hồ trong StarGlobal.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[26]"
+   "sourceLocator": "mappings[27]"
   },
   {
    "id": "vivu:ao-sen|appearance_reference|starglobal:scene_ho-sen-view_(3)",
@@ -9525,7 +9536,7 @@
    "method": "INFERRED",
    "evidence": "Nguồn tham khảo sen; điểm Vi Vu là ghim ảnh, chưa đồng nhất vị trí với hồ trong StarGlobal.",
    "sourceFile": "assets/place-links.json",
-   "sourceLocator": "mappings[26]"
+   "sourceLocator": "mappings[27]"
   }
  ]
 }

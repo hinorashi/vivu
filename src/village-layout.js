@@ -189,8 +189,31 @@ export const shopSites = [
   {id:'way/428165590',label:'ĐẶC SẢN XỨ NGHỆ'}
 ];
 
-// OSM way/428480338 fixes the slab footprint. Parking bays, vehicle models and
-// planting are illustrative reconstructions; species and live traffic are not a survey.
+const parkingStrip=(id,a,b,width,offset,seed)=> {
+  const dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+  return {
+    id:`model/west-parking/lawn/${id}`,
+    center:[(a[0]+b[0])/2-dz/length*offset,(a[1]+b[1])/2+dx/length*offset],
+    width,depth:length,yaw:Math.atan2(dx,dz),seed
+  };
+};
+// OSM way/428480338 fixes the slab; three strips follow sampled OSM road
+// way/428480895. StarGlobal entrance scene 3 shows aligned roadside trees and
+// grass verges. Parking bays, species and traffic density remain illustrative.
+const parkingLane=[
+  [-171.1999,110.9282],[-203.2867,94.6493],[-206.9947,90.6796],
+  [-208.2904,86.3319],[-209.2385,81.506],[-208.4379,65.4272],
+  [-206.5312,58.9223],[-205.3514,56.0979],[-203.7081,54.1631],
+  [-202.0542,53.218],[-199.7051,52.6842],[-195.6495,52.963],
+  [-153.3657,81.3726]
+];
+const parkingTrees=[
+  [-176.2,116.0,8.8],[-185.8,111.1,9.1],[-195.3,106.2,8.7],[-204.9,101.4,9],
+  [-213.1,80.1,8.5],[-212.6,68.4,9],
+  [-190.2,52.4,8.8],[-178.9,60,9.2],[-167.6,67.6,8.6],[-156.3,75.2,9.1]
+].map(([x,z,height],i)=>({
+  id:`model/west-parking/tree/${i}`,species:'bang',position:[x,z],height,seed:581+i,yaw:i*2.39996
+}));
 export const westParkingSite={
   id:'way/428480338',
   center:[-193,77],
@@ -200,32 +223,23 @@ export const westParkingSite={
     {id:'model/west-parking/coach-29-a',variant:'coach-29-a',center:[-195,85]},
     {id:'model/west-parking/coach-29-b',variant:'coach-29-b',center:[-175,100]},
     {id:'model/west-parking/minibus-9-a',variant:'minibus-9-a',center:[-182,88]},
-    {id:'model/west-parking/car-sedan',variant:'car-sedan',center:[-170,106]},
-    {id:'model/west-parking/car-hatchback',variant:'car-hatchback',center:[-158,75]},
+    {id:'model/west-parking/car-sedan',variant:'car-sedan',center:[-164,108]},
+    {id:'model/west-parking/car-hatchback',variant:'car-hatchback',center:[-151,90]},
     {id:'model/west-parking/car-suv',variant:'car-suv',center:[-182,70]}
   ].map(vehicle=>({...vehicle,yaw:.98,confidence:'estimated'})),
   lawns:[
-    {id:'model/west-parking/lawn/0',center:[-206,46],width:4,depth:7},
-    {id:'model/west-parking/lawn/1',center:[-214,66],width:3,depth:5},
-    {id:'model/west-parking/lawn/2',center:[-154,90],width:3,depth:5},
-    {id:'model/west-parking/lawn/3',center:[-166,114],width:3,depth:5}
-  ].map(lawn=>({...lawn,yaw:.98,seed:581})),
-  trees:[
-    {id:'model/west-parking/tree/0',species:'bang',position:[-206,46],height:8.8,seed:581},
-    {id:'model/west-parking/tree/1',species:'cau',position:[-214,66],height:10.2,seed:582},
-    {id:'model/west-parking/tree/2',species:'dai',position:[-154,90],height:5.4,seed:583},
-    {id:'model/west-parking/tree/3',species:'phuong',position:[-166,114],height:8.4,seed:584}
+    parkingStrip(0,parkingLane[0],parkingLane[1],2.6,-4,581),
+    parkingStrip(1,parkingLane[4],parkingLane[5],2.6,-4,582),
+    parkingStrip(2,parkingLane[11],parkingLane[12],2.4,-3.2,583)
   ],
+  trees:parkingTrees,
   traffic:{
-    path:[
-      [-136,75],[-143.5,81],[-153,81],[-170,91],[-188,98],
-      [-204,91],[-211,79],[-209,65],[-207,54],[-199,52],
-      [-185,61],[-169,72],[-153,81],[-143.5,81],[-136,75]
-    ],
+    roadId:'way/428480895',
+    reference: 'https://sanpham.starglobal3d.com/smart-heritage-3d/kdt-kim-lien/?startscene=scene_khu-vuc-cong-ra-vao-view_(3)&startactions=lookat(143.54,6.35,120,0,0);',
     vehicles:[
-      {id:'model/west-parking/coach-29-c',variant:'coach-29-c',phase:.08,speed:5.2},
-      {id:'model/west-parking/minibus-9-b',variant:'minibus-9-b',phase:.43,speed:6.1},
-      {id:'model/west-parking/car-pickup',variant:'car-pickup',phase:.71,speed:7.2}
+      {id:'model/west-parking/coach-29-c',variant:'coach-29-c',phase:.08,speed:5.2,lane:-.7},
+      {id:'model/west-parking/minibus-9-b',variant:'minibus-9-b',phase:.43,speed:6.1,lane:.8},
+      {id:'model/west-parking/car-pickup',variant:'car-pickup',phase:.71,speed:7.2,lane:-.2}
     ]
   }
 };

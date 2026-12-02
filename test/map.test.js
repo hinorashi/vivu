@@ -4,7 +4,7 @@ import { readFileSync } from 'node:fs';
 import { project, unproject, readMap, selectCanopy, inside } from '../src/map.js';
 import { readArrival, onPath, paintArrival } from '../src/arrival.js';
 import { createVisitors } from '../src/visitors.js';
-import { createParkingTraffic } from '../src/parking.js';
+import { createParkingTraffic, readWestParkingPath } from '../src/parking.js';
 import { Box3, BoxGeometry, Group, Mesh, MeshLambertMaterial, Scene, Matrix4, PerspectiveCamera, Vector3 } from 'three';
 import { readPlaces } from '../src/places.js';
 import { drawHeritage } from '../src/heritage.js';
@@ -94,7 +94,9 @@ test('cars, motorcycles and bicycles advance independently and pause at zero ela
 });
 
 test('western parking has mixed moving coach, minibus and pickup traffic with an exact pause',()=>{
-  const scene=new Scene(),traffic=createParkingTraffic(scene);
+  const road=map.features.find(feature=>feature.id==='way/428480895');
+  assert.deepEqual(readWestParkingPath(map).points,road.points);
+  const scene=new Scene(),traffic=createParkingTraffic(scene,map);
   const root=scene.getObjectByName('west-parking-traffic');
   assert.equal(root.children.length,3);
   assert.ok(root.getObjectByName('model/west-parking/coach-29-c'));

@@ -3,6 +3,15 @@
   "note": "Ánh xạ biên tập; không suy ra đồng nhất địa điểm chỉ từ GPS hoặc tên gần giống. Prefix chọn các góc cùng nhóm do nguồn đặt tên, không xác nhận mọi ảnh đều thấy toàn bộ công trình.",
   "mappings": [
     {
+      "place": "way/428480338",
+      "provider": "starglobal",
+      "scenes": ["scene_khu-vuc-cong-ra-vao-view_(3)"],
+      "relation": "appearance_reference",
+      "confidence": "approximate",
+      "method": "EXTRACTED",
+      "evidence": "Góc nguồn nhìn thấy đường nội bộ cong, hàng cây liên tục dọc băng cỏ và mặt đỗ bê tông. Dùng để chỉnh hướng hàng cây, băng cỏ và trục chuyển động; footprint và tuyến xe vẫn neo OSM way/428480338, way/428480895."
+    },
+    {
       "place": "way/428481681",
       "provider": "vr360",
       "scenes": ["node57"],

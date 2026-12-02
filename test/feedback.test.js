@@ -56,7 +56,10 @@ test('keeps a valid location as a public target', () => {
 
 test('flags unsafe language for admin review', () => {
   assert.equal(moderateFeedback('Nội dung bình thường.').flagged, false);
-  assert.deepEqual(moderateFeedback('đm đồ ngốc').reasons, ['tục tĩu', 'xúc phạm']);
+  assert.deepEqual(moderateFeedback('đm đồ ngốc').reasons, ['ngôn từ không phù hợp']);
+  assert.deepEqual(moderateFeedback('Tiên sư bố làm vậy').reasons, ['ngôn từ không phù hợp']);
+  assert.deepEqual(moderateFeedback('Bạn đ.m thật').reasons, ['ngôn từ không phù hợp']);
+  assert.equal(moderateFeedback('Cục gạch ở cổng bị lệch.').flagged, false);
 });
 
 test('flags local spam and gibberish signals without blocking normal Vietnamese', () => {

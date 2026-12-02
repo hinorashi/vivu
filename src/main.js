@@ -500,7 +500,7 @@ async function start() {
   ]);
   let addedFrom=scene.children.length;
   visitors=createVisitors(scene,arrival);
-  parkingTraffic=createParkingTraffic(scene);
+  parkingTraffic=createParkingTraffic(scene,map);
   growth.add(scene.children.slice(addedFrom),performance.now());
   dirty=true;
   await yieldFrame();

@@ -15,3 +15,4 @@ applyTo: "src/feedback-map.js,src/feedback-domain.js,src/admin.js,src/admin-doma
 - Khi sửa schema, đồng bộ đúng ba schema `public`, `vivu_dev`, `vivu_prod` nếu thiết kế hiện yêu cầu; kiểm tra bằng targeted test và build.
 - Auto-approve phải do trigger server-side quyết định từ `feedback_settings`: user chỉ insert `pending`, switch admin chỉ ảnh hưởng bản ghi mới và không thay đổi nội dung cũ.
 - Bộ lọc auto-approve chạy ở frontend bằng luật local nhẹ. Kết quả nghi ngờ vẫn ở `pending` kèm `moderation_reasons`; trigger chỉ tự duyệt khi mảng rỗng. Không tự `rejected`, xóa nội dung hoặc gọi API third-party.
+- Nguồn từ ngữ tiếng Việt cho moderation là `bad-words-filter/vi.json`. Không hardcode thêm danh sách tương đương trong code hoặc giữ bản sao TXT cùng dữ liệu.
