@@ -152,9 +152,9 @@ async function start() {
   const buttons = [], anchors = [];
   const keys = new Set(), touch = matchMedia('(pointer:coarse)').matches;
   const hints = {
-    overview: touch ? 'Vuốt để xoay · Chụm để thu phóng' : 'WASD / mũi tên di chuyển · Kéo xoay · Cuộn thu phóng',
-    walk: touch ? 'Vuốt để nhìn · Dùng phím mũi tên để đi' : 'WASD / ↑↓←→ để đi · Kéo để nhìn · Esc về toàn cảnh',
-    fly: touch ? 'Vuốt để nhìn · ＋ / − để đổi độ cao' : 'WASD để bay · E lên / Q xuống · Kéo để nhìn · Esc về toàn cảnh'
+    overview: touch ? 'Vuốt để xoay · Chụm để thu phóng' : 'WASD / ↑↓←→ di chuyển · Kéo xoay · Cuộn thu phóng · Q/E đổi điểm · R ngẫu nhiên',
+    walk: touch ? 'Vuốt để nhìn · Dùng phím mũi tên để đi' : 'WASD / ↑↓←→ để đi · Kéo nhìn · Q/E đổi điểm · R ngẫu nhiên · Esc toàn cảnh',
+    fly: touch ? 'Vuốt để nhìn · ＋ / − để đổi độ cao' : 'WASD để bay · E lên / Q xuống · Kéo nhìn · R ngẫu nhiên · Esc toàn cảnh'
   };
   let mode = 'overview', selected = initialStop, drag = null, dirty = true;
   const feedback = createFeedbackMap({
@@ -338,13 +338,20 @@ async function start() {
   canvas.addEventListener('lostpointercapture', () => { drag = null; });
   const movement = new Set(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyQ','KeyE','ShiftLeft','ShiftRight']);
   window.addEventListener('keydown', e => {
-    if (e.target instanceof Element && e.target.matches('input,textarea,select,[contenteditable="true"]')) {
+    if (e.target instanceof Element && (e.target.matches('input,textarea,select') || e.target.isContentEditable)) {
       keys.clear();
       return;
     }
-    if (about.open || e.altKey || e.ctrlKey || e.metaKey) return;
+    if (about.open || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.code === 'Escape') { if (!orbit.enabled) setMode('overview'); return; }
-    if (orbit.enabled && (e.code === 'KeyQ' || e.code === 'KeyE')) return;
+    const changePlace = e.code === 'KeyR' || (mode !== 'fly' && (e.code === 'KeyQ' || e.code === 'KeyE'));
+    if (changePlace) {
+      e.preventDefault();
+      if (e.repeat || stops.length < 2) return;
+      const step = e.code === 'KeyR' ? 1 + Math.floor(Math.random() * (stops.length - 1)) : e.code === 'KeyE' ? 1 : -1;
+      chooseStop((selected + step + stops.length) % stops.length, false);
+      return;
+    }
     if (movement.has(e.code)) { e.preventDefault(); keys.add(e.code); }
   });
   window.addEventListener('keyup', e => keys.delete(e.code));

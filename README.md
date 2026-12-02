@@ -25,6 +25,13 @@ npm run port:kill -- 5173
 
 Script chỉ dừng process đang listen chính xác port đó.
 
+### Phím tắt tham quan
+
+- **Q / E**: địa điểm trước / sau khi ở Toàn cảnh hoặc Đi bộ; đến cuối danh sách sẽ quay vòng.
+- Trong chế độ **Bay**, **Q / E** vẫn là hạ thấp / bay lên.
+- **R**: nhảy ngẫu nhiên đến một địa điểm khác, giữ nguyên chế độ tham quan.
+- Giữ phím đổi điểm không gây nhảy liên tục. Phím tắt không chạy khi nhập liệu, chọn trong danh sách, dùng tổ hợp Alt/Ctrl/Meta hoặc mở Lời mở đầu.
+
 ## Góp ý trực tiếp trong cảnh 3D
 
 Trên mobile và máy tính, danh sách điểm đến luôn hiện trên bản đồ. **Chi tiết** mặc định mở trên PC/tablet (rộng hơn 700 px), thu gọn trên mobile; trạng thái này được áp dụng khi mở trang, chọn điểm đến hoặc chuyển qua ngưỡng kích thước màn hình. Bạn vẫn có thể tự đóng/mở bảng. Bảng chứa mô tả, Google Maps/360° và **Nguồn đối chiếu**; nút **Góp ý địa điểm này** nằm bên ngoài để bấm ngay cả khi bảng đóng. **Tùy chọn** gom nền bản đồ, tuyến từ QL46 và nút dừng/bật chuyển động. Hai bảng mở lần lượt ngay dưới hàng nút Chi tiết / Tùy chọn, đẩy nút góp ý xuống dưới thay vì che lên nút; chạm lại nút, chạm vào cảnh hoặc nhấn `Esc` để thu gọn. Khi đang xem tuyến từ QL46, chạm vào cảnh để tắt tuyến và trở lại toàn cảnh mặc định.
