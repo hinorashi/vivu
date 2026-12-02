@@ -16,6 +16,11 @@ import {
 } from './supabase-config.js';
 import { supabaseErrorMessage } from './supabase-error.js';
 import { toast } from './toast.js';
+import {
+  formatVisitCount,
+  normalizeVisitSeries,
+  normalizeVisitStats
+} from './visitor-domain.js';
 
 const $ = selector => document.querySelector(selector);
 const requestedView = new URLSearchParams(location.search).get('view');
@@ -26,6 +31,9 @@ const state = {
   session: null,
   feedback: [],
   comments: [],
+  visitStats: null,
+  visitSeries: [],
+  visitError: '',
   emails: new Map(),
   autoApprove: null,
   autoApproveSaving: false,
@@ -204,7 +212,7 @@ async function verifyAdmin() {
 async function load() {
   if (!state.session) return;
   $('#admin-status').textContent = 'Đang tải dữ liệu…';
-  const [feedback, comments, settings] = await Promise.all([
+  const [feedback, comments, settings, visitStats, visitSeries] = await Promise.all([
     state.client
       .from('feedback')
       .select('id,scope,place_id,latitude,longitude,category,title,body,visibility,status,is_anonymous,anonymous_name,moderation_reasons,moderation_checked_at,author_id,deleted_at,deleted_by,created_at,author:profiles(display_name)')
@@ -220,7 +228,9 @@ async function load() {
       .from('feedback_settings')
       .select('auto_approve')
       .eq('id', 1)
-      .single()
+      .single(),
+    state.client.rpc('visit_stats'),
+    state.client.rpc('admin_visit_series', { day_count: 30 })
   ]);
   if (feedback.error || comments.error) {
     const error = feedback.error || comments.error;
@@ -230,6 +240,13 @@ async function load() {
   state.feedback = feedback.data ?? [];
   state.comments = comments.data ?? [];
   state.autoApprove = settings.error ? null : Boolean(settings.data?.auto_approve);
+  state.visitError = visitStats.error
+    ? supabaseErrorMessage(visitStats.error)
+    : visitSeries.error
+      ? supabaseErrorMessage(visitSeries.error)
+      : '';
+  state.visitStats = visitStats.error ? null : normalizeVisitStats(visitStats.data);
+  state.visitSeries = visitSeries.error ? [] : normalizeVisitSeries(visitSeries.data);
   renderAutoApprove();
   const userIds = [...new Set([
     ...state.feedback.map(item => item.author_id),
@@ -247,9 +264,10 @@ async function load() {
     ...state.feedback,
     ...state.comments
   ].filter(item => !item.deleted_at && item.status === 'pending').length;
-  $('#admin-status').textContent = settings.error
-    ? `${state.feedback.length} góp ý · ${state.comments.length} bình luận. Không tải được chế độ duyệt tự động: ${supabaseErrorMessage(settings.error)}`
-    : `${state.feedback.length} góp ý · ${state.comments.length} bình luận.`;
+  const warnings = [];
+  if (settings.error) warnings.push(`không tải được chế độ duyệt tự động: ${supabaseErrorMessage(settings.error)}`);
+  if (state.visitError) warnings.push(`không tải được thống kê truy cập: ${state.visitError}`);
+  $('#admin-status').textContent = `${state.feedback.length} góp ý · ${state.comments.length} bình luận.${warnings.length ? ` ${warnings.join(' · ')}.` : ''}`;
   render();
 }
 
@@ -594,6 +612,7 @@ function renderDashboard() {
     item => item.place_id
   )).sort((a, b) => b[1].length - a[1].length);
   $('#admin-content').innerHTML = `
+    ${renderVisitDashboard()}
     <div class="metric-grid">
       ${['pending', 'approved', 'resolved', 'rejected'].map(status => `
         <article><small>${({ pending: 'Chờ duyệt', approved: 'Chờ xử lý', resolved: 'Đã xử lý', rejected: 'Đang ẩn' })[status]}</small><strong>${counts[status]?.length || 0}</strong></article>
@@ -607,6 +626,43 @@ function renderDashboard() {
           <span>${escapeHtml(place)}</span><b>${items.length}</b>
         </a>
       `).join('') || '<p class="empty">Chưa có phản hồi gắn địa điểm.</p>'}
+    </section>`;
+}
+
+function renderVisitDashboard() {
+  if (state.visitError || !state.visitStats) {
+    return `<section class="visit-error">
+      <div><small>THỐNG KÊ TRUY CẬP</small><h2>Chưa có số liệu mới</h2></div>
+      <p>${escapeHtml(state.visitError || 'Chưa tải được thống kê lượt truy cập.')}</p>
+    </section>`;
+  }
+  const maxVisits = state.visitSeries.reduce(
+    (max, item) => item.visits > max ? item.visits : max,
+    1n
+  );
+  const bars = state.visitSeries.map((item, index) => {
+    const height = Number(item.visits * 100n / maxVisits);
+    const dateLabel = new Date(`${item.day}T12:00:00+07:00`)
+      .toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+    const label = index % 5 === 0 || index === state.visitSeries.length - 1
+      ? dateLabel
+      : '';
+    return `<div class="visit-bar-column" title="${escapeHtml(`${dateLabel}: ${formatVisitCount(item.visits)} lượt`)}">
+      <div class="visit-bar-track"><i class="visit-bar${index === state.visitSeries.length - 1 ? ' is-today' : ''}" style="height:${Math.max(2, height)}%"></i></div>
+      <span>${escapeHtml(label)}</span>
+    </div>`;
+  }).join('');
+  return `<section class="visit-overview">
+      <div class="visit-heading"><div><small>THỐNG KÊ TRUY CẬP</small><h2>Mọi người đang vi vu ghé thăm</h2></div><p>“Người dùng” là ước tính theo ID trình duyệt ngẫu nhiên.</p></div>
+      <div class="metric-grid visit-metric-grid">
+        <article><small>Truy cập hôm nay</small><strong>${formatVisitCount(state.visitStats.todayVisits)}</strong></article>
+        <article><small>Tổng lượt truy cập</small><strong>${formatVisitCount(state.visitStats.totalVisits)}</strong></article>
+        <article><small>Người dùng</small><strong>${formatVisitCount(state.visitStats.uniqueVisitors)}</strong></article>
+      </div>
+      <div class="visit-chart">
+        <div class="visit-chart-title"><h3>Lượt truy cập 30 ngày qua</h3><span>Việt Nam · UTC+7</span></div>
+        <div class="visit-chart-bars" aria-label="Biểu đồ lượt truy cập 30 ngày gần nhất">${bars}</div>
+      </div>
     </section>`;
 }
 

@@ -16,6 +16,7 @@ import { createPlaceGraph,confidenceLabels,relationLabels } from './place-graph.
 import { captureLink } from './reference-links.js';
 import { createFeedbackMap } from './feedback-map.js';
 import { toast } from './toast.js';
+import { trackVisitCounter } from './visitor-counter.js';
 
 const $ = selector => document.querySelector(selector);
 const canvas = $('#scene'), status = $('#status'), about = $('#about');
@@ -157,6 +158,7 @@ async function start() {
   camera.updateProjectionMatrix();
   setFountainOverview();
   renderer.render(scene,camera);
+  void trackVisitCounter($('#visit-counter'));
   await yieldFrame();
   status.classList.add('compact');
   status.textContent='Đã mở khung cảnh · đang tải chi tiết công trình…';

@@ -291,7 +291,8 @@ test('western parking uses the OSM polygon, planted margins and solid parked veh
   assert.ok(map.canWalk(...place.eye));
   assert.match(place.note,/bê tông liền khối/);
   assert.match(place.note,/không phải kiểm kê/);
-  assert.match(place.note,/centerline OSM/);
+  assert.match(place.note,/vòng khép kín qua các đoạn OSM/);
+  assert.match(place.note,/khoảng cách tối thiểu 3 m/);
   assert.match(place.note,/Khu vực cổng ra vào 3/);
   const oldDocument=globalThis.document;
   globalThis.document={createElement:()=>({getContext:()=>({

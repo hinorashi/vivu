@@ -222,12 +222,12 @@ export const westParkingSite={
   eye:[-160,112],
   bayYaw:.98,
   parked:[
-    {id:'model/west-parking/coach-29-a',variant:'coach-29-a',center:[-200,90]},
-    {id:'model/west-parking/coach-29-b',variant:'coach-29-b',center:[-170,115]},
-    {id:'model/west-parking/minibus-9-a',variant:'minibus-9-a',center:[-190,60]},
-    {id:'model/west-parking/car-sedan',variant:'car-sedan',center:[-210,80]},
-    {id:'model/west-parking/car-hatchback',variant:'car-hatchback',center:[-165,75]},
-    {id:'model/west-parking/car-suv',variant:'car-suv',center:[-175,65]}
+    {id:'model/west-parking/coach-29-a',variant:'coach-29-a',center:[-210,90]},
+    {id:'model/west-parking/coach-29-b',variant:'coach-29-b',center:[-195,100]},
+    {id:'model/west-parking/minibus-9-a',variant:'minibus-9-a',center:[-215,75]},
+    {id:'model/west-parking/car-sedan',variant:'car-sedan',center:[-210,45]},
+    {id:'model/west-parking/car-hatchback',variant:'car-hatchback',center:[-170,95]},
+    {id:'model/west-parking/car-suv',variant:'car-suv',center:[-165,115]}
   ].map(vehicle=>({...vehicle,yaw:.98,confidence:'estimated'})),
   lawns:[
     parkingStrip(0,parkingLane[0],parkingLane[1],2.8,-9,581),
@@ -235,12 +235,13 @@ export const westParkingSite={
   ],
   trees:parkingTrees,
   traffic:{
-    roadId:'way/428481082',
+    roadIds:['way/428481030','way/428481341','way/428481082','way/428480895'],
+    clearance:3,
     reference: 'https://sanpham.starglobal3d.com/smart-heritage-3d/kdt-kim-lien/?startscene=scene_khu-vuc-cong-ra-vao-view_(3)&startactions=lookat(143.54,6.35,120,0,0);',
     vehicles:[
-      {id:'model/west-parking/coach-29-c',variant:'coach-29-c',phase:.08,speed:5.2,lane:-.7},
-      {id:'model/west-parking/minibus-9-b',variant:'minibus-9-b',phase:.43,speed:6.1,lane:.8},
-      {id:'model/west-parking/car-pickup',variant:'car-pickup',phase:.71,speed:7.2,lane:-.2}
+      {id:'model/west-parking/coach-29-c',variant:'coach-29-c',phase:.04,speed:4.8,lane:0},
+      {id:'model/west-parking/minibus-9-b',variant:'minibus-9-b',phase:.37,speed:5.5,lane:0},
+      {id:'model/west-parking/car-pickup',variant:'car-pickup',phase:.72,speed:6.4,lane:0}
     ]
   }
 };

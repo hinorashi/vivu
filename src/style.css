@@ -105,6 +105,12 @@ footer{gap:16px;border-width:1px 0 0;font-size:10px;color:#596455}
 footer a{color:inherit;margin-left:auto}
 #status{position:absolute;top:50%;left:50%;transform:translate(-50%,-50%);margin:0;background:var(--paper);border-radius:6px;padding:14px;max-width:90%}
 #status.compact{top:auto;bottom:18px;transform:translateX(-50%);padding:8px 12px;font-size:12px;box-shadow:0 2px 14px #273c2d26}
+.visit-counter{position:absolute;z-index:3;left:clamp(16px,3vw,44px);bottom:18px;display:flex;overflow:hidden;border:1px solid #aeb8a1;border-radius:9px;background:#fbfaf1ed;box-shadow:0 3px 14px #253c2526;pointer-events:none}
+.visit-counter>span{display:grid;min-width:88px;padding:7px 10px;border-left:1px solid #d5d9ca}
+.visit-counter>span:first-child{border-left:0}
+.visit-counter small{color:#65715f;font-size:8px;font-weight:800;letter-spacing:.08em;text-transform:uppercase}
+.visit-counter strong{font:500 19px/1.1 Georgia,serif;color:#2d4935}
+.visit-counter[data-state="error"],.visit-counter[data-state="unavailable"]{opacity:.72}
 [hidden],#pad{display:none!important}
 .feedback-panel{position:absolute;z-index:12;top:18px;right:18px;bottom:88px;width:min(492px,calc(100% - 36px));display:flex;flex-direction:column;overflow:hidden;background:#fffdf5f5;border:1px solid #b9c1ae;border-radius:14px;box-shadow:0 16px 55px #172b2066;backdrop-filter:blur(12px)}
 .feedback-panel-heading{display:flex;align-items:flex-start;gap:10px;padding:17px 17px 12px;border-bottom:1px solid #d4d8c9}.feedback-panel-heading>div{min-width:0;flex:1}.feedback-panel-heading small{display:block;color:#687662;font-size:9px;font-weight:800;letter-spacing:.14em}.feedback-panel-heading h2{font:500 27px/1.06 Georgia,serif;margin:4px 0 0;letter-spacing:-.04em}.feedback-panel-heading>button{flex:none;border:0;background:none;font-size:25px;line-height:1;padding:2px}.feedback-panel-heading>.feedback-back{font-size:19px;margin-top:3px}
@@ -152,6 +158,10 @@ body:not([data-mode="overview"]) h1{font-size:38px}body:not([data-mode="overview
   .map-tools,.map-disclosures{width:min(300px,calc(100vw - 24px))}
   .map-tools select,.layer-control select{font-size:16px}
   #hint{max-width:calc(100vw - 24px);white-space:normal;text-align:center}
+  .visit-counter{left:12px;right:12px;bottom:102px;justify-content:center}
+  .visit-counter>span{min-width:0;flex:1;padding:6px 8px;text-align:center}
+  .visit-counter small{font-size:7px}.visit-counter strong{font-size:17px}
+  .inset{bottom:158px}
 }
 @media(max-height:500px){.title{padding:12px 20px}h1{font-size:38px}.inset{display:none}.controls{bottom:6px}}
 @media(max-height:500px){

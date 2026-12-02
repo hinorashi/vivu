@@ -46,7 +46,7 @@ const places = [
     tour360: tour('node67'), tourRelation: 'nearby', note: confirmedServiceNote },
   { id: westParkingSite.id, name: 'Bãi gửi xe phía tây', eye: westParkingSite.eye,
     target: westParkingSite.center, tour360: tour('node67'), tourRelation: 'nearby',
-    note: 'Mặt bãi theo footprint OpenStreetMap. Làn xe chạy bám centerline OSM way/428481082; hai dải cây ở giữa bãi, gồm một hàng hẹp/thưa và một băng rộng/rậm, tham khảo góc StarGlobal trên cao “Khu vực cổng ra vào 3”. Bề mặt là bê tông liền khối, không lát gạch. Xe khách 29 chỗ, xe khách 9 chỗ, xe con, vạch đỗ, chủng loại cây và mật độ hoạt cảnh là phục dựng minh họa, không phải kiểm kê hiện trạng.' },
+    note: 'Mặt bãi theo footprint OpenStreetMap. Xe vào/ra theo vòng khép kín qua các đoạn OSM way/428481030, way/428481341, way/428481082 và đường cong way/428480895; góc cua được làm mượt để ô tô quay theo làn. Hai dải cây ở giữa bãi, gồm một hàng hẹp/thưa và một băng rộng/rậm, tham khảo góc StarGlobal trên cao “Khu vực cổng ra vào 3”. Xe giữ khoảng cách tối thiểu 3 m và tránh nhau, xe đỗ, đảo cỏ, cây. Bề mặt là bê tông liền khối, không lát gạch. Xe khách 29 chỗ, xe khách 9 chỗ, xe con, vạch đỗ, chủng loại cây và mật độ hoạt cảnh là phục dựng minh họa, không phải kiểm kê hiện trạng.' },
   { id: 'way/428165583', name: 'Công trình cạnh đường vào phía đông · tên tạm', eye: [-66.5,113.5],
     tour360: tour('node3'), tourRelation: 'nearby', note: refinedServiceNote },
   { id: 'way/428165585', name: 'Quầy gần hồ phun nước · tên tạm', eye: [-79.5,106.5],

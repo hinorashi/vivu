@@ -5,11 +5,12 @@ import { project, unproject, readMap, selectCanopy, inside } from '../src/map.js
 import { readArrival, onPath, paintArrival } from '../src/arrival.js';
 import { createVisitors } from '../src/visitors.js';
 import { createParkingTraffic, readWestParkingPath } from '../src/parking.js';
+import { vehicleSizes } from '../src/models/vehicles.js';
 import { Box3, BoxGeometry, Group, Mesh, MeshLambertMaterial, Scene, Matrix4, PerspectiveCamera, Vector3 } from 'three';
 import { readPlaces } from '../src/places.js';
 import { drawHeritage } from '../src/heritage.js';
 import { panOverview } from '../src/navigation.js';
-import { centerSite, onAxis } from '../src/village-layout.js';
+import { centerSite, onAxis, westParkingSite } from '../src/village-layout.js';
 
 const map = readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json', import.meta.url))));
 const stops = readPlaces(map);
@@ -94,8 +95,17 @@ test('cars, motorcycles and bicycles advance independently and pause at zero ela
 });
 
 test('western parking has mixed moving coach, minibus and pickup traffic with an exact pause',()=>{
-  const road=map.features.find(feature=>feature.id==='way/428481082');
-  assert.deepEqual(readWestParkingPath(map).points,road.points);
+  const path=readWestParkingPath(map);
+  assert.ok(path.length>180&&path.length<300,`Full terminal loop is unexpectedly ${path.length.toFixed(1)}m`);
+  assert.ok(Math.hypot(path.points[0][0]-path.points.at(-1)[0],path.points[0][1]-path.points.at(-1)[1])<1e-6);
+  let bends=0;
+  for(let i=2;i<path.points.length;i++){
+    const a=path.points[i-2],b=path.points[i-1],c=path.points[i];
+    const u=[b[0]-a[0],b[1]-a[1]],v=[c[0]-b[0],c[1]-b[1]];
+    const dot=u[0]*v[0]+u[1]*v[1];
+    if(dot/(Math.hypot(...u)*Math.hypot(...v))<.995)bends++;
+  }
+  assert.ok(bends>15,'Route must contain smooth entry, central and perimeter turns');
   const scene=new Scene(),traffic=createParkingTraffic(scene,map);
   const root=scene.getObjectByName('west-parking-traffic');
   assert.equal(root.children.length,3);
@@ -109,6 +119,41 @@ test('western parking has mixed moving coach, minibus and pickup traffic with an
   assert.ok(matrix().every((item,i)=>item.equals(moved[i])));
   assert.throws(()=>traffic.update(-1));
   assert.throws(()=>traffic.update(NaN));
+});
+
+test('western parking moving vehicles never overlap through a full traffic cycle',()=>{
+  const scene=new Scene(),traffic=createParkingTraffic(scene,map);
+  const vehicles=scene.getObjectByName('west-parking-traffic').children;
+  const parked=westParkingSite.parked.map(vehicle=>({
+    name:vehicle.id,
+    position:{x:vehicle.center[0],z:vehicle.center[1]},
+    rotation:{y:vehicle.yaw},
+    userData:{vehicleVariant:vehicle.variant}
+  }));
+  const axes=model=>{
+    const c=Math.cos(model.rotation.y),s=Math.sin(model.rotation.y);
+    return [[c,-s],[s,c]];
+  };
+  const overlap=(a,b,clearance=westParkingSite.traffic.clearance)=>{
+    const [aw,ad]=vehicleSizes[a.userData.vehicleVariant],[bw,bd]=vehicleSizes[b.userData.vehicleVariant];
+    const [ax,az]=axes(a),[bx,bz]=axes(b),dx=b.position.x-a.position.x,dz=b.position.z-a.position.z;
+    return [ax,az,bx,bz].every(normal=>{
+      const ar=aw/2*Math.abs(normal[0]*ax[0]+normal[1]*ax[1])
+        +ad/2*Math.abs(normal[0]*az[0]+normal[1]*az[1]);
+      const br=bw/2*Math.abs(normal[0]*bx[0]+normal[1]*bx[1])
+        +bd/2*Math.abs(normal[0]*bz[0]+normal[1]*bz[1]);
+      return Math.abs(dx*normal[0]+dz*normal[1])<ar+br+clearance;
+    });
+  };
+  for(let step=0;step<2000;step++){
+    for(let a=0;a<vehicles.length;a++)for(let b=a+1;b<vehicles.length;b++){
+      assert.equal(overlap(vehicles[a],vehicles[b]),false,`${step}: ${vehicles[a].name} hits ${vehicles[b].name}`);
+    }
+    for(const moving of vehicles)for(const stopped of parked){
+      assert.equal(overlap(moving,stopped),false,`${step}: ${moving.name} hits ${stopped.name}`);
+    }
+    traffic.update(.1);
+  }
 });
 
 test('illustrated đình and ancestral hall have solid footprints and outdoor viewpoints',()=>{
