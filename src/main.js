@@ -27,7 +27,9 @@ let coordinateValue = '';
 let coordinateNoticeTimer;
 
 const panelResize = new ResizeObserver(() => {
-  const available = $('.controls').getBoundingClientRect().top - mapDisclosures.getBoundingClientRect().bottom - 18;
+  const summaries = mapPanels.map(panel => panel.querySelector('summary').getBoundingClientRect().bottom);
+  const feedbackHeight = $('#place-feedback-link').getBoundingClientRect().height;
+  const available = $('.controls').getBoundingClientRect().top - Math.max(...summaries) - feedbackHeight - 20;
   mapDisclosures.style.setProperty('--map-panel-height', `${Math.max(0, available)}px`);
 });
 [$('.title'), $('.controls'), canvas].forEach(element => panelResize.observe(element));

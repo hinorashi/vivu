@@ -27,7 +27,7 @@ Script chỉ dừng process đang listen chính xác port đó.
 
 ## Góp ý trực tiếp trong cảnh 3D
 
-Trên mobile và máy tính, danh sách điểm đến luôn hiện trên bản đồ. **Chi tiết** mặc định mở trên PC/tablet (rộng hơn 700 px), thu gọn trên mobile; trạng thái này được áp dụng khi mở trang, chọn điểm đến hoặc chuyển qua ngưỡng kích thước màn hình. Bạn vẫn có thể tự đóng/mở bảng. Bảng chứa mô tả, Google Maps/360° và **Nguồn đối chiếu**; nút **Góp ý địa điểm này** nằm bên ngoài để bấm ngay cả khi bảng đóng. **Tùy chọn** gom nền bản đồ, tuyến từ QL46 và nút dừng/bật chuyển động. Hai bảng mở lần lượt để không che nhau; chạm lại nút, chạm vào cảnh hoặc nhấn `Esc` để thu gọn. Khi đang xem tuyến từ QL46, chạm vào cảnh để tắt tuyến và trở lại toàn cảnh mặc định.
+Trên mobile và máy tính, danh sách điểm đến luôn hiện trên bản đồ. **Chi tiết** mặc định mở trên PC/tablet (rộng hơn 700 px), thu gọn trên mobile; trạng thái này được áp dụng khi mở trang, chọn điểm đến hoặc chuyển qua ngưỡng kích thước màn hình. Bạn vẫn có thể tự đóng/mở bảng. Bảng chứa mô tả, Google Maps/360° và **Nguồn đối chiếu**; nút **Góp ý địa điểm này** nằm bên ngoài để bấm ngay cả khi bảng đóng. **Tùy chọn** gom nền bản đồ, tuyến từ QL46 và nút dừng/bật chuyển động. Hai bảng mở lần lượt ngay dưới hàng nút Chi tiết / Tùy chọn, đẩy nút góp ý xuống dưới thay vì che lên nút; chạm lại nút, chạm vào cảnh hoặc nhấn `Esc` để thu gọn. Khi đang xem tuyến từ QL46, chạm vào cảnh để tắt tuyến và trở lại toàn cảnh mặc định.
 
 Góp ý là một lớp tương tác trong bản đồ, không phải form tách biệt. Khách chưa đăng nhập có thể đọc các ghim và bình luận đã duyệt khi tính năng được bật. Người dùng đăng nhập qua OAuth provider đang được bật trong môi trường có thể:
 
