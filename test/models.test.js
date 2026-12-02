@@ -21,7 +21,7 @@ import { wind } from '../src/models/scenery.js';
 import { inside, project, readMap, roadWidth, selectCanopy, unproject } from '../src/map.js';
 import { readPlaces } from '../src/places.js';
 import { drawHeritage, drawVillage } from '../src/heritage.js';
-import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, onAxis, shopPlacement, shopSites, stadiumSite, villageHouses, wellSite, westParkingSite } from '../src/village-layout.js';
+import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, onAxis, sacHouse, shopPlacement, shopSites, stadiumSite, villageHouses, wellSite, westParkingSite } from '../src/village-layout.js';
 import { houseEntrances, housePoint, thatchDoorway } from '../src/house-access.js';
 import { createSceneGrowth } from '../src/scene-growth.js';
 import { drawLandscapeBuilding } from '../src/landscape-buildings.js';
@@ -289,11 +289,8 @@ test('western parking uses the OSM polygon, planted margins and solid parked veh
   const place=readPlaces(map).find(p=>p.id===westParkingSite.id);
   assert.equal(place.name,'Bãi gửi xe phía tây');
   assert.ok(map.canWalk(...place.eye));
-  assert.match(place.note,/bê tông liền khối/);
-  assert.match(place.note,/không phải kiểm kê/);
-  assert.match(place.note,/vòng khép kín qua các đoạn OSM/);
-  assert.match(place.note,/khoảng cách tối thiểu 3 m/);
-  assert.match(place.note,/Khu vực cổng ra vào 3/);
+  assert.match(place.note,/điểm khởi đầu/);
+  assert.doesNotMatch(place.note,/hướng dẫn thực địa|OSM|góc cua|khoảng cách tối thiểu|29 chỗ/);
   const oldDocument=globalThis.document;
   globalThis.document={createElement:()=>({getContext:()=>({
     fillRect(){},fillText(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){}
@@ -311,6 +308,16 @@ test('western parking uses the OSM polygon, planted margins and solid parked veh
   }
 });
 
+test('featured place notes tell visitors at least three short sentences without implementation details',()=>{
+  const ids=[centerSite.gate.id,sacHouse.id,wellSite.id,'cay-da',fountainSite.id];
+  const places=readPlaces(map);
+  for(const id of ids){
+    const note=places.find(place=>place.id===id).note;
+    assert.ok(note.match(/[.!?](?:\s|$)/g)?.length>=3,id);
+    assert.doesNotMatch(note,/VR360|StarGlobal|OSM|node\d+|footprint|model riêng|một số cảnh và lối đi/i,id);
+  }
+});
+
 test('well is a sunken bowl, and the same footprint cuts the ground and blocks walking',()=>{
   const feature=map.features.find(f=>f.id===wellSite.id);
   const ground=new T.Mesh(createGroundGeometry(map,[feature.points[0]]),new T.MeshBasicMaterial({side:T.DoubleSide}));
@@ -322,7 +329,7 @@ test('well is a sunken bowl, and the same footprint cuts the ground and blocks w
   assert.ok(map.canWalk(...wellSite.eye));
   const bounds=new T.Box3().setFromObject(createVillageWell(wellSite.radius));
   assert.ok(bounds.min.y< -3 && bounds.max.y<.1);
-  assert.match(readPlaces(map).find(p=>p.id===wellSite.id).note,/ước tính/);
+  assert.match(readPlaces(map).find(p=>p.id===wellSite.id).note,/ký ức thời niên thiếu/);
 });
 
 test('excavated ground preserves the registered north-up map UVs',()=>{

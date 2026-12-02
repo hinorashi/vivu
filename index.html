@@ -98,7 +98,12 @@
         <canvas id="mini" width="300" height="180" aria-label="Sơ đồ hướng bắc và vị trí quan sát"></canvas>
       </div>
       <div class="controls">
-        <div id="hint"></div>
+        <div class="movement-tools">
+          <div id="hint"></div>
+          <button id="move-speed" class="ui-button ui-button--secondary ui-button--small" type="button" aria-pressed="false" hidden>
+            <svg aria-hidden="true"><use href="#walk-icon"/></svg><span>Chạy nhanh</span>
+          </button>
+        </div>
         <nav aria-label="Chế độ tham quan">
           <button data-view="overview" aria-pressed="true"><svg><use href="#map-icon"/></svg>Toàn cảnh</button>
           <button data-view="walk" aria-pressed="false"><svg><use href="#walk-icon"/></svg>Đi bộ</button>
@@ -109,6 +114,7 @@
         <button data-key="KeyW" aria-label="Tiến">↑</button><button data-key="KeyA" aria-label="Sang trái">←</button><button data-key="KeyS" aria-label="Lùi">↓</button><button data-key="KeyD" aria-label="Sang phải">→</button>
         <button class="vertical" data-key="KeyE" aria-label="Bay lên">＋</button><button class="vertical" data-key="KeyQ" aria-label="Hạ thấp">−</button>
       </div>
+      <div id="reticle" aria-hidden="true" hidden></div>
       <p id="status" role="status">Đang dựng bản đồ…</p>
       <div id="visit-counter" class="visit-counter" role="status" aria-live="polite" aria-label="Đang tải chỉ số lượt truy cập">
         <span><small>Truy cập hôm nay</small><strong data-visit="today">—</strong></span>
@@ -136,7 +142,7 @@
       <p><strong>Nhìn từ trên trời:</strong> nền là ảnh <a href="https://earth-search.aws.element84.com/v1/collections/sentinel-2-c1-l2a/items/S2C_T48QWF_20260407T034116_L2A">Sentinel‑2C ngày 07/04/2026</a>, 10 m/pixel. Đường, ao và sân được “kẻ thêm” từ OSM. Contains modified Copernicus Sentinel data (2026).</p>
       <p><strong>Cây cối chơi góp sức:</strong> vị trí và chiều cao cây được ước tính từ <a href="https://registry.opendata.aws/dataforgood-fb-forests/">Meta/WRI Canopy Height Maps</a> (2024, <a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>; ảnh © 2016 Maxar), rồi đối chiếu ảnh vệ tinh và OSM. Sẽ từng bước dựng và tô màu đến từng chiếc lá của quê hương.</p>
       <p><strong>Chạm điểm đến:</strong> chọn nhãn hoặc danh sách để xem Google Maps, ảnh và tour 360°. Một vài ghim lấy theo nguồn công bố hoặc góc ảnh; không phải mọi điểm đều là chính xác từng viên gạch. Tuyến cam chỉ dẫn đường từ Quốc lộ 46 vào bãi xe, không phải ranh giới khu di tích.</p>
-      <p><strong>Hiện tại một số địa điểm mới chỉ phỏng dựng:</strong> kiến trúc, vị trí giếng, vườn, hàng quán và hoạt cảnh được tham khảo từ <a href="https://baonghean.vn/binh-yen-nhung-nep-nha-tranh-noi-que-bac-10198832.html" target="_blank" rel="noreferrer">Báo Nghệ An</a>, <a href="https://toplistnghean.vn/du-lich/nha-tuong-niem-chu-tich-ho-chi-minh" target="_blank" rel="noreferrer">Toplist Nghệ An</a> và <a href="https://vr360.com.vn/projects/ditich-langkimlien-vr360/" target="_blank" rel="noreferrer">tour VR360</a>. Kích thước, hướng nhìn, độ sâu nước và công năng một số điểm là minh họa. Có tham khảo ảnh Google nhưng không ăn thua mấy.</p>
+      <p><strong>Một lời nhắn nhỏ:</strong> một số cảnh và lối đi trong bản tham quan là minh họa; khi đến nơi, hãy theo biển báo và hướng dẫn thực địa. Kiến trúc, vị trí giếng, vườn, hàng quán và hoạt cảnh được tham khảo từ <a href="https://baonghean.vn/binh-yen-nhung-nep-nha-tranh-noi-que-bac-10198832.html" target="_blank" rel="noreferrer">Báo Nghệ An</a>, <a href="https://toplistnghean.vn/du-lich/nha-tuong-niem-chu-tich-ho-chi-minh" target="_blank" rel="noreferrer">Toplist Nghệ An</a> và <a href="https://vr360.com.vn/projects/ditich-langkimlien-vr360/" target="_blank" rel="noreferrer">tour VR360</a>. Kích thước, hướng nhìn, độ sâu nước và công năng một số điểm cũng chỉ mang tính gợi lại không gian.</p>
       <p><strong>Đồ dựng cho khung cảnh:</strong> <a href="https://poly.pizza/m/dVwByrifEmj" target="_blank" rel="noreferrer">Bamboo Fence Panel</a> của Jarlan Perez (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a>), <a href="https://poly.pizza/m/svKwC59PIO" target="_blank" rel="noreferrer">Large Pot</a> của Isa Lousberg (CC0) và vật liệu từ <a href="https://polyhaven.com/" target="_blank" rel="noreferrer">Poly Haven</a> (CC0), đã chỉnh màu hoặc tỷ lệ. Đây là mô hình minh họa, không phải bản quét di tích.</p>
       <p><strong>Người tham quan cũng… đi bộ thật?</strong> Chưa đâu! Đó chỉ là hoạt cảnh, không mô phỏng người thật hay số lượng khách. Muốn cả làng đứng yên nghỉ ngơi, chọn <strong>Cảnh vật tĩnh</strong>; bấm <strong>Bật chuyển động</strong> để mọi người lại nhộn nhịp.</p>
       <p><i>Chúc cả nhà vi vu vui vẻ, nếu đi lạc thì liên hệ ban quản lý di tích nhé, hoặc mail cho mình qua <a href="mailto:quannt247@gmail.com?subject=Tôi%20bị%20lạc%20ở%20Làng%20Sen">quannt247@gmail.com</a> &#128516;</i></p>

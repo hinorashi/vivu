@@ -8,7 +8,7 @@ import { fountainSite } from './village-layout.js';
 import { createLandscapeSkeleton } from './landscape-skeleton.js';
 import { createSceneGrowth } from './scene-growth.js';
 import { readArrival } from './arrival.js';
-import { panOverview } from './navigation.js';
+import { advanceToTarget, movementSpeed, panOverview } from './navigation.js';
 import { wind } from './models/scenery.js';
 import { openTour } from './tour-link.js';
 import graphData from '../assets/place-graph.json';
@@ -170,12 +170,24 @@ async function start() {
   const mini = $('#mini'), mc = mini.getContext('2d');
   const buttons = [], anchors = [];
   const keys = new Set(), touch = matchMedia('(pointer:coarse)').matches;
+  const speedButton = $('#move-speed'), reticle = $('#reticle');
   const hints = {
     overview: touch ? 'Vuốt để xoay · Chụm để thu phóng' : 'WASD / ↑↓←→ di chuyển · Kéo xoay · Cuộn thu phóng · Q/E đổi điểm · R ngẫu nhiên',
-    walk: touch ? 'Vuốt để nhìn · Dùng phím mũi tên để đi' : 'WASD / ↑↓←→ để đi · Kéo nhìn · Q/E đổi điểm · R ngẫu nhiên · Esc toàn cảnh',
-    fly: touch ? 'Vuốt để nhìn · ＋ / − để đổi độ cao' : 'WASD để bay · E lên / Q xuống · Kéo nhìn · R ngẫu nhiên · Esc toàn cảnh'
+    walk: touch ? 'Chạm để tới điểm · Vuốt để nhìn · Dùng phím mũi tên để đi' : 'Click để tới điểm + khóa chuột · WASD / ↑↓←→ để đi · Shift chạy · Esc thả chuột',
+    fly: touch ? 'Chạm để tới điểm · Vuốt để nhìn · ＋ / − để đổi độ cao' : 'Click để tới điểm + khóa chuột · WASD bay · E lên / Q xuống · Shift nhanh · Esc thả chuột'
   };
   let mode = 'overview', selected = initialStop, drag = null, dirty = true;
+  let sprint = false, autoTarget = null, mouseLook = false;
+  let pointerWasLocked = false, pointerUnlockedAt = 0;
+  const raycaster = new T.Raycaster(), pointer = new T.Vector2();
+  const groundPlane = new T.Plane(new T.Vector3(0, 1, 0), 0);
+  const targetMarker = new T.Mesh(
+    new T.RingGeometry(.72, 1, 32),
+    new T.MeshBasicMaterial({ color: '#f4eee0', transparent: true, opacity: .9, side: T.DoubleSide, depthWrite: false })
+  );
+  targetMarker.rotation.x = -Math.PI / 2;
+  targetMarker.visible = false;
+  scene.add(targetMarker);
   const feedback = createFeedbackMap({
     canvas,
     camera,
@@ -321,6 +333,83 @@ async function start() {
     else camera.position.set(stop.eye[0] + 8, 35, stop.eye[1] + 34);
     camera.lookAt(stop.target[0], mode === 'walk' ? 1.65 : 0, stop.target[1]);
   }
+  function updateHint() {
+    const locked = document.pointerLockElement === canvas;
+    $('#hint').textContent = mouseLook ? 'Rê chuột để nhìn xung quanh · Click chọn điểm mới · Esc để thả chuột' : hints[mode];
+    reticle.hidden = !mouseLook;
+    document.body.classList.toggle('mouse-look', mouseLook);
+    document.body.classList.toggle('pointer-locked', locked);
+  }
+  function stopAutoMove() {
+    autoTarget = null;
+    targetMarker.visible = false;
+    dirty = true;
+  }
+  function syncSpeedButton() {
+    speedButton.hidden = mode === 'overview';
+    speedButton.setAttribute('aria-pressed', String(sprint));
+    speedButton.querySelector('span').textContent = mode === 'fly' ? 'Bay nhanh' : 'Chạy nhanh';
+    speedButton.querySelector('use').setAttribute('href', mode === 'fly' ? '#fly-icon' : '#walk-icon');
+    speedButton.title = sprint
+      ? 'Đang bật tốc độ gấp đôi; bấm để tắt'
+      : 'Bật tốc độ gấp đôi; trên PC cũng có thể giữ Shift';
+  }
+  speedButton.onclick = () => {
+    sprint = !sprint;
+    syncSpeedButton();
+    dirty = true;
+  };
+  function exitMouseLook() {
+    mouseLook = false;
+    if (document.pointerLockElement === canvas) {
+      pointerUnlockedAt = performance.now();
+      document.exitPointerLock();
+    }
+    updateHint();
+  }
+  function enterMouseLook() {
+    if (touch || !canvas.requestPointerLock) return false;
+    mouseLook = true;
+    updateHint();
+    try {
+      const request = canvas.requestPointerLock();
+      if (request?.catch) request.catch(error => {
+        console.warn('Không khóa được chuột.', error);
+        toast.info('Trình duyệt không cho khóa chuột; rê chuột trong bản đồ để nhìn, Esc để thoát.');
+      });
+      return true;
+    } catch (error) {
+      console.warn('Không khóa được chuột.', error);
+      toast.info('Trình duyệt không cho khóa chuột; rê chuột trong bản đồ để nhìn, Esc để thoát.');
+      return false;
+    }
+  }
+  function chooseAutoTarget(event) {
+    if (mode === 'overview' || document.body.classList.contains('feedback-picking') || event.button !== 0) return false;
+    if (document.pointerLockElement === canvas) pointer.set(0, 0);
+    else {
+      const bounds = canvas.getBoundingClientRect();
+      pointer.set(
+        (event.clientX - bounds.left) / bounds.width * 2 - 1,
+        -(event.clientY - bounds.top) / bounds.height * 2 + 1
+      );
+    }
+    raycaster.setFromCamera(pointer, camera);
+    const point = raycaster.ray.intersectPlane(groundPlane, new T.Vector3());
+    if (!point || point.x < map.left + 1 || point.x > map.right - 1 || point.z < map.top + 1 || point.z > map.bottom - 1) {
+      toast.info('Hãy chọn một điểm trên bề mặt bản đồ nhé.');
+      return false;
+    }
+    if (mode === 'walk' && !map.canWalk(point.x, point.z)) {
+      toast.info('Chỗ đó bị nhà hoặc mặt nước che; chọn điểm trên lối trống nhé.');
+      return false;
+    }
+    autoTarget = { x: point.x, z: point.z };
+    targetMarker.position.set(point.x, mode === 'walk' ? map.heightAt(point.x, point.z) + .03 : .03, point.z);
+    targetMarker.visible = true;
+    dirty = true;
+    return true;
+  }
   function land() {
     const { x, z } = camera.position;
     if (map.canWalk(x, z)) { camera.position.y = 1.65+map.heightAt(x,z); return; }
@@ -332,6 +421,8 @@ async function start() {
   }
   function setMode(next) {
     const prev = mode;
+    exitMouseLook();
+    stopAutoMove();
     mode = next; document.body.dataset.mode = mode;
     wideState(false);
     orbit.enabled = mode === 'overview';
@@ -341,7 +432,9 @@ async function start() {
     else if (mode === 'walk') { land(); camera.rotation.x = 0; }
     else if (mode === 'fly' && prev === 'walk') camera.position.y = 8;
     viewButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === mode)));
-    $('#hint').textContent = hints[mode]; $('#markers').hidden = !orbit.enabled;
+    syncSpeedButton();
+    updateHint();
+    $('#markers').hidden = !orbit.enabled;
   }
   viewButtons.forEach(b => b.onclick = () => {
     feedback.cancelPick();
@@ -349,16 +442,54 @@ async function start() {
     canvas.focus();
   });
   canvas.addEventListener('pointerdown', e => {
-    if (orbit.enabled || drag !== null || e.button !== 0) return;
-    drag = e.pointerId; canvas.setPointerCapture(drag); canvas.focus();
+    if (orbit.enabled || e.button !== 0 || feedback.isPicking()) return;
+    canvas.focus();
+    if (touch) {
+      if (drag !== null) return;
+      drag = {
+        pointerId: e.pointerId,
+        startX: e.clientX,
+        startY: e.clientY,
+        lastX: e.clientX,
+        lastY: e.clientY,
+        moved: false
+      };
+      canvas.setPointerCapture(e.pointerId);
+      return;
+    }
+    if (chooseAutoTarget(e)) enterMouseLook();
   });
   canvas.addEventListener('pointermove', e => {
-    if (drag !== e.pointerId || orbit.enabled) return;
-    camera.rotation.y -= e.movementX * .004;
-    camera.rotation.x = clamp(camera.rotation.x - e.movementY * .004, -1.48, 1.48);
+    if (orbit.enabled || feedback.isPicking()) return;
+    if (touch) {
+      if (drag?.pointerId !== e.pointerId) return;
+      if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 6) drag.moved = true;
+      camera.rotation.y -= (e.clientX - drag.lastX) * .0035;
+      camera.rotation.x = clamp(camera.rotation.x - (e.clientY - drag.lastY) * .0035, -1.48, 1.48);
+      drag.lastX = e.clientX;
+      drag.lastY = e.clientY;
+    } else {
+      if (!mouseLook) return;
+      camera.rotation.y -= e.movementX * .0035;
+      camera.rotation.x = clamp(camera.rotation.x - e.movementY * .0035, -1.48, 1.48);
+    }
     dirty = true;
   });
+  canvas.addEventListener('pointerup', e => {
+    if (drag?.pointerId !== e.pointerId) return;
+    if (!drag.moved) chooseAutoTarget(e);
+    if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
+    drag = null;
+  });
+  canvas.addEventListener('pointercancel', () => { drag = null; });
   canvas.addEventListener('lostpointercapture', () => { drag = null; });
+  document.addEventListener('pointerlockchange', () => {
+    const locked = document.pointerLockElement === canvas;
+    if (pointerWasLocked && !locked) pointerUnlockedAt = performance.now();
+    pointerWasLocked = locked;
+    mouseLook = locked;
+    updateHint();
+  });
   const movement = new Set(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyQ','KeyE','ShiftLeft','ShiftRight']);
   window.addEventListener('keydown', e => {
     if (e.target instanceof Element && (e.target.matches('input,textarea,select') || e.target.isContentEditable)) {
@@ -366,7 +497,12 @@ async function start() {
       return;
     }
     if (about.open || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
-    if (e.code === 'Escape') { if (!orbit.enabled) setMode('overview'); return; }
+    if (e.code === 'Escape') {
+      if (performance.now() - pointerUnlockedAt < 250) return;
+      if (mouseLook) exitMouseLook();
+      else if (!orbit.enabled) setMode('overview');
+      return;
+    }
     const changePlace = e.code === 'KeyR' || (mode !== 'fly' && (e.code === 'KeyQ' || e.code === 'KeyE'));
     if (changePlace) {
       e.preventDefault();
@@ -375,7 +511,11 @@ async function start() {
       chooseStop((selected + step + stops.length) % stops.length, false);
       return;
     }
-    if (movement.has(e.code)) { e.preventDefault(); keys.add(e.code); }
+    if (movement.has(e.code)) {
+      e.preventDefault();
+      if (e.code !== 'ShiftLeft' && e.code !== 'ShiftRight') stopAutoMove();
+      keys.add(e.code);
+    }
   });
   window.addEventListener('keyup', e => keys.delete(e.code));
   document.addEventListener('focusin', event => {
@@ -394,11 +534,11 @@ async function start() {
     const held = (...codes) => Number(codes.some(c => keys.has(c)));
     const f = held('KeyW','ArrowUp') - held('KeyS','ArrowDown'), s = held('KeyD','ArrowRight') - held('KeyA','ArrowLeft');
     if (mode === 'overview') {
-      panOverview(camera, orbit, map, f, s, dt, held('ShiftLeft','ShiftRight'));
+      panOverview(camera, orbit, map, f, s, dt, sprint || held('ShiftLeft','ShiftRight'));
       return;
     }
     const u = mode === 'fly' ? held('KeyE') - held('KeyQ') : 0;
-    const speed = (mode === 'fly' ? 27 : 3.3) * (held('ShiftLeft','ShiftRight') ? 2 : 1);
+    const speed = movementSpeed(mode, sprint || held('ShiftLeft','ShiftRight'));
     const d = speed * dt / Math.max(1, Math.hypot(f, s, u)), yaw = camera.rotation.y;
     const p = camera.position, x = clamp(p.x + d * (s * Math.cos(yaw) - f * Math.sin(yaw)), map.left + 1, map.right - 1);
     const z = clamp(p.z + d * (-s * Math.sin(yaw) - f * Math.cos(yaw)), map.top + 1, map.bottom - 1);
@@ -406,6 +546,24 @@ async function start() {
     if (mode === 'fly' || map.canWalk(p.x, z)) p.z = z;
     if (mode === 'fly') p.y = clamp(p.y + d * u, 1.65, 220);
     else p.y = 1.65+map.heightAt(p.x,p.z);
+  }
+  function moveToTarget(dt) {
+    if (!autoTarget || mode === 'overview') return false;
+    const held = (...codes) => Number(codes.some(c => keys.has(c)));
+    const speed = movementSpeed(mode, sprint || held('ShiftLeft','ShiftRight'));
+    const result = advanceToTarget(
+      camera.position,
+      autoTarget,
+      speed * dt,
+      mode === 'fly' ? undefined : (x, z) => map.canWalk(x, z)
+    );
+    camera.position.y = mode === 'walk' ? 1.65 + map.heightAt(camera.position.x, camera.position.z) : camera.position.y;
+    if (result.arrived) stopAutoMove();
+    else if (result.moved < .0001) {
+      stopAutoMove();
+      toast.info('Đường thẳng tới điểm này bị chắn; thử chọn đích gần hơn nhé.');
+    }
+    return result.moved > 0;
   }
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -479,9 +637,13 @@ async function start() {
   }
   let last = performance.now(), lastMotion=last;
   renderer.setAnimationLoop(time => {
-    if (!about.open && keys.size) {
-      move(Math.min(.05, Math.max(0, (time - last) / 1000)));
-      dirty = true;
+    if (!about.open) {
+      const dt = Math.min(.05, Math.max(0, (time - last) / 1000));
+      const manual = ['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyQ','KeyE'].some(code => keys.has(code));
+      if (manual) {
+        move(dt);
+        dirty = true;
+      } else if (moveToTarget(dt)) dirty = true;
     }
     last = time;
     const animate=moving&&!document.hidden&&!about.open;

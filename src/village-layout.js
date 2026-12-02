@@ -237,6 +237,7 @@ export const westParkingSite={
   traffic:{
     roadIds:['way/428481030','way/428481341','way/428481082','way/428480895'],
     clearance:3,
+    obstacleClearance:.6,
     reference: 'https://sanpham.starglobal3d.com/smart-heritage-3d/kdt-kim-lien/?startscene=scene_khu-vuc-cong-ra-vao-view_(3)&startactions=lookat(143.54,6.35,120,0,0);',
     vehicles:[
       {id:'model/west-parking/coach-29-c',variant:'coach-29-c',phase:.04,speed:4.8,lane:0},

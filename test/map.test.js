@@ -9,7 +9,7 @@ import { vehicleSizes } from '../src/models/vehicles.js';
 import { Box3, BoxGeometry, Group, Mesh, MeshLambertMaterial, Scene, Matrix4, PerspectiveCamera, Vector3 } from 'three';
 import { readPlaces } from '../src/places.js';
 import { drawHeritage } from '../src/heritage.js';
-import { panOverview } from '../src/navigation.js';
+import { advanceToTarget, movementSpeed, panOverview } from '../src/navigation.js';
 import { centerSite, onAxis, westParkingSite } from '../src/village-layout.js';
 
 const map = readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json', import.meta.url))));
@@ -52,6 +52,29 @@ test('overview panning scales with zoom and shift, and clamps camera and target 
   assert.equal(edge.camera.position.x, 19);
   panOverview(edge.camera, edge.orbit, { left: -20, right: 20, top: -20, bottom: 20 }, 0, 1, 1, false);
   assert.equal(edge.camera.position.x, 19);
+});
+
+test('click-to-move advances at mode speed and normalizes diagonal travel', () => {
+  assert.equal(movementSpeed('walk', false), 3.3);
+  assert.equal(movementSpeed('walk', true), 6.6);
+  assert.equal(movementSpeed('fly', true), 54);
+  const straight = { x: 0, z: 0 }, diagonal = { x: 0, z: 0 };
+  advanceToTarget(straight, { x: 0, z: 10 }, 2);
+  advanceToTarget(diagonal, { x: 10, z: 10 }, 2);
+  assert.equal(Math.hypot(straight.x, straight.z), 2);
+  assert.ok(Math.abs(Math.hypot(diagonal.x, diagonal.z) - 2) < 1e-9);
+});
+
+test('click-to-move stops at an obstacle and can still slide along an open axis', () => {
+  const position = { x: 0, z: 0 };
+  const canOccupy = x => x < 1;
+  const first = advanceToTarget(position, { x: 2, z: 2 }, 1.5, canOccupy);
+  assert.equal(position.x, 0);
+  assert.ok(position.z > 0);
+  assert.equal(first.arrived, false);
+  assert.ok(first.moved > 0);
+  const blocked = { x: 0, z: 0 };
+  assert.equal(advanceToTarget(blocked, { x: 2, z: 0 }, 1, () => false).moved, 0);
 });
 
 test('arrival starts on QL46, turns at the real junction, ends inside parking and stays on roads', () => {
@@ -145,15 +168,24 @@ test('western parking moving vehicles never overlap through a full traffic cycle
       return Math.abs(dx*normal[0]+dz*normal[1])<ar+br+clearance;
     });
   };
-  for(let step=0;step<2000;step++){
+  const progress=[];let yielded=false;
+  for(let step=0;step<4000;step++){
+    const before=vehicles.map(vehicle=>[vehicle.position.x,vehicle.position.z]);
     for(let a=0;a<vehicles.length;a++)for(let b=a+1;b<vehicles.length;b++){
       assert.equal(overlap(vehicles[a],vehicles[b]),false,`${step}: ${vehicles[a].name} hits ${vehicles[b].name}`);
     }
     for(const moving of vehicles)for(const stopped of parked){
-      assert.equal(overlap(moving,stopped),false,`${step}: ${moving.name} hits ${stopped.name}`);
+      assert.equal(overlap(moving,stopped,westParkingSite.traffic.obstacleClearance),false,
+        `${step}: ${moving.name} hits ${stopped.name}`);
     }
+    yielded ||= vehicles.some(vehicle=>vehicle.userData.yielding);
     traffic.update(.1);
+    progress.push(vehicles.some((vehicle,i)=>Math.hypot(
+      vehicle.position.x-before[i][0],vehicle.position.z-before[i][1])>.0001));
   }
+  assert.ok(yielded,'A smaller vehicle should yield when meeting a higher-priority vehicle');
+  for(let start=0;start<progress.length;start+=100)
+    assert.ok(progress.slice(start,start+100).some(Boolean),`Traffic deadlocked during steps ${start}-${start+99}`);
 });
 
 test('illustrated đình and ancestral hall have solid footprints and outdoor viewpoints',()=>{

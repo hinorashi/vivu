@@ -56,7 +56,11 @@ export function createParkingTraffic(scene,map) {
     const model=createVehicle(vehicle.variant);
     model.name=vehicle.id;
     root.add(model);
-    return {...vehicle,model,distance:path.length*vehicle.phase};
+    const [width,depth]=vehicleSizes[vehicle.variant];
+    return {
+      ...vehicle,model,distance:path.length*vehicle.phase,laneOffset:0,
+      priority:width*depth,yielding:false
+    };
   });
   const parked=westParkingSite.parked.map(vehicle=>({
     id:vehicle.id,variant:vehicle.variant,x:vehicle.center[0],z:vehicle.center[1],yaw:vehicle.yaw
@@ -66,45 +70,79 @@ export function createParkingTraffic(scene,map) {
   })).concat(westParkingSite.trees.map(tree=>({
     id:tree.id,x:tree.position[0],z:tree.position[1],yaw:0,width:.9,depth:.9
   })));
-  const state=(vehicle,distance=vehicle.distance)=>{
+  const state=(vehicle,distance=vehicle.distance,laneOffset=vehicle.laneOffset)=>{
     const p=onPath(path,distance);
     return {
       id:vehicle.id,variant:vehicle.variant,
-      x:p.x-p.dz*vehicle.lane,
-      z:p.z+p.dx*vehicle.lane,
+      x:p.x-p.dz*(vehicle.lane+laneOffset),
+      z:p.z+p.dx*(vehicle.lane+laneOffset),
       yaw:Math.atan2(p.dx,p.dz)
     };
   };
   const canOccupy=(candidate,ignored)=>!scenery.some(other=>
-    orientedFootprintsOverlap(candidate,other,westParkingSite.traffic.clearance))
+    orientedFootprintsOverlap(candidate,other,westParkingSite.traffic.obstacleClearance))
     &&!parked.some(other=>
-    vehicleFootprintsOverlap(candidate,other,westParkingSite.traffic.clearance))
+    vehicleFootprintsOverlap(candidate,other,westParkingSite.traffic.obstacleClearance))
     &&!fleet.some(other=>other!==ignored&&
       vehicleFootprintsOverlap(candidate,state(other),westParkingSite.traffic.clearance));
-  const apply=(vehicle,next)=>{
+  const apply=(vehicle,next,laneOffset=vehicle.laneOffset,yielding=false)=>{
     vehicle.distance=next;
+    vehicle.laneOffset=laneOffset;
+    vehicle.yielding=yielding;
     const pose=state(vehicle);
     vehicle.model.position.set(pose.x,.045,pose.z);
     vehicle.model.rotation.y=pose.yaw;
     vehicle.model.updateMatrix();
+    vehicle.model.userData.yielding=yielding;
+  };
+  const blockers=(candidate,ignored)=>fleet.filter(other=>other!==ignored
+    &&vehicleFootprintsOverlap(candidate,state(other),westParkingSite.traffic.clearance));
+  const yieldVehicle=(vehicle,priorityVehicle)=>{
+    for(const offset of [0,2,-2,3.25,-3.25,4.5,-4.5,5.5,-5.5,6.5,-6.5])
+      for(const retreat of [.8,.4,1.6,3.2,5,8]){
+      const distance=(vehicle.distance-retreat+path.length)%path.length;
+      const laneOffset=Math.sign(offset)*Math.max(Math.abs(vehicle.laneOffset),Math.abs(offset));
+      const candidate=state(vehicle,distance,laneOffset);
+      if(canOccupy(candidate,vehicle)
+        &&!vehicleFootprintsOverlap(candidate,state(priorityVehicle),westParkingSite.traffic.clearance)){
+        apply(vehicle,distance,laneOffset,true);
+        return true;
+      }
+    }
+    return false;
+  };
+  const safeTarget=(vehicle,target)=>{
+    if(canOccupy(state(vehicle,target),vehicle))return target;
+    let low=vehicle.distance,high=Math.min(target,path.length);
+    for(let i=0;i<10;i++){
+      const middle=(low+high)/2;
+      if(canOccupy(state(vehicle,middle),vehicle))low=middle;
+      else high=middle;
+    }
+    return low;
   };
   function update(dt) {
     if(!Number.isFinite(dt)||dt<0)throw new Error('Bước thời gian hoạt cảnh bãi xe không hợp lệ.');
     if(dt===0)return;
-    for(const vehicle of fleet){
+    for(const vehicle of [...fleet].sort((a,b)=>b.priority-a.priority)){
       const end=vehicle.distance+dt*vehicle.speed;
-      let target=end>path.length?end-path.length:end;
-      if(end>path.length&&!canOccupy(state(vehicle,target),vehicle))continue;
-      if(!canOccupy(state(vehicle,target),vehicle)){
-        let low=vehicle.distance,high=Math.min(end,path.length);
-        for(let i=0;i<10;i++){
-          const middle=(low+high)/2;
-          if(canOccupy(state(vehicle,middle),vehicle))low=middle;
-          else high=middle;
-        }
-        target=low;
+      const target=end>path.length?end-path.length:end;
+      const desired=state(vehicle,target);
+      const largerBlockers=blockers(desired,vehicle).filter(other=>other.priority>vehicle.priority);
+      if(largerBlockers.length){
+        if(yieldVehicle(vehicle,largerBlockers[0]))continue;
+        vehicle.yielding=true;
+        continue;
       }
-      apply(vehicle,target);
+      for(const smaller of blockers(desired,vehicle).filter(other=>other.priority<vehicle.priority))
+        yieldVehicle(smaller,vehicle);
+      const safe=safeTarget(vehicle,target);
+      const returnOffset=Math.sign(vehicle.laneOffset)*Math.max(0,
+        Math.abs(vehicle.laneOffset)-Math.min(.7,dt*.8));
+      const appliedOffset=canOccupy(state(vehicle,safe,returnOffset),vehicle)
+        ?returnOffset:vehicle.laneOffset;
+      if(safe!==vehicle.distance||appliedOffset!==vehicle.laneOffset)
+        apply(vehicle,safe,appliedOffset,false);
     }
   }
   fleet.forEach(vehicle=>{

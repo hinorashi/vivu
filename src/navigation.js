@@ -1,5 +1,27 @@
 import { MathUtils } from 'three';
 
+export function movementSpeed(mode, fast) {
+  return (mode === 'fly' ? 27 : 3.3) * (fast ? 2 : 1);
+}
+
+export function advanceToTarget(position, target, distance, canOccupy = () => true) {
+  if (![distance, target.x, target.z, position.x, position.z].every(Number.isFinite) || distance < 0) {
+    throw new Error('Điểm đến và quãng đường phải là số hữu hạn.');
+  }
+  const dx = target.x - position.x, dz = target.z - position.z;
+  const remaining = Math.hypot(dx, dz);
+  if (remaining === 0) return { arrived: true, moved: 0 };
+  const ratio = Math.min(1, distance / remaining);
+  const x = position.x + dx * ratio, z = position.z + dz * ratio;
+  const previousX = position.x, previousZ = position.z;
+  if (canOccupy(x, position.z)) position.x = x;
+  if (canOccupy(position.x, z)) position.z = z;
+  return {
+    arrived: Math.hypot(target.x - position.x, target.z - position.z) < .08,
+    moved: Math.hypot(position.x - previousX, position.z - previousZ)
+  };
+}
+
 export function panOverview(camera, orbit, bounds, forward, sideways, dt, fast) {
   const speed = MathUtils.clamp(camera.position.distanceTo(orbit.target) * .35, 18, 500) * (fast ? 2 : 1);
   const d = speed * dt / Math.max(1, Math.hypot(forward, sideways)), yaw = camera.rotation.y;
