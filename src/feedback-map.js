@@ -3,6 +3,7 @@ import { project, unproject } from './map.js';
 import {
   commentSubmissionMessage,
   feedbackSubmissionMessage,
+  feedbackPinBounceDuration,
   FeedbackValidationError,
   feedbackCategories,
   feedbackLimits,
@@ -66,6 +67,8 @@ export function createFeedbackMap({
     previewPosition: null,
     view: 'feed',
     picking: false,
+    dropping: false,
+    dropToken: 0,
     pointerStart: null,
     visible: true,
     hint: '',
@@ -76,10 +79,14 @@ export function createFeedbackMap({
   const point = new Vector3();
   const projected = new Vector3();
   const ground = new Plane(new Vector3(0, 1, 0), 0);
+  const pinBounceDuration = feedbackPinBounceDuration(import.meta.env.VITE_FEEDBACK_PIN_BOUNCE_SECONDS);
+  const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  cursorPin.style.setProperty('--feedback-pin-bounce-duration', `${pinBounceDuration}ms`);
   const enabled = Boolean(config.url && config.key);
   const feedbackAvailable = authProviders.length > 0;
   for (const selector of [
     '#feedback-general-link',
+    '#feedback-pick-link',
     '#place-feedback-link',
     '#feedback-markers'
   ]) {
@@ -318,6 +325,7 @@ export function createFeedbackMap({
     if (!feedbackAvailable) return;
     if (compose.scope !== 'location') clearPreview();
     stopPicking();
+    cursorPin.hidden = true;
     state.compose = compose;
     state.view = 'compose';
     openPanel();
@@ -333,30 +341,42 @@ export function createFeedbackMap({
     if (!feedbackAvailable) return;
     closePanel();
     clearPreview();
+    state.dropping = false;
     state.picking = true;
     state.pointerStart = null;
     state.hint = $('#hint').textContent;
     document.body.classList.add('feedback-picking');
-    cursorPin.hidden = false;
-    cursorPin.classList.remove('feedback-cursor-pin-locked');
+    cursorPin.hidden = true;
+    cursorPin.classList.remove('feedback-cursor-pin-locked', 'feedback-cursor-pin-dropping');
+    $('#feedback-pick-link').setAttribute('aria-pressed', 'true');
     onPickingChange(true);
-    onHint('Bấm vào bản đồ để chọn vị trí · Esc để hủy');
+    onHint('Vuốt để xoay · Hai ngón/chạm phải để kéo · Chạm để ghim');
   }
 
-  function stopPicking() {
+  function stopPicking({ preserveDrop = false } = {}) {
     state.picking = false;
     state.pointerStart = null;
     document.body.classList.remove('feedback-picking');
-    if (!state.previewPosition) cursorPin.hidden = true;
+    if (!preserveDrop) {
+      state.dropToken += 1;
+      state.dropping = false;
+      cursorPin.classList.remove('feedback-cursor-pin-dropping');
+      if (!state.previewPosition) cursorPin.hidden = true;
+    }
+    $('#feedback-pick-link').setAttribute('aria-pressed', 'false');
     onPickingChange(false);
     if (state.hint) onHint(state.hint);
     state.hint = '';
   }
 
-  function pickPoint(event) {
-    if (!state.picking) return;
+  async function pickPoint(event) {
+    if (!state.picking || state.dropping) return;
     const start = state.pointerStart;
-    if (!start || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 6) return;
+    state.pointerStart = null;
+    if (!start
+      || event.pointerId !== start.pointerId
+      || start.moved
+      || Math.hypot(event.clientX - start.x, event.clientY - start.y) > 8) return;
     const rect = canvas.getBoundingClientRect();
     pointer.set(
       ((event.clientX - rect.left) / rect.width) * 2 - 1,
@@ -370,12 +390,35 @@ export function createFeedbackMap({
     }
     const [longitude, latitude] = unproject([point.x, point.z]);
     state.previewPosition = point.clone().setY(1.5);
-    openComposer({ scope: 'location', latitude, longitude });
+    state.dropping = true;
+    const dropToken = ++state.dropToken;
+    stopPicking({ preserveDrop: true });
+    cursorPin.hidden = false;
+    cursorPin.classList.add('feedback-cursor-pin-locked', 'feedback-cursor-pin-dropping');
     onFrame();
+    if (!reducedMotion && pinBounceDuration > 0) {
+      await new Promise(resolve => window.setTimeout(resolve, pinBounceDuration));
+    }
+    if (dropToken !== state.dropToken || !state.previewPosition || !state.dropping) return;
+    state.dropping = false;
+    cursorPin.classList.remove('feedback-cursor-pin-dropping');
+    openComposer({ scope: 'location', latitude, longitude });
   }
 
   function moveCursorPin(event) {
-    if (!state.picking) return;
+    if (!state.picking || state.dropping) return;
+    if (state.pointerStart && event.pointerId === state.pointerStart.pointerId) {
+      const moved = Math.hypot(
+        event.clientX - state.pointerStart.x,
+        event.clientY - state.pointerStart.y
+      ) > 8;
+      if (moved) {
+        state.pointerStart.moved = true;
+        cursorPin.hidden = true;
+      }
+      return;
+    }
+    if (event.pointerType === 'touch') return;
     const rect = canvas.getBoundingClientRect();
     cursorPin.style.left = `${event.clientX - rect.left}px`;
     cursorPin.style.top = `${event.clientY - rect.top}px`;
@@ -383,6 +426,7 @@ export function createFeedbackMap({
   }
 
   function openPanel() {
+    document.body.classList.add('feedback-panel-open');
     panel.hidden = false;
     panel.classList.remove('feedback-panel-error');
   }
@@ -390,12 +434,15 @@ export function createFeedbackMap({
   function closePanel() {
     if (!state.picking) clearPreview();
     panel.hidden = true;
+    document.body.classList.remove('feedback-panel-open');
   }
 
   function clearPreview() {
+    state.dropToken += 1;
+    state.dropping = false;
     state.previewPosition = null;
     cursorPin.hidden = true;
-    cursorPin.classList.remove('feedback-cursor-pin-locked');
+    cursorPin.classList.remove('feedback-cursor-pin-locked', 'feedback-cursor-pin-dropping');
   }
 
   function dismiss() {
@@ -406,6 +453,7 @@ export function createFeedbackMap({
     state.group = null;
     state.view = 'feed';
     panel.hidden = true;
+    document.body.classList.remove('feedback-panel-open');
   }
 
   function showNotice(message, error = false) {
@@ -622,6 +670,7 @@ export function createFeedbackMap({
       : state.view === 'compose'
         ? renderComposer()
         : renderFeed();
+    panel.dataset.view = state.view;
     panel.innerHTML = markup;
     bindPanel();
     restorePanelDraft(currentDraft);
@@ -961,16 +1010,28 @@ export function createFeedbackMap({
 
   canvas.addEventListener('pointerdown', event => {
     if (!state.picking || event.button !== 0) return;
-    state.pointerStart = { x: event.clientX, y: event.clientY };
+    if (!event.isPrimary) {
+      state.pointerStart = null;
+      cursorPin.hidden = true;
+      return;
+    }
+    state.pointerStart = {
+      x: event.clientX,
+      y: event.clientY,
+      pointerId: event.pointerId,
+      moved: false
+    };
+    if (event.pointerType === 'touch') cursorPin.hidden = true;
   });
   canvas.addEventListener('pointermove', moveCursorPin);
-  canvas.addEventListener('pointerenter', moveCursorPin);
-  canvas.addEventListener('pointerup', pickPoint);
-  canvas.addEventListener('click', event => {
-    if (!state.picking || state.pointerStart) return;
-    state.pointerStart = { x: event.clientX, y: event.clientY };
-    pickPoint(event);
+  canvas.addEventListener('pointerenter', event => {
+    if (event.pointerType !== 'touch') moveCursorPin(event);
   });
+  canvas.addEventListener('pointerleave', () => {
+    if (!state.pointerStart && !state.dropping) cursorPin.hidden = true;
+  });
+  canvas.addEventListener('pointerup', pickPoint);
+  canvas.addEventListener('pointercancel', () => { state.pointerStart = null; });
   window.addEventListener('keydown', event => {
     if (event.code === 'Escape' && state.picking) {
       stopPicking();
@@ -988,6 +1049,10 @@ export function createFeedbackMap({
     dismiss();
   });
   $('#feedback-general-link').addEventListener('click', () => openFeed());
+  $('#feedback-pick-link').addEventListener('click', () => {
+    if (state.picking) stopPicking();
+    else beginPick();
+  });
   $('#place-feedback-link').addEventListener('click', event => {
     const place = event.currentTarget.feedbackPlace;
     if (place) openPlace(place);

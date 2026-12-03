@@ -65,7 +65,7 @@ test('planned paths cut through lawns without paving the rest of the grass',()=>
 test('Giếng Cốc approach reaches the Sắc house through the bamboo yard opening',()=>{
   const approaches=['sac-house','danh-khai','hoang-my'].map(id=>
     walkwayApproaches.find(route=>route.id===`approach/${id}`));
-  assert.deepEqual(approaches[0].points.at(-1),[-160,-136.5]);
+  assert.deepEqual(approaches[0].points.at(-1),[-154.59,-139.4]);
   assert.deepEqual(approaches[1].points.at(-1),[-153.38,-89.06]);
   assert.deepEqual(approaches[2].points.at(-1),[-156.63,-63]);
   for(const approach of approaches)for(let i=1;i<approach.points.length;i++){

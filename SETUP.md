@@ -122,6 +122,7 @@ Thực hiện riêng cho từng project:
    ```
 
 Secret chỉ tồn tại trong terminal hiện tại. `admin:grant:*` yêu cầu đúng profile/schema và không nên dùng production secret cho tác vụ dev.
+Migration môi trường phải cấp `USAGE` trên `vivu_dev`/`vivu_prod` và quyền quản lý tối thiểu trên bảng `admins` cho `service_role`. Nếu lệnh trả `42501 permission denied for schema`, áp migration mới nhất đúng profile trước khi chạy lại.
 
 ## 3. Google OAuth
 

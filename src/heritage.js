@@ -15,7 +15,7 @@ import { createParkingBay } from './models/parking-bay.js';
 import { createVehicle, vehicleSizes } from './models/vehicles.js';
 import { readWalkways } from './walkways.js';
 import { inside } from './polygon.js';
-import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, neighborhoodGardens, onAxis, parkingSites, shopPlacement, shopSites, stadiumSite, villageHouses, wellSite } from './village-layout.js';
+import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, neighborhoodGardens, onAxis, parkingSites, sacHouse, shopPlacement, shopSites, stadiumSite, villageHouses, wellSite } from './village-layout.js';
 
 // [style, eyeX, eyeZ]: the facade turns toward the eye point.
 const court=onAxis(23);
@@ -23,7 +23,7 @@ const halls = {
   'model/dinh':['dinh',29,-72],
   'model/nhatho':['nhatho',-144,-257],
   'model/vanhoa':['vanhoa',373,395],
-  'model/nha-cu-sac':['thatch',-160,-120],
+  'model/nha-cu-sac':['thatch',...sacHouse.eye],
   'way/428165580':['memorial-v2',-1,-63],
   'way/241936043':['baiduong',...court],
   'way/428165586':['trungbay',...court],

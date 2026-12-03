@@ -83,6 +83,7 @@
                 <button id="arrival-view" class="ui-button ui-button--secondary" type="button" disabled aria-pressed="false"><svg aria-hidden="true"><use href="#fly-icon"/></svg><span>Tuyến từ QL46</span></button>
                 <button id="auto-rotate" class="ui-button ui-button--secondary" type="button" disabled aria-pressed="true"><svg aria-hidden="true"><use href="#rotate-icon"/></svg><span>Dừng tự xoay</span></button>
                 <button id="traffic" class="ui-button ui-button--secondary" type="button" disabled aria-pressed="true"><svg aria-hidden="true"><use href="#pause-icon"/></svg><span>Cảnh vật tĩnh</span></button>
+                <button id="labels-toggle" class="ui-button ui-button--secondary" type="button" aria-pressed="true"><svg aria-hidden="true"><use href="#pin-icon"/></svg><span>Ẩn toàn bộ nhãn</span></button>
               </div>
             </div>
           </details>
@@ -105,11 +106,16 @@
             <svg aria-hidden="true"><use href="#walk-icon"/></svg><span>Chạy nhanh</span>
           </button>
         </div>
-        <nav aria-label="Chế độ tham quan">
-          <button data-view="overview" aria-pressed="true"><svg><use href="#map-icon"/></svg>Toàn cảnh</button>
-          <button data-view="walk" aria-pressed="false"><svg><use href="#walk-icon"/></svg>Đi bộ</button>
-          <button data-view="fly" aria-pressed="false"><svg><use href="#fly-icon"/></svg>Bay</button>
-        </nav>
+        <div class="control-dock">
+          <nav aria-label="Chế độ tham quan">
+            <button data-view="overview" aria-pressed="true"><svg><use href="#map-icon"/></svg>Toàn cảnh</button>
+            <button data-view="walk" aria-pressed="false"><svg><use href="#walk-icon"/></svg>Đi bộ</button>
+            <button data-view="fly" aria-pressed="false"><svg><use href="#fly-icon"/></svg>Bay</button>
+          </nav>
+          <button id="feedback-pick-link" class="ui-button ui-button--secondary feedback-pick-control" type="button" aria-pressed="false" aria-label="Ghim góp ý trên bản đồ" hidden>
+            <svg aria-hidden="true"><use href="#location-tag-icon"/></svg><span>Ghim góp ý</span>
+          </button>
+        </div>
       </div>
       <div id="pad" aria-label="Di chuyển">
         <button data-key="KeyW" aria-label="Tiến">↑</button><button data-key="KeyA" aria-label="Sang trái">←</button><button data-key="KeyS" aria-label="Lùi">↓</button><button data-key="KeyD" aria-label="Sang phải">→</button>
@@ -131,7 +137,7 @@
           <svg aria-hidden="true"><use href="#copy-icon"/></svg><output id="coords">Đang xác định tọa độ…</output>
         </button>
         <a id="coords-map" class="ui-button ui-button--secondary ui-button--small" target="_blank" rel="noopener noreferrer" aria-label="Tìm tọa độ hiện tại trên Google Maps">
-          <svg aria-hidden="true"><use href="#external-map-icon"/></svg><span>Mở Google Maps</span>
+          <svg aria-hidden="true"><use href="#external-map-icon"/></svg><span>Mở trên Google Maps</span>
         </a>
       </div>
       <span class="credits">Sentinel‑2 · Meta/WRI · <a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noreferrer">© OpenStreetMap</a> · <a href="./privacy.html">Quyền riêng tư</a> · <a href="./terms.html">Điều khoản</a></span>

@@ -287,11 +287,20 @@ async function start() {
     stops,
     onHint: text => { $('#hint').textContent = text; },
     onFrame: () => { dirty = true; },
-    onPickingChange: value => { orbit.enabled = !value && mode === 'overview' && !wide; },
+    onPickingChange: value => {
+      if (value) {
+        stopOverviewAutoRotate();
+        if (mode !== 'overview' || wide) setMode('overview');
+      }
+      orbit.enablePan = value;
+      orbit.enabled = mode === 'overview' && !wide;
+      orbit.autoRotate = false;
+    },
     onFocusFeedback: focusFeedback
   });
-  const localFog=scene.fog, routeButton=$('#arrival-view'), autoRotateButton=$('#auto-rotate'), motionButton=$('#traffic');
-  let wide=false, moving=true;
+  const localFog=scene.fog, routeButton=$('#arrival-view'), autoRotateButton=$('#auto-rotate'),
+    motionButton=$('#traffic'), labelsButton=$('#labels-toggle');
+  let wide=false, moving=true, labelsVisible=true;
   const roadLabels=[...arrival.labels,{text:'Khu di tích Kim Liên · cụm Làng Sen',point:[-100,-92]}].map(({text,point})=>{
     const b=document.createElement('span');b.className='road-label';b.textContent=text;
     $('#road-labels').append(b);return {b,anchor:new T.Vector3(point[0],3,point[1])};
@@ -334,12 +343,23 @@ async function start() {
   }
   showMotionState();
   motionButton.onclick=()=>{moving=!moving;showMotionState();dirty=true;};
+  function syncOverlayLabels(){
+    $('#markers').hidden=!labelsVisible||wide||mode!=='overview';
+    $('#road-labels').hidden=!labelsVisible||!wide;
+    feedback.setVisible(labelsVisible&&!wide);
+    labelsButton.setAttribute('aria-pressed',String(labelsVisible));
+    labelsButton.querySelector('span').textContent=labelsVisible?'Ẩn toàn bộ nhãn':'Hiện toàn bộ nhãn';
+    labelsButton.title=labelsVisible
+      ? 'Ẩn nhãn địa điểm, tuyến đường và marker góp ý để nhìn rõ cảnh 3D'
+      : 'Hiện lại các nhãn địa điểm, tuyến đường và marker góp ý';
+  }
+  syncOverlayLabels();
+  labelsButton.onclick=()=>{labelsVisible=!labelsVisible;syncOverlayLabels();dirty=true;};
   function wideState(value){
     wide=value;scene.fog=value?null:localFog;orbit.maxDistance=value?11000:520;
-    feedback.setVisible(!value);
     routeButton.setAttribute('aria-pressed',String(value));
-    $('#road-labels').hidden=!value; $('#markers').hidden=value||mode!=='overview';
     $('#place-detail').hidden=value;
+    syncOverlayLabels();
   }
   function fitArrival(){
     const pts=arrival.route.points.concat(roadLabels.map(({anchor})=>[anchor.x,anchor.z]));
@@ -399,7 +419,7 @@ async function start() {
     const stop = stops[selected];
     placeSelect.value = stop.id;
     $('#maps-link').href = stop.mapsUrl;
-    $('#maps-link').setAttribute('aria-label', `Mở Google Maps: ${stop.name}`);
+    $('#maps-link').setAttribute('aria-label', `Mở trên Google Maps: ${stop.name}`);
     for (const [link, url] of [[photoLink, stop.photoUrl], [sourceLink, stop.source], [tourLink, stop.tour360]]) {
       link.hidden = !url;
       if (url) link.href = url; else link.removeAttribute('href');
@@ -578,6 +598,7 @@ async function start() {
     mode = next; document.body.dataset.mode = mode;
     wideState(false);
     orbit.enabled = mode === 'overview';
+    orbit.enablePan = feedback.isPicking();
     keys.clear(); drag = null; dirty = true;
     if (mode === 'overview') setOverview(false);
     else if (prev === 'overview') lookAtStop();
@@ -586,7 +607,7 @@ async function start() {
     viewButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === mode)));
     syncSpeedButton();
     updateHint();
-    $('#markers').hidden = !orbit.enabled;
+    syncOverlayLabels();
   }
   viewButtons.forEach(b => b.onclick = () => {
     feedback.cancelPick();

@@ -28,6 +28,15 @@ export const feedbackLimits = Object.freeze({
   bodyMax: 3000
 });
 
+export function feedbackPinBounceDuration(rawSeconds) {
+  if (rawSeconds === undefined || rawSeconds === null || String(rawSeconds).trim() === '') return 2000;
+  const seconds = Number(rawSeconds);
+  if (!Number.isFinite(seconds) || seconds < 0) {
+    throw new Error('VITE_FEEDBACK_PIN_BOUNCE_SECONDS phải là số giây lớn hơn hoặc bằng 0.');
+  }
+  return seconds * 1000;
+}
+
 const escapeRegExp = value => value.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
 const badWordSource = [...new Set(vietnameseBadWords.map(item =>
   String(item).trim().toLocaleLowerCase('vi')

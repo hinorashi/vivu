@@ -4,6 +4,7 @@ import {
   commentSubmissionMessage,
   FeedbackValidationError,
   feedbackCategories,
+  feedbackPinBounceDuration,
   feedbackSubmissionMessage,
   mergeOwnPendingFeedback,
   moderateFeedback,
@@ -20,6 +21,15 @@ const common = {
   content: 'Cần thêm hướng dẫn rõ hơn cho người mới tham quan.',
   anonymous: false
 };
+
+test('reads the feedback pin bounce duration and defaults to two seconds', () => {
+  assert.equal(feedbackPinBounceDuration(), 2000);
+  assert.equal(feedbackPinBounceDuration(''), 2000);
+  assert.equal(feedbackPinBounceDuration('2.5'), 2500);
+  assert.equal(feedbackPinBounceDuration('0'), 0);
+  assert.throws(() => feedbackPinBounceDuration('-1'), /VITE_FEEDBACK_PIN_BOUNCE_SECONDS/);
+  assert.throws(() => feedbackPinBounceDuration('sau'), /VITE_FEEDBACK_PIN_BOUNCE_SECONDS/);
+});
 
 test('validates a public system feedback', () => {
   assert.deepEqual(validateFeedback(common), {

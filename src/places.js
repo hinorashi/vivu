@@ -17,7 +17,7 @@ const places = [
   { id: centerSite.gate.id, name: 'Cổng tam quan', position: unproject(centerSite.gate.center),
     eye: centerSite.gate.eye, tour360: tour('node54'),
     note: 'Cổng tam quan mở ra ba lối vào, như một lời chào rộng rãi dành cho mọi người. Nét uy nghi của đá và màu đỏ của cánh cửa tạo nên dấu ấn dễ nhớ ngay từ lối vào. Bạn hãy chậm lại một nhịp để ngắm nhìn kiến trúc và khung cảnh quanh sân.' },
-  { id: sacHouse.id, name: 'Nhà cụ Nguyễn Sinh Sắc · phỏng dựng', eye: [-160, -128], tour360: tour('node24'),
+  { id: sacHouse.id, name: 'Nhà cụ Nguyễn Sinh Sắc · phỏng dựng', eye: sacHouse.eye, tour360: tour('node24'),
     source: 'https://dulichnamdan.nghean.gov.vn/vi/nhacunguyensinhsac',
     note: 'Nhà cụ Nguyễn Sinh Sắc mang dáng vẻ giản dị, gần gũi của một ngôi nhà làng Việt. Không gian năm gian gợi nhịp sống ấm cúng và những sinh hoạt quen thuộc quanh bếp, hiên nhà. Đây là nơi để bạn ghé lại một chút, cảm nhận nếp sống xưa của Làng Sen.' },
   { id: 'way/428481683', name: 'Cụm ao phía đông', eye: [44, -20],

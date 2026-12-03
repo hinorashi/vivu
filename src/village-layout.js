@@ -107,13 +107,39 @@ export const memorialGarden={
   ].map((detail,i)=>({id:`model/court-detail/${i}`,yaw:axisYaw,confidence:'estimated',...detail}))
 };
 
-// Thatched house of Nguyễn Sinh Sắc near VR360 interior node27; the yard is not mapped in OSM.
-export const sacHouse = { id:'model/nha-cu-sac', center:[-160,-143], width:14, depth:7, yaw:0 };
+const orientedPoint=([cx,cz],yaw,[x,z])=>{
+  const dx=x-cx,dz=z-cz,c=Math.cos(yaw),s=Math.sin(yaw);
+  return [cx+dx*c+dz*s,cz-dx*s+dz*c];
+};
+const orientedGarden=(garden,center,yaw)=>({
+  fences:garden.fences.map(fence=>({
+    ...fence,center:orientedPoint(center,yaw,fence.center),yaw:fence.yaw+yaw
+  })),
+  trees:garden.trees.map(tree=>({...tree,position:orientedPoint(center,yaw,tree.position)})),
+  signs:garden.signs.map(sign=>sign.fixed
+    ? sign
+    : {...sign,center:orientedPoint(center,yaw,sign.center),yaw:(sign.yaw??0)+yaw})
+});
+
+// The user-supplied aerial view and the geotagged courtyard panoramas show a
+// diagonal east-west group rather than three north-facing houses.
+export const sacHouse = {
+  id:'model/nha-cu-sac',center:[-160,-143],width:14,depth:7,yaw:Math.atan2(3.79,2.52),
+  eye:[-147.51,-134.69]
+};
+const danhKhaiHouse = {
+  id:'model/nha-ong-danh-khai',style:'thatch-open',center:[-157,-97],width:10,depth:5,
+  yaw:Math.atan2(3.62,7.94),eye:[-153.38,-89.06]
+};
+const hoangMyHouse = {
+  id:'model/nha-ong-hoang-my',style:'thatch-open',center:[-161,-67],width:10,depth:5,
+  yaw:Math.atan2(4.37,8.17),eye:[-156.63,-58.83]
+};
 
 // The route from pond 10 to house 6 follows VR360 nodes 4–5 and 24–27 and
 // StarGlobal's Nguyễn Sinh Sắc views 1/2/6. Footprints are estimated; the
 // bamboo/hedge edges, areca palms and signs are an illustrative reconstruction.
-export const sacGarden = {
+const sacGardenBase = {
   fences:[
     gardenLine([-171,-131],[-163,-131],'model/sac-garden/fence/front-west','hedge'),
     gardenLine([-157,-131],[-149,-131],'model/sac-garden/fence/front-east','hedge'),
@@ -138,7 +164,7 @@ export const sacGarden = {
   signs:[
     {
       id:'model/sac-garden/sign/wayfinding',kind:'wayfinding',center:[-114,-96],yaw:0,
-      label:'← GIẾNG CỐC\nNHÀ CỤ NGUYỄN SINH SẮC →'
+      label:'← GIẾNG CỐC\nNHÀ CỤ NGUYỄN SINH SẮC →',fixed:true
     },
     {
       id:'model/sac-garden/sign/house',kind:'interpretive',center:[-145,-126.5],yaw:0,
@@ -146,16 +172,16 @@ export const sacGarden = {
     }
   ].map(sign=>({...sign,confidence:'estimated'}))
 };
+export const sacGarden=orientedGarden(sacGardenBase,sacHouse.center,sacHouse.yaw);
 
 // VR360 node23 and StarGlobal Nguyễn Danh Khai views 1/2 show a narrow
 // brick-and-earth lane, bamboo on both sides and a gate in front of the house.
-export const danhKhaiGarden = {
+const danhKhaiGardenBase = {
   fences:[
-    gardenLine([-167,-87],[-157,-87],'model/danh-khai-garden/fence/front-west','hedge'),
-    gardenLine([-150,-87],[-139,-87],'model/danh-khai-garden/fence/front-east','woven'),
-    gardenLine([-139,-94],[-140,-102],'model/danh-khai-garden/fence/east','hedge'),
-    gardenLine([-167,-87],[-168,-103],'model/danh-khai-garden/fence/west','woven'),
-    gardenLine([-139,-83],[-128,-87],'model/danh-khai-garden/fence/approach-east','hedge')
+    gardenLine([-168,-88.3],[-162,-88.3],'model/danh-khai-garden/fence/front-west','hedge'),
+    gardenLine([-154,-88.3],[-143,-88.3],'model/danh-khai-garden/fence/front-east','woven'),
+    gardenLine([-143,-88.3],[-143,-104],'model/danh-khai-garden/fence/east','hedge'),
+    gardenLine([-168,-88.3],[-169,-104],'model/danh-khai-garden/fence/west','woven')
   ],
   trees:[
     {kind:'bamboo',position:[-170,-96],height:6.8},
@@ -168,20 +194,22 @@ export const danhKhaiGarden = {
   ].map((tree,i)=>({...tree,id:`model/danh-khai-garden/tree/${i}`,seed:640+i,yaw:i*2.39996,confidence:'estimated'})),
   signs:[
     {
-      id:'model/danh-khai-garden/sign/house',kind:'interpretive',center:[-145,-83.5],yaw:0,
+      id:'model/danh-khai-garden/sign/house',kind:'interpretive',center:[-166,-84],yaw:0,
       label:'NHÀ ÔNG NGUYỄN DANH KHAI\nLối tham quan · phỏng dựng'
     }
   ].map(sign=>({...sign,confidence:'estimated'}))
 };
+export const danhKhaiGarden=orientedGarden(
+  danhKhaiGardenBase,danhKhaiHouse.center,danhKhaiHouse.yaw);
 
 // VR360 node32 and StarGlobal Vương Hoàng Mỹ views 1/3 show the house beyond a
 // narrow lane edged with bamboo, planted hedges and a waist-high wooden rail.
-export const hoangMyGarden = {
+const hoangMyGardenBase = {
   fences:[
-    gardenLine([-170,-53],[-162,-53],'model/hoang-my-garden/fence/front-west','woven'),
-    gardenLine([-154,-53],[-146,-53],'model/hoang-my-garden/fence/front-east','hedge'),
-    gardenLine([-168,-53],[-169,-68],'model/hoang-my-garden/fence/west','woven'),
-    gardenLine([-146,-53],[-145,-68],'model/hoang-my-garden/fence/east','hedge'),
+    gardenLine([-170,-56.5],[-165,-56.5],'model/hoang-my-garden/fence/front-west','woven'),
+    gardenLine([-157,-56.5],[-149,-56.5],'model/hoang-my-garden/fence/front-east','hedge'),
+    gardenLine([-170,-56.5],[-170,-70],'model/hoang-my-garden/fence/west','woven'),
+    gardenLine([-149,-56.5],[-148,-70],'model/hoang-my-garden/fence/east','hedge'),
     gardenLine([-181,-32],[-172,-49],'model/hoang-my-garden/fence/approach-west','hedge'),
     gardenLine([-165,-34],[-158,-50],'model/hoang-my-garden/fence/approach-east','woven')
   ],
@@ -197,11 +225,13 @@ export const hoangMyGarden = {
   ].map((tree,i)=>({...tree,id:`model/hoang-my-garden/tree/${i}`,seed:670+i,yaw:i*2.39996,confidence:'estimated'})),
   signs:[
     {
-      id:'model/hoang-my-garden/sign/house',kind:'interpretive',center:[-148,-50],yaw:0,
-      label:'NHÀ ÔNG VƯƠNG HOÀNG MỸ\nNgõ vườn · phỏng dựng'
+      id:'model/hoang-my-garden/sign/house',kind:'interpretive',center:[-142,-58],
+      yaw:hoangMyHouse.yaw,label:'NHÀ ÔNG VƯƠNG HOÀNG MỸ\nNgõ vườn · phỏng dựng',fixed:true
     }
   ].map(sign=>({...sign,confidence:'estimated'}))
 };
+export const hoangMyGarden=orientedGarden(
+  hoangMyGardenBase,hoangMyHouse.center,hoangMyHouse.yaw);
 
 export const neighborhoodGardens=[sacGarden,danhKhaiGarden,hoangMyGarden];
 
@@ -210,10 +240,14 @@ export const neighborhoodGardens=[sacGarden,danhKhaiGarden,hoangMyGarden];
 export const villageHouses = [
   {id:'model/nha-ong-tieng',style:'thatch-open',center:[-86,-155],width:10,depth:5,yaw:0,eye:[-86,-140]},
   {id:'model/bep-ong-tieng',style:'kitchen',center:[-72,-142],width:5,depth:3.6,yaw:Math.PI/2,eye:[-80,-140]},
-  {id:'model/nha-ong-danh-khai',style:'thatch-open',center:[-157,-97],width:10,depth:5,yaw:0,eye:[-153.38,-89.06]},
-  {id:'model/bep-ong-danh-khai',style:'kitchen',center:[-146,-99],width:5,depth:3.6,yaw:0,eye:[-148,-88]},
-  {id:'model/nha-ong-hoang-my',style:'thatch-open',center:[-161,-67],width:10,depth:5,yaw:0,eye:[-156.63,-58.83]},
-  {id:'model/bep-ong-hoang-my',style:'kitchen',center:[-173,-63],width:5,depth:3.6,yaw:0,eye:[-171,-53]},
+  danhKhaiHouse,
+  {id:'model/bep-ong-danh-khai',style:'kitchen',
+    center:orientedPoint(danhKhaiHouse.center,danhKhaiHouse.yaw,[-143,-99]),
+    width:5,depth:3.6,yaw:danhKhaiHouse.yaw,eye:[-148,-88]},
+  hoangMyHouse,
+  {id:'model/bep-ong-hoang-my',style:'kitchen',
+    center:orientedPoint(hoangMyHouse.center,hoangMyHouse.yaw,[-176,-62]),
+    width:5,depth:3.6,yaw:hoangMyHouse.yaw,eye:[-171,-53]},
   {id:'model/lo-ren-co-dien',style:'loren',center:[-63,-110],width:4.5,depth:3.4,yaw:0,eye:[-63,-100]},
   {id:'model/nha-cu-nham',style:'ngoi-tre',center:[38,-162],width:11,depth:5.5,yaw:0,eye:[34,-150]},
   {id:'model/nha-thay-vuong-thuc-quy',style:'nha-go',center:[-312,-54],width:11,depth:5.5,yaw:0,eye:[-311,-38]},

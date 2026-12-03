@@ -39,6 +39,7 @@ ID hoặc vị trí OSM không tự xác nhận công năng, hình dáng hoặc 
 
 - Thứ tự theo trục bắc–nam đã đối chiếu bằng GPS panorama: Hồ sen (`node57`) → nhà ông Vương Hoàng Mỹ (`node32`) → nhà ông Nguyễn Danh Khai (`node23`) → nhà cụ Nguyễn Sinh Sắc (`node24–27`); Giếng Cốc nằm ở phía đông của đoạn giữa cụm, gần `node4–5`.
 - Các góc StarGlobal cho thấy lối thực địa là ngõ đất/đất gạch đỏ hẹp, cong nhẹ, có khe cổng và hàng rào tre/bụi hai bên; không mô hình chúng như ba trục bê tông thẳng.
+- Ảnh trên cao do người dùng cung cấp xác nhận nhóm nhà không quay theo trục 0°: sân và nhà Nguyễn Danh Khai/Vương Hoàng Mỹ xoay theo hướng từ nhà tới điểm chụp sân, lần lượt gần 24,5° và 28,1°; nhà cụ Nguyễn Sinh Sắc gần 56,4° theo `node26`. Các đoạn rào, cây bếp và biển phải xoay cùng khối, không chỉ xoay mái nhà.
 - Mặt nước hồ và footprint nhà/giếng vẫn là nguồn hình học chính; GPS panorama là vị trí đứng và điểm định hướng sân, không phải tâm công trình.
 - Chi tiết đoạn rào, loài cây, biển và bề rộng ngõ là minh họa; layout tập trung tại `src/village-layout.js`, collision tại `src/map.js`, bề mặt lối tại `src/walkways.js`.
 
@@ -52,6 +53,7 @@ ID hoặc vị trí OSM không tự xác nhận công năng, hình dáng hoặc 
 - Lệnh `npm run db:copy:prod-to-dev` copy dữ liệu ứng dụng từ `vivu_prod` sang `vivu_dev`. `SUPABASE_DB_URL` và secret dev chỉ đặt trong `.env.*.local` hoặc terminal; user prod thiếu ở dev được thay bằng tài khoản giả lập không copy mật khẩu/token. Copy dùng transaction, bỏ bản ghi trùng và kiểm tra khóa ngoại trước khi commit.
 - Auth production bật Leaked Password Protection, mật khẩu tối thiểu 8 ký tự và giới hạn tốc độ phù hợp; đây là cấu hình hosted trong Dashboard, không được kiểm soát hoàn toàn bởi `supabase/config.jsonc` local.
 - `admins` là allowlist quyền quản trị, không dùng `profiles.is_admin` và không ghi cờ quyền vào OAuth metadata.
+- Schema tùy biến không tự bảo đảm quyền truy cập cho `service_role`: migration phải cấp `USAGE` trên schema và quyền tối thiểu trên `admins` để script `admin:grant:*` dùng secret key qua Data API.
 - `profiles` lưu tên hiển thị và bí danh tái sử dụng; chỉ tài khoản hiện tại hoặc admin được đọc. Luồng public không join `profiles` để tránh lộ tên thật của nội dung ẩn danh.
 - Không đưa `service_role`/`SUPABASE_SECRET_KEY`, OAuth secret, database password hoặc secret backend vào `VITE_*`, bundle hoặc GitHub Variables.
 - Cập nhật schema bằng migration trong `supabase/migrations/` và `npm run db:push:dev` / `npm run db:push:prod`; không sửa schema hosted riêng qua SQL Editor.
@@ -113,7 +115,9 @@ Ba scope là:
 Quy ước tương tác:
 
 - Nút góp ý của địa điểm đang chọn chỉ mở form cho `place_id`; không bắt user ghim tọa độ lại.
-- “Ghim góp ý trên bản đồ” bật mode chọn tọa độ với pin cursor nhấp nháy, giới hạn trong bounds của map.
+- “Ghim góp ý trên bản đồ” có cả trong menu góp ý và nút nhanh bên phải cụm chế độ tham quan. Chế độ này luôn về Toàn cảnh, vẫn cho xoay camera, kéo/pan (hai ngón hoặc chuột phải) và chỉ chạm đơn không di chuyển mới chọn tọa độ trong bounds của map; kéo/thả phải không tạo ghim.
+- Khi bắt đầu ghim, không hiện pin cursor mặc định giữa bản đồ. Pin chỉ xuất hiện đúng nơi con trỏ/chạm, neo theo camera và nảy trong `VITE_FEEDBACK_PIN_BOUNCE_SECONDS` giây (mặc định 2, `0` để tắt) trước khi mở form; timer phải hủy nếu user đổi mode/đóng mode ghim.
+- Khi form ghim mở, pin cursor phải ẩn hoàn toàn để không đè lên nội dung. Trên mobile, cả feed/thread/form là sheet cao dưới topbar; field dùng chữ 16px, nút gửi bám gần đáy và footer tọa độ/Google Maps bị che trong thời gian panel mở.
 - Khi form đang nhập, WASD/camera shortcut phải bỏ qua input, textarea, select và `contenteditable`.
 - Click ngoài panel đóng panel và hủy draft; click trong panel hoặc trigger mở panel không bị đóng.
 - Đổi địa điểm đang chọn sẽ đóng panel để không che cảnh mới.

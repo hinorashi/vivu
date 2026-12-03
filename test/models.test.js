@@ -1018,6 +1018,24 @@ test('Làng Sen cluster: VR360-placed houses render on their own footprints, cle
       assert.ok(drawHeritage(f,scene,resources),h.id);
       assert.ok(!map.canWalk(...h.center) && map.canWalk(...h.eye),h.id);
     }
+    for(const [id,expected] of [
+      [sacHouse.id,sacHouse.yaw],
+      ['model/nha-ong-danh-khai',Math.atan2(3.62,7.94)],
+      ['model/nha-ong-hoang-my',Math.atan2(4.37,8.17)]
+    ]){
+      const house=villageHouses.find(item=>item.id===id)||sacHouse;
+      assert.ok(Math.abs(house.yaw-expected)<1e-9,id);
+      assert.ok(house.yaw>.35&&house.yaw<1.1,`${id} follows the aerial diagonal`);
+    }
+    for(const [house,garden] of [
+      [sacHouse,sacGarden],
+      [villageHouses.find(item=>item.id==='model/nha-ong-danh-khai'),neighborhoodGardens[1]],
+      [villageHouses.find(item=>item.id==='model/nha-ong-hoang-my'),neighborhoodGardens[2]]
+    ]){
+      assert.ok(garden.fences.filter(fence=>!fence.id.includes('approach'))
+        .every(fence=>Math.abs(fence.yaw-house.yaw)<1e-9
+        ||Math.abs(Math.abs(fence.yaw-house.yaw)-Math.PI/2)<.15));
+    }
     assert.ok(drawHeritage(map.features.find(f=>f.id==='way/428165593'),scene,resources));
     const boxes=villageHouses.map(h=>new T.Box3().setFromObject(scene.getObjectByName(h.id)));
     boxes.forEach((a,i)=>boxes.slice(i+1).forEach((b,j)=>assert.ok(!a.intersectsBox(b),`${villageHouses[i].id} / ${villageHouses[i+j+1].id}`)));
