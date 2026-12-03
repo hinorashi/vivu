@@ -21,6 +21,7 @@ import {
   formatVisitCount,
   normalizeTourSeries,
   normalizeTourStats,
+  normalizeTourUsers,
   normalizeVisitSeries,
   normalizeVisitStats
 } from './visitor-domain.js';
@@ -39,6 +40,8 @@ const state = {
   visitError: '',
   tourStats: null,
   tourSeries: [],
+  tourUsers: [],
+  tourUserError: '',
   tourError: '',
   emails: new Map(),
   autoApprove: null,
@@ -218,7 +221,7 @@ async function verifyAdmin() {
 async function load() {
   if (!state.session) return;
   $('#admin-status').textContent = 'Đang tải dữ liệu…';
-  const [feedback, comments, settings, visitStats, visitSeries, tourStats, tourSeries] = await Promise.all([
+  const [feedback, comments, settings, visitStats, visitSeries, tourStats, tourSeries, tourUsers] = await Promise.all([
     state.client
       .from('feedback')
       .select('id,scope,place_id,latitude,longitude,category,title,body,visibility,status,is_anonymous,moderation_reasons,moderation_checked_at,author_id,deleted_at,deleted_by,created_at,author:profiles(display_name,anonymous_name)')
@@ -238,7 +241,8 @@ async function load() {
     state.client.rpc('visit_stats'),
     state.client.rpc('admin_visit_series', { day_count: 30 }),
     state.client.rpc('admin_tour_stats'),
-    state.client.rpc('admin_tour_series', { day_count: 30 })
+    state.client.rpc('admin_tour_series', { day_count: 30 }),
+    state.client.rpc('admin_tour_users', { day_count: 30 })
   ]);
   if (feedback.error || comments.error) {
     const error = feedback.error || comments.error;
@@ -258,10 +262,12 @@ async function load() {
   state.tourError = tourStats.error
     ? supabaseErrorMessage(tourStats.error)
     : tourSeries.error
-      ? supabaseErrorMessage(tourSeries.error)
-      : '';
+    ? supabaseErrorMessage(tourSeries.error)
+    : '';
+  state.tourUserError = tourUsers.error ? supabaseErrorMessage(tourUsers.error) : '';
   state.tourStats = tourStats.error ? null : normalizeTourStats(tourStats.data);
   state.tourSeries = tourSeries.error ? [] : normalizeTourSeries(tourSeries.data);
+  state.tourUsers = tourUsers.error ? [] : normalizeTourUsers(tourUsers.data);
   renderAutoApprove();
   const userIds = [...new Set([
     ...state.feedback.map(item => item.author_id),
@@ -283,6 +289,7 @@ async function load() {
   if (settings.error) warnings.push(`không tải được chế độ duyệt tự động: ${supabaseErrorMessage(settings.error)}`);
   if (state.visitError) warnings.push(`không tải được thống kê truy cập: ${state.visitError}`);
   if (state.tourError) warnings.push(`không tải được thống kê vi vu online: ${state.tourError}`);
+  if (state.tourUserError) warnings.push(`không tải được thống kê theo người: ${state.tourUserError}`);
   $('#admin-status').textContent = `${state.feedback.length} góp ý · ${state.comments.length} bình luận.${warnings.length ? ` ${warnings.join(' · ')}.` : ''}`;
   render();
 }
@@ -669,6 +676,22 @@ function renderTourDashboard() {
     </div>`;
   }).join('');
   const duration = Math.round(state.tourStats.averageDurationSeconds);
+  const travelers = state.tourUsers.map(item => {
+    const totalDuration = Math.round(item.totalDurationSeconds);
+    const name = escapeHtml(item.displayName);
+    const identity = item.authenticated
+      ? `Tài khoản${item.email ? ` · ${escapeHtml(item.email)}` : ''}`
+      : 'Khách ẩn danh';
+    return `<tr>
+      <td><strong>${name}</strong><span>${identity}</span></td>
+      <td>${formatVisitCount(item.totalSessions)}</td>
+      <td>${Math.floor(totalDuration / 3600) ? `${Math.floor(totalDuration / 3600)}g ` : ''}${Math.floor(totalDuration % 3600 / 60)}p</td>
+      <td>${(item.totalDistanceMeters / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} km</td>
+      <td>${item.authenticated
+        ? `Tài khoản · ${formatVisitCount(item.walkingSessions)} bộ / ${formatVisitCount(item.flyingSessions)} bay / ${formatVisitCount(item.anonymousSessions)} ẩn danh`
+        : 'Khách · không đăng nhập'}</td>
+    </tr>`;
+  }).join('');
   return `<section class="visit-overview tour-overview">
     <div class="visit-heading">
       <div><small>THỐNG KÊ DI CHUYỂN</small><h2>Hành trình đi bộ và bay</h2></div>
@@ -683,6 +706,18 @@ function renderTourDashboard() {
     <div class="visit-chart">
       <div class="visit-chart-title"><h3>Số chuyến vi vu trong 30 ngày</h3><span>Ẩn danh: ${formatVisitCount(state.tourStats.anonymousSessions)}</span></div>
       <div class="visit-chart-bars" aria-label="Biểu đồ số chuyến di chuyển 30 ngày gần nhất">${bars}</div>
+    </div>
+    <div class="tour-user-list">
+      <div class="visit-chart-title">
+        <h3>Hành trình theo người trong 30 ngày</h3>
+        <span>${formatVisitCount(state.tourUsers.length)} người</span>
+      </div>
+      <div class="tour-user-table-wrap">
+        <table class="tour-user-table">
+          <thead><tr><th>Người vi vu</th><th>Chuyến</th><th>Thời gian</th><th>Quãng đường</th><th>Loại tài khoản</th></tr></thead>
+          <tbody>${travelers || `<tr><td colspan="5">${escapeHtml(state.tourUserError || 'Chưa có hành trình đã hoàn thành.')}</td></tr>`}</tbody>
+        </table>
+      </div>
     </div>
   </section>`;
 }

@@ -70,3 +70,26 @@ export function normalizeTourSeries(data = []) {
     }))
     .sort((a, b) => a.day.localeCompare(b.day));
 }
+
+export function normalizeTourUsers(data = []) {
+  return [...data]
+    .map(row => ({
+      participantId: String(row.participant_id ?? ''),
+      userId: row.user_id || null,
+      visitorId: row.visitor_id || null,
+      displayName: String(row.display_name ?? 'Du khách Làng Sen'),
+      email: row.email ? String(row.email) : '',
+      authenticated: row.is_authenticated === true,
+      totalSessions: count(row.total_sessions),
+      totalDurationSeconds: decimal(row.total_duration_seconds, 'Tổng thời gian người vi vu'),
+      totalDistanceMeters: decimal(row.total_distance_meters, 'Tổng quãng đường người vi vu'),
+      walkingSessions: count(row.walking_sessions),
+      flyingSessions: count(row.flying_sessions),
+      anonymousSessions: count(row.anonymous_sessions),
+      lastSeenAt: String(row.last_seen_at ?? '')
+    }))
+    .sort((a, b) =>
+      b.totalDistanceMeters - a.totalDistanceMeters ||
+      b.lastSeenAt.localeCompare(a.lastSeenAt)
+    );
+}

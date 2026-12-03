@@ -35,10 +35,12 @@
         <div class="change-group">
           <h3>Added</h3>
           <ul>
-            <li class="change-highlight">Thêm chế độ vi vu online cùng nhau: bấm Đi bộ hoặc Bay là vào ngay, nhìn bằng góc thứ ba theo mặc định, gặp nhân vật khác, mở danh sách và khoảng cách tới từng người, đồng thời ghim góp ý lúc di chuyển.<span class="change-highlight__icon" role="img" aria-label="Tính năng nổi bật" title="Tính năng nổi bật">✦</span></li>
+            <li>Trên điện thoại, thêm nút nhỏ ở giữa mép trái màn hình để hiện hoặc ẩn cả cụm chọn địa điểm, Chi tiết, Tùy chọn và Góp ý, giúp nhìn bản đồ 3D thoáng hơn.</li>
+            <li class="change-highlight">Thêm chế độ vi vu online cùng nhau: khách chưa đăng nhập được gợi ý đăng nhập nhưng vẫn có thể dùng tên riêng hoặc tên ngẫu nhiên; vào ngay bằng góc thứ ba, gặp người khác, xem khoảng cách và ghim góp ý khi di chuyển.<span class="change-highlight__icon" role="img" aria-label="Tính năng nổi bật" title="Tính năng nổi bật">✦</span></li>
             <li>Thêm thông báo hệ thống ở giữa cạnh trên khi khách đặt chân đến hoặc rời Làng Sen; tab vẫn ở Toàn cảnh cũng nhận được thông báo.</li>
             <li>Thêm hồ sơ Vi Vu để đổi tên hiển thị, bí danh và lựa chọn mặc định vi vu ẩn danh; không yêu cầu đăng nhập để tham quan.</li>
             <li>Thêm thống kê thời gian, quãng đường và số phiên đi bộ/bay trong bảng quản trị.</li>
+            <li>Dashboard quản trị gom thời gian, quãng đường và số chuyến theo từng tài khoản đăng nhập hoặc từng khách trình duyệt chưa đăng nhập.</li>
           </ul>
         </div>
         <div class="change-group">
@@ -48,8 +50,10 @@
             <li>Đổi tên hiển thị hoặc bí danh trong hồ sơ sẽ cập nhật toàn bộ góp ý và bình luận cũ, đồng thời cập nhật actor đang online.</li>
             <li>Dev và production cùng dùng schema Supabase <code>vivu</code>; bảng góp ý/bình luận chỉ lưu <code>author_id</code>, còn tên, email và bí danh luôn lấy từ hồ sơ hiện tại.</li>
             <li>Khi mình vừa vi vu được chào mừng riêng; các khách khác nhận thông báo đã đặt chân đến Làng Sen. Khi rời đi, cả hai phía nhận cùng lời tạm biệt.</li>
+            <li>Khách chỉ mở bản đồ ở Toàn cảnh nay chỉ thấy thông báo tổng số người đang vi vu, không còn hiện tên từng người vừa vào hoặc rời.</li>
             <li>Nhân vật chỉ đánh tay/chân khi thật sự di chuyển; khi đứng yên giữ tư thế nghỉ.</li>
             <li>Mở ghim, thread góp ý hoặc chi tiết địa điểm trong lúc đi bộ/bay không làm rời phiên vi vu; nút Ẩn toàn bộ nhãn cũng áp dụng cho bảng tên người tham gia.</li>
+            <li>Khi rời Vi Vu, khách chưa đăng nhập được gợi ý nhận hành trình vào tài khoản; bỏ qua đăng nhập vẫn lưu thống kê dưới tên khách hiện tại.</li>
             <li>Trên điện thoại, thống kê lượt truy cập gọn thành nút tròn bên trái cụm điều hướng; bấm để xem, bảng tự đóng khi chạm chỗ khác hoặc sau thời gian cấu hình trong môi trường.</li>
             <li>Bỏ nhãn đầu trang không còn dùng, làm nổi bật nút Góp ý và giữ chữ rõ ràng trên điện thoại; liên kết phiên bản hiện có dạng nút dễ nhận biết hơn.</li>
             <li>Thu gọn nút Góp ý, Đăng nhập và Chạy nhanh trên điện thoại; popup người đang vi vu thấp hơn và mặc định chỉ hiện 10 người gần nhất, có thể đổi giới hạn qua biến môi trường.</li>

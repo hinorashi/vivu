@@ -27,6 +27,7 @@
       <symbol id="pause-icon" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
       <symbol id="play-icon" viewBox="0 0 24 24"><path d="m8 4 12 8-12 8Z"/></symbol>
       <symbol id="eye-icon" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></symbol>
+      <symbol id="eye-off-icon" viewBox="0 0 24 24"><path d="m3 3 18 18M10.6 6.2A10.5 10.5 0 0 1 12 6c6 0 9.5 6 9.5 6a15 15 0 0 1-2.3 2.9M6.2 7.7A16.8 16.8 0 0 0 2.5 12s3.5 6 9.5 6a9.8 9.8 0 0 0 4.1-.9M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
     </svg>
     <header>
       <div class="brand"><img src="./lotus.svg" width="38" height="38" alt=""><b>Vi Vu</b></div>
@@ -55,40 +56,47 @@
       <canvas id="scene" tabindex="0" aria-label="Không gian 3D Làng Sen"></canvas>
       <section class="title">
         <div class="eyebrow"><i></i> ĐỊA ĐIỂM 01 <span>/</span> NGHỆ AN</div>
-        <h1>Làng Sen</h1>
-        <p><svg><use href="#pin-icon"/></svg> Xã Kim Liên, Nghệ An, Việt Nam</p>
-        <div class="map-tools">
-          <label><svg aria-hidden="true"><use href="#pin-icon"/></svg><select id="place" aria-label="Điểm đến" disabled></select></label>
+        <div class="title-heading-row">
+          <h1>Làng Sen</h1>
+          <button id="info-pane-toggle" class="ui-button ui-button--secondary ui-button--icon info-pane-toggle" type="button" aria-label="Ẩn bảng thông tin địa điểm" title="Ẩn bảng thông tin địa điểm" aria-controls="map-info-pane" aria-expanded="true">
+            <svg aria-hidden="true"><use href="#eye-off-icon"/></svg>
+          </button>
         </div>
-        <div class="map-disclosures">
-          <details class="place-detail" id="place-detail" name="map-panel" hidden>
-            <summary><svg aria-hidden="true"><use href="#info-icon"/></svg>Chi tiết</summary>
-            <div class="map-popover">
-              <p id="place-note"></p>
-              <div class="place-links">
-                <a id="maps-link" class="ui-button ui-button--secondary" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#external-map-icon"/></svg><span>Google Maps</span></a>
-                <a id="tour-link" class="ui-button ui-button--secondary" target="vivu-vr360" rel="noreferrer" title="Trong tab 360°, bấm “Bắt đầu tham quan” rồi bấm lại link này để tới đúng điểm" hidden><svg aria-hidden="true"><use href="#fly-icon"/></svg><span>Xem 360°</span></a>
+        <p><svg><use href="#pin-icon"/></svg> Xã Kim Liên, Nghệ An, Việt Nam</p>
+        <div id="map-info-pane" class="map-info-pane">
+          <div class="map-tools">
+            <label><svg aria-hidden="true"><use href="#pin-icon"/></svg><select id="place" aria-label="Điểm đến" disabled></select></label>
+          </div>
+          <div class="map-disclosures">
+            <details class="place-detail" id="place-detail" name="map-panel" hidden>
+              <summary><svg aria-hidden="true"><use href="#info-icon"/></svg>Chi tiết</summary>
+              <div class="map-popover">
+                <p id="place-note"></p>
+                <div class="place-links">
+                  <a id="maps-link" class="ui-button ui-button--secondary" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#external-map-icon"/></svg><span>Google Maps</span></a>
+                  <a id="tour-link" class="ui-button ui-button--secondary" target="vivu-vr360" rel="noreferrer" title="Trong tab 360°, bấm “Bắt đầu tham quan” rồi bấm lại link này để tới đúng điểm" hidden><svg aria-hidden="true"><use href="#fly-icon"/></svg><span>Xem 360°</span></a>
+                </div>
+                <details id="place-references">
+                  <summary id="reference-summary">Nguồn đối chiếu</summary>
+                  <div class="reference-links"><a id="photo-link" target="_blank" rel="noopener noreferrer" hidden>Ảnh gốc</a><a id="source-link" target="_blank" rel="noopener noreferrer" hidden>Nguồn tham khảo</a></div>
+                  <ul id="reference-list"></ul>
+                </details>
               </div>
-              <details id="place-references">
-                <summary id="reference-summary">Nguồn đối chiếu</summary>
-                <div class="reference-links"><a id="photo-link" target="_blank" rel="noopener noreferrer" hidden>Ảnh gốc</a><a id="source-link" target="_blank" rel="noopener noreferrer" hidden>Nguồn tham khảo</a></div>
-                <ul id="reference-list"></ul>
-              </details>
-            </div>
-          </details>
-          <details class="map-options" id="map-options" name="map-panel">
-            <summary><svg aria-hidden="true"><use href="#settings-icon"/></svg>Tùy chọn</summary>
-            <div class="map-popover">
-              <label class="layer-control">Nền bản đồ <select id="layer" aria-label="Lớp nền" disabled><option value="satellite">Vệ tinh</option><option value="plan">Sơ đồ</option></select></label>
-              <div class="arrival-tools">
-                <button id="arrival-view" class="ui-button ui-button--secondary" type="button" disabled aria-pressed="false"><svg aria-hidden="true"><use href="#fly-icon"/></svg><span>Tuyến từ QL46</span></button>
-                <button id="auto-rotate" class="ui-button ui-button--secondary" type="button" disabled aria-pressed="true"><svg aria-hidden="true"><use href="#rotate-icon"/></svg><span>Dừng tự xoay</span></button>
-                <button id="traffic" class="ui-button ui-button--secondary" type="button" disabled aria-pressed="true"><svg aria-hidden="true"><use href="#pause-icon"/></svg><span>Cảnh vật tĩnh</span></button>
-                <button id="labels-toggle" class="ui-button ui-button--secondary" type="button" aria-pressed="true"><svg aria-hidden="true"><use href="#pin-icon"/></svg><span>Ẩn toàn bộ nhãn</span></button>
+            </details>
+            <details class="map-options" id="map-options" name="map-panel">
+              <summary><svg aria-hidden="true"><use href="#settings-icon"/></svg>Tùy chọn</summary>
+              <div class="map-popover">
+                <label class="layer-control">Nền bản đồ <select id="layer" aria-label="Lớp nền" disabled><option value="satellite">Vệ tinh</option><option value="plan">Sơ đồ</option></select></label>
+                <div class="arrival-tools">
+                  <button id="arrival-view" class="ui-button ui-button--secondary" type="button" disabled aria-pressed="false"><svg aria-hidden="true"><use href="#fly-icon"/></svg><span>Tuyến từ QL46</span></button>
+                  <button id="auto-rotate" class="ui-button ui-button--secondary" type="button" disabled aria-pressed="true"><svg aria-hidden="true"><use href="#rotate-icon"/></svg><span>Dừng tự xoay</span></button>
+                  <button id="traffic" class="ui-button ui-button--secondary" type="button" disabled aria-pressed="true"><svg aria-hidden="true"><use href="#pause-icon"/></svg><span>Cảnh vật tĩnh</span></button>
+                  <button id="labels-toggle" class="ui-button ui-button--secondary" type="button" aria-pressed="true"><svg aria-hidden="true"><use href="#pin-icon"/></svg><span>Ẩn toàn bộ nhãn</span></button>
+                </div>
               </div>
-            </div>
-          </details>
-          <button id="place-feedback-link" class="ui-button ui-button--secondary" type="button" hidden><svg aria-hidden="true"><use href="#location-tag-icon"/></svg><span>Góp ý địa điểm này</span></button>
+            </details>
+            <button id="place-feedback-link" class="ui-button ui-button--secondary" type="button" hidden><svg aria-hidden="true"><use href="#location-tag-icon"/></svg><span>Góp ý địa điểm này</span></button>
+          </div>
         </div>
       </section>
       <div class="compass" aria-label="La bàn"><b>B</b><svg id="needle" viewBox="0 0 36 42"><path fill="#935534" d="m18 2 6 20-6-3Z"/><path fill="#bf7c52" d="m18 2-6 20 6-3Z"/><path fill="#8a9686" d="m18 40-6-18 6-3Z"/><path fill="#526452" d="m18 40 6-18-6-3Z"/></svg></div>
@@ -170,6 +178,43 @@
       <p><i>Chúc cả nhà vi vu vui vẻ, nếu đi lạc thì liên hệ ban quản lý di tích nhé, hoặc mail cho mình qua <a href="mailto:quannt247@gmail.com?subject=Tôi%20bị%20lạc%20ở%20Làng%20Sen">quannt247@gmail.com</a> &#128516;</i></p>
       <p class="legend"><span>Đường / sân</span><span>Ao</span><span>Vườn</span><span>Nhà</span></p>
       <form method="dialog"><button>Trở lại bản đồ</button></form>
+    </dialog>
+    <dialog id="tour-start-dialog" class="tour-auth-dialog" aria-labelledby="tour-start-title">
+      <form id="tour-guest-form">
+        <div class="eyebrow"><i></i> BẮT ĐẦU VI VU</div>
+        <h2 id="tour-start-title">Đi cùng tên dễ gọi nhé!</h2>
+        <p>Đăng nhập để lưu hành trình theo tài khoản. Không đăng nhập thì vẫn vi vu bình thường bằng tên khách.</p>
+        <div id="tour-start-login" class="tour-auth-providers">
+          <span>Đăng nhập nhanh</span>
+          <div>
+            <button type="button" data-tour-auth="start" data-provider="google" hidden>Google</button>
+            <button type="button" data-tour-auth="start" data-provider="facebook" hidden>Facebook</button>
+          </div>
+        </div>
+        <label>Tên khi vi vu<input id="tour-guest-name" type="text" maxlength="36" autocomplete="nickname" placeholder="Ví dụ: Lan Sen"></label>
+        <p class="tour-auth-note">Tên để trống sẽ dùng tên khách ngẫu nhiên.</p>
+        <div class="tour-auth-actions">
+          <button id="tour-start-cancel" class="ui-button ui-button--ghost" type="button">Để sau</button>
+          <button id="tour-random-name" class="ui-button ui-button--secondary" type="button">Tên ngẫu nhiên</button>
+          <button class="ui-button ui-button--primary" type="submit">Vi vu ngay</button>
+        </div>
+      </form>
+    </dialog>
+    <dialog id="tour-finish-dialog" class="tour-auth-dialog" aria-labelledby="tour-finish-title">
+      <div class="eyebrow"><i></i> LƯU HÀNH TRÌNH</div>
+      <h2 id="tour-finish-title">Đăng nhập để giữ chuyến đi?</h2>
+      <p>Đăng nhập sẽ gắn quãng đường và thời gian chuyến này với tài khoản của bạn. Không đăng nhập thì hành trình vẫn được thống kê dưới tên khách.</p>
+      <div id="tour-finish-login" class="tour-auth-providers">
+        <span>Đăng nhập và lưu</span>
+        <div>
+          <button type="button" data-tour-auth="finish" data-provider="google" hidden>Google</button>
+          <button type="button" data-tour-auth="finish" data-provider="facebook" hidden>Facebook</button>
+        </div>
+      </div>
+      <div class="tour-auth-actions">
+        <button id="tour-finish-stay" class="ui-button ui-button--ghost" type="button">Ở lại tiếp</button>
+        <button id="tour-finish-guest" class="ui-button ui-button--primary" type="button">Rời với tên khách</button>
+      </div>
     </dialog>
     <dialog id="profile-dialog" class="profile-dialog" aria-labelledby="profile-dialog-title">
       <form id="profile-dialog-form">

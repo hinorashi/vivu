@@ -4,6 +4,7 @@ import { createToyPlane } from './models/toy-plane.js';
 import {
   createTourMetrics,
   createTourOperationQueue,
+  formatTourPresenceCount,
   formatTourDistance,
   formatTourDuration,
   normalizePresencePayload,
@@ -104,6 +105,9 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
   let disposed = false;
   let labelsVisible = true;
   let lastRosterUpdate = 0;
+  let lastLobbyCount = null;
+  let lobbyNoticeTimer = null;
+  let lastLocalSessionId = null;
   const announced = new Set();
   const seenNotices = new Set();
   const finalizations = new Set();
@@ -159,6 +163,10 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
 
   function showSystemNotice(payload) {
     if (!payload || typeof payload !== 'object') return;
+    if (!session) {
+      scheduleLobbyNotice();
+      return;
+    }
     const id = `${String(payload.type)}:${String(payload.sessionId)}`;
     if (!id || seenNotices.has(id)) return;
     seenNotices.add(id);
@@ -172,6 +180,34 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     if (seenNotices.size > 200) {
       for (const old of [...seenNotices].slice(0, 100)) seenNotices.delete(old);
     }
+  }
+
+  function currentPresenceCount() {
+    if (!channel) return 0;
+    const ids = new Set();
+    for (const states of Object.values(channel.presenceState())) {
+      for (const raw of states) {
+        const state = normalizePresencePayload(raw);
+        if (state) ids.add(state.sessionId);
+      }
+    }
+    return ids.size;
+  }
+
+  function scheduleLobbyNotice(delay = 350) {
+    if (session || lobbyNoticeTimer !== null) return;
+    lobbyNoticeTimer = window.setTimeout(() => {
+      lobbyNoticeTimer = null;
+      if (session) return;
+      const count = currentPresenceCount();
+      if (count === lastLobbyCount) return;
+      lastLobbyCount = count;
+      toast.system(formatTourPresenceCount(count));
+    }, delay);
+  }
+
+  function announceLobbyPresence() {
+    if (!session) scheduleLobbyNotice(1500);
   }
 
   function realtimeCanPush() {
@@ -255,7 +291,11 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
   }
 
   function reconcilePresence() {
-    if (!channel || !session) return;
+    if (!channel) return;
+    if (!session) {
+      scheduleLobbyNotice();
+      return;
+    }
     const current = channel.presenceState();
     const present = new Set();
     for (const states of Object.values(current)) {
@@ -272,6 +312,10 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
   function sessionRow(traveler, snapshot) {
     return {
       session_id: traveler.id,
+      user_id: traveler.userId,
+      visitor_id: traveler.visitorId,
+      traveler_name: traveler.name,
+      claim_key: traveler.claimKey,
       is_anonymous: traveler.anonymous,
       mode: traveler.mode,
       duration_seconds: Math.min(86400, Math.round(snapshot.seconds)),
@@ -304,6 +348,10 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
       if (valid) {
         return {
           session_id: value.session_id,
+          user_id: value.user_id || null,
+          visitor_id: value.visitor_id || null,
+          traveler_name: value.traveler_name || 'Du khách Làng Sen',
+          claim_key: value.claim_key || null,
           is_anonymous: Boolean(value.is_anonymous),
           mode: value.mode,
           duration_seconds: Number(value.duration_seconds),
@@ -404,7 +452,6 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
         storageKey: 'vivu-online-presence'
       })
     );
-    void flushPendingSessions();
     channel = client.channel(channelTopic, {
       config: {
         presence: { key: lobbyId },
@@ -417,6 +464,10 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
         for (const raw of newPresences ?? []) {
           const state = normalizePresencePayload(raw);
           if (!state || state.sessionId === session?.id) continue;
+          if (!session) {
+            scheduleLobbyNotice();
+            continue;
+          }
           upsertRemote(state);
           if (!announced.has(state.sessionId)) {
             announced.add(state.sessionId);
@@ -433,6 +484,15 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
         for (const raw of leftPresences ?? []) {
           const state = normalizePresencePayload(raw);
           if (!state || state.sessionId === session?.id) continue;
+          if (!session) {
+            if (state.sessionId === lastLocalSessionId) {
+              lastLocalSessionId = null;
+              lastLobbyCount = currentPresenceCount();
+            } else {
+              scheduleLobbyNotice();
+            }
+            continue;
+          }
           if (actors.has(state.sessionId)) removeActor(state.sessionId);
           if (announced.has(state.sessionId)) showSystemNotice({
             eventId: `presence-leave:${state.sessionId}`,
@@ -450,6 +510,8 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
       .on('broadcast', { event: 'tour-notice' }, ({ payload }) => {
         showSystemNotice(payload);
       });
+    if (!session) scheduleLobbyNotice(1500);
+    await flushPendingSessions();
     await new Promise((resolve) => {
       channel.subscribe(async (status, error) => {
         if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
@@ -465,6 +527,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
         realtimeReady = true;
         realtimeErrorShown = false;
         void flushPendingSessions();
+        if (!session) scheduleLobbyNotice();
         if (session) {
           try {
             await channel.track({
@@ -521,13 +584,34 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     return false;
   }
 
-  async function join({ name, anonymous, mode, position, yaw }) {
+  async function join({
+    name,
+    anonymous,
+    userId,
+    visitorId,
+    accessToken,
+    refreshToken,
+    mode,
+    position,
+    yaw
+  }) {
     if (session) await leaveInternal({ persist: true, announce: false });
+    await connectLobby();
+    if (userId && accessToken && refreshToken) {
+      const { error } = await client.auth.setSession({
+        access_token: accessToken,
+        refresh_token: refreshToken
+      });
+      if (error) throw error;
+    }
     const id = crypto.randomUUID();
     session = {
       id,
       name: normalizeTravelerName(name, anonymousName()),
       anonymous: Boolean(anonymous),
+      userId: userId || null,
+      visitorId: visitorId || crypto.randomUUID(),
+      claimKey: crypto.randomUUID(),
       mode,
       position: position.clone(),
       yaw,
@@ -549,7 +633,6 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     checkpoint();
     toast.system(`Chào mừng ${session.name} đến với Làng Sen Quê Bác.`, { tone: 'success' });
     onFrame();
-    await connectLobby();
     await trackCurrentSession();
     await sendSystemNotice('join');
   }
@@ -562,6 +645,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
       position: session.position.clone()
     };
     const row = sessionRow(leaving, snapshot);
+    lastLocalSessionId = leaving.id;
     writePendingSession(row, true);
     if (announce) toast.system(`Tạm biệt ${leaving.name} và xin hẹn gặp lại!`);
     const notice = sendSystemNotice('leave', leaving);
@@ -713,6 +797,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     setPerspective,
     setLabelsVisible,
     connectLobby,
+    announceLobbyPresence,
     checkpoint,
     teleport(position) {
       if (!session) return;
@@ -733,6 +818,10 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     },
     async dispose() {
       disposed = true;
+      if (lobbyNoticeTimer !== null) {
+        window.clearTimeout(lobbyNoticeTimer);
+        lobbyNoticeTimer = null;
+      }
       await runTourOperation(() => leaveInternal({ persist: true, announce: false }));
       await Promise.allSettled([...finalizations]);
       if (channel) {

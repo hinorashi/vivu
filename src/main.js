@@ -36,6 +36,12 @@ const mapPanels = [...document.querySelectorAll('.map-disclosures > details')];
 const mapDisclosures = $('.map-disclosures');
 const mobileLayout = matchMedia('(max-width: 700px)');
 const placeDetail = $('#place-detail');
+const title = $('.title');
+const infoPaneToggle = $('#info-pane-toggle');
+const infoPaneToggleIcon = infoPaneToggle.querySelector('use');
+const tourGuestNameKey = 'vivu-tour-guest-name';
+const tourVisitorKey = 'vivu-tour-visitor-id';
+const tourAuthReturnKey = 'vivu-tour-auth-return';
 
 document.querySelectorAll('[data-app-version]').forEach(element => {
   element.textContent = import.meta.env.VITE_APP_VERSION;
@@ -52,6 +58,16 @@ const panelResize = new ResizeObserver(() => {
 function closeMapPanels() {
   mapPanels.forEach(panel => { panel.open = false; });
 }
+function setInfoPaneCollapsed(collapsed) {
+  const isCollapsed = mobileLayout.matches && collapsed;
+  title.classList.toggle('info-pane-collapsed', isCollapsed);
+  infoPaneToggle.setAttribute('aria-expanded', String(!isCollapsed));
+  const label = `${isCollapsed ? 'Hiện' : 'Ẩn'} bảng thông tin địa điểm`;
+  infoPaneToggle.setAttribute('aria-label', label);
+  infoPaneToggle.title = label;
+  infoPaneToggleIcon.setAttribute('href', isCollapsed ? '#eye-icon' : '#eye-off-icon');
+  if (isCollapsed) closeMapPanels();
+}
 // Trên điện thoại chỉ mở một nhóm nguồn mỗi lần; màn rộng vẫn mở sẵn mọi nhóm.
 function syncReferenceGroups() {
   for (const panel of document.querySelectorAll('#reference-list details')) {
@@ -63,9 +79,13 @@ function resetPlaceDetail() {
   closeMapPanels();
   placeDetail.open = !mobileLayout.matches;
   syncReferenceGroups();
+  setInfoPaneCollapsed(false);
 }
 resetPlaceDetail();
 mobileLayout.addEventListener('change', resetPlaceDetail);
+infoPaneToggle.addEventListener('click', () => {
+  setInfoPaneCollapsed(!title.classList.contains('info-pane-collapsed'));
+});
 mapPanels.forEach(panel => panel.addEventListener('keydown', event => {
   if (event.key !== 'Escape') return;
   event.stopPropagation();
@@ -180,6 +200,9 @@ async function start() {
   const tourRoster = $('#tour-roster');
   const tourRosterSummary = $('#tour-online-count');
   const tourRosterList = $('#tour-roster-list');
+  const tourStartDialog = $('#tour-start-dialog');
+  const tourFinishDialog = $('#tour-finish-dialog');
+  const tourGuestNameInput = $('#tour-guest-name');
   const tourRosterLimit = onlineRosterLimit(import.meta.env.VITE_ONLINE_ROSTER_LIMIT);
   const hints = {
     overview: touch ? 'Vuốt để xoay · Chụm để thu phóng' : 'WASD / ↑↓←→ di chuyển · Kéo xoay · Cuộn thu phóng · Q/E đổi điểm · R ngẫu nhiên',
@@ -189,8 +212,19 @@ async function start() {
   let mode = 'overview', selected = initialStop, drag = null, dirty = true;
   let sprint = false, autoTarget = null, mouseLook = false;
   let cameraPerspective = 'third', onlineTour = null, onlineTourModule = null;
+  let requestModeSafely = null;
+  let pendingTourMode = null;
+  let guestTourName = localStorage.getItem(tourGuestNameKey) || '';
+  let tourVisitorId = localStorage.getItem(tourVisitorKey) || '';
+  if (!/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/iu.test(tourVisitorId)) {
+    tourVisitorId = crypto.randomUUID();
+    localStorage.setItem(tourVisitorKey, tourVisitorId);
+  }
   let tourIdentity = {
     signedIn: false,
+    userId: null,
+    accessToken: null,
+    refreshToken: null,
     displayName: '',
     anonymousName: '',
     onlineAnonymous: true,
@@ -393,7 +427,10 @@ async function start() {
   routeButton.onclick=async()=>{
     closeMapPanels();
     const open=!wide;
-    if (mode !== 'overview') await requestModeSafely('overview');
+    if (mode !== 'overview') {
+      requestTourExit();
+      return;
+    }
     else setMode('overview');
     if(open){wideState(true);fitArrival();$('#hint').textContent=`${touch?'Vuốt để xoay':'WASD / mũi tên di chuyển'} · QL46 → bãi xe · ${routeLength} km`;}
     canvas.focus();
@@ -519,6 +556,7 @@ async function start() {
         console.warn('Không cập nhật được danh tính trong phòng vi vu.', error);
       });
     }
+    void resumeTourAuthReturn();
   }
   function syncPerspectiveButton() {
     const active = mode !== 'overview';
@@ -593,15 +631,29 @@ async function start() {
   }
   function currentTourIdentity() {
     if (!onlineTourModule) {
-      return { name: 'Du khách Làng Sen', anonymous: true };
+      return {
+        name: normalizeTravelerName(guestTourName, 'Du khách Làng Sen'),
+        anonymous: true,
+        userId: null,
+        visitorId: tourVisitorId,
+        accessToken: null,
+        refreshToken: null
+      };
     }
     const anonymous = !tourIdentity.signedIn || tourIdentity.onlineAnonymous;
     const name = anonymous
       ? (tourIdentity.signedIn
         ? normalizeTravelerName(tourIdentity.anonymousName, onlineTourModule.anonymousName())
-        : onlineTourModule.anonymousName())
+        : normalizeTravelerName(guestTourName, onlineTourModule.anonymousName()))
       : normalizeTravelerName(tourIdentity.displayName, 'Người dùng Vi Vu');
-    return { name, anonymous };
+    return {
+      name,
+      anonymous,
+      userId: tourIdentity.userId,
+      visitorId: tourVisitorId,
+      accessToken: tourIdentity.accessToken,
+      refreshToken: tourIdentity.refreshToken
+    };
   }
   function lookAtStop() {
     const stop = stops[selected];
@@ -771,12 +823,94 @@ async function start() {
     }
     canvas.focus();
   }
-  const requestModeSafely = createLatestOperation(requestMode, {
+  requestModeSafely = createLatestOperation(requestMode, {
     intervalMs: 500,
     onError(error) {
       void recoverTour(error);
     }
   });
+  function saveTourAuthReturn(value) {
+    sessionStorage.setItem(tourAuthReturnKey, JSON.stringify(value));
+  }
+  function randomGuestName() {
+    return `Du khách ${crypto.randomUUID().slice(0, 4).toUpperCase()}`;
+  }
+  function applyGuestName(value) {
+    guestTourName = normalizeTravelerName(value, randomGuestName());
+    localStorage.setItem(tourGuestNameKey, guestTourName);
+    return guestTourName;
+  }
+  function requestTourStart(nextMode) {
+    if (tourIdentity.signedIn || onlineTour?.active) {
+      void requestModeSafely(nextMode);
+      return;
+    }
+    pendingTourMode = nextMode;
+    tourGuestNameInput.value = guestTourName;
+    tourStartDialog.showModal();
+  }
+  function requestTourExit() {
+    if (!onlineTour?.active) {
+      setMode('overview');
+      return;
+    }
+    if (tourIdentity.signedIn || onlineTour.session?.userId) {
+      void requestModeSafely('overview');
+      return;
+    }
+    tourFinishDialog.showModal();
+  }
+  async function signInForTour(intent, provider) {
+    if (!tourIdentity.providers.includes(provider)) return;
+    if (intent === 'start') {
+      if (!pendingTourMode) return;
+      saveTourAuthReturn({ intent, mode: pendingTourMode });
+    } else {
+      const active = onlineTour?.session;
+      if (!active) return;
+      saveTourAuthReturn({
+        intent,
+        sessionId: active.id,
+        claimKey: active.claimKey
+      });
+      onlineTour.checkpoint();
+    }
+    const accepted = await feedback.signIn(provider, { rememberFeedback: false });
+    if (!accepted) sessionStorage.removeItem(tourAuthReturnKey);
+  }
+  async function resumeTourAuthReturn() {
+    const raw = sessionStorage.getItem(tourAuthReturnKey);
+    if (!raw || !tourIdentity.signedIn || !requestModeSafely) return;
+    let saved;
+    try {
+      saved = JSON.parse(raw);
+    } catch (error) {
+      console.warn('Không đọc được trạng thái đăng nhập Vi Vu.', error);
+      sessionStorage.removeItem(tourAuthReturnKey);
+      return;
+    }
+    sessionStorage.removeItem(tourAuthReturnKey);
+    if (saved.intent === 'start' && ['walk', 'fly'].includes(saved.mode)) {
+      pendingTourMode = null;
+      tourStartDialog.close();
+      requestModeSafely(saved.mode);
+      return;
+    }
+    if (saved.intent !== 'claim' || !saved.sessionId || !saved.claimKey) return;
+    try {
+      const tour = await ensureOnlineTour();
+      await tour.connectLobby();
+      const claimed = await feedback.claimTourSession(saved.sessionId, saved.claimKey);
+      toast[claimed ? 'success' : 'warning'](
+        claimed
+          ? 'Đã gắn hành trình vừa rồi với tài khoản của bạn.'
+          : 'Không nhận được hành trình cũ; thống kê khách vẫn được lưu an toàn.'
+      );
+    } catch (error) {
+      console.error('Không gắn được hành trình với tài khoản.', error);
+      toast.warning('Không gắn được hành trình với tài khoản; bản thống kê khách vẫn được giữ.');
+    }
+  }
   async function recoverTour(error) {
     if (recoveringTour) return;
     recoveringTour = true;
@@ -794,8 +928,51 @@ async function start() {
   }
   viewButtons.forEach(b => b.onclick = () => {
     feedback.cancelPick();
-    if (mode !== b.dataset.view || mode === 'overview') void requestModeSafely(b.dataset.view);
+    if (b.dataset.view === 'overview') {
+      requestTourExit();
+    } else if (mode !== b.dataset.view || mode === 'overview') {
+      requestTourStart(b.dataset.view);
+    }
   });
+  for (const button of document.querySelectorAll('[data-tour-auth]')) {
+    button.hidden = !tourIdentity.providers.includes(button.dataset.provider);
+    button.onclick = () => void signInForTour(button.dataset.tourAuth, button.dataset.provider);
+  }
+  $('#tour-start-cancel').onclick = () => {
+    pendingTourMode = null;
+    tourStartDialog.close();
+  };
+  $('#tour-random-name').onclick = () => {
+    tourGuestNameInput.value = randomGuestName();
+    tourGuestNameInput.focus();
+    tourGuestNameInput.select();
+  };
+  $('#tour-guest-form').onsubmit = event => {
+    event.preventDefault();
+    if (!pendingTourMode) return;
+    applyGuestName(tourGuestNameInput.value);
+    const nextMode = pendingTourMode;
+    pendingTourMode = null;
+    tourStartDialog.close();
+    void requestModeSafely(nextMode);
+  };
+  $('#tour-finish-stay').onclick = () => tourFinishDialog.close();
+  $('#tour-finish-guest').onclick = () => {
+    tourFinishDialog.close();
+    void requestModeSafely('overview');
+  };
+  for (const dialog of [tourStartDialog, tourFinishDialog]) {
+    dialog.addEventListener('click', event => {
+      if (event.target !== dialog) return;
+      const rect = dialog.getBoundingClientRect();
+      if (
+        event.clientX >= rect.left && event.clientX <= rect.right &&
+        event.clientY >= rect.top && event.clientY <= rect.bottom
+      ) return;
+      dialog.close();
+    });
+  }
+  void resumeTourAuthReturn();
   perspectiveButton.onclick = () => {
     cameraPerspective = cameraPerspective === 'first' ? 'third' : 'first';
     if (cameraPerspective === 'third') camera.rotation.x = -.28;
@@ -805,7 +982,7 @@ async function start() {
     dirty = true;
     canvas.focus();
   };
-  $('#tour-leave').onclick = () => void requestModeSafely('overview');
+  $('#tour-leave').onclick = requestTourExit;
   window.addEventListener('pagehide', () => {
     if (!onlineTour?.active) return;
     onlineTour.checkpoint();
@@ -889,7 +1066,7 @@ async function start() {
   function handleEscape() {
     if (performance.now() - pointerUnlockedAt < 250) return;
     if (mouseLook) exitMouseLook();
-    else if (!orbit.enabled) void requestModeSafely('overview');
+    else if (!orbit.enabled) requestTourExit();
   }
   window.addEventListener('keydown', e => {
     if (e.target instanceof Element && (e.target.matches('input,textarea,select') || e.target.isContentEditable)) {
@@ -978,7 +1155,10 @@ async function start() {
   new ResizeObserver(resize).observe(canvas); resize(); setMode('overview'); showSelection();
   if (requestedPlace!==null) setOverview(true);
   void ensureOnlineTour()
-    .then(tour => tour.connectLobby())
+    .then(async tour => {
+      await tour.connectLobby();
+      tour.announceLobbyPresence();
+    })
     .catch(error => console.warn('Không mở được lobby vi vu.', error));
   const projected = new T.Vector3(), dir = new T.Vector3();
   function drawHUD() {

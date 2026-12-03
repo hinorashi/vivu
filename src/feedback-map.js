@@ -913,6 +913,9 @@ export function createFeedbackMap({
   function identity() {
     return {
       signedIn: Boolean(state.session),
+      userId: state.session?.user.id ?? null,
+      accessToken: state.session?.access_token ?? null,
+      refreshToken: state.session?.refresh_token ?? null,
       displayName: state.session
         ? state.displayName || sessionDisplayName(state.session)
         : '',
@@ -982,11 +985,11 @@ export function createFeedbackMap({
   async function signIn(provider, { rememberFeedback = true } = {}) {
     if (!authProviders.includes(provider)) {
       showNotice('Nhà cung cấp đăng nhập này hiện đã được tắt.', true);
-      return;
+      return false;
     }
     if (!enabled || !state.client) {
       showNotice('Chưa cấu hình Supabase; không thể đăng nhập.', true);
-      return;
+      return false;
     }
     if (rememberFeedback) rememberAuthReturn();
     const { error } = await state.client.auth.signInWithOAuth({
@@ -996,7 +999,19 @@ export function createFeedbackMap({
     if (error) {
       if (rememberFeedback) sessionStorage.removeItem(authReturnKey);
       showNotice(`Không đăng nhập được: ${error.message}`, true);
+      return false;
     }
+    return true;
+  }
+
+  async function claimTourSession(sessionId, claimKey) {
+    if (!state.client || !state.session) return false;
+    const { data, error } = await state.client.rpc('claim_tour_session', {
+      target_session_id: sessionId,
+      target_claim_key: claimKey
+    });
+    if (error) throw error;
+    return Boolean(data);
   }
 
   async function submitFeedback(event) {
@@ -1211,6 +1226,7 @@ export function createFeedbackMap({
     dismiss,
     identity,
     signIn,
+    claimTourSession,
     saveAnonymousAlias,
     saveProfile
   };

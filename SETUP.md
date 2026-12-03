@@ -131,11 +131,15 @@ Migration môi trường phải cấp `USAGE` trên `vivu` và quyền quản l�
 ### Kiểm tra Vi vu online sau migration
 
 1. Xác nhận `tour_sessions` đã có RLS, `anon/authenticated` chỉ có `INSERT`, và chỉ admin có quyền `SELECT`.
+   - Mọi bản ghi mới mang `visitor_id`, `traveler_name` và `claim_key`; bản đăng nhập mang thêm `user_id` lấy từ JWT ở trigger.
+   - `claim_tour_session` chỉ grant cho `authenticated`, kiểm tra cặp `session_id + claim_key` và không cho khách update trực tiếp bảng.
+   - `admin_tour_users` gom hành trình theo tài khoản hoặc `visitor_id`, chỉ admin gọi được và dùng cho Dashboard.
 2. Mở trang map ở hai tab/trình duyệt: để tab đầu ở Toàn cảnh, tab sau chọn Đi bộ/Bay. Xác nhận tab Toàn cảnh vẫn nhận thông báo vào/rời ở giữa cạnh trên mà không sinh avatar.
 3. Kiểm tra một tab góc nhìn thứ nhất/thứ ba; tab còn lại vẫn thấy model và bảng tên.
 4. Đăng nhập, mở Hồ sơ Vi Vu, đổi tên/bí danh rồi xác nhận toàn bộ feedback/comment cũ đổi nhãn theo profile hiện tại. Provider OAuth cập nhật không được ghi đè tên đã sửa.
 5. Rời đi rồi xác nhận dashboard admin nhận thêm một phiên, tổng thời gian/quãng đường thay đổi và không có tọa độ/tên trong bảng dữ liệu.
-6. Tắt public channels trong môi trường không hỗ trợ thì giao diện phải báo Realtime lỗi; thống kê insert và luồng bản đồ đơn vẫn hoạt động độc lập.
+6. Smoke test hai dialog: khách được gợi ý đăng nhập nhưng vẫn vào bằng tên tự chọn/tên ngẫu nhiên; khi rời được gợi ý nhận hành trình hoặc tiếp tục lưu dưới khách.
+7. Tắt public channels trong môi trường không hỗ trợ thì giao diện phải báo Realtime lỗi; thống kê insert và luồng bản đồ đơn vẫn hoạt động độc lập.
 
 ## 3. Google OAuth
 

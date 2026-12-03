@@ -4,6 +4,7 @@ import {
   formatVisitCount,
   normalizeTourSeries,
   normalizeTourStats,
+  normalizeTourUsers,
   normalizeVisitSeries,
   normalizeVisitStats,
   visitCounterAutoCloseDelay
@@ -57,6 +58,47 @@ test('visit series sorts days and rejects negative counts', () => {
     () => normalizeVisitStats({ today_visits: -1, total_visits: 0, unique_visitors: 0 }),
     /không thể âm/
   );
+});
+
+test('tour users retain authenticated and guest movement totals', () => {
+  const rows = normalizeTourUsers([
+    {
+      participant_id: 'guest-1',
+      user_id: null,
+      visitor_id: 'visitor-1',
+      display_name: 'Khách Sen',
+      email: null,
+      is_authenticated: false,
+      total_sessions: '3',
+      total_duration_seconds: '420.5',
+      total_distance_meters: '1250.25',
+      walking_sessions: '2',
+      flying_sessions: '1',
+      anonymous_sessions: '3',
+      last_seen_at: '2026-12-04T02:00:00Z'
+    },
+    {
+      participant_id: 'user-1',
+      user_id: 'user-1',
+      visitor_id: 'visitor-2',
+      display_name: 'Lan',
+      email: 'lan@example.com',
+      is_authenticated: true,
+      total_sessions: '1',
+      total_duration_seconds: '60',
+      total_distance_meters: '500',
+      walking_sessions: '1',
+      flying_sessions: '0',
+      anonymous_sessions: '0',
+      last_seen_at: '2026-12-03T02:00:00Z'
+    }
+  ]);
+  assert.equal(rows[0].displayName, 'Khách Sen');
+  assert.equal(rows[0].authenticated, false);
+  assert.equal(rows[0].totalSessions, 3n);
+  assert.equal(rows[0].totalDistanceMeters, 1250.25);
+  assert.equal(rows[1].email, 'lan@example.com');
+  assert.equal(rows[1].authenticated, true);
 });
 
 test('visit counter auto-close delay validates configurable seconds', () => {

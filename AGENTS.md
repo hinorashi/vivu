@@ -9,6 +9,21 @@
 - Định danh, lệnh, đường dẫn, mã nguồn giữ nguyên dạng gốc (thường là tiếng Anh).
 - Mọi nội dung trên giao diện dùng giọng vui vẻ, hóm hỉnh nhưng ôn hòa; câu ngắn, súc tích, đơn giản, dễ hiểu. Ưu tiên sự thân thiện, gắn kết cộng đồng; không kích động hoặc làm ai thấy bị xa lánh.
 
+## Thuật ngữ sản phẩm
+
+- **Vi Vu**: tính năng du lịch 3D; chỉ bắt đầu khi người dùng chọn **Đi bộ** hoặc **Bay** và có phiên di chuyển. **Toàn cảnh** chỉ là quan sát bản đồ, chưa tính là đang Vi Vu.
+- **Phiên Vi Vu**: khoảng từ lúc chọn Đi bộ/Bay đến khi rời; dùng để ghép actor, Presence, thông báo và thống kê hành trình.
+- **Navigation pane** (`navigation-pane`): cụm điều hướng chế độ gồm **Toàn cảnh / Đi bộ / Bay**. Khi cần tên code, ưu tiên `viewButtons` hoặc `navigation pane`, không gọi chung là menu.
+- **Ghim góp ý**: chế độ chọn tọa độ trên cảnh để mở form góp ý; không làm kết thúc phiên Vi Vu.
+- **Location pane** / **pane địa điểm**: bảng Chi tiết của điểm đang chọn. Không đổi chế độ Vi Vu khi chỉ mở hoặc xem pane.
+- **Roster Vi Vu**: danh sách người đang Vi Vu, kèm tên, chế độ và khoảng cách; nút đếm người là trigger mở roster.
+- **Khách vãng lai**: người chỉ xem map 3D ở Toàn cảnh, chưa có phiên Vi Vu. Thông báo cho khách vãng lai theo số người đang Vi Vu, không theo tên từng người vào/rời.
+- **Khách Vi Vu**: người tham gia phiên mà chưa đăng nhập; dùng tên tự chọn/ngẫu nhiên và `visitor_id`.
+- **Thành viên Vi Vu**: người tham gia phiên đã đăng nhập; hành trình gắn `user_id`.
+- **Tour lobby**: kênh Realtime chung cho người Vi Vu và khách vãng lai; chỉ Presence/Broadcast tạm thời, không phải nơi lưu thống kê.
+- **System notice**: toast ở cạnh trên giữa dùng cho chào/biệt Vi Vu và số lượng online; phân biệt với toast tác vụ ở góc dưới.
+- **Hành trình**: bản ghi hoàn thành của một phiên, gồm thời gian, quãng đường, chế độ và loại danh tính; không lưu tọa độ hay đường đi.
+
 ## Mã hóa
 
 - Tệp văn bản dùng **UTF-8 không BOM**. Giữ nguyên tiếng Việt có dấu; không lưu chuỗi mojibake như `Cáº¥u hÃ¬nh` hoặc `tiáº¿ng Viá»‡t`.
