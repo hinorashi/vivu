@@ -19,6 +19,8 @@ import { supabaseErrorMessage } from './supabase-error.js';
 import { toast } from './toast.js';
 import {
   formatVisitCount,
+  normalizeTourSeries,
+  normalizeTourStats,
   normalizeVisitSeries,
   normalizeVisitStats
 } from './visitor-domain.js';
@@ -35,6 +37,9 @@ const state = {
   visitStats: null,
   visitSeries: [],
   visitError: '',
+  tourStats: null,
+  tourSeries: [],
+  tourError: '',
   emails: new Map(),
   autoApprove: null,
   autoApproveSaving: false,
@@ -213,7 +218,7 @@ async function verifyAdmin() {
 async function load() {
   if (!state.session) return;
   $('#admin-status').textContent = 'Đang tải dữ liệu…';
-  const [feedback, comments, settings, visitStats, visitSeries] = await Promise.all([
+  const [feedback, comments, settings, visitStats, visitSeries, tourStats, tourSeries] = await Promise.all([
     state.client
       .from('feedback')
       .select('id,scope,place_id,latitude,longitude,category,title,body,visibility,status,is_anonymous,anonymous_name,moderation_reasons,moderation_checked_at,author_id,deleted_at,deleted_by,created_at,author:profiles(display_name)')
@@ -231,7 +236,9 @@ async function load() {
       .eq('id', 1)
       .single(),
     state.client.rpc('visit_stats'),
-    state.client.rpc('admin_visit_series', { day_count: 30 })
+    state.client.rpc('admin_visit_series', { day_count: 30 }),
+    state.client.rpc('admin_tour_stats'),
+    state.client.rpc('admin_tour_series', { day_count: 30 })
   ]);
   if (feedback.error || comments.error) {
     const error = feedback.error || comments.error;
@@ -248,6 +255,13 @@ async function load() {
       : '';
   state.visitStats = visitStats.error ? null : normalizeVisitStats(visitStats.data);
   state.visitSeries = visitSeries.error ? [] : normalizeVisitSeries(visitSeries.data);
+  state.tourError = tourStats.error
+    ? supabaseErrorMessage(tourStats.error)
+    : tourSeries.error
+      ? supabaseErrorMessage(tourSeries.error)
+      : '';
+  state.tourStats = tourStats.error ? null : normalizeTourStats(tourStats.data);
+  state.tourSeries = tourSeries.error ? [] : normalizeTourSeries(tourSeries.data);
   renderAutoApprove();
   const userIds = [...new Set([
     ...state.feedback.map(item => item.author_id),
@@ -268,6 +282,7 @@ async function load() {
   const warnings = [];
   if (settings.error) warnings.push(`không tải được chế độ duyệt tự động: ${supabaseErrorMessage(settings.error)}`);
   if (state.visitError) warnings.push(`không tải được thống kê truy cập: ${state.visitError}`);
+  if (state.tourError) warnings.push(`không tải được thống kê vi vu online: ${state.tourError}`);
   $('#admin-status').textContent = `${state.feedback.length} góp ý · ${state.comments.length} bình luận.${warnings.length ? ` ${warnings.join(' · ')}.` : ''}`;
   render();
 }
@@ -614,6 +629,7 @@ function renderDashboard() {
   )).sort((a, b) => b[1].length - a[1].length);
   $('#admin-content').innerHTML = `
     ${renderVisitDashboard()}
+    ${renderTourDashboard()}
     <div class="metric-grid">
       ${['pending', 'approved', 'resolved', 'rejected'].map(status => `
         <article><small>${({ pending: 'Chờ duyệt', approved: 'Chờ xử lý', resolved: 'Đã xử lý', rejected: 'Đang ẩn' })[status]}</small><strong>${counts[status]?.length || 0}</strong></article>
@@ -628,6 +644,47 @@ function renderDashboard() {
         </a>
       `).join('') || '<p class="empty">Chưa có phản hồi gắn địa điểm.</p>'}
     </section>`;
+}
+
+function renderTourDashboard() {
+  if (state.tourError || !state.tourStats) {
+    return `<section class="visit-error">
+      <div><small>THỐNG KÊ DI CHUYỂN</small><h2>Chưa có số liệu vi vu</h2></div>
+      <p>${escapeHtml(state.tourError || 'Chưa tải được thời gian và quãng đường di chuyển.')}</p>
+    </section>`;
+  }
+  const maxSessions = state.tourSeries.reduce(
+    (max, item) => item.sessions > max ? item.sessions : max,
+    1n
+  );
+  const bars = state.tourSeries.map((item, index) => {
+    const height = Number(item.sessions * 100n / maxSessions);
+    const dateLabel = new Date(`${item.day}T12:00:00+07:00`)
+      .toLocaleDateString('vi-VN', { day: '2-digit', month: '2-digit' });
+    return `<div class="visit-bar-column" title="${escapeHtml(
+      `${dateLabel}: ${formatVisitCount(item.sessions)} chuyến · ${(item.distanceMeters / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} km`
+    )}">
+      <div class="visit-bar-track"><i class="visit-bar tour-bar${index === state.tourSeries.length - 1 ? ' is-today' : ''}" style="height:${Math.max(2, height)}%"></i></div>
+      <span>${index % 5 === 0 || index === state.tourSeries.length - 1 ? escapeHtml(dateLabel) : ''}</span>
+    </div>`;
+  }).join('');
+  const duration = Math.round(state.tourStats.averageDurationSeconds);
+  return `<section class="visit-overview tour-overview">
+    <div class="visit-heading">
+      <div><small>THỐNG KÊ DI CHUYỂN</small><h2>Hành trình đi bộ và bay</h2></div>
+      <p>Chỉ tính phiên đã rời bản đồ; vị trí và tên hiện diện không được lưu vào bảng thống kê.</p>
+    </div>
+    <div class="metric-grid tour-metric-grid">
+      <article><small>Số chuyến</small><strong>${formatVisitCount(state.tourStats.totalSessions)}</strong></article>
+      <article><small>Tổng quãng đường</small><strong>${(state.tourStats.totalDistanceMeters / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} km</strong></article>
+      <article><small>Thời gian trung bình</small><strong>${Math.floor(duration / 60)}:${String(duration % 60).padStart(2, '0')}</strong></article>
+      <article><small>Đi bộ / bay</small><strong>${formatVisitCount(state.tourStats.walkingSessions)} / ${formatVisitCount(state.tourStats.flyingSessions)}</strong></article>
+    </div>
+    <div class="visit-chart">
+      <div class="visit-chart-title"><h3>Số chuyến vi vu trong 30 ngày</h3><span>Ẩn danh: ${formatVisitCount(state.tourStats.anonymousSessions)}</span></div>
+      <div class="visit-chart-bars" aria-label="Biểu đồ số chuyến di chuyển 30 ngày gần nhất">${bars}</div>
+    </div>
+  </section>`;
 }
 
 function renderVisitDashboard() {

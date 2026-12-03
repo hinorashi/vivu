@@ -12,11 +12,12 @@ import { advanceToTarget, movementSpeed, overviewAutoRotateDelay, panOverview, t
 import { wind } from './models/scenery.js';
 import { openTour } from './tour-link.js';
 import graphData from '../assets/place-graph.json';
-import { createPlaceGraph,confidenceLabels,relationLabels } from './place-graph.js';
-import { captureLink } from './reference-links.js';
+import { createPlaceGraph } from './place-graph.js';
+import { groupReferences, referenceItem } from './reference-links.js';
 import { createFeedbackMap } from './feedback-map.js';
 import { toast } from './toast.js';
 import { trackVisitCounter } from './visitor-counter.js';
+import { formatTourDistance, formatTourDuration, normalizeTravelerName } from './online-tour-domain.js';
 
 const $ = selector => document.querySelector(selector);
 const canvas = $('#scene'), status = $('#status'), about = $('#about');
@@ -37,14 +38,22 @@ const panelResize = new ResizeObserver(() => {
   const available = $('.controls').getBoundingClientRect().top - Math.max(...summaries) - feedbackHeight - 20;
   mapDisclosures.style.setProperty('--map-panel-height', `${Math.max(0, available)}px`);
 });
-[$('.title'), $('.controls'), canvas].forEach(element => panelResize.observe(element));
+[$('.title'), $('.controls'), $('#place-feedback-link'), canvas].forEach(element => panelResize.observe(element));
 
 function closeMapPanels() {
   mapPanels.forEach(panel => { panel.open = false; });
 }
+// Trên điện thoại chỉ mở một nhóm nguồn mỗi lần; màn rộng vẫn mở sẵn mọi nhóm.
+function syncReferenceGroups() {
+  for (const panel of document.querySelectorAll('#reference-list details')) {
+    if (mobileLayout.matches) panel.name = 'reference-group'; else panel.removeAttribute('name');
+    panel.open = !mobileLayout.matches;
+  }
+}
 function resetPlaceDetail() {
   closeMapPanels();
   placeDetail.open = !mobileLayout.matches;
+  syncReferenceGroups();
 }
 resetPlaceDetail();
 mobileLayout.addEventListener('change', resetPlaceDetail);
@@ -151,6 +160,13 @@ async function start() {
   const keys = new Set(), touch = matchMedia('(pointer:coarse)').matches;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
   const speedButton = $('#move-speed'), reticle = $('#reticle');
+  const perspectiveButton = $('#camera-perspective');
+  const tourStatus = $('#tour-session-status');
+  const tourDialog = $('#tour-entry');
+  const tourForm = $('#tour-entry-form');
+  const tourName = $('#tour-name');
+  const tourAnonymous = $('#tour-anonymous');
+  const tourEntryMode = $('#tour-entry-mode');
   const hints = {
     overview: touch ? 'Vuốt để xoay · Chụm để thu phóng' : 'WASD / ↑↓←→ di chuyển · Kéo xoay · Cuộn thu phóng · Q/E đổi điểm · R ngẫu nhiên',
     walk: touch ? 'Tự vi vu · Chạm điểm đến · Vuốt để nhìn · Dùng phím mũi tên' : 'Click điểm đến để Tự vi vu · Kéo trái để nhìn · WASD đi · Shift chạy',
@@ -158,6 +174,9 @@ async function start() {
   };
   let mode = 'overview', selected = initialStop, drag = null, dirty = true;
   let sprint = false, autoTarget = null, mouseLook = false;
+  let cameraPerspective = 'first', onlineTour = null, onlineTourModule = null;
+  let tourIdentityRequest = null, lastTourName = localStorage.getItem('vivu-online-last-name') || '';
+  const traveler = new T.Vector3();
   let autoRotateEnabled = true, autoRotating = false, lastOverviewInteraction = performance.now();
   let pointerWasLocked = false, pointerUnlockedAt = 0;
   const raycaster = new T.Raycaster(), pointer = new T.Vector2();
@@ -267,7 +286,10 @@ async function start() {
     onPickingChange: value => {
       if (value) {
         stopOverviewAutoRotate();
-        if (mode !== 'overview' || wide) setMode('overview');
+        if (mode !== 'overview' || wide) {
+          if (onlineTour?.active) void onlineTour.leave();
+          setMode('overview');
+        }
       }
       orbit.enablePan = value;
       orbit.enabled = mode === 'overview' && !wide;
@@ -346,9 +368,11 @@ async function start() {
     const height=1.28*Math.max((east-west)/camera.aspect,south-north)/(2*Math.tan(camera.fov*Math.PI/360));
     camera.position.copy(orbit.target).add(new T.Vector3(0,height,height*.06)); orbit.update();dirty=true;
   }
-  routeButton.onclick=()=>{
+  routeButton.onclick=async()=>{
     closeMapPanels();
-    const open=!wide;setMode('overview');
+    const open=!wide;
+    if (mode !== 'overview') await requestModeSafely('overview');
+    else setMode('overview');
     if(open){wideState(true);fitArrival();$('#hint').textContent=`${touch?'Vuốt để xoay':'WASD / mũi tên di chuyển'} · QL46 → bãi xe · ${routeLength} km`;}
     canvas.focus();
   };
@@ -407,11 +431,8 @@ async function start() {
     const references=graph.references(stop.id),referenceList=$('#reference-list');
     $('#reference-summary').textContent=`Nguồn đối chiếu · ${references.length} góc / ${new Set(references.map(item=>item.node.provider)).size} tour`;
     referenceList.replaceChildren();
-    for (const {node,edge} of references) {
-      const li=document.createElement('li'),note=document.createElement('small');
-      note.textContent=`${relationLabels[edge.relation]} · ${confidenceLabels[edge.confidence]}`;
-      li.append(captureLink(node),note);li.title=edge.evidence;referenceList.append(li);
-    }
+    for (const group of groupReferences(references)) referenceList.append(referenceItem(group));
+    syncReferenceGroups();
     if (!references.length) {
       const li=document.createElement('li');li.textContent='Chưa ánh xạ với hai tour. Xem nguồn vị trí riêng của điểm đến.';referenceList.append(li);
     }
@@ -423,11 +444,17 @@ async function start() {
     closeMapPanels();
     $('#place-references').open = false;
     feedback.dismiss();
-    if(wide) setMode('overview');
+    if(wide) void requestModeSafely('overview');
     selected = i;
     showSelection();
-    if (fromList && stops[i].photoUrl && mode !== 'walk') setMode('walk');
-    if (mode === 'overview') setOverview(true); else lookAtStop();
+    if (fromList && stops[i].photoUrl && mode !== 'walk') {
+      void requestModeSafely('walk');
+      return;
+    }
+    if (mode === 'overview') setOverview(true); else {
+      lookAtStop();
+      onlineTour?.teleport(tourActorPosition());
+    }
     keys.clear(); dirty = true; canvas.focus();
   }
   function focusFeedback(item) {
@@ -438,7 +465,10 @@ async function start() {
       return;
     }
     if (item.scope !== 'location') return;
-    if (mode !== 'overview') setMode('overview');
+    if (mode !== 'overview') {
+      if (onlineTour?.active) void onlineTour.leave();
+      setMode('overview');
+    }
     wideState(false);
     const [x, z] = project([item.longitude, item.latitude]);
     orbit.target.set(x, 0, z);
@@ -458,11 +488,101 @@ async function start() {
     lastOverviewInteraction = performance.now();
     dirty = true;
   }
+  function syncPerspectiveButton() {
+    const active = mode !== 'overview';
+    perspectiveButton.hidden = !active;
+    perspectiveButton.setAttribute('aria-pressed', String(cameraPerspective === 'third'));
+    perspectiveButton.querySelector('span').textContent =
+      cameraPerspective === 'third' ? 'Góc nhìn thứ nhất' : 'Góc nhìn thứ ba';
+    perspectiveButton.title = cameraPerspective === 'third'
+      ? 'Chuyển sang nhìn trực tiếp qua mắt nhân vật'
+      : 'Nhìn nhân vật hoặc máy bay từ phía sau';
+  }
+  function syncTravelerCamera() {
+    if (mode === 'overview') return;
+    const distance = cameraPerspective === 'third' ? (mode === 'walk' ? 5.4 : 8) : 0;
+    const lift = mode === 'walk' ? 1.65 : 0;
+    camera.position.set(
+      traveler.x + Math.sin(camera.rotation.y) * distance,
+      traveler.y + lift + (cameraPerspective === 'third' ? (mode === 'walk' ? 2.1 : 2.8) : 0),
+      traveler.z + Math.cos(camera.rotation.y) * distance
+    );
+  }
+  function tourActorPosition() {
+    return traveler;
+  }
+  function updateTourRoster(count) {
+    $('#tour-online-count').textContent = count > 1
+      ? `${count} người đang vi vu`
+      : 'Bạn đang vi vu một mình';
+  }
+  async function ensureOnlineTour() {
+    onlineTourModule ??= await import('./online-tour.js');
+    if (!onlineTour) {
+      onlineTour = onlineTourModule.createOnlineTour({
+        scene,
+        bounds: map,
+        reducedMotion,
+        onFrame: () => { dirty = true; },
+        onMetrics: snapshot => {
+          $('#tour-session-metrics').textContent =
+            `${formatTourDuration(snapshot.seconds)} · ${formatTourDistance(snapshot.distanceMeters)}`;
+        },
+        onRoster: updateTourRoster
+      });
+      onlineTour.setPerspective(cameraPerspective);
+    }
+    return onlineTour;
+  }
+  function askTourIdentity(nextMode) {
+    if (tourIdentityRequest) return tourIdentityRequest;
+    tourIdentityRequest = new Promise(resolve => {
+      tourEntryMode.textContent = nextMode === 'walk'
+        ? 'Bạn sẽ hóa thân thành một nhân vật đi bộ. Đổi sang Bay để lái máy bay đồ chơi nhé!'
+        : 'Bạn sẽ hóa thân thành một chiếc máy bay đồ chơi lượn quanh Làng Sen.';
+      tourName.value = lastTourName;
+      tourAnonymous.checked = !lastTourName;
+      tourName.disabled = tourAnonymous.checked;
+      if (tourAnonymous.checked) tourName.value = onlineTourModule.anonymousName();
+      tourDialog.showModal();
+      const finish = value => {
+        if (!tourDialog.open) return;
+        tourDialog.close();
+        tourIdentityRequest = null;
+        resolve(value);
+      };
+      tourForm.onsubmit = event => {
+        event.preventDefault();
+        const anonymous = tourAnonymous.checked;
+        const name = normalizeTravelerName(
+          anonymous ? onlineTourModule.anonymousName() : tourName.value,
+          'Du khách Làng Sen'
+        );
+        if (!anonymous) {
+          lastTourName = name;
+          localStorage.setItem('vivu-online-last-name', name);
+        }
+        finish({ name, anonymous });
+      };
+      $('#tour-entry-cancel').onclick = () => finish(null);
+      tourDialog.oncancel = event => {
+        event.preventDefault();
+        finish(null);
+      };
+      tourAnonymous.onchange = () => {
+        tourName.disabled = tourAnonymous.checked;
+        if (tourAnonymous.checked) tourName.value = onlineTourModule.anonymousName();
+        else tourName.select();
+      };
+    });
+    return tourIdentityRequest;
+  }
   function lookAtStop() {
     const stop = stops[selected];
-    if (mode === 'walk') camera.position.set(stop.eye[0], 1.65, stop.eye[1]);
-    else camera.position.set(stop.eye[0] + 8, 35, stop.eye[1] + 34);
-    camera.lookAt(stop.target[0], mode === 'walk' ? 1.65 : 0, stop.target[1]);
+    if (mode === 'walk') traveler.set(stop.eye[0], map.heightAt(stop.eye[0], stop.eye[1]), stop.eye[1]);
+    else traveler.set(stop.eye[0] + 8, 35, stop.eye[1] + 34);
+    syncTravelerCamera();
+    camera.lookAt(stop.target[0], mode === 'walk' ? traveler.y + 1.65 : 0, stop.target[1]);
   }
   function updateHint() {
     const locked = document.pointerLockElement === canvas;
@@ -491,7 +611,7 @@ async function start() {
       groundMarker.visible = false;
       return;
     }
-    const distance = Math.hypot(autoTarget.x - camera.position.x, autoTarget.z - camera.position.z);
+    const distance = Math.hypot(autoTarget.x - traveler.x, autoTarget.z - traveler.z);
     const kind = targetMarkerKind(mode, distance);
     floatingMarker.visible = kind === 'floating';
     groundMarker.visible = kind === 'ground';
@@ -568,11 +688,11 @@ async function start() {
     return true;
   }
   function land() {
-    const { x, z } = camera.position;
-    if (map.canWalk(x, z)) { camera.position.y = 1.65+map.heightAt(x,z); return; }
+    const { x, z } = traveler;
+    if (map.canWalk(x, z)) { traveler.y = map.heightAt(x,z); return; }
     for (let r = 1; r <= 80; r++) for (let j = 0; j < 16; j++) {
       const a = j * Math.PI / 8, px = x + r * Math.cos(a), pz = z + r * Math.sin(a);
-      if (map.canWalk(px, pz)) { camera.position.set(px, 1.65+map.heightAt(px,pz), pz); return; }
+      if (map.canWalk(px, pz)) { traveler.set(px, map.heightAt(px,pz), pz); return; }
     }
     lookAtStop();
   }
@@ -589,17 +709,69 @@ async function start() {
     if (mode === 'overview') setOverview(false);
     else if (prev === 'overview') lookAtStop();
     else if (mode === 'walk') { land(); camera.rotation.x = 0; }
-    else if (mode === 'fly' && prev === 'walk') camera.position.y = 8;
+    else if (mode === 'fly' && prev === 'walk') traveler.y = 8;
+    if (mode !== 'overview') {
+      if (cameraPerspective === 'third') camera.rotation.x = -.28;
+      syncTravelerCamera();
+    }
     viewButtons.forEach(b => b.setAttribute('aria-pressed', String(b.dataset.view === mode)));
     syncSpeedButton();
+    syncPerspectiveButton();
+    tourStatus.hidden = !onlineTour?.active || mode === 'overview';
     updateHint();
     syncOverlayLabels();
   }
+  async function requestMode(nextMode) {
+    if (nextMode === 'overview') {
+      if (onlineTour?.active) await onlineTour.leave();
+      setMode('overview');
+      return;
+    }
+    let identity = null;
+    if (!onlineTour?.active) {
+      await ensureOnlineTour();
+      identity = await askTourIdentity(nextMode);
+      if (!identity) return;
+    }
+    setMode(nextMode);
+    if (identity) {
+      await onlineTour.join({
+        ...identity,
+        mode: nextMode,
+        position: tourActorPosition(),
+        yaw: camera.rotation.y
+      });
+      tourStatus.hidden = false;
+    } else {
+      await onlineTour.setMode(nextMode, tourActorPosition(), camera.rotation.y);
+    }
+    canvas.focus();
+  }
+  async function requestModeSafely(nextMode) {
+    try {
+      await requestMode(nextMode);
+    } catch (error) {
+      console.error('Không đổi được chế độ vi vu.', error);
+      toast.error(`Chưa chuyển được chế độ vi vu: ${error.message}`);
+    }
+  }
   viewButtons.forEach(b => b.onclick = () => {
     feedback.cancelPick();
-    if (mode !== b.dataset.view || mode === 'overview') setMode(b.dataset.view);
-    canvas.focus();
+    if (mode !== b.dataset.view || mode === 'overview') void requestModeSafely(b.dataset.view);
   });
+  perspectiveButton.onclick = () => {
+    cameraPerspective = cameraPerspective === 'first' ? 'third' : 'first';
+    if (cameraPerspective === 'third') camera.rotation.x = -.28;
+    onlineTour?.setPerspective(cameraPerspective);
+    syncPerspectiveButton();
+    syncTravelerCamera();
+    dirty = true;
+    canvas.focus();
+  };
+  $('#tour-leave').onclick = () => void requestModeSafely('overview');
+  window.addEventListener('pagehide', () => {
+    if (onlineTour?.active) void onlineTour.dispose();
+  }, { once: true });
   canvas.addEventListener('pointerdown', e => {
     if (orbit.enabled || feedback.isPicking()) return;
     if (e.button === 2) {
@@ -639,6 +811,7 @@ async function start() {
       drag.lastX = e.clientX;
       drag.lastY = e.clientY;
     }
+    syncTravelerCamera();
     dirty = true;
   });
   canvas.addEventListener('pointerup', e => {
@@ -663,7 +836,7 @@ async function start() {
   function handleEscape() {
     if (performance.now() - pointerUnlockedAt < 250) return;
     if (mouseLook) exitMouseLook();
-    else if (!orbit.enabled) setMode('overview');
+    else if (!orbit.enabled) void requestModeSafely('overview');
   }
   window.addEventListener('keydown', e => {
     if (e.target instanceof Element && (e.target.matches('input,textarea,select') || e.target.isContentEditable)) {
@@ -712,24 +885,26 @@ async function start() {
     const u = mode === 'fly' ? held('KeyE') - held('KeyQ') : 0;
     const speed = movementSpeed(mode, sprint || held('ShiftLeft','ShiftRight'));
     const d = speed * dt / Math.max(1, Math.hypot(f, s, u)), yaw = camera.rotation.y;
-    const p = camera.position, x = clamp(p.x + d * (s * Math.cos(yaw) - f * Math.sin(yaw)), map.left + 1, map.right - 1);
+    const p = traveler, x = clamp(p.x + d * (s * Math.cos(yaw) - f * Math.sin(yaw)), map.left + 1, map.right - 1);
     const z = clamp(p.z + d * (-s * Math.sin(yaw) - f * Math.cos(yaw)), map.top + 1, map.bottom - 1);
     if (mode === 'fly' || map.canWalk(x, p.z)) p.x = x;
     if (mode === 'fly' || map.canWalk(p.x, z)) p.z = z;
     if (mode === 'fly') p.y = clamp(p.y + d * u, 1.65, 220);
-    else p.y = 1.65+map.heightAt(p.x,p.z);
+    else p.y = map.heightAt(p.x,p.z);
+    syncTravelerCamera();
   }
   function moveToTarget(dt) {
     if (!autoTarget || mode === 'overview') return false;
     const held = (...codes) => Number(codes.some(c => keys.has(c)));
     const speed = movementSpeed(mode, sprint || held('ShiftLeft','ShiftRight'));
     const result = advanceToTarget(
-      camera.position,
+      traveler,
       autoTarget,
       speed * dt,
       mode === 'fly' ? undefined : (x, z) => map.canWalk(x, z)
     );
-    camera.position.y = mode === 'walk' ? 1.65 + map.heightAt(camera.position.x, camera.position.z) : camera.position.y;
+    traveler.y = mode === 'walk' ? map.heightAt(traveler.x, traveler.z) : traveler.y;
+    syncTravelerCamera();
     syncTargetMarker();
     if (result.arrived) stopAutoMove();
     else if (result.moved < .0001) {
@@ -749,14 +924,15 @@ async function start() {
   if (requestedPlace!==null) setOverview(true);
   const projected = new T.Vector3(), dir = new T.Vector3();
   function drawHUD() {
-    const p = orbit.enabled ? orbit.target : camera.position;
+    const p = orbit.enabled ? orbit.target : traveler;
     camera.getWorldDirection(dir);
     const heading = Math.atan2(dir.x, -dir.z);
     $('.compass').style.transform = `rotate(${-heading}rad)`;
     $('.compass b').style.transform = `rotate(${heading}rad)`;
     const [lon, lat] = unproject([p.x, p.z]);
     const coordinateQuery = `${lat.toFixed(7)}, ${lon.toFixed(7)}`;
-    $('#coords').textContent = `${lat.toFixed(5)}° B · ${lon.toFixed(5)}° Đ${orbit.enabled ? '' : ` · ${camera.position.y.toFixed(1)} m`}`;
+    const altitude = mode === 'walk' ? traveler.y + 1.65 : traveler.y;
+    $('#coords').textContent = `${lat.toFixed(5)}° B · ${lon.toFixed(5)}° Đ${orbit.enabled ? '' : ` · ${altitude.toFixed(1)} m`}`;
     coordinateMap.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coordinateQuery)}`;
     if(wide){
       const ink=$('#route-ink'),pen=ink.getContext('2d'),w=ink.width,h=ink.height;
@@ -817,6 +993,9 @@ async function start() {
         move(dt);
         dirty = true;
       } else if (moveToTarget(dt)) dirty = true;
+    }
+    if (onlineTour?.active && mode !== 'overview') {
+      onlineTour.update(dt, tourActorPosition(), camera.rotation.y, !document.hidden && !about.open);
     }
     const canAutoRotate = autoRotateEnabled
       && mode === 'overview'

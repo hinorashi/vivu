@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { buildPlaceGraph,createPlaceGraph } from '../src/place-graph.js';
 import { readMap } from '../src/map.js';
 import { readPlaces } from '../src/places.js';
+import { groupReferences } from '../src/reference-links.js';
 
 const json=path=>JSON.parse(readFileSync(new URL(path,import.meta.url),'utf8'));
 const data=json('../assets/place-graph.json'),vr360=json('../assets/panoramas.json'),
@@ -97,4 +98,19 @@ test('graph rejects duplicate IDs, broken endpoints, unsafe URLs and invalid pro
   assert.throws(()=>buildPlaceGraph(places,vr360,star,duplicate),/Trùng ánh xạ/);
   const broken=structuredClone(curation);broken.mappings[0].scenes=['node999999'];
   assert.throws(()=>buildPlaceGraph(places,vr360,star,broken),/không hợp lệ/);
+});
+
+test('reference groups collapse numbered captures of one tour without losing any link',()=>{
+  const ref=(provider,label)=>({node:{provider,label},edge:{}});
+  const groups=groupReferences([
+    ref('starglobal','Nhà A 1'),ref('starglobal','Nhà A 2'),ref('starglobal','Nhà A 10'),ref('starglobal','Nhà A 4)'),
+    ref('vr360','Nhà A 1'),ref('vr360','Cổng'),ref('starglobal','Nhà B 3')
+  ]);
+  assert.deepEqual(groups.map(group=>[group.provider,group.stem,group.items.map(item=>item.number)]),[
+    ['starglobal','Nhà A',['1','2','10','4']],['vr360','Nhà A',['1']],['vr360','Cổng',[null]],['starglobal','Nhà B',['3']]
+  ]);
+  for(const place of places) {
+    const refs=graph.references(place.id),grouped=groupReferences(refs);
+    assert.deepEqual(grouped.flatMap(group=>group.items.map(item=>item.node.id)).sort(),refs.map(item=>item.node.id).sort());
+  }
 });

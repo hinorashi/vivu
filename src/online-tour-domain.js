@@ -1,0 +1,83 @@
+const validModes = new Set(['walk', 'fly']);
+const controlCharacters = /[\u0000-\u001f\u007f]/g;
+
+export function normalizeTravelerName(value, fallback = 'Du khách Làng Sen') {
+  const clean = String(value ?? '').replace(controlCharacters, '').replace(/\s+/g, ' ').trim();
+  const normalizedFallback = String(fallback ?? 'Du khách Làng Sen')
+    .replace(controlCharacters, '')
+    .replace(/\s+/g, ' ')
+    .trim()
+    .slice(0, 36);
+  return (clean || normalizedFallback || 'Du khách Làng Sen').slice(0, 36);
+}
+
+export function normalizePresencePayload(payload) {
+  if (!payload || typeof payload !== 'object') return null;
+  const mode = validModes.has(payload.mode) ? payload.mode : 'walk';
+  const position = ['x', 'y', 'z'].every(key => Number.isFinite(Number(payload[key])));
+  const yaw = Number(payload.yaw);
+  if (!position || !Number.isFinite(yaw)) return null;
+  return {
+    sessionId: normalizeTravelerName(payload.sessionId, crypto.randomUUID()).slice(0, 80),
+    name: normalizeTravelerName(payload.name),
+    mode,
+    x: Number(payload.x),
+    y: Number(payload.y),
+    z: Number(payload.z),
+    yaw
+  };
+}
+
+export function formatTourDistance(meters) {
+  const value = Number(meters);
+  if (!Number.isFinite(value) || value < 0) throw new RangeError('Quãng đường phải là số không âm.');
+  return value < 1000
+    ? `${Math.round(value).toLocaleString('vi-VN')} m`
+    : `${(value / 1000).toLocaleString('vi-VN', { maximumFractionDigits: 2 })} km`;
+}
+
+export function formatTourDuration(seconds) {
+  const value = Math.max(0, Math.floor(Number(seconds) || 0));
+  const minutes = Math.floor(value / 60);
+  const remaining = value % 60;
+  return minutes > 0
+    ? `${minutes} phút ${remaining} giây`
+    : `${remaining} giây`;
+}
+
+export function createTourMetrics(startedAt = performance.now()) {
+  let start = startedAt;
+  let elapsed = 0;
+  let distance = 0;
+  let previousPosition = null;
+
+  return {
+    reset(position, now = performance.now()) {
+      start = now;
+      elapsed = 0;
+      distance = 0;
+      previousPosition = position ? { ...position } : null;
+    },
+    sample(position, now = performance.now(), countDistance = true) {
+      const current = { x: Number(position.x), y: Number(position.y), z: Number(position.z) };
+      if (!Object.values(current).every(Number.isFinite)) {
+        throw new TypeError('Vị trí phiên tham quan không hợp lệ.');
+      }
+      if (previousPosition && countDistance) {
+        const segment = Math.hypot(
+          current.x - previousPosition.x,
+          current.y - previousPosition.y,
+          current.z - previousPosition.z
+        );
+        if (segment < 80) distance += segment;
+      }
+      previousPosition = current;
+      elapsed = Math.max(0, (now - start) / 1000);
+      return { seconds: elapsed, distanceMeters: distance };
+    },
+    snapshot(now = performance.now()) {
+      elapsed = Math.max(0, (now - start) / 1000);
+      return { seconds: elapsed, distanceMeters: distance };
+    }
+  };
+}

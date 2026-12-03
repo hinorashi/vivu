@@ -26,6 +26,7 @@
       <symbol id="rotate-icon" viewBox="0 0 24 24"><path d="M20 7v5h-5M4 17v-5h5"/><path d="M6.1 9A7 7 0 0 1 18 6l2 1M17.9 15A7 7 0 0 1 6 18l-2-1"/></symbol>
       <symbol id="pause-icon" viewBox="0 0 24 24"><path d="M8 5v14M16 5v14"/></symbol>
       <symbol id="play-icon" viewBox="0 0 24 24"><path d="m8 4 12 8-12 8Z"/></symbol>
+      <symbol id="eye-icon" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></symbol>
     </svg>
     <header>
       <div class="brand"><img src="./lotus.svg" width="38" height="38" alt=""><b>Vi Vu</b></div>
@@ -101,9 +102,17 @@
       <div class="controls">
         <div class="movement-tools">
           <div id="hint"></div>
+          <button id="camera-perspective" class="ui-button ui-button--secondary ui-button--small" type="button" aria-pressed="false" hidden>
+            <svg aria-hidden="true"><use href="#eye-icon"/></svg><span>Góc nhìn thứ ba</span>
+          </button>
           <button id="move-speed" class="ui-button ui-button--secondary ui-button--small" type="button" aria-pressed="false" hidden>
             <svg aria-hidden="true"><use href="#walk-icon"/></svg><span>Chạy nhanh</span>
           </button>
+          <div id="tour-session-status" class="tour-session-status" hidden>
+            <span id="tour-session-metrics">0 giây · 0 m</span>
+            <span id="tour-online-count" aria-live="polite">1 người đang vi vu</span>
+            <button id="tour-leave" class="ui-button ui-button--ghost ui-button--small" type="button">Rời đi</button>
+          </div>
         </div>
         <div class="control-dock">
           <nav aria-label="Chế độ tham quan">
@@ -150,10 +159,30 @@
       <p><strong>Chạm điểm đến:</strong> chọn nhãn hoặc danh sách để xem Google Maps, ảnh và tour 360°. Một vài ghim lấy theo nguồn công bố hoặc góc ảnh; không phải mọi điểm đều là chính xác từng viên gạch. Tuyến cam chỉ dẫn đường từ Quốc lộ 46 vào bãi xe, không phải ranh giới khu di tích.</p>
       <p><strong>Một lời nhắn nhỏ:</strong> một số cảnh và lối đi trong bản tham quan là minh họa; khi đến nơi, hãy theo biển báo và hướng dẫn thực địa. Kiến trúc, vị trí giếng, vườn, hàng quán và hoạt cảnh được tham khảo từ <a href="https://baonghean.vn/binh-yen-nhung-nep-nha-tranh-noi-que-bac-10198832.html" target="_blank" rel="noreferrer">Báo Nghệ An</a>, <a href="https://toplistnghean.vn/du-lich/nha-tuong-niem-chu-tich-ho-chi-minh" target="_blank" rel="noreferrer">Toplist Nghệ An</a> và <a href="https://vr360.com.vn/projects/ditich-langkimlien-vr360/" target="_blank" rel="noreferrer">tour VR360</a>. Kích thước, hướng nhìn, độ sâu nước và công năng một số điểm cũng chỉ mang tính gợi lại không gian.</p>
       <p><strong>Đồ dựng cho khung cảnh:</strong> <a href="https://poly.pizza/m/dVwByrifEmj" target="_blank" rel="noreferrer">Bamboo Fence Panel</a> của Jarlan Perez (<a href="https://creativecommons.org/licenses/by/3.0/" target="_blank" rel="noreferrer">CC BY 3.0</a>), <a href="https://poly.pizza/m/svKwC59PIO" target="_blank" rel="noreferrer">Large Pot</a> của Isa Lousberg (CC0) và vật liệu từ <a href="https://polyhaven.com/" target="_blank" rel="noreferrer">Poly Haven</a> (CC0), đã chỉnh màu hoặc tỷ lệ. Đây là mô hình minh họa, không phải bản quét di tích.</p>
-      <p><strong>Người tham quan cũng… đi bộ thật?</strong> Chưa đâu! Đó chỉ là hoạt cảnh, không mô phỏng người thật hay số lượng khách. Muốn cả làng đứng yên nghỉ ngơi, chọn <strong>Cảnh vật tĩnh</strong>; bấm <strong>Bật chuyển động</strong> để mọi người lại nhộn nhịp.</p>
+      <p><strong>Người tham quan cũng… đi bộ thật?</strong> Hoạt cảnh dân sinh vẫn đi theo tuyến dựng sẵn, nhưng khi chọn <strong>Đi bộ</strong> hoặc <strong>Bay</strong>, bạn có thể nhập vai thành khách thật của bản đồ 3D. Có thể đổi góc nhìn thứ nhất/thứ ba, dùng tên ẩn danh và gặp người chơi khác đang online; tên cùng vị trí chỉ hiện tạm trong phòng Realtime. Muốn cả làng đứng yên nghỉ ngơi, chọn <strong>Cảnh vật tĩnh</strong>.</p>
       <p><i>Chúc cả nhà vi vu vui vẻ, nếu đi lạc thì liên hệ ban quản lý di tích nhé, hoặc mail cho mình qua <a href="mailto:quannt247@gmail.com?subject=Tôi%20bị%20lạc%20ở%20Làng%20Sen">quannt247@gmail.com</a> &#128516;</i></p>
       <p class="legend"><span>Đường / sân</span><span>Ao</span><span>Vườn</span><span>Nhà</span></p>
       <form method="dialog"><button>Trở lại bản đồ</button></form>
+    </dialog>
+    <dialog id="tour-entry" class="tour-entry" aria-labelledby="tour-entry-title">
+      <form id="tour-entry-form">
+        <div class="eyebrow"><i></i> VI VU CÙNG MỌI NGƯỜI</div>
+        <h2 id="tour-entry-title">Bạn tên gì, khách Làng Sen ơi?</h2>
+        <p id="tour-entry-description">Nhập vai để cùng xuất hiện trên bản đồ 3D. Tên này sẽ hiện trên đầu nhân vật.</p>
+        <label class="tour-name-field">
+          <span>Tên hiển thị</span>
+          <input id="tour-name" name="name" type="text" minlength="1" maxlength="36" autocomplete="nickname">
+        </label>
+        <label class="tour-anonymous-choice">
+          <input id="tour-anonymous" name="anonymous" type="checkbox">
+          <span>Đi ẩn danh, dùng biệt danh ngẫu nhiên</span>
+        </label>
+        <p class="tour-entry-mode" id="tour-entry-mode"></p>
+        <div class="tour-entry-actions">
+          <button id="tour-entry-cancel" class="ui-button ui-button--secondary" type="button">Để lần sau</button>
+          <button class="ui-button ui-button--primary" type="submit"><svg aria-hidden="true"><use href="#walk-icon"/></svg><span>Bắt đầu vi vu</span></button>
+        </div>
+      </form>
     </dialog>
     <script type="module" src="./src/main.js"></script>
   </body>

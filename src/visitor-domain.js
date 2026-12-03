@@ -29,3 +29,35 @@ export function normalizeVisitSeries(data = []) {
 export function formatVisitCount(value) {
   return countFormatter.format(count(value));
 }
+
+function decimal(value, label) {
+  const parsed = Number(value ?? 0);
+  if (!Number.isFinite(parsed) || parsed < 0) {
+    throw new RangeError(`${label} không thể âm hoặc không hợp lệ.`);
+  }
+  return parsed;
+}
+
+export function normalizeTourStats(data) {
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row) throw new TypeError('Không có dữ liệu thống kê chuyến tham quan.');
+  return {
+    totalSessions: count(row.total_sessions),
+    totalDistanceMeters: decimal(row.total_distance_meters, 'Tổng quãng đường'),
+    averageDurationSeconds: decimal(row.average_duration_seconds, 'Thời gian trung bình'),
+    averageDistanceMeters: decimal(row.average_distance_meters, 'Quãng đường trung bình'),
+    walkingSessions: count(row.walking_sessions),
+    flyingSessions: count(row.flying_sessions),
+    anonymousSessions: count(row.anonymous_sessions)
+  };
+}
+
+export function normalizeTourSeries(data = []) {
+  return [...data]
+    .map(row => ({
+      day: String(row.day),
+      sessions: count(row.sessions),
+      distanceMeters: decimal(row.distance_meters, 'Quãng đường theo ngày')
+    }))
+    .sort((a, b) => a.day.localeCompare(b.day));
+}

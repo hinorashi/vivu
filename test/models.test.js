@@ -28,8 +28,17 @@ import { createSceneGrowth } from '../src/scene-growth.js';
 import { drawLandscapeBuilding } from '../src/landscape-buildings.js';
 import { createVehicle, vehicleSizes, vehicleVariants } from '../src/models/vehicles.js';
 import { createParkingBay } from '../src/models/parking-bay.js';
+import { createToyPlane } from '../src/models/toy-plane.js';
 
 const map=readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json',import.meta.url))));
+test('online toy plane is compact and has a spinning propeller',()=>{
+  const model=createToyPlane(),bounds=new T.Box3().setFromObject(model);
+  assert.ok(bounds.max.x-bounds.min.x>2);
+  assert.ok(bounds.max.z-bounds.min.z>1.7);
+  assert.ok(bounds.max.y<.8);
+  assert.ok(model.getObjectByName('propeller'));
+  assert.equal(model.userData.confidence,'illustrative');
+});
 test('scene growth eases models from the ground and restores exact transforms',()=>{
   const root=new T.Group();
   root.position.y=2;

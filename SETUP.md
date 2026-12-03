@@ -113,7 +113,11 @@ Thực hiện riêng cho từng project:
    - review thủ công mọi `SECURITY DEFINER`, RLS và GRANT.
 7. **Database → Publications**
    - chỉ bật Realtime cho bảng thật sự cần.
-8. Cấp quyền admin:
+8. **Realtime → Settings**
+   - bật public channels vì phòng vi vu dùng `Presence` và `Broadcast` cho khách chưa đăng nhập;
+   - chỉ cho phép Broadcast/Presence, không thêm `tour_sessions` vào publication: bảng này chỉ nhận dữ liệu khi người dùng rời phiên;
+   - nếu chính sách project chỉ cho private channels, phải thiết kế Realtime Authorization riêng trước khi bật chức năng nhiều người.
+9. Cấp quyền admin:
 
    ```powershell
    $env:SUPABASE_SECRET_KEY = "sb_secret_..."
@@ -123,6 +127,14 @@ Thực hiện riêng cho từng project:
 
 Secret chỉ tồn tại trong terminal hiện tại. `admin:grant:*` yêu cầu đúng profile/schema và không nên dùng production secret cho tác vụ dev.
 Migration môi trường phải cấp `USAGE` trên `vivu_dev`/`vivu_prod` và quyền quản lý tối thiểu trên bảng `admins` cho `service_role`. Nếu lệnh trả `42501 permission denied for schema`, áp migration mới nhất đúng profile trước khi chạy lại.
+
+### Kiểm tra Vi vu online sau migration
+
+1. Xác nhận `tour_sessions` đã có RLS, `anon/authenticated` chỉ có `INSERT`, và chỉ admin có quyền `SELECT`.
+2. Mở trang map ở hai tab/trình duyệt, chọn cùng chế độ Đi bộ/Bay và kiểm tra tên, vị trí và thông báo vào/rời.
+3. Kiểm tra một tab góc nhìn thứ nhất/thứ ba; tab còn lại vẫn thấy model và bảng tên.
+4. Rời đi rồi xác nhận dashboard admin nhận thêm một phiên, tổng thời gian/quãng đường thay đổi và không có tọa độ/tên trong bảng dữ liệu.
+5. Tắt public channels trong môi trường không hỗ trợ thì giao diện phải báo Realtime lỗi; thống kê insert và luồng bản đồ đơn vẫn hoạt động độc lập.
 
 ## 3. Google OAuth
 
@@ -204,6 +216,7 @@ Publishable key và Project URL là dữ liệu công khai nhưng vẫn phụ th
 - [ ] JWT expiry, refresh token rotation và rate limit đã review.
 - [ ] Migration đã áp dụng qua CLI, không sửa schema hosted thủ công ngoài migration.
 - [ ] RLS/GRANT/profile policy đã smoke test bằng `anon` và `authenticated`.
+- [ ] Realtime cho public Presence/Broadcast và `tour_sessions` insert-only đã smoke test ở hai trình duyệt.
 - [ ] Security Advisor không còn finding `ERROR`.
 - [ ] Backup/restore hoặc rollback đã xác định.
 - [ ] Google login đã test ở map/admin.

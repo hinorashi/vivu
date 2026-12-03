@@ -2,6 +2,8 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   formatVisitCount,
+  normalizeTourSeries,
+  normalizeTourStats,
   normalizeVisitSeries,
   normalizeVisitStats
 } from '../src/visitor-domain.js';
@@ -15,6 +17,29 @@ test('visit counters preserve bigint totals and normalize RPC rows', () => {
     todayVisits: 17n,
     totalVisits: 9007199254740993n,
     uniqueVisitors: 42n
+  });
+
+  test('tour stats normalize postgres bigint and numeric RPC values', () => {
+    assert.deepEqual(normalizeTourStats([{
+      total_sessions: '9007199254740993',
+      total_distance_meters: '1234.5',
+      average_duration_seconds: '45.2',
+      average_distance_meters: '321.4',
+      walking_sessions: '8',
+      flying_sessions: '5',
+      anonymous_sessions: '7'
+    }]), {
+      totalSessions: 9007199254740993n,
+      totalDistanceMeters: 1234.5,
+      averageDurationSeconds: 45.2,
+      averageDistanceMeters: 321.4,
+      walkingSessions: 8n,
+      flyingSessions: 5n,
+      anonymousSessions: 7n
+    });
+    assert.deepEqual(normalizeTourSeries([
+      { day: '2026-12-03', sessions: 2, distance_meters: '500.25' }
+    ]), [{ day: '2026-12-03', sessions: 2n, distanceMeters: 500.25 }]);
   });
   assert.match(formatVisitCount(12840n), /12[.\s]840/);
 });

@@ -172,6 +172,19 @@ Quy ước tương tác:
 4. Với chế độ tự duyệt, kiểm tra cả hai chiều trên dev/prod: tắt → feedback/comment mới vào `pending`; bật → nội dung bình thường vào `approved`, nội dung bị gắn cờ vào `pending`; xác nhận bản ghi cũ không đổi và user không thể insert trực tiếp `approved`.
 5. Với thay đổi bản đồ/panel, kiểm tra browser ở desktop và mobile: login, pending riêng, approved, resolved, anonymous, click ngoài, camera focus, typing không làm map di chuyển, marker/camera, Realtime.
 
+## Vi vu online và thống kê di chuyển
+
+- Khi chọn Đi bộ hoặc Bay lần đầu, frontend mở form nhập vai và tải [src/online-tour.js](./src/online-tour.js) động. Nhờ đó model người/máy bay và Supabase Realtime không trở lại bundle khởi động.
+- Supabase Realtime dùng một public channel theo profile (`vivu-online-dev` hoặc `vivu-online-prod`):
+  - Presence chỉ giữ danh tính, chế độ và tọa độ khởi đầu;
+  - Broadcast gửi vị trí tối đa khoảng 8 lần/giây, không phát qua REST trong lúc channel đang nối;
+  - tên và vị trí chỉ tồn tại trong phiên; disconnect tạo sự kiện rời phòng.
+- Tên hiển thị tối đa 36 ký tự và luôn chuẩn hóa ở cả frontend lẫn payload nhận về. Chế độ ẩn danh dùng biệt danh ngẫu nhiên lưu cục bộ, không cần đăng nhập.
+- Bảng `tour_sessions` là đường thống kê hoàn thành chuyến. `anon/authenticated` chỉ được insert; không được select/update/delete. Admin đọc qua policy hoặc RPC kiểm tra `is_feedback_admin()`.
+- Bảng chỉ lưu chế độ, cờ ẩn danh, thời gian, quãng đường và mốc thời gian; không lưu tên hiển thị, vị trí hay đường đi. Trigger ghi lại `finished_at` ở server và giới hạn dữ liệu theo khoảng thời gian hợp lệ.
+- `start→overview`, nút Rời đi và `pagehide` đều kết thúc phiên. Số liệu chỉ cộng thời gian khi tab đang tham gia; teleport/chọn điểm cũ không cộng thành quãng đường.
+- Góc nhìn thứ nhất dùng điểm điều khiển làm vị trí người dùng; góc nhìn thứ ba camera chỉ đi theo phía sau actor. Model local và remote dùng cùng actor/nhãn, nhân vật không tham gia avoidance của NPC tĩnh.
+
 ## Hoạt cảnh giao thông và tránh va chạm
 
 ### Phạm vi
