@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createTourMetrics,
+  createLatestOperation,
   createTourOperationQueue,
   formatTourDistance,
   formatTourDuration,
@@ -76,4 +77,36 @@ test('tour operation queue makes concurrent leave requests idempotent', async ()
   });
   await Promise.all([leave(), leave(), leave()]);
   assert.equal(persisted, 1);
+});
+
+test('latest operation throttle drops intermediate mode spam', async () => {
+  const timers = [];
+  let clock = 1000;
+  const applied = [];
+  let finish;
+  const blocked = new Promise(resolve => { finish = resolve; });
+  const request = createLatestOperation(async value => {
+    applied.push(value);
+    await blocked;
+  }, {
+    intervalMs: 500,
+    now: () => clock,
+    schedule: (callback, delay) => {
+      timers.push({ callback, at: clock + delay });
+      return timers.length;
+    }
+  });
+  for (let index = 0; index < 20; index += 1) {
+    request(index % 2 ? 'walk' : 'fly');
+    await Promise.resolve();
+  }
+  assert.deepEqual(applied, ['fly']);
+  request('walk');
+  finish();
+  await Promise.resolve();
+  await Promise.resolve();
+  clock += 500;
+  while (timers.length) timers.shift().callback();
+  await Promise.resolve();
+  assert.deepEqual(applied, ['fly', 'walk']);
 });

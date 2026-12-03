@@ -99,6 +99,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
   let realtimeReady = false;
   let realtimeErrorShown = false;
   let lobbyPromise = null;
+  let lastSentPose = '';
   let disposed = false;
   const announced = new Set();
   const seenNotices = new Set();
@@ -129,13 +130,22 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     } else if (payload.type === 'leave') {
       toast.system(`Tạm biệt ${name} và xin hẹn gặp lại!`);
     }
+
     if (seenNotices.size > 200) {
       for (const old of [...seenNotices].slice(0, 100)) seenNotices.delete(old);
     }
   }
 
+  function realtimeCanPush() {
+    if (!realtimeReady || !channel) return false;
+    const canPush = channel.channelAdapter?.canPush;
+    return typeof canPush === 'function'
+      ? canPush.call(channel.channelAdapter)
+      : true;
+  }
+
   async function sendSystemNotice(type) {
-    if (!channel || !realtimeReady || !session) return;
+    if (!realtimeCanPush() || !session) return false;
     const payload = {
       eventId: crypto.randomUUID(),
       sessionId: session.id,
@@ -325,7 +335,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
   }
 
   async function trackCurrentSession() {
-    if (!channel || !realtimeReady || !session) return;
+    if (!realtimeCanPush() || !session) return;
     const payload = {
       sessionId: session.id,
       name: session.name,
@@ -403,7 +413,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     if (save) await persist(snapshot);
     if (announce) toast.system(`Tạm biệt ${displayName} và xin hẹn gặp lại!`);
     await sendSystemNotice('leave');
-    if (channel && realtimeReady) {
+    if (realtimeCanPush()) {
       try {
         await channel.untrack();
       } catch (error) {
@@ -433,7 +443,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     localActor.userData.name = session.name;
     scene.add(localActor);
     spawnEffect(localActor);
-    if (channel && realtimeReady) {
+    if (realtimeCanPush()) {
       await trackCurrentSession();
     }
     onFrame();
@@ -450,7 +460,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     localActor.visible = perspective === 'third';
     localActor.userData.name = session.name;
     scene.add(localActor);
-    if (channel && realtimeReady) await trackCurrentSession();
+    if (realtimeCanPush()) await trackCurrentSession();
     onFrame();
   }
 
@@ -486,8 +496,12 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
       const life = (now - localActor.userData.bornAt) / 1000;
       if (life < .65) localActor.scale.setScalar(T.MathUtils.smoothstep(life / .65, 0, 1));
     }
-    if (channel && realtimeReady && now - lastBroadcast >= 125) {
+    const poseKey = `${session.mode}:${moving ? 1 : 0}:${position.x.toFixed(2)}:${position.y.toFixed(2)}:${position.z.toFixed(2)}:${yaw.toFixed(3)}`;
+    if (realtimeCanPush()
+      && poseKey !== lastSentPose
+      && now - lastBroadcast >= 200) {
       lastBroadcast = now;
+      lastSentPose = poseKey;
       void channel.send({
         type: 'broadcast',
         event: 'traveler-position',

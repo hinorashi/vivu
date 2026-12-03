@@ -180,7 +180,9 @@ Quy ước tương tác:
 - Hồ sơ trong header cho phép sửa tên hiển thị, bí danh và mặc định ẩn danh. Đổi hồ sơ trong lúc đang vi vu sẽ cập nhật actor/Presence hiện tại.
 - Supabase Realtime dùng một public channel theo profile (`vivu-online-dev` hoặc `vivu-online-prod`):
   - Presence chỉ giữ danh tính, chế độ và tọa độ khởi đầu;
-  - Broadcast gửi vị trí tối đa khoảng 8 lần/giây, không phát qua REST trong lúc channel đang nối;
+    - Broadcast gửi vị trí tối đa 5 lần/giây và chỉ khi pose đổi, không phát qua REST trong lúc channel đang nối;
+  - UI đổi Đi bộ/Bay dùng latest-wins throttle 500 ms: spam click chỉ giữ trạng thái cuối, không gom backlog model/Presence.
+  - Trước mọi Broadcast kiểm tra `channel.channelAdapter.canPush()` của Supabase để tránh cảnh báo fallback REST khi socket/channel đang chuyển trạng thái.
   - tên, trạng thái đang di chuyển và vị trí chỉ tồn tại trong phiên; disconnect tạo sự kiện rời phòng;
   - thông báo `join/leave` dùng Broadcast và Presence fallback để tới cả tab đang ở giao diện Vi Vu nhưng chưa nhập vai.
 - Tên hiển thị tối đa 36 ký tự và luôn chuẩn hóa ở cả frontend lẫn payload nhận về. Chế độ ẩn danh dùng biệt danh ngẫu nhiên lưu cục bộ, không cần đăng nhập.

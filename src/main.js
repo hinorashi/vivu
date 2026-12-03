@@ -17,7 +17,12 @@ import { groupReferences, referenceItem } from './reference-links.js';
 import { createFeedbackMap } from './feedback-map.js';
 import { toast } from './toast.js';
 import { trackVisitCounter } from './visitor-counter.js';
-import { formatTourDistance, formatTourDuration, normalizeTravelerName } from './online-tour-domain.js';
+import {
+  createLatestOperation,
+  formatTourDistance,
+  formatTourDuration,
+  normalizeTravelerName
+} from './online-tour-domain.js';
 
 const $ = selector => document.querySelector(selector);
 const canvas = $('#scene'), status = $('#status'), about = $('#about');
@@ -170,7 +175,6 @@ async function start() {
   let mode = 'overview', selected = initialStop, drag = null, dirty = true;
   let sprint = false, autoTarget = null, mouseLook = false;
   let cameraPerspective = 'first', onlineTour = null, onlineTourModule = null;
-  let tourModeRequest = Promise.resolve();
   let tourIdentity = {
     signedIn: false,
     displayName: '',
@@ -728,17 +732,13 @@ async function start() {
     }
     canvas.focus();
   }
-  function requestModeSafely(nextMode) {
-    const request = tourModeRequest.then(
-      () => requestMode(nextMode),
-      () => requestMode(nextMode)
-    );
-    tourModeRequest = request.catch(() => {});
-    return request.catch(error => {
+  const requestModeSafely = createLatestOperation(requestMode, {
+    intervalMs: 500,
+    onError(error) {
       console.error('Không đổi được chế độ vi vu.', error);
       toast.error(`Chưa chuyển được chế độ vi vu: ${error.message}`);
-    });
-  }
+    }
+  });
   viewButtons.forEach(b => b.onclick = () => {
     feedback.cancelPick();
     if (mode !== b.dataset.view || mode === 'overview') void requestModeSafely(b.dataset.view);

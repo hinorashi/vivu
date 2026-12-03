@@ -36,6 +36,12 @@ Copilot dùng `applyTo` để nạp hướng dẫn theo đường dẫn. Agent k
 - Chỉ sửa tài liệu/instruction: kiểm tra liên kết, phạm vi áp dụng và `git diff --check`; không cần build hay chạy test ứng dụng.
 - Không thêm dependency, test runner hay công cụ build khi chưa cần thiết.
 
+## Changelog
+
+- Khi thay đổi hành vi người dùng nhận thấy, bảo mật hoặc vận hành đã hoàn tất, dùng skill `changelog` và cập nhật mục mo của [changelog.html](changelog.html) theo nhóm Added/Changed/Deprecated/Removed/Fixed/Security.
+- Đối chiếu mã và kiểm thử thực tế; gộp mục trùng, không liệt kê refactor nội bộ hoặc từng commit. Giữ nguyên lịch sử đã phát hành; không tự đổi phiên bản, tag, commit/push hay phát hành.
+- Dùng chỉ dẫn này như lời nhắc suy luận ngữ nghĩa. Không thêm hook PostToolUse/Stop tự viết changelog vì hook không biết thay đổi đã hoàn tất hay đáng ghi.
+
 ## Hiệu năng tải 3D
 
 - Giữ chiến lược **skeleton-first**: [src/landscape-skeleton.js](src/landscape-skeleton.js) phải dựng nền bản đồ, cây và footprint nhà ngay trong frame đầu; phần chi tiết ở [src/landscape.js](src/landscape.js) chỉ được `import()` và dựng tăng dần sau đó. Không đưa các factory mô hình/phần tử người trở lại import tĩnh của bundle khởi động, không chặn toàn bộ render bằng `await` một nhóm asset lớn.

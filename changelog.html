@@ -14,14 +14,55 @@
     <main>
       <p class="eyebrow">VI VU · LÀNG SEN</p>
       <h1>Nhật ký thay đổi</h1>
-      <p class="updated">Phiên bản hiện tại: <strong data-app-version>0.3.0</strong> · Cập nhật 03/12/2026</p>
+      <p class="updated">Phiên bản hiện tại: <strong data-app-version>0.3.0</strong> · Cập nhật 04/12/2026</p>
       <p class="changelog-intro">Theo dõi từng ngày Vi Vu “lớn lên” thêm một chút: cảnh 3D, cách tham quan, góp ý cộng đồng và hệ thống vận hành.</p>
 
       <nav class="version-nav" aria-label="Các phiên bản">
+        <a href="#unreleased">Tiếp theo · Chưa phát hành</a>
         <a href="#v030">0.3.0 · Đang thử nghiệm</a>
         <a href="#v020">0.2.0 · 02/12</a>
         <a href="#v010">0.1.0 · 01/12</a>
       </nav>
+
+      <section class="release release--unreleased" id="unreleased" aria-labelledby="unreleased-title">
+        <div class="release-heading">
+          <div>
+            <p class="release-status">Đang hoàn thiện</p>
+            <h2 id="unreleased-title">Chưa phát hành</h2>
+          </div>
+          <time datetime="2026-12-04">04/12/2026</time>
+        </div>
+        <div class="change-group">
+          <h3>Added</h3>
+          <ul>
+            <li class="change-highlight">Thêm chế độ vi vu online cùng nhau: bấm Đi bộ hoặc Bay là vào ngay, nhìn bằng góc thứ nhất/thứ ba, gặp nhân vật khác, xem bảng tên và ghim góp ý lúc di chuyển.<span class="change-highlight__icon" role="img" aria-label="Tính năng nổi bật" title="Tính năng nổi bật">✦</span></li>
+            <li>Thêm thông báo hệ thống ở giữa cạnh trên khi khách đặt chân đến hoặc rời Làng Sen; tab vẫn ở Toàn cảnh cũng nhận được thông báo.</li>
+            <li>Thêm hồ sơ Vi Vu để đổi tên hiển thị, bí danh và lựa chọn mặc định vi vu ẩn danh; không yêu cầu đăng nhập để tham quan.</li>
+            <li>Thêm thống kê thời gian, quãng đường và số phiên đi bộ/bay trong bảng quản trị.</li>
+          </ul>
+        </div>
+        <div class="change-group">
+          <h3>Changed</h3>
+          <ul>
+            <li>Bấm Đi bộ hoặc Bay chuyển chế độ ngay, dùng tên provider, tên hồ sơ hoặc bí danh hiện có thay vì mở hộp nhập vai.</li>
+            <li>Đổi tên hiển thị hoặc bí danh trong hồ sơ sẽ cập nhật toàn bộ góp ý và bình luận cũ, đồng thời cập nhật actor đang online.</li>
+            <li>Nhân vật chỉ đánh tay/chân khi thật sự di chuyển; khi đứng yên giữ tư thế nghỉ.</li>
+            <li>Cho phép ghim góp ý trong lúc đang đi bộ hoặc bay mà không buộc quay về Toàn cảnh.</li>
+          </ul>
+        </div>
+        <div class="change-group">
+          <h3>Fixed</h3>
+          <ul>
+            <li>Sửa thao tác đổi Đi bộ/Bay hoặc nhấn rời nhiều lần có thể chạy chồng, gây lỗi đồng bộ Presence hoặc ghi lặp phiên thống kê.</li>
+          </ul>
+        </div>
+        <div class="change-group change-group--security">
+          <h3>Security</h3>
+          <ul>
+            <li>Tên hiển thị công khai được đọc qua RPC giới hạn chỉ trả tên và bí danh; bảng hồ sơ vẫn bị RLS bảo vệ và dữ liệu thống kê Realtime không lưu tọa độ hay đường đi.</li>
+          </ul>
+        </div>
+      </section>
 
       <section class="release release--current" id="v030" aria-labelledby="v030-title">
         <div class="release-heading">

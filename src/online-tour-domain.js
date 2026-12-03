@@ -91,3 +91,47 @@ export function createTourOperationQueue() {
     return result;
   };
 }
+
+export function createLatestOperation(operation, {
+  intervalMs = 500,
+  now = () => performance.now(),
+  schedule = (callback, delay) => setTimeout(callback, delay),
+  onError = error => { throw error; }
+} = {}) {
+  let running = false;
+  let pending = null;
+  let timer = null;
+  let lastStartedAt = Number.NEGATIVE_INFINITY;
+
+  const drain = async () => {
+    if (running || pending === null) return;
+    const wait = Math.max(0, intervalMs - (now() - lastStartedAt));
+    if (wait > 0) {
+      if (timer === null) {
+        timer = schedule(() => {
+          timer = null;
+          void drain();
+        }, wait);
+      }
+      return;
+    }
+    const value = pending;
+    pending = null;
+    running = true;
+    lastStartedAt = now();
+    try {
+      await operation(value);
+    } catch (error) {
+      onError(error);
+    } finally {
+      running = false;
+      void drain();
+    }
+  };
+
+  return value => {
+    if (value === pending) return;
+    pending = value;
+    void drain();
+  };
+}
