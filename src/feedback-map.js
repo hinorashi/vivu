@@ -183,7 +183,8 @@ export function createFeedbackMap({
     }
     const profiles = new Map((data ?? []).map(item => [item.id, {
       display_name: item.display_name,
-      anonymous_name: item.anonymous_name
+      anonymous_name: item.anonymous_name,
+      email: item.email
     }]));
     for (const item of items) {
       const profile = profiles.get(item.author_id);
@@ -196,7 +197,7 @@ export function createFeedbackMap({
     if (!state.client) return false;
     const publicQuery = state.client
       .from('feedback')
-      .select('id,scope,place_id,latitude,longitude,category,title,body,status,is_anonymous,anonymous_name,author_name,author_email,author_id,deleted_at,created_at,comments:feedback_comments(count)')
+      .select('id,scope,place_id,latitude,longitude,category,title,body,status,is_anonymous,author_id,deleted_at,created_at,comments:feedback_comments(count)')
       .is('deleted_at', null)
       .eq('visibility', 'public')
       .in('status', ['approved', 'resolved'])
@@ -206,7 +207,7 @@ export function createFeedbackMap({
     const ownQuery = state.session
       ? state.client
         .from('feedback')
-        .select('id,scope,place_id,latitude,longitude,category,title,body,visibility,status,is_anonymous,anonymous_name,author_name,author_email,author_id,deleted_at,created_at,comments:feedback_comments(count)')
+        .select('id,scope,place_id,latitude,longitude,category,title,body,visibility,status,is_anonymous,author_id,deleted_at,created_at,comments:feedback_comments(count)')
         .is('deleted_at', null)
         .eq('author_id', state.session.user.id)
         .in('status', ['pending', 'approved', 'resolved'])
@@ -347,7 +348,7 @@ export function createFeedbackMap({
     if (!state.client) return;
     const { data, error } = await state.client
       .from('feedback_comments')
-      .select('id,body,status,is_anonymous,anonymous_name,author_name,author_email,author_id,deleted_at,created_at')
+      .select('id,body,status,is_anonymous,author_id,deleted_at,created_at')
       .is('deleted_at', null)
       .eq('feedback_id', feedbackId)
       .order('created_at');
@@ -1015,7 +1016,7 @@ export function createFeedbackMap({
         anonymous: form.has('anonymous')
       });
       const moderation = moderateFeedback(`${feedback.title}\n${feedback.content}`);
-      const anonymousName = await saveAnonymousName(form);
+      await saveAnonymousName(form);
       const { data: created, error } = await state.client.from('feedback').insert({
         scope: feedback.scope,
         place_id: feedback.placeId,
@@ -1028,7 +1029,6 @@ export function createFeedbackMap({
         status: 'pending',
         moderation_reasons: moderation.reasons,
         is_anonymous: feedback.anonymous,
-        anonymous_name: anonymousName,
         author_id: state.session.user.id
       }).select('id').single();
       if (error) throw error;
@@ -1061,9 +1061,8 @@ export function createFeedbackMap({
       showNotice('Bình luận phải có từ 2 đến 2000 ký tự.', true);
       return;
     }
-    let anonymousName;
     try {
-      anonymousName = await saveAnonymousName(form);
+      await saveAnonymousName(form);
     } catch (error) {
       showNotice(error.message, true);
       return;
@@ -1073,7 +1072,6 @@ export function createFeedbackMap({
       body,
       author_id: state.session.user.id,
       is_anonymous: form.has('anonymous'),
-      anonymous_name: anonymousName,
       status: 'pending',
       moderation_reasons: moderateFeedback(body).reasons
     }).select('id').single();

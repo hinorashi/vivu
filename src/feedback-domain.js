@@ -158,15 +158,12 @@ export function publicFeedbackTarget(feedback) {
 
 export function publicAuthorName(item) {
   if (item.is_anonymous) {
-    const alias = (item.author
-      ? item.author.anonymous_name
-      : item.anonymous_name)?.trim();
+    const alias = item.author?.anonymous_name?.trim();
     return alias ? `${alias} (ẩn danh)` : 'Người dùng ẩn danh';
   }
   const name = item.author?.display_name?.trim()
-    || item.author_name?.trim()
     || 'Người dùng Vi Vu';
-  const email = item.author_email?.trim();
+  const email = item.author?.email?.trim();
   return email ? `${name} (${email})` : name;
 }
 

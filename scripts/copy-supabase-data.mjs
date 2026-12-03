@@ -6,8 +6,8 @@ import { loadEnv } from 'vite';
 
 const { Client } = pg;
 const profiles = {
-  prod: 'vivu_prod',
-  dev: 'vivu_dev'
+  prod: 'vivu',
+  dev: 'vivu'
 };
 
 const quoteIdentifier = value => `"${String(value).replaceAll('"', '""')}"`;

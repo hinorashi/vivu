@@ -56,8 +56,8 @@ ID hoặc vị trí OSM không tự xác nhận công năng, hình dáng hoặc 
 
 - Frontend trên GitHub Pages kết nối trực tiếp Supabase; không có backend runtime riêng.
 - `VITE_SUPABASE_URL` và `VITE_SUPABASE_PUBLISHABLE_KEY` là dữ liệu công khai. Mọi an toàn phụ thuộc vào `GRANT`, RLS, trigger và các policy server-side.
-- Môi trường dùng schema riêng: `vivu_dev` cho dev, `vivu_prod` cho production. Production nên dùng Supabase project riêng để cách ly cả `auth.users`, session, Storage, OAuth, rate limit và cấu hình Auth; schema riêng không thay thế cách ly project.
-- Lệnh `npm run db:copy:prod-to-dev` copy dữ liệu ứng dụng từ `vivu_prod` sang `vivu_dev`. `SUPABASE_DB_URL` và secret dev chỉ đặt trong `.env.*.local` hoặc terminal; user prod thiếu ở dev được thay bằng tài khoản giả lập không copy mật khẩu/token. Copy dùng transaction, bỏ bản ghi trùng và kiểm tra khóa ngoại trước khi commit.
+- Dev và production đều dùng schema ứng dụng `vivu`; hai môi trường được cách ly bằng hai Supabase project riêng, bao gồm `auth.users`, session, Storage, OAuth, rate limit và cấu hình Auth.
+- Lệnh `npm run db:copy:prod-to-dev` copy dữ liệu ứng dụng từ schema `vivu` của project prod sang schema `vivu` của project dev. `SUPABASE_DB_URL` và secret dev chỉ đặt trong `.env.*.local` hoặc terminal; user prod thiếu ở dev được thay bằng tài khoản giả lập không copy mật khẩu/token. Copy dùng transaction, bỏ bản ghi trùng và kiểm tra khóa ngoại trước khi commit.
 - Auth production bật Leaked Password Protection, mật khẩu tối thiểu 8 ký tự và giới hạn tốc độ phù hợp; đây là cấu hình hosted trong Dashboard, không được kiểm soát hoàn toàn bởi `supabase/config.jsonc` local.
 - `admins` là allowlist quyền quản trị, không dùng `profiles.is_admin` và không ghi cờ quyền vào OAuth metadata.
 - Schema tùy biến không tự bảo đảm quyền truy cập cho `service_role`: migration phải cấp `USAGE` trên schema và quyền tối thiểu trên `admins` để script `admin:grant:*` dùng secret key qua Data API.
@@ -98,18 +98,17 @@ Tự duyệt được cấu hình riêng theo schema trong bảng singleton `fee
 - Bộ lọc local chỉ dùng luật/regex JavaScript, không dependency, API hay gửi dữ liệu ra bên ngoài. Từ điển tiếng Việt duy nhất ở `bad-words-filter/vi.json`; các định dạng TXT trùng đã loại bỏ. Tín hiệu còn lại là link/quảng cáo và chuỗi vô nghĩa.
 - Tín hiệu moderation không phải án phạt: không tự đổi sang `rejected`, không xóa và không có quyết định ngữ nghĩa tự động. Human-in-the-loop là admin duyệt/ẩn/xóa sau khi đọc nội dung.
 - `moderation_reasons` là tín hiệu do frontend gửi theo lựa chọn hiện tại. RLS vẫn yêu cầu insert bắt đầu bằng `pending`; request trực tiếp có thể bỏ qua bộ lọc local, đây là rủi ro spam được chấp nhận, không phải cơ chế chống tấn công.
-- `feedback_settings` cùng trigger/RPC phải được cài đồng bộ cho `public`, `vivu_dev`, `vivu_prod` bằng migration.
+- `feedback_settings` cùng trigger/RPC chỉ được cài trong schema `vivu`; `public` không chứa bảng nghiệp vụ của ứng dụng.
 - Redirect URL trong project production chỉ gồm origin HTTPS và đường dẫn thật của ứng dụng. `localhost`, `127.0.0.1`, IP LAN và wildcard dành cho project dev/local, không để trong allowlist production.
 
 ### Danh tính và ẩn danh
 
-- Nội dung không ẩn danh ưu tiên `profiles.display_name` hiện tại, hiển thị cùng email theo snapshot.
+- Nội dung không ẩn danh dùng `profiles.display_name` và email hiện tại; bảng `feedback`/`feedback_comments` chỉ lưu `author_id`.
 - Tên mặc định của profile lấy từ provider theo thứ tự Việt Nam: ưu tiên `family_name/last_name + given_name/first_name`, sau đó `full_name/name`, cuối cùng mới dùng phần trước `@` của email.
-- User đổi tên hoặc bí danh trong Hồ sơ Vi Vu thì toàn bộ feedback/comment đã có dùng giá trị profile mới. Trigger vẫn giữ `author_name`, `author_email`, `anonymous_name` làm snapshot audit; UI không dùng snapshot tên khi profile còn tồn tại.
-- Khi `is_anonymous = true`, trigger xóa `author_name` và `author_email` của bản ghi public; UI lấy bí danh hiện tại từ profile.
+- User đổi tên hoặc bí danh trong Hồ sơ Vi Vu thì toàn bộ feedback/comment đã có dùng giá trị profile mới. Không lưu snapshot tên, email hoặc bí danh trong bảng nội dung.
 - Nếu có bí danh, nhãn public là `<bí danh> (ẩn danh)`. Nếu profile hiện tại bỏ bí danh, nhãn quay về `Người dùng ẩn danh`.
 - Admin được phép tra email/danh tính thật qua RPC allowlist để kiểm duyệt, nhưng giao diện user không truy cập trực tiếp bảng `profiles`.
-- `public_profile_names(uuid[])` là SECURITY DEFINER giới hạn, chỉ trả `id/display_name/anonymous_name` và được grant cho `anon/authenticated`; nó là đường đọc duy nhất cho tên công khai động.
+- `public_profile_names(uuid[])` là SECURITY DEFINER giới hạn, trả `id/display_name/anonymous_name/email` và chỉ nhận tối đa 500 UUID mỗi lần. Email chỉ được trả cho chính user/admin hoặc tác giả đã có nội dung public, không ẩn danh; frontend không join trực tiếp `profiles`.
 - Trigger auth user chỉ ghi `display_name` khi profile mới được tạo. OAuth update không được ghi đè tên tùy chỉnh.
 
 ### Phạm vi feedback và UI bản đồ
@@ -169,13 +168,13 @@ Quy ước tương tác:
 
 1. Chạy `node --test test/feedback.test.js test/admin-domain.test.js`.
 2. Chạy `npm run build` khi sửa UI hoặc module.
-3. Với thay đổi schema/RLS, kiểm tra migration theo cả `public`, `vivu_dev`, `vivu_prod`; chạy dry-run/push đúng profile trước khi test live.
+3. Với thay đổi schema/RLS, kiểm tra migration chỉ trong schema `vivu`; chạy dry-run/push đúng project dev/prod trước khi test live.
 4. Với chế độ tự duyệt, kiểm tra cả hai chiều trên dev/prod: tắt → feedback/comment mới vào `pending`; bật → nội dung bình thường vào `approved`, nội dung bị gắn cờ vào `pending`; xác nhận bản ghi cũ không đổi và user không thể insert trực tiếp `approved`.
 5. Với thay đổi bản đồ/panel, kiểm tra browser ở desktop và mobile: login, pending riêng, approved, resolved, anonymous, click ngoài, camera focus, typing không làm map di chuyển, marker/camera, Realtime.
 
 ## Vi vu online và thống kê di chuyển
 
-- Bấm Đi bộ hoặc Bay vào vi vu ngay; frontend tải [src/online-tour.js](./src/online-tour.js) động, không mở dialog nhập vai. Người chưa đăng nhập dùng tên ẩn danh ngẫu nhiên; tài khoản đăng nhập dùng `profiles.display_name` hoặc bí danh nếu hồ sơ bật “Mặc định vi vu ẩn danh”.
+- Bấm Đi bộ hoặc Bay vào vi vu ngay; frontend tải [src/online-tour.js](./src/online-tour.js) động, không mở dialog nhập vai. Người chưa đăng nhập dùng tên ẩn danh ngẫu nhiên; tài khoản đăng nhập dùng `profiles.display_name` hoặc bí danh nếu hồ sơ bật “Mặc định vi vu ẩn danh”. Góc nhìn thứ ba là mặc định và có thể chuyển về thứ nhất ngay trong phiên.
 - [src/main.js](./src/main.js) tải Realtime online thành một lobby sau frame đầu; tab đang ở Toàn cảnh cũng nhận thông báo vào/rời nhưng không tự sinh avatar. Avatar chỉ xuất hiện sau khi người dùng nhập vai.
 - Hồ sơ trong header cho phép sửa tên hiển thị, bí danh và mặc định ẩn danh. Đổi hồ sơ trong lúc đang vi vu sẽ cập nhật actor/Presence hiện tại.
 - Supabase Realtime dùng một public channel theo profile (`vivu-online-dev` hoặc `vivu-online-prod`):
@@ -186,12 +185,14 @@ Quy ước tương tác:
   - tên, trạng thái đang di chuyển và vị trí chỉ tồn tại trong phiên; disconnect tạo sự kiện rời phòng;
   - thông báo `join/leave` dùng Broadcast và Presence fallback để tới cả tab đang ở giao diện Vi Vu nhưng chưa nhập vai.
 - Tên hiển thị tối đa 36 ký tự và luôn chuẩn hóa ở cả frontend lẫn payload nhận về. Chế độ ẩn danh dùng biệt danh ngẫu nhiên lưu cục bộ, không cần đăng nhập.
+- Danh sách người tham gia lấy từ roster Realtime. Nút đếm người mở danh sách tên, chế độ và khoảng cách 3D tới người đó; vị trí roster chỉ dùng để hiển thị trong phiên. Nút Ẩn toàn bộ nhãn đồng thời ẩn nhãn địa điểm, ghim và bảng tên actor online.
 - Bảng `tour_sessions` là đường thống kê hoàn thành chuyến. `anon/authenticated` chỉ được insert; không được select/update/delete. Admin đọc qua policy hoặc RPC kiểm tra `is_feedback_admin()`.
 - Bảng chỉ lưu chế độ, cờ ẩn danh, thời gian, quãng đường và mốc thời gian; không lưu tên hiển thị, vị trí hay đường đi. Trigger ghi lại `finished_at` ở server và giới hạn dữ liệu theo khoảng thời gian hợp lệ.
 - `start→overview`, nút Rời đi và `pagehide` đều kết thúc phiên. Số liệu chỉ cộng thời gian khi tab đang tham gia; teleport/chọn điểm cũ không cộng thành quãng đường.
+- Trong lúc vi vu, frontend checkpoint tạm theo từng `session_id` trong localStorage, không chứa tọa độ: chỉ có chế độ, cờ ẩn danh, thời gian, quãng đường, thời điểm bắt đầu và cờ đã kết thúc. Khi đóng trang bất thường hoặc rời phiên, lobby gửi checkpoint đã kết thúc lên `tour_sessions` bằng insert bỏ bản ghi trùng; checkpoint của tab khác đang chạy không bị đồng bộ sớm, và lỗi mạng được giữ cho lần thử sau mà không mở quyền đọc bảng insert-only.
 - Góc nhìn thứ nhất dùng điểm điều khiển làm vị trí người dùng; góc nhìn thứ ba camera chỉ đi theo phía sau actor. Model local và remote dùng cùng actor/nhãn, nhân vật không tham gia avoidance của NPC tĩnh.
-- Pose đi bộ chỉ chạy khi payload `moving` thật sự thay đổi; đứng yên giữ khung nghỉ. Thông báo hệ thống dùng vùng toast riêng ở giữa cạnh trên.
-- Ghim góp ý vẫn hoạt động trong Đi bộ/Bay: vào chế độ chọn ghim dừng Tự vi vu/điều khiển chuột, chấm tọa độ rồi mở composer nhưng không chuyển tab đó về Toàn cảnh.
+- Pose đi bộ chỉ chạy khi payload `moving` thật sự thay đổi; đứng yên giữ khung nghỉ. Thông báo hệ thống dùng vùng toast riêng ở giữa cạnh trên: người vừa vào thấy lời chào riêng, các người khác thấy thông báo đã đặt chân; khi rời, cả người rời và các người khác thấy cùng lời tạm biệt.
+- Ghim góp ý và thread địa điểm/vị trí vẫn hoạt động trong Đi bộ/Bay: chọn ghim dừng tạm thời Tự vi vu/điều khiển chuột, chấm tọa độ rồi mở composer; mở chi tiết hoặc bình luận không chuyển phiên đang chạy về Toàn cảnh.
 
 ## Hoạt cảnh giao thông và tránh va chạm
 

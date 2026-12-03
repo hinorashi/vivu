@@ -46,7 +46,7 @@ Góp ý là một lớp tương tác trong bản đồ, không phải form tách
 2. Nút **Góp ý địa điểm này** ở khu thông tin mở form cho địa điểm Vi Vu đang chọn và tự gắn `place_id`.
 3. Trong panel góp ý hoặc nút nhanh cạnh cụm chế độ tham quan, bấm **Ghim góp ý trên bản đồ** rồi chạm đơn vào cảnh để chọn tọa độ. Vuốt/kéo vẫn xoay camera và không tạo ghim. Sau chạm, pin nảy trong 2 giây trước khi mở form; đổi thời lượng bằng `VITE_FEEDBACK_PIN_BOUNCE_SECONDS` trong `.env.dev` hoặc `.env.prod` (`0` để bỏ hiệu ứng).
 4. Bấm nhãn loại góp ý để chọn; bấm lại để bỏ chọn. Có thể chọn `Đề xuất`, báo thiếu/sai vị trí, sai mô hình, nguồn hoặc lỗi sử dụng. Không chọn loại nào được lưu thành `Góp ý chung`.
-5. Thêm mô tả, chọn công khai/riêng và tùy chọn ẩn danh. Nội dung không ẩn danh hiển thị `tên (email)` bằng snapshot tại thời điểm gửi. Khi ẩn danh, snapshot public chỉ chứa bí danh do user chọn và hiển thị dạng `<bí danh> (ẩn danh)`; bí danh cũng được lưu trong hồ sơ để tái sử dụng.
+5. Thêm mô tả, chọn công khai/riêng và tùy chọn ẩn danh. Nội dung không ẩn danh hiển thị `tên (email)` lấy từ hồ sơ hiện tại. Khi ẩn danh, nội dung chỉ hiển thị bí danh hiện tại dạng `<bí danh> (ẩn danh)`; bảng bài/bình luận chỉ lưu `author_id`.
 6. Trả lời một thread. Bình luận mới theo cùng chế độ kiểm duyệt với góp ý: mặc định chờ quản trị viên duyệt. Khi admin bật **Tự duyệt nội dung mới**, nội dung sạch được duyệt ngay; nội dung nghi ngờ do bộ lọc local gắn cờ vẫn vào hàng chờ. Tác giả có thể xóa mềm góp ý hoặc bình luận của mình; nội dung biến khỏi giao diện nhưng vẫn hiện trong nhật ký quản trị.
 
 Pin công khai được project vào cùng camera/tọa độ của bản đồ. Marker unresolved dùng màu cam; group đã xử lý dùng màu xanh lá. Góp ý `resolved` trong form có nền xanh nhạt và tick tròn ở bên phải. Bài `pending` của chính người gửi hiện trong feed kèm trạng thái **Chờ kiểm duyệt** và có marker riêng chỉ tác giả nhìn thấy; người khác chỉ thấy marker sau khi bài public được duyệt. Góp ý riêng tư chỉ giữ marker cho tác giả. Xóa mềm hoặc đổi sang `rejected` sẽ đồng thời loại marker khỏi bản đồ. Thay đổi feedback, trạng thái và bình luận được Realtime đồng bộ cho các khách đang xem; RLS chặn người khác khỏi nội dung pending/riêng tư.
@@ -55,20 +55,20 @@ Pin công khai được project vào cùng camera/tọa độ của bản đồ.
 
 Các bước dựng/cô lập project Supabase, cấu hình OAuth Google/Facebook và checklist secret/production được duy trì tập trung trong [SETUP.md](./SETUP.md). Khi thay đổi hệ thống bên thứ ba, cập nhật tài liệu đó thay vì chỉ mô tả trong README.
 
-GitHub Pages chỉ phục vụ frontend. [Migration nền](./supabase/migrations/20261201140000_feedback.sql) và [migration môi trường](./supabase/migrations/20261202030000_environment_schemas.sql) tạo bảng `profiles`, `admins`, `feedback`, `feedback_comments`, event, trigger, RPC, Realtime và toàn bộ RLS trong hai schema. [Migration tự duyệt](./supabase/migrations/20261202221500_feedback_auto_approve.sql) thêm cấu hình singleton `feedback_settings`; [migration moderation frontend](./supabase/migrations/20261203010000_feedback_frontend_moderation_followup.sql) cài cột lý do nghi ngờ và chỉ tự duyệt nội dung không bị gắn cờ.
+GitHub Pages chỉ phục vụ frontend. Các migration nền tạo bảng `profiles`, `admins`, `feedback`, `feedback_comments`, event, trigger, RPC, Realtime và toàn bộ RLS. [Migration chuẩn hóa schema](./supabase/migrations/20261203195026_normalize_vivu_schema_and_author_profiles.sql) đổi schema ứng dụng thành `vivu` trên cả dev và production, đồng thời bỏ snapshot tác giả khỏi bảng nội dung. [Migration tự duyệt](./supabase/migrations/20261202221500_feedback_auto_approve.sql) thêm cấu hình singleton `feedback_settings`; [migration moderation frontend](./supabase/migrations/20261203010000_feedback_frontend_moderation_followup.sql) cài cột lý do nghi ngờ và chỉ tự duyệt nội dung không bị gắn cờ.
 
 [Migration lượt truy cập](./supabase/migrations/20261203020000_visit_counter.sql) dùng UUID ngẫu nhiên trong `localStorage` để ước tính người dùng và UUID theo tab trong `sessionStorage` để tránh refresh tăng lượt. Frontend chỉ gọi RPC để ghi và đọc ba số tổng; bảng mã khách/phiên bị khóa bằng RLS. Dashboard quản trị có thêm chuỗi 30 ngày, chỉ truy cập được qua kiểm tra admin phía server.
 
 | Profile | File cấu hình | Schema |
 |---|---|---|
-| `dev` | `.env.dev` | `vivu_dev` |
-| `prod` | `.env.prod` | `vivu_prod` |
+| `dev` | `.env.dev` | `vivu` |
+| `prod` | `.env.prod` | `vivu` |
 
-Nên dùng **hai Supabase project riêng**, mỗi project chỉ được frontend của một profile truy cập. Hai schema giúp lệnh SQL/RPC/Realtime chọn đúng namespace; hai project riêng thêm cách ly hoàn toàn cho `auth.users`, Storage và các dữ liệu do Supabase quản lý. Không dùng chung một project nếu không chấp nhận cùng danh sách tài khoản và thao tác xóa tài khoản tác động cả hai môi trường.
+Nên dùng **hai Supabase project riêng**, mỗi project chỉ được frontend của một profile truy cập. Cả hai dùng cùng schema `vivu`, trong khi project riêng cách ly hoàn toàn `auth.users`, Storage và các dữ liệu do Supabase quản lý. Không dùng chung một project nếu không chấp nhận cùng danh sách tài khoản và thao tác xóa tài khoản tác động cả hai môi trường.
 
-1. Tạo một project Supabase cho dev và một project cho production. Dữ liệu hiện tại trong `public` toàn là dữ liệu test nên migration mới chuyển toàn bộ sang `vivu_dev`; `vivu_prod` bắt đầu rỗng.
-2. Trong repo, sao chép [.env.dev.example](./.env.dev.example) thành `.env.dev` và [.env.prod.example](./.env.prod.example) thành `.env.prod`. Điền URL, Publishable Key và giữ đúng cặp profile/schema. `.env.local` legacy vẫn được Vite hiểu là cấu hình dev; production tuyệt đối phải có profile `prod` trong `.env.prod` hoặc biến CI.
-3. Trong **Supabase Dashboard → Project Settings → Data API → Exposed schemas**, thêm `vivu_dev` ở project dev và `vivu_prod` ở project production. Đây là bước bắt buộc cho project Supabase hosted; [config.jsonc](./supabase/config.jsonc) chỉ cấu hình Supabase local, không thay đổi project hosted. Nếu frontend báo `Invalid schema: vivu_dev` hoặc `Invalid schema: vivu_prod`, schema đã chưa được expose hoặc cần đợi Data API tải lại cấu hình.
+1. Tạo một project Supabase cho dev và một project cho production. Migration chuẩn hóa tự chọn schema cũ có dữ liệu và đổi tên thành `vivu`; nếu cả `vivu_dev` lẫn `vivu_prod` cùng có dữ liệu trong một project, migration dừng để tránh gộp nhầm môi trường.
+2. Trong repo, sao chép [.env.dev.example](./.env.dev.example) thành `.env.dev` và [.env.prod.example](./.env.prod.example) thành `.env.prod`. Điền URL, Publishable Key và giữ `VITE_SUPABASE_SCHEMA=vivu`. `.env.local` legacy vẫn được Vite hiểu là cấu hình dev; production tuyệt đối phải có profile `prod` trong `.env.prod` hoặc biến CI.
+3. Trong **Supabase Dashboard → Project Settings → Data API → Exposed schemas**, chỉ expose schema `vivu` ở cả project dev và project production. Đây là bước bắt buộc cho Supabase hosted; [config.jsonc](./supabase/config.jsonc) chỉ cấu hình Supabase local. Nếu frontend báo `Invalid schema: vivu`, schema chưa được expose hoặc Data API chưa tải lại cấu hình.
 4. Cài dependencies và chạy migration bằng Supabase CLI trên từng project thay vì copy từng file vào SQL Editor:
 
    ```powershell
@@ -94,7 +94,7 @@ Nên dùng **hai Supabase project riêng**, mỗi project chỉ được fronten
 
 #### Copy dữ liệu production sang dev
 
-Lệnh sau copy từng bảng dữ liệu từ `vivu_prod` sang `vivu_dev`; dòng trùng khóa chính/khóa unique được bỏ qua. Script sắp xếp bảng theo khóa ngoại, chạy trong transaction, kiểm tra lại toàn bộ quan hệ FK rồi mới commit.
+Lệnh sau copy từng bảng dữ liệu từ schema `vivu` của project production sang schema `vivu` của project dev; dòng trùng khóa chính/khóa unique được bỏ qua. Script sắp xếp bảng theo khóa ngoại, chạy trong transaction, kiểm tra lại toàn bộ quan hệ FK rồi mới commit.
 
 Tạo hai file local đã được Git bỏ qua:
 
@@ -116,7 +116,7 @@ npm run db:copy:prod-to-dev -- --dry-run
 npm run db:copy:prod-to-dev -- --yes
 ```
 
-Mặc định, khóa đã có ở dev được giữ nguyên. Khi cần đồng bộ cả trạng thái/thiết lập của dữ liệu cũ trong schema prod, thêm `--update-existing`:
+Mặc định, khóa đã có ở dev được giữ nguyên. Khi cần đồng bộ cả trạng thái/thiết lập của dữ liệu cũ trong project production, thêm `--update-existing`:
 
 ```powershell
 npm run db:copy:prod-to-dev -- --yes --update-existing
@@ -124,7 +124,7 @@ npm run db:copy:prod-to-dev -- --yes --update-existing
 
 Lệnh sẽ chỉ cập nhật theo khóa chính; hạn chế này giúp dữ liệu dev bám sát prod mà không thêm bản ghi từ khóa khác. Dry run in số feedback public/approved hoặc resolved/active để phân biệt “đã copy” với dữ liệu bị RLS/UI cố ý lọc.
 
-Tài khoản dev giả lập dùng email dạng `vivu-copy-<uuid>@vivu.invalid`, nhận mật khẩu ngẫu nhiên không được in ra và chỉ phục vụ các quan hệ dữ liệu. Nếu trùng email, script map sang tài khoản dev hiện có. Production và dev có thể dùng cùng Supabase project/database miễn là `VITE_SUPABASE_SCHEMA` khác nhau; trong trường hợp này script dùng chung các tài khoản `auth.users`. Không chạy nếu dev chưa áp dụng migration mới nhất hoặc cả hai profile trỏ cùng một schema.
+Tài khoản dev giả lập dùng email dạng `vivu-copy-<uuid>@vivu.invalid`, nhận mật khẩu ngẫu nhiên không được in ra và chỉ phục vụ các quan hệ dữ liệu. Nếu trùng email, script map sang tài khoản dev hiện có. Script yêu cầu source và target là hai project/database khác nhau vì cả hai đều dùng schema `vivu`.
 
 9. Khi deploy GitHub Pages, tạo repository variables `VITE_SUPABASE_URL` và `VITE_SUPABASE_PUBLISHABLE_KEY` cho project production. Tùy chọn tạo `VITE_AUTH_GOOGLE_ENABLED` hoặc `VITE_AUTH_FACEBOOK_ENABLED` (`true`/`false`) để đổi provider được hiển thị; nếu không đặt, workflow dùng Google bật và Facebook tắt. Profile/schema production được đọc từ `.env.prod`.
 
@@ -204,7 +204,7 @@ Publishable key thiết kế để dùng ở browser và được RLS bảo vệ
 `admins` là allowlist quyền quản trị, còn `profiles` chỉ chứa thông tin hiển thị:
 
 - `auth.users` thuộc schema do Supabase quản lý; không thêm cờ nghiệp vụ vào đó.
-- `profiles` được public đọc tên/avatar, nên thêm `is_admin` vào bảng này tăng nguy cơ policy hoặc update code làm lộ/sửa sai cờ quyền; RLS/GRANT theo từng cột cũng khó bảo trì hơn.
+- `profiles` không cho browser join trực tiếp khi đọc nội dung công khai; giao diện lấy tên/bí danh/email hiện tại qua RPC giới hạn. Việc thêm `is_admin` vào bảng profile vẫn tăng nguy cơ policy hoặc update code làm lộ/sửa sai cờ quyền.
 - `admins` có khóa ngoại tới `auth.users`, không có policy cho browser thêm admin và chỉ user hiện tại được đọc row của mình. `is_feedback_admin()` dùng allowlist này, nên cấp/thu hồi chỉ là thêm/xóa một dòng.
 - Quyền admin không phụ thuộc dữ liệu metadata từ OAuth/JWT; nó được quản lý server-side và cascade khi user bị xóa.
 
@@ -217,7 +217,7 @@ Kiến trúc Vi Vu hiện tại là **GitHub Pages → Supabase REST/Auth/Realti
 | `VITE_SUPABASE_URL` | Có | Project URL công khai. |
 | `VITE_SUPABASE_PUBLISHABLE_KEY` | Có | Khóa công khai, được quyền Postgres `anon`/`authenticated` và RLS giới hạn. Có thể xuất hiện trong bundle trình duyệt. |
 | `VITE_SUPABASE_PROFILE` | Có | `dev` hoặc `prod`; phải khớp mode Vite. |
-| `VITE_SUPABASE_SCHEMA` | Có | `vivu_dev` hoặc `vivu_prod`; cấu hình không khớp profile sẽ dừng build/runtime. |
+| `VITE_SUPABASE_SCHEMA` | Có | Luôn là `vivu`; cấu hình khác sẽ dừng build/runtime. |
 | `VITE_AUTH_GOOGLE_ENABLED` | Có | `true` bật nút đăng nhập Google; mặc định `true`. |
 | `VITE_AUTH_FACEBOOK_ENABLED` | Có | `true` bật nút đăng nhập Facebook; mặc định `false`. Giá trị chỉ hiện nút, không thay thế việc bật provider trong Supabase Dashboard. |
 | `VITE_OVERVIEW_AUTO_ROTATE_IDLE_SECONDS` | Có | Số giây chờ trước khi camera Toàn cảnh tự xoay; mặc định `10`. |
@@ -251,15 +251,15 @@ Trang quản trị có hai khu chính: [góp ý cộng đồng](./admin.html) v�
 
 Nội dung đã xóa biến khỏi giao diện công khai nhưng vẫn hiện trong quản trị dưới nhãn **Đã xóa**. Nội dung ẩn danh chỉ hiện bí danh ở giao diện công khai; admin vẫn được tra danh tính thật để kiểm duyệt/chống lạm dụng. Dữ liệu chưa hiện chỉ người gửi hoặc admin đọc được. Khi bật tự duyệt, bộ lọc local có chủ ý thiên về nhạy thay vì cứng rắn: kết quả nghi ngờ chỉ giữ `pending`, không tự ẩn/xóa nội dung, và admin vẫn quyết định cuối cùng. Bộ lọc chạy trong [feedback-domain.js](./src/feedback-domain.js); trigger Supabase đọc `moderation_reasons` mà frontend gửi để áp chế độ.
 
-Chi tiết kiến trúc, status, snapshot danh tính, UX, pagination và checklist kiểm chứng được tổng hợp trong [KNOWLEDGE.md](./KNOWLEDGE.md#góp-ý-cộng-đồng-trên-bản-đồ-3d).
+Chi tiết kiến trúc, status, hồ sơ tác giả động, UX, pagination và checklist kiểm chứng được tổng hợp trong [KNOWLEDGE.md](./KNOWLEDGE.md#góp-ý-cộng-đồng-trên-bản-đồ-3d).
 
 ## FAQ
 
-### Vì sao Supabase báo `Invalid schema: vivu_dev`?
+### Vì sao Supabase báo `Invalid schema: vivu`?
 
 Schema phải được expose trong Supabase hosted. Cấu hình [supabase/config.jsonc](./supabase/config.jsonc) chỉ áp dụng cho Supabase local và không thay đổi project hosted.
 
-Vào **Supabase Dashboard → Project Settings → Data API → Exposed schemas**, thêm `vivu_dev` cho môi trường dev hoặc `vivu_prod` cho production, bấm **Save**, đợi Data API tải lại cấu hình rồi refresh ứng dụng.
+Vào **Supabase Dashboard → Project Settings → Data API → Exposed schemas**, thêm `vivu` ở project tương ứng, bấm **Save**, đợi Data API tải lại cấu hình rồi refresh ứng dụng.
 
 ### Vì sao đăng nhập Google từ IP LAN quay về trang production?
 

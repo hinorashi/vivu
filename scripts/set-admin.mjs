@@ -8,8 +8,8 @@ const remove = args.includes('--remove');
 const envIndex = args.indexOf('--env');
 const profile = (envIndex >= 0 ? args[envIndex + 1] : process.env.VITE_SUPABASE_PROFILE)?.trim();
 const schemas = {
-  dev: 'vivu_dev',
-  prod: 'vivu_prod'
+  dev: 'vivu',
+  prod: 'vivu'
 };
 
 if (!schemas[profile]) {

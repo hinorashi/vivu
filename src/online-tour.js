@@ -15,6 +15,7 @@ import { toast } from './toast.js';
 
 const channelTopic = `vivu-online-${supabaseConfig.profile || 'local'}`;
 const anonymousKey = 'vivu-online-name';
+const pendingSessionPrefix = 'vivu-online-pending-session:';
 const remoteLimit = 24;
 
 function roundedLabel(text) {
@@ -101,15 +102,52 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
   let lobbyPromise = null;
   let lastSentPose = '';
   let disposed = false;
+  let labelsVisible = true;
+  let lastRosterUpdate = 0;
   const announced = new Set();
   const seenNotices = new Set();
+  const finalizations = new Set();
+
+  function roster() {
+    const participants = [];
+    if (session) {
+      participants.push({
+        id: session.id,
+        name: session.name,
+        mode: session.mode,
+        position: session.position.clone(),
+        self: true
+      });
+    }
+    for (const [id, actor] of actors) {
+      participants.push({
+        id,
+        name: actor.userData.name,
+        mode: actor.userData.mode,
+        position: actor.userData.target.clone(),
+        self: false
+      });
+    }
+    return participants;
+  }
+
+  function emitRoster(force = false) {
+    const now = performance.now();
+    if (!force && now - lastRosterUpdate < 1000) return;
+    lastRosterUpdate = now;
+    onRoster(roster());
+  }
+
+  function showActorLabel(root, visible) {
+    if (root?.userData?.label) root.userData.label.visible = visible;
+  }
 
   function removeActor(id) {
     const actor = actors.get(id);
     if (!actor) return;
     disposeObject(actor);
     actors.delete(id);
-    onRoster(actors.size + Number(Boolean(session)));
+    emitRoster(true);
   }
 
   function spawnEffect(root, time = performance.now()) {
@@ -144,16 +182,16 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
       : true;
   }
 
-  async function sendSystemNotice(type) {
-    if (!realtimeCanPush() || !session) return false;
+  async function sendSystemNotice(type, traveler = session) {
+    if (!realtimeCanPush() || !traveler) return false;
     const payload = {
       eventId: crypto.randomUUID(),
-      sessionId: session.id,
-      name: session.name,
-      mode: session.mode,
+      sessionId: traveler.id,
+      name: traveler.name,
+      mode: traveler.mode,
       type
     };
-    seenNotices.add(`${type}:${session.id}`);
+    seenNotices.add(`${type}:${traveler.id}`);
     try {
       await channel.send({ type: 'broadcast', event: 'tour-notice', payload });
       return true;
@@ -178,17 +216,21 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     let root = actors.get(state.sessionId);
     if (!root) {
       root = actorFor(state.mode, state.name);
+      showActorLabel(root, labelsVisible);
       root.position.set(state.x, state.y, state.z);
       root.userData.target = new T.Vector3(state.x, state.y, state.z);
       root.userData.targetYaw = state.yaw;
       scene.add(root);
       actors.set(state.sessionId, root);
+      root.userData.name = state.name;
+      root.userData.moving = state.moving;
       spawnEffect(root);
-      onRoster(actors.size + 1);
+      emitRoster(true);
     } else if (root.userData.mode !== state.mode || root.userData.name !== state.name) {
       const previous = root.position.clone();
       disposeObject(root);
       root = actorFor(state.mode, state.name);
+      showActorLabel(root, labelsVisible);
       root.position.copy(previous);
       root.userData.target = new T.Vector3(state.x, state.y, state.z);
       root.userData.targetYaw = state.yaw;
@@ -227,6 +269,125 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     for (const id of actors.keys()) if (!present.has(id)) removeActor(id);
   }
 
+  function sessionRow(traveler, snapshot) {
+    return {
+      session_id: traveler.id,
+      is_anonymous: traveler.anonymous,
+      mode: traveler.mode,
+      duration_seconds: Math.min(86400, Math.round(snapshot.seconds)),
+      distance_meters: Math.min(2000000, Math.round(snapshot.distanceMeters)),
+      started_at: traveler.startedAt
+    };
+  }
+
+  function pendingSessionKey(sessionId) {
+    return `${pendingSessionPrefix}${sessionId}`;
+  }
+
+  function readPendingSession(key) {
+    try {
+      const value = JSON.parse(localStorage.getItem(key) || 'null');
+      const startedAt = Date.parse(value?.started_at);
+      const valid = value
+        && typeof value === 'object'
+        && /^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/iu.test(value.session_id)
+        && ['walk', 'fly'].includes(value.mode)
+        && Number.isFinite(Number(value.duration_seconds))
+        && Number(value.duration_seconds) >= 0
+        && Number(value.duration_seconds) <= 86400
+        && Number.isFinite(Number(value.distance_meters))
+        && Number(value.distance_meters) >= 0
+        && Number(value.distance_meters) <= 2000000
+        && Number.isFinite(startedAt)
+        && startedAt <= Date.now() + 5000
+        && startedAt >= Date.now() - 2 * 86400000;
+      if (valid) {
+        return {
+          session_id: value.session_id,
+          is_anonymous: Boolean(value.is_anonymous),
+          mode: value.mode,
+          duration_seconds: Number(value.duration_seconds),
+          distance_meters: Number(value.distance_meters),
+          started_at: value.started_at,
+          finished: value.finished === true
+        };
+      }
+      localStorage.removeItem(key);
+      return null;
+    } catch (error) {
+      console.warn('Không đọc được checkpoint phiên vi vu.', error);
+      try {
+        localStorage.removeItem(key);
+      } catch (removeError) {
+        console.warn('Không xóa được checkpoint hỏng.', removeError);
+      }
+      return null;
+    }
+  }
+
+  function writePendingSession(row, finished = false) {
+    try {
+      localStorage.setItem(pendingSessionKey(row.session_id), JSON.stringify({
+        ...row,
+        finished
+      }));
+    } catch (error) {
+      console.warn('Không lưu được checkpoint phiên vi vu.', error);
+    }
+  }
+
+  function clearPendingSession(sessionId) {
+    try {
+      localStorage.removeItem(pendingSessionKey(sessionId));
+    } catch (error) {
+      console.warn('Không xóa được checkpoint phiên vi vu.', error);
+    }
+  }
+
+  function checkpoint() {
+    if (!session) return;
+    writePendingSession(sessionRow(session, metrics.snapshot(activeSeconds * 1000)));
+  }
+
+  async function persistRow(row, { warn = true } = {}) {
+    if (!client) return false;
+    try {
+      const { error } = await client
+        .from('tour_sessions')
+        .insert(row, { onConflict: 'session_id', ignoreDuplicates: true });
+      if (!error) {
+        clearPendingSession(row.session_id);
+        return true;
+      }
+      if (warn) toast.error(`Chưa lưu được thống kê chuyến đi: ${supabaseErrorMessage(error)}`);
+      else console.warn('Chưa đồng bộ được checkpoint phiên vi vu.', error);
+    } catch (error) {
+      if (warn) toast.error(`Chưa lưu được thống kê chuyến đi: ${error.message}`);
+      else console.warn('Không đồng bộ được checkpoint phiên vi vu.', error);
+      return false;
+    }
+    return false;
+  }
+
+  async function flushPendingSessions() {
+    const keys = [];
+    try {
+      for (let index = 0; index < localStorage.length; index += 1) {
+        const key = localStorage.key(index);
+        if (key?.startsWith(pendingSessionPrefix)) keys.push(key);
+      }
+    } catch (error) {
+      console.warn('Không duyệt được checkpoint phiên vi vu.', error);
+      return false;
+    }
+    const rows = keys
+      .map(readPendingSession)
+      .filter(row => row?.finished && row.session_id !== session?.id);
+    const results = await Promise.all(rows.map(({ finished, ...row }) =>
+      persistRow(row, { warn: false })));
+    return results.every(Boolean);
+  }
+
   async function connectLobbyInternal() {
     realtimeErrorShown = false;
     if (!supabaseConfig.url || !supabaseConfig.key) {
@@ -243,6 +404,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
         storageKey: 'vivu-online-presence'
       })
     );
+    void flushPendingSessions();
     channel = client.channel(channelTopic, {
       config: {
         presence: { key: lobbyId },
@@ -302,6 +464,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
         if (status !== 'SUBSCRIBED') return;
         realtimeReady = true;
         realtimeErrorShown = false;
+        void flushPendingSessions();
         if (session) {
           try {
             await channel.track({
@@ -358,23 +521,6 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     return false;
   }
 
-  async function persist(snapshot) {
-    if (!client || !session) return true;
-    const { error } = await client.from('tour_sessions').insert({
-      session_id: session.id,
-      is_anonymous: session.anonymous,
-      mode: session.mode,
-      duration_seconds: Math.min(86400, Math.round(snapshot.seconds)),
-      distance_meters: Math.min(2000000, Math.round(snapshot.distanceMeters)),
-      started_at: session.startedAt
-    });
-    if (error) {
-      toast.error(`Chưa lưu được thống kê chuyến đi: ${supabaseErrorMessage(error)}`);
-      return false;
-    }
-    return true;
-  }
-
   async function join({ name, anonymous, mode, position, yaw }) {
     if (session) await leaveInternal({ persist: true, announce: false });
     const id = crypto.randomUUID();
@@ -391,6 +537,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     lastUpdate = 0;
     metrics.reset(session.position, 0);
     localActor = actorFor(mode, session.name);
+    showActorLabel(localActor, labelsVisible);
     localActor.position.copy(position);
     localActor.rotation.y = yaw + Math.PI;
     localActor.visible = perspective === 'third';
@@ -398,8 +545,9 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     scene.add(localActor);
     spawnEffect(localActor);
     onMetrics({ seconds: 0, distanceMeters: 0 });
-    onRoster(1);
-    toast.system(`${session.name} đã đặt chân đến quê Bác.`, { tone: 'success' });
+    emitRoster(true);
+    checkpoint();
+    toast.system(`Chào mừng ${session.name} đến với Làng Sen Quê Bác.`, { tone: 'success' });
     onFrame();
     await connectLobby();
     await trackCurrentSession();
@@ -409,16 +557,18 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
   async function leaveInternal({ persist: save = true, announce = true } = {}) {
     if (!session) return;
     const snapshot = metrics.snapshot(activeSeconds * 1000);
-    const displayName = session.name;
-    if (save) await persist(snapshot);
-    if (announce) toast.system(`Tạm biệt ${displayName} và xin hẹn gặp lại!`);
-    await sendSystemNotice('leave');
-    if (realtimeCanPush()) {
-      try {
-        await channel.untrack();
-      } catch (error) {
-        console.warn('Không gỡ được presence của khách.', error);
-      }
+    const leaving = {
+      ...session,
+      position: session.position.clone()
+    };
+    const row = sessionRow(leaving, snapshot);
+    writePendingSession(row, true);
+    if (announce) toast.system(`Tạm biệt ${leaving.name} và xin hẹn gặp lại!`);
+    const notice = sendSystemNotice('leave', leaving);
+    if (save) {
+      const savePromise = persistRow(row);
+      finalizations.add(savePromise);
+      void savePromise.finally(() => finalizations.delete(savePromise));
     }
     if (localActor) disposeObject(localActor);
     localActor = null;
@@ -427,7 +577,13 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     activeSeconds = 0;
     announced.clear();
     onFrame();
-    onRoster(0);
+    emitRoster(true);
+    try {
+      await notice;
+      if (realtimeCanPush()) await channel.untrack();
+    } catch (error) {
+      console.warn('Không gỡ được trạng thái phòng vi vu.', error);
+    }
   }
 
   async function setMode(mode, position, yaw) {
@@ -437,6 +593,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     session.yaw = yaw;
     if (localActor) disposeObject(localActor);
     localActor = actorFor(mode, session.name);
+    showActorLabel(localActor, labelsVisible);
     localActor.position.copy(position);
     localActor.rotation.y = yaw + Math.PI;
     localActor.visible = perspective === 'third';
@@ -446,6 +603,8 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     if (realtimeCanPush()) {
       await trackCurrentSession();
     }
+    checkpoint();
+    emitRoster(true);
     onFrame();
   }
 
@@ -455,12 +614,14 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     session.anonymous = Boolean(anonymous);
     if (localActor) disposeObject(localActor);
     localActor = actorFor(session.mode, session.name);
+    showActorLabel(localActor, labelsVisible);
     localActor.position.copy(session.position);
     localActor.rotation.y = session.yaw + Math.PI;
     localActor.visible = perspective === 'third';
     localActor.userData.name = session.name;
     scene.add(localActor);
     if (realtimeCanPush()) await trackCurrentSession();
+    emitRoster(true);
     onFrame();
   }
 
@@ -524,6 +685,8 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     if (now - lastUpdate >= 1000) {
       lastUpdate = now;
       onMetrics(snapshot);
+      checkpoint();
+      emitRoster(true);
     }
     onFrame();
   }
@@ -534,6 +697,13 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     onFrame();
   }
 
+  function setLabelsVisible(visible) {
+    labelsVisible = Boolean(visible);
+    showActorLabel(localActor, labelsVisible);
+    for (const actor of actors.values()) showActorLabel(actor, labelsVisible);
+    onFrame();
+  }
+
   return {
     join: input => runTourOperation(() => join(input)),
     leave: options => runTourOperation(() => leaveInternal(options)),
@@ -541,7 +711,9 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     setMode: (mode, position, yaw) => runTourOperation(() => setMode(mode, position, yaw)),
     setIdentity: (name, anonymous) => runTourOperation(() => setIdentity(name, anonymous)),
     setPerspective,
+    setLabelsVisible,
     connectLobby,
+    checkpoint,
     teleport(position) {
       if (!session) return;
       session.position.copy(position);
@@ -562,6 +734,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     async dispose() {
       disposed = true;
       await runTourOperation(() => leaveInternal({ persist: true, announce: false }));
+      await Promise.allSettled([...finalizations]);
       if (channel) {
         await client?.removeChannel(channel);
         channel = null;

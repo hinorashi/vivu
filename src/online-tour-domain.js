@@ -46,6 +46,23 @@ export function formatTourDuration(seconds) {
     : `${remaining} giây`;
 }
 
+export function distanceBetweenPositions(from, to) {
+  const firstValues = ['x', 'y', 'z'].map(key => from?.[key]);
+  const secondValues = ['x', 'y', 'z'].map(key => to?.[key]);
+  const valuesValid = [...firstValues, ...secondValues]
+    .every(value => value !== null && value !== '' && Number.isFinite(Number(value)));
+  if (!valuesValid) {
+    throw new TypeError('Vị trí người vi vu không hợp lệ.');
+  }
+  const first = firstValues.map(Number);
+  const second = secondValues.map(Number);
+  return Math.hypot(
+    second[0] - first[0],
+    second[1] - first[1],
+    second[2] - first[2]
+  );
+}
+
 export function createTourMetrics(startedAt = performance.now()) {
   let start = startedAt;
   let elapsed = 0;

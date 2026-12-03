@@ -42,6 +42,44 @@ export function renderVisitCounter(root, stats) {
   );
 }
 
+export function setupVisitCounter(root, toggle, mobileQuery, autoCloseDelay) {
+  let closeTimer;
+
+  function close() {
+    clearTimeout(closeTimer);
+    root.dataset.open = 'false';
+    toggle.setAttribute('aria-expanded', 'false');
+  }
+
+  function open() {
+    if (!mobileQuery.matches) return;
+    root.dataset.open = 'true';
+    toggle.setAttribute('aria-expanded', 'true');
+    clearTimeout(closeTimer);
+    closeTimer = setTimeout(close, autoCloseDelay);
+  }
+
+  toggle.addEventListener('click', () => {
+    if (root.dataset.open === 'true') close();
+    else open();
+  });
+  document.addEventListener('pointerdown', event => {
+    if (event.target === toggle || toggle.contains(event.target) || root.contains(event.target)) return;
+    close();
+  });
+  document.addEventListener('focusin', event => {
+    if (event.target === toggle || toggle.contains(event.target) || root.contains(event.target)) return;
+    close();
+  });
+  document.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || root.dataset.open !== 'true') return;
+    close();
+    toggle.focus();
+  });
+  mobileQuery.addEventListener('change', close);
+  close();
+}
+
 export async function trackVisitCounter(root) {
   if (!config.url || !config.key) {
     root.dataset.state = 'unavailable';

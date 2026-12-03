@@ -35,7 +35,7 @@
         <div class="change-group">
           <h3>Added</h3>
           <ul>
-            <li class="change-highlight">Thêm chế độ vi vu online cùng nhau: bấm Đi bộ hoặc Bay là vào ngay, nhìn bằng góc thứ nhất/thứ ba, gặp nhân vật khác, xem bảng tên và ghim góp ý lúc di chuyển.<span class="change-highlight__icon" role="img" aria-label="Tính năng nổi bật" title="Tính năng nổi bật">✦</span></li>
+            <li class="change-highlight">Thêm chế độ vi vu online cùng nhau: bấm Đi bộ hoặc Bay là vào ngay, nhìn bằng góc thứ ba theo mặc định, gặp nhân vật khác, mở danh sách và khoảng cách tới từng người, đồng thời ghim góp ý lúc di chuyển.<span class="change-highlight__icon" role="img" aria-label="Tính năng nổi bật" title="Tính năng nổi bật">✦</span></li>
             <li>Thêm thông báo hệ thống ở giữa cạnh trên khi khách đặt chân đến hoặc rời Làng Sen; tab vẫn ở Toàn cảnh cũng nhận được thông báo.</li>
             <li>Thêm hồ sơ Vi Vu để đổi tên hiển thị, bí danh và lựa chọn mặc định vi vu ẩn danh; không yêu cầu đăng nhập để tham quan.</li>
             <li>Thêm thống kê thời gian, quãng đường và số phiên đi bộ/bay trong bảng quản trị.</li>
@@ -46,20 +46,25 @@
           <ul>
             <li>Bấm Đi bộ hoặc Bay chuyển chế độ ngay, dùng tên provider, tên hồ sơ hoặc bí danh hiện có thay vì mở hộp nhập vai.</li>
             <li>Đổi tên hiển thị hoặc bí danh trong hồ sơ sẽ cập nhật toàn bộ góp ý và bình luận cũ, đồng thời cập nhật actor đang online.</li>
+            <li>Dev và production cùng dùng schema Supabase <code>vivu</code>; bảng góp ý/bình luận chỉ lưu <code>author_id</code>, còn tên, email và bí danh luôn lấy từ hồ sơ hiện tại.</li>
+            <li>Khi mình vừa vi vu được chào mừng riêng; các khách khác nhận thông báo đã đặt chân đến Làng Sen. Khi rời đi, cả hai phía nhận cùng lời tạm biệt.</li>
             <li>Nhân vật chỉ đánh tay/chân khi thật sự di chuyển; khi đứng yên giữ tư thế nghỉ.</li>
-            <li>Cho phép ghim góp ý trong lúc đang đi bộ hoặc bay mà không buộc quay về Toàn cảnh.</li>
+            <li>Mở ghim, thread góp ý hoặc chi tiết địa điểm trong lúc đi bộ/bay không làm rời phiên vi vu; nút Ẩn toàn bộ nhãn cũng áp dụng cho bảng tên người tham gia.</li>
+            <li>Trên điện thoại, thống kê lượt truy cập gọn thành nút tròn bên trái cụm điều hướng; bấm để xem, bảng tự đóng khi chạm chỗ khác hoặc sau thời gian cấu hình trong môi trường.</li>
+            <li>Bỏ nhãn đầu trang không còn dùng, làm nổi bật nút Góp ý và giữ chữ rõ ràng trên điện thoại; liên kết phiên bản hiện có dạng nút dễ nhận biết hơn.</li>
           </ul>
         </div>
         <div class="change-group">
           <h3>Fixed</h3>
           <ul>
             <li>Sửa thao tác đổi Đi bộ/Bay hoặc nhấn rời nhiều lần có thể chạy chồng, gây lỗi đồng bộ Presence hoặc ghi lặp phiên thống kê.</li>
+            <li>Đóng phiên vi vu an toàn khi có lỗi hoặc thoát trang đột ngột, giữ checkpoint thời gian/quãng đường để đồng bộ lại mà không ghi trùng thống kê.</li>
           </ul>
         </div>
         <div class="change-group change-group--security">
           <h3>Security</h3>
           <ul>
-            <li>Tên hiển thị công khai được đọc qua RPC giới hạn chỉ trả tên và bí danh; bảng hồ sơ vẫn bị RLS bảo vệ và dữ liệu thống kê Realtime không lưu tọa độ hay đường đi.</li>
+            <li>Tên, email và bí danh công khai được đọc qua RPC giới hạn tối đa 500 tác giả/lần; email chỉ trả cho chính chủ, admin hoặc tác giả nội dung công khai không ẩn danh. Bảng hồ sơ vẫn bị RLS bảo vệ và dữ liệu thống kê Realtime không lưu tọa độ hay đường đi.</li>
           </ul>
         </div>
       </section>

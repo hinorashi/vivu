@@ -86,20 +86,21 @@ test('flags local spam and gibberish signals without blocking normal Vietnamese'
 test('public author labels show email but keep anonymous identity private', () => {
   assert.equal(publicAuthorName({
     is_anonymous: false,
-    author_name: 'Người tham quan',
-    author_email: 'reader@example.com',
-    author: { display_name: 'Tên hiện tại' }
+    author: {
+      display_name: 'Tên hiện tại',
+      email: 'reader@example.com'
+    }
   }), 'Tên hiện tại (reader@example.com)');
   assert.equal(publicAuthorName({
     is_anonymous: true,
-    anonymous_name: 'Bí danh 1',
-    author_name: 'Tên thật',
-    author_email: 'real@example.com',
-    author: { display_name: 'Tên thật', anonymous_name: 'Bí danh mới' }
+    author: {
+      display_name: 'Tên thật',
+      anonymous_name: 'Bí danh mới',
+      email: 'real@example.com'
+    }
   }), 'Bí danh mới (ẩn danh)');
   assert.equal(publicAuthorName({
     is_anonymous: true,
-    anonymous_name: 'Bí danh cũ',
     author: { display_name: 'Tên thật', anonymous_name: null }
   }), 'Người dùng ẩn danh');
   assert.equal(publicAuthorName({ is_anonymous: true }), 'Người dùng ẩn danh');

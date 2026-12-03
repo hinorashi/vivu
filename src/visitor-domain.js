@@ -30,6 +30,15 @@ export function formatVisitCount(value) {
   return countFormatter.format(count(value));
 }
 
+export function visitCounterAutoCloseDelay(rawSeconds) {
+  if (rawSeconds === undefined || rawSeconds === null || String(rawSeconds).trim() === '') return 3000;
+  const seconds = Number(rawSeconds);
+  if (!Number.isFinite(seconds) || seconds <= 0) {
+    throw new Error('VITE_VISIT_COUNTER_AUTO_CLOSE_SECONDS phải là số giây lớn hơn 0.');
+  }
+  return seconds * 1000;
+}
+
 function decimal(value, label) {
   const parsed = Number(value ?? 0);
   if (!Number.isFinite(parsed) || parsed < 0) {

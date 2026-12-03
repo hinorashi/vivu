@@ -30,8 +30,7 @@
     </svg>
     <header>
       <div class="brand"><img src="./lotus.svg" width="38" height="38" alt=""><b>Vi Vu</b></div>
-      <span class="collection">TẬP BẢN ĐỒ DI SẢN</span>
-      <button id="feedback-general-link" class="ui-button ui-button--ghost feedback-nav" type="button" hidden>
+      <button id="feedback-general-link" class="ui-button ui-button--primary feedback-nav" type="button" hidden>
         <svg aria-hidden="true"><use href="#feedback-icon"/></svg><span>Góp ý</span>
       </button>
       <a id="header-admin-link" class="ui-button ui-button--ghost feedback-nav" href="./admin.html" aria-label="Mở trang quản trị" hidden>
@@ -112,11 +111,17 @@
           </button>
           <div id="tour-session-status" class="tour-session-status" hidden>
             <span id="tour-session-metrics">0 giây · 0 m</span>
-            <span id="tour-online-count" aria-live="polite">1 người đang vi vu</span>
+            <details id="tour-roster" class="tour-roster">
+              <summary id="tour-online-count" aria-live="polite">Bạn đang vi vu một mình</summary>
+              <ol id="tour-roster-list" aria-label="Danh sách người đang vi vu"></ol>
+            </details>
             <button id="tour-leave" class="ui-button ui-button--ghost ui-button--small" type="button">Rời đi</button>
           </div>
         </div>
         <div class="control-dock">
+          <button id="visit-counter-toggle" class="ui-button ui-button--secondary ui-button--icon visit-counter-toggle" type="button" aria-label="Xem lượt truy cập" aria-controls="visit-counter" aria-expanded="false">
+            <svg aria-hidden="true"><use href="#eye-icon"/></svg>
+          </button>
           <nav aria-label="Chế độ tham quan">
             <button data-view="overview" aria-pressed="true"><svg><use href="#map-icon"/></svg>Toàn cảnh</button>
             <button data-view="walk" aria-pressed="false"><svg><use href="#walk-icon"/></svg>Đi bộ</button>
@@ -141,7 +146,7 @@
       <aside id="feedback-panel" class="feedback-panel" aria-label="Góp ý Vi Vu" hidden></aside>
     </main>
     <footer>
-      <a class="ui-button ui-button--ghost ui-button--small version-link" href="./changelog.html">
+      <a class="ui-button ui-button--secondary ui-button--small version-link" href="./changelog.html" aria-label="Xem nhật ký thay đổi của phiên bản hiện tại">
         <svg aria-hidden="true"><use href="#info-icon"/></svg><span>Phiên bản hiện tại: <b data-app-version>0.3.0</b></span>
       </a>
       <div class="coordinate-tools">

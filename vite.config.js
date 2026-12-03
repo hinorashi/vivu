@@ -20,10 +20,7 @@ export default defineConfig(({ mode }) => {
   const key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
     || fileEnv.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
     || '';
-  const expectedSchema = {
-    dev: 'vivu_dev',
-    prod: 'vivu_prod'
-  }[mode];
+  const expectedSchema = ['dev', 'prod'].includes(mode) ? 'vivu' : undefined;
   const resolvedProfile = profile || (mode === 'dev' ? 'dev' : '');
   const resolvedSchema = schema || expectedSchema;
 

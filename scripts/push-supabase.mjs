@@ -6,8 +6,8 @@ const args = process.argv.slice(2);
 const envIndex = args.indexOf('--env');
 const profile = (envIndex >= 0 ? args[envIndex + 1] : '').trim();
 const schemas = {
-  dev: 'vivu_dev',
-  prod: 'vivu_prod'
+  dev: 'vivu',
+  prod: 'vivu'
 };
 
 if (!schemas[profile]) {

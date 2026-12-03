@@ -15,19 +15,19 @@ test('sorts tables from parent to child', () => {
     ['comments', 'profiles', 'feedback'],
     [
       {
-        schema: 'vivu_prod',
+        schema: 'vivu',
         table: 'feedback',
-        referencedSchema: 'vivu_prod',
+        referencedSchema: 'vivu',
         referencedTable: 'profiles'
       },
       {
-        schema: 'vivu_prod',
+        schema: 'vivu',
         table: 'comments',
-        referencedSchema: 'vivu_prod',
+        referencedSchema: 'vivu',
         referencedTable: 'feedback'
       }
     ],
-    'vivu_prod'
+    'vivu'
   );
 
   assert.deepEqual(order, ['profiles', 'feedback', 'comments']);
@@ -40,19 +40,19 @@ test('rejects foreign-key cycles', () => {
         ['one', 'two'],
         [
           {
-            schema: 'vivu_prod',
+            schema: 'vivu',
             table: 'one',
-            referencedSchema: 'vivu_prod',
+            referencedSchema: 'vivu',
             referencedTable: 'two'
           },
           {
-            schema: 'vivu_prod',
+            schema: 'vivu',
             table: 'two',
-            referencedSchema: 'vivu_prod',
+            referencedSchema: 'vivu',
             referencedTable: 'one'
           }
         ],
-        'vivu_prod'
+        'vivu'
       ),
     /vòng phụ thuộc/
   );
@@ -92,7 +92,7 @@ test('propagates user mappings through profile foreign keys', () => {
       tables: ['profiles', 'feedback'],
       foreignKeys: [
         {
-          schema: 'vivu_prod',
+          schema: 'vivu',
           table: 'profiles',
           columns: ['id'],
           referencedSchema: 'auth',
@@ -100,16 +100,16 @@ test('propagates user mappings through profile foreign keys', () => {
           referencedColumns: ['id']
         },
         {
-          schema: 'vivu_prod',
+          schema: 'vivu',
           table: 'feedback',
           columns: ['author_id'],
-          referencedSchema: 'vivu_prod',
+          referencedSchema: 'vivu',
           referencedTable: 'profiles',
           referencedColumns: ['id']
         }
       ]
     },
-    'vivu_prod'
+    'vivu'
   );
 
   assert.deepEqual([...columns.get('profiles')], ['id']);
@@ -120,12 +120,12 @@ test('allows copying between different schemas in the same database', () => {
   assert.doesNotThrow(() =>
     validateTransferTargets(
       {
-        schema: 'vivu_prod',
+        schema: 'source',
         url: 'https://shared.supabase.co',
         databaseUrl: 'postgresql://shared/database'
       },
       {
-        schema: 'vivu_dev',
+        schema: 'target',
         url: 'https://shared.supabase.co',
         databaseUrl: 'postgresql://shared/database'
       }
@@ -138,12 +138,12 @@ test('rejects copying a schema onto itself', () => {
     () =>
       validateTransferTargets(
         {
-          schema: 'vivu_dev',
+          schema: 'vivu',
           url: 'https://shared.supabase.co',
           databaseUrl: 'postgresql://shared/database'
         },
         {
-          schema: 'vivu_dev',
+          schema: 'vivu',
           url: 'https://shared.supabase.co',
           databaseUrl: 'postgresql://shared/database'
         }

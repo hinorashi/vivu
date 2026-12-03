@@ -5,7 +5,8 @@ import {
   normalizeTourSeries,
   normalizeTourStats,
   normalizeVisitSeries,
-  normalizeVisitStats
+  normalizeVisitStats,
+  visitCounterAutoCloseDelay
 } from '../src/visitor-domain.js';
 
 test('visit counters preserve bigint totals and normalize RPC rows', () => {
@@ -56,4 +57,11 @@ test('visit series sorts days and rejects negative counts', () => {
     () => normalizeVisitStats({ today_visits: -1, total_visits: 0, unique_visitors: 0 }),
     /không thể âm/
   );
+});
+
+test('visit counter auto-close delay validates configurable seconds', () => {
+  assert.equal(visitCounterAutoCloseDelay(), 3000);
+  assert.equal(visitCounterAutoCloseDelay('1.5'), 1500);
+  assert.throws(() => visitCounterAutoCloseDelay('0'), /lớn hơn 0/);
+  assert.throws(() => visitCounterAutoCloseDelay('sớm'), /lớn hơn 0/);
 });

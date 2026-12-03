@@ -16,9 +16,11 @@ import { createPlaceGraph } from './place-graph.js';
 import { groupReferences, referenceItem } from './reference-links.js';
 import { createFeedbackMap } from './feedback-map.js';
 import { toast } from './toast.js';
-import { trackVisitCounter } from './visitor-counter.js';
+import { setupVisitCounter, trackVisitCounter } from './visitor-counter.js';
+import { visitCounterAutoCloseDelay } from './visitor-domain.js';
 import {
   createLatestOperation,
+  distanceBetweenPositions,
   formatTourDistance,
   formatTourDuration,
   normalizeTravelerName
@@ -80,6 +82,12 @@ about.addEventListener('click',event=>{
 const clamp = T.MathUtils.clamp;
 const overviewIdleDelay = overviewAutoRotateDelay(import.meta.env.VITE_OVERVIEW_AUTO_ROTATE_IDLE_SECONDS);
 const overviewIdleDelaySeconds = overviewIdleDelay / 1000;
+setupVisitCounter(
+  $('#visit-counter'),
+  $('#visit-counter-toggle'),
+  mobileLayout,
+  visitCounterAutoCloseDelay(import.meta.env.VITE_VISIT_COUNTER_AUTO_CLOSE_SECONDS)
+);
 // Resume on the following frame so the renderer gets a paint between expensive batches.
 const yieldFrame = () => new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)));
 
@@ -167,6 +175,9 @@ async function start() {
   const speedButton = $('#move-speed'), reticle = $('#reticle');
   const perspectiveButton = $('#camera-perspective');
   const tourStatus = $('#tour-session-status');
+  const tourRoster = $('#tour-roster');
+  const tourRosterSummary = $('#tour-online-count');
+  const tourRosterList = $('#tour-roster-list');
   const hints = {
     overview: touch ? 'Vuốt để xoay · Chụm để thu phóng' : 'WASD / ↑↓←→ di chuyển · Kéo xoay · Cuộn thu phóng · Q/E đổi điểm · R ngẫu nhiên',
     walk: touch ? 'Tự vi vu · Chạm điểm đến · Vuốt để nhìn · Dùng phím mũi tên' : 'Click điểm đến để Tự vi vu · Kéo trái để nhìn · WASD đi · Shift chạy',
@@ -174,7 +185,7 @@ async function start() {
   };
   let mode = 'overview', selected = initialStop, drag = null, dirty = true;
   let sprint = false, autoTarget = null, mouseLook = false;
-  let cameraPerspective = 'first', onlineTour = null, onlineTourModule = null;
+  let cameraPerspective = 'third', onlineTour = null, onlineTourModule = null;
   let tourIdentity = {
     signedIn: false,
     displayName: '',
@@ -185,6 +196,7 @@ async function start() {
   const traveler = new T.Vector3();
   let autoRotateEnabled = true, autoRotating = false, lastOverviewInteraction = performance.now();
   let pointerWasLocked = false, pointerUnlockedAt = 0;
+  let recoveringTour = false;
   const raycaster = new T.Raycaster(), pointer = new T.Vector2();
   const groundPlane = new T.Plane(new T.Vector3(0, 1, 0), 0);
   const floatingMarker = new T.Group();
@@ -353,6 +365,7 @@ async function start() {
     $('#markers').hidden=!labelsVisible||wide||mode!=='overview';
     $('#road-labels').hidden=!labelsVisible||!wide;
     feedback.setVisible(labelsVisible&&!wide);
+    onlineTour?.setLabelsVisible(labelsVisible);
     labelsButton.setAttribute('aria-pressed',String(labelsVisible));
     labelsButton.querySelector('span').textContent=labelsVisible?'Ẩn toàn bộ nhãn':'Hiện toàn bộ nhãn';
     labelsButton.title=labelsVisible
@@ -453,7 +466,7 @@ async function start() {
     if(wide) void requestModeSafely('overview');
     selected = i;
     showSelection();
-    if (fromList && stops[i].photoUrl && mode !== 'walk') {
+    if (fromList && stops[i].photoUrl && mode === 'overview') {
       void requestModeSafely('walk');
       return;
     }
@@ -471,10 +484,7 @@ async function start() {
       return;
     }
     if (item.scope !== 'location') return;
-    if (mode !== 'overview') {
-      if (onlineTour?.active) void onlineTour.leave();
-      setMode('overview');
-    }
+    if (mode !== 'overview') return;
     wideState(false);
     const [x, z] = project([item.longitude, item.latitude]);
     orbit.target.set(x, 0, z);
@@ -530,10 +540,33 @@ async function start() {
   function tourActorPosition() {
     return traveler;
   }
-  function updateTourRoster(count) {
-    $('#tour-online-count').textContent = count > 1
-      ? `${count} người đang vi vu`
+  function updateTourRoster(participants) {
+    const self = participants.find(participant => participant.self);
+    tourRosterSummary.textContent = participants.length > 1
+      ? `${participants.length} người đang vi vu`
       : 'Bạn đang vi vu một mình';
+    tourRosterList.replaceChildren();
+    for (const participant of participants) {
+      const item = document.createElement('li');
+      const name = document.createElement('strong');
+      const detail = document.createElement('span');
+      name.textContent = participant.name;
+      if (participant.self) {
+        detail.textContent = `Bạn · ${participant.mode === 'fly' ? 'đang bay' : 'đang đi bộ'}`;
+      } else {
+        const distance = self
+          ? distanceBetweenPositions(self.position, participant.position)
+          : distanceBetweenPositions(traveler, participant.position);
+        detail.textContent = `${participant.mode === 'fly' ? 'Đang bay' : 'Đang đi bộ'} · cách ${formatTourDistance(distance)}`;
+      }
+      item.append(name, detail);
+      tourRosterList.append(item);
+    }
+    if (!participants.length) {
+      const empty = document.createElement('li');
+      empty.textContent = 'Chưa có ai trong phòng vi vu.';
+      tourRosterList.append(empty);
+    }
   }
   async function ensureOnlineTour() {
     onlineTourModule ??= await import('./online-tour.js');
@@ -550,6 +583,7 @@ async function start() {
         onRoster: updateTourRoster
       });
       onlineTour.setPerspective(cameraPerspective);
+      onlineTour.setLabelsVisible(labelsVisible);
     }
     return onlineTour;
   }
@@ -706,13 +740,14 @@ async function start() {
     syncSpeedButton();
     syncPerspectiveButton();
     tourStatus.hidden = !onlineTour?.active || mode === 'overview';
+    if (mode === 'overview') tourRoster.open = false;
     updateHint();
     syncOverlayLabels();
   }
   async function requestMode(nextMode) {
     if (nextMode === 'overview') {
-      if (onlineTour?.active) await onlineTour.leave();
       setMode('overview');
+      if (onlineTour?.active) await onlineTour.leave();
       return;
     }
     if (!onlineTour?.active) {
@@ -735,10 +770,24 @@ async function start() {
   const requestModeSafely = createLatestOperation(requestMode, {
     intervalMs: 500,
     onError(error) {
-      console.error('Không đổi được chế độ vi vu.', error);
-      toast.error(`Chưa chuyển được chế độ vi vu: ${error.message}`);
+      void recoverTour(error);
     }
   });
+  async function recoverTour(error) {
+    if (recoveringTour) return;
+    recoveringTour = true;
+    console.error('Không hoàn tất thao tác vi vu.', error);
+    feedback.cancelPick();
+    setMode('overview');
+    try {
+      if (onlineTour?.active) await onlineTour.leave();
+    } catch (leaveError) {
+      console.warn('Không đóng được phiên vi vu sau lỗi.', leaveError);
+    } finally {
+      toast.error('Đã đóng phiên vi vu an toàn. Thông tin chuyến đi sẽ được đồng bộ lại khi mạng ổn định.');
+      recoveringTour = false;
+    }
+  }
   viewButtons.forEach(b => b.onclick = () => {
     feedback.cancelPick();
     if (mode !== b.dataset.view || mode === 'overview') void requestModeSafely(b.dataset.view);
@@ -754,8 +803,24 @@ async function start() {
   };
   $('#tour-leave').onclick = () => void requestModeSafely('overview');
   window.addEventListener('pagehide', () => {
-    if (onlineTour?.active) void onlineTour.dispose();
-  }, { once: true });
+    if (!onlineTour?.active) return;
+    onlineTour.checkpoint();
+    setMode('overview');
+    void onlineTour.leave({ announce: false });
+  });
+  window.addEventListener('pageshow', event => {
+    if (!event.persisted || mode === 'overview') return;
+    setMode('overview');
+    void onlineTour?.leave({ announce: false });
+  });
+  window.addEventListener('error', event => {
+    if (!onlineTour?.active || !event.error) return;
+    void recoverTour(event.error);
+  });
+  window.addEventListener('unhandledrejection', event => {
+    if (!onlineTour?.active) return;
+    void recoverTour(event.reason instanceof Error ? event.reason : new Error(String(event.reason)));
+  });
   canvas.addEventListener('pointerdown', e => {
     if (orbit.enabled || feedback.isPicking()) return;
     if (e.button === 2) {

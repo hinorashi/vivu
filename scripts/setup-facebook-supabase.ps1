@@ -10,7 +10,7 @@ $ErrorActionPreference = 'Stop'
 $repoRoot = (Resolve-Path (Join-Path $PSScriptRoot '..')).Path
 $migrationsPath = Join-Path $repoRoot 'supabase\migrations'
 $envPath = Join-Path $repoRoot ".env.$Environment"
-$schemaName = if ($Environment -eq 'prod') { 'vivu_prod' } else { 'vivu_dev' }
+$schemaName = 'vivu'
 $totalStages = 8
 
 function Show-Stage {

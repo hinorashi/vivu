@@ -8,12 +8,12 @@ Production và development dùng hai Supabase project độc lập:
 
 | Môi trường | Supabase project | Schema Data API | File cấu hình |
 |---|---|---|---|
-| Development | `vivu-dev` | `vivu_dev` | `.env.dev` |
-| Production | `vivu-prod` | `vivu_prod` | `.env.prod` |
+| Development | `vivu-dev` | `vivu` | `.env.dev` |
+| Production | `vivu-prod` | `vivu` | `.env.prod` |
 
-Hai schema trong cùng project không cách ly `auth.users`, OAuth, session, Storage, rate limit hay cấu hình Auth. Vì vậy schema khác nhau chỉ phù hợp như lớp tổ chức SQL; môi trường production nên có project riêng.
+Cả hai project dùng cùng tên schema `vivu` để migration và lệnh vận hành giống nhau. Việc cách ly môi trường nằm ở project Supabase riêng, không nằm ở tên schema.
 
-Không expose `public`, `vivu_dev` hoặc schema còn lại trên nhầm project. Trigger và function nội bộ vẫn có thể nằm trong `public`.
+Không expose `public`, chỉ expose `vivu` trên cả hai project.
 
 ## 1. Chọn cách tạo project Supabase
 
@@ -25,7 +25,7 @@ Dùng khi tạo cặp dev/prod chuẩn, đặc biệt khi production đã có d�
 2. Chọn cùng phiên bản PostgreSQL/region phù hợp, rồi đặt mật khẩu database riêng cho từng project.
 3. Cấu hình từng project độc lập theo phần [Supabase project](#2-cấu-hình-supabase-project).
 4. Sao chép `.env.dev.example` thành `.env.dev` và `.env.prod.example` thành `.env.prod`.
-5. Điền đúng Project URL và Publishable Key tương ứng; giữ `VITE_SUPABASE_SCHEMA` là `vivu_dev` hoặc `vivu_prod`.
+5. Điền đúng Project URL và Publishable Key tương ứng; giữ `VITE_SUPABASE_SCHEMA=vivu`.
 6. Áp migration:
 
    ```powershell
@@ -84,9 +84,9 @@ Nếu chưa dùng paid plan có physical backup, dùng nhánh A. Restore SQL th�
 Thực hiện riêng cho từng project:
 
 1. **Data API → Exposed schemas**
-   - dev: chỉ `vivu_dev`
-   - production: chỉ `vivu_prod`
-   - không expose `private` hoặc schema của môi trường còn lại
+   - dev: chỉ `vivu`
+   - production: chỉ `vivu`
+   - không expose `public` hoặc `private`
 2. **Authentication → URL Configuration**
    - production Site URL: `https://hinorashi.github.io/vivu/`
    - production Redirect URLs chỉ gồm URL HTTPS thật:
@@ -126,7 +126,7 @@ Thực hiện riêng cho từng project:
    ```
 
 Secret chỉ tồn tại trong terminal hiện tại. `admin:grant:*` yêu cầu đúng profile/schema và không nên dùng production secret cho tác vụ dev.
-Migration môi trường phải cấp `USAGE` trên `vivu_dev`/`vivu_prod` và quyền quản lý tối thiểu trên bảng `admins` cho `service_role`. Nếu lệnh trả `42501 permission denied for schema`, áp migration mới nhất đúng profile trước khi chạy lại.
+Migration môi trường phải cấp `USAGE` trên `vivu` và quyền quản lý tối thiểu trên bảng `admins` cho `service_role`. Nếu lệnh trả `42501 permission denied for schema`, áp migration mới nhất đúng profile trước khi chạy lại.
 
 ### Kiểm tra Vi vu online sau migration
 
@@ -209,8 +209,8 @@ Publishable key và Project URL là dữ liệu công khai nhưng vẫn phụ th
 
 ## 6. Checklist trước khi bật production
 
-- [ ] Production chỉ expose `vivu_prod`.
-- [ ] Dev chỉ expose `vivu_dev`.
+- [ ] Production chỉ expose `vivu`.
+- [ ] Dev chỉ expose `vivu`.
 - [ ] Production không có Redirect URL localhost, IP LAN hoặc wildcard.
 - [ ] Hai project dùng API key và OAuth credential riêng.
 - [ ] Leaked Password Protection đã bật.

@@ -4,6 +4,7 @@ import {
   createTourMetrics,
   createLatestOperation,
   createTourOperationQueue,
+  distanceBetweenPositions,
   formatTourDistance,
   formatTourDuration,
   normalizePresencePayload,
@@ -63,6 +64,20 @@ test('tour metrics format compact Vietnamese values', () => {
   assert.equal(formatTourDistance(321), '321 m');
   assert.match(formatTourDistance(1250), /1,25 km/);
   assert.equal(formatTourDuration(75), '1 phút 15 giây');
+});
+
+test('traveler distances use the full 3D position', () => {
+  assert.equal(
+    distanceBetweenPositions(
+      { x: 1, y: 2, z: 3 },
+      { x: 4, y: 6, z: 15 }
+    ),
+    13
+  );
+  assert.throws(
+    () => distanceBetweenPositions({ x: 1, y: 2, z: 3 }, { x: null, y: 0, z: 0 }),
+    TypeError
+  );
 });
 
 test('tour operation queue makes concurrent leave requests idempotent', async () => {
