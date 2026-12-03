@@ -7,8 +7,10 @@ import {
   distanceBetweenPositions,
   formatTourDistance,
   formatTourDuration,
+  nearestTourParticipants,
   normalizePresencePayload,
-  normalizeTravelerName
+  normalizeTravelerName,
+  onlineRosterLimit
 } from '../src/online-tour-domain.js';
 
 test('traveler names trim controls and cap display length', () => {
@@ -78,6 +80,23 @@ test('traveler distances use the full 3D position', () => {
     () => distanceBetweenPositions({ x: 1, y: 2, z: 3 }, { x: null, y: 0, z: 0 }),
     TypeError
   );
+});
+
+test('online roster limits nearby travelers while keeping self visible', () => {
+  const participants = [
+    { id: 'far', self: false, position: { x: 20, y: 0, z: 0 } },
+    { id: 'self', self: true, position: { x: 0, y: 0, z: 0 } },
+    { id: 'near', self: false, position: { x: 2, y: 0, z: 0 } },
+    { id: 'middle', self: false, position: { x: 8, y: 0, z: 0 } }
+  ];
+  assert.deepEqual(
+    nearestTourParticipants(participants, participants[1].position, 3).map(item => item.id),
+    ['self', 'near', 'middle']
+  );
+  assert.equal(onlineRosterLimit(), 10);
+  assert.equal(onlineRosterLimit('5'), 5);
+  assert.throws(() => onlineRosterLimit('2.5'), /số nguyên/);
+  assert.throws(() => onlineRosterLimit('0'), /số nguyên/);
 });
 
 test('tour operation queue makes concurrent leave requests idempotent', async () => {

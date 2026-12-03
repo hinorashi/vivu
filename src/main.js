@@ -23,6 +23,8 @@ import {
   distanceBetweenPositions,
   formatTourDistance,
   formatTourDuration,
+  nearestTourParticipants,
+  onlineRosterLimit,
   normalizeTravelerName
 } from './online-tour-domain.js';
 
@@ -178,6 +180,7 @@ async function start() {
   const tourRoster = $('#tour-roster');
   const tourRosterSummary = $('#tour-online-count');
   const tourRosterList = $('#tour-roster-list');
+  const tourRosterLimit = onlineRosterLimit(import.meta.env.VITE_ONLINE_ROSTER_LIMIT);
   const hints = {
     overview: touch ? 'Vuốt để xoay · Chụm để thu phóng' : 'WASD / ↑↓←→ di chuyển · Kéo xoay · Cuộn thu phóng · Q/E đổi điểm · R ngẫu nhiên',
     walk: touch ? 'Tự vi vu · Chạm điểm đến · Vuốt để nhìn · Dùng phím mũi tên' : 'Click điểm đến để Tự vi vu · Kéo trái để nhìn · WASD đi · Shift chạy',
@@ -542,11 +545,12 @@ async function start() {
   }
   function updateTourRoster(participants) {
     const self = participants.find(participant => participant.self);
+    const visibleParticipants = nearestTourParticipants(participants, self?.position ?? traveler, tourRosterLimit);
     tourRosterSummary.textContent = participants.length > 1
       ? `${participants.length} người đang vi vu`
       : 'Bạn đang vi vu một mình';
     tourRosterList.replaceChildren();
-    for (const participant of participants) {
+    for (const participant of visibleParticipants) {
       const item = document.createElement('li');
       const name = document.createElement('strong');
       const detail = document.createElement('span');

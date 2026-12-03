@@ -63,6 +63,29 @@ export function distanceBetweenPositions(from, to) {
   );
 }
 
+export function onlineRosterLimit(rawLimit) {
+  if (rawLimit === undefined || rawLimit === null || String(rawLimit).trim() === '') return 10;
+  const limit = Number(rawLimit);
+  if (!Number.isInteger(limit) || limit <= 0) {
+    throw new Error('VITE_ONLINE_ROSTER_LIMIT phải là số nguyên lớn hơn 0.');
+  }
+  return limit;
+}
+
+export function nearestTourParticipants(participants, from, limit) {
+  const self = participants.find(participant => participant.self);
+  const closest = participants
+    .filter(participant => !participant.self)
+    .map(participant => ({
+      participant,
+      distance: distanceBetweenPositions(from, participant.position)
+    }))
+    .sort((first, second) => first.distance - second.distance)
+    .slice(0, Math.max(0, limit - (self ? 1 : 0)))
+    .map(entry => entry.participant);
+  return self ? [self, ...closest] : closest.slice(0, limit);
+}
+
 export function createTourMetrics(startedAt = performance.now()) {
   let start = startedAt;
   let elapsed = 0;

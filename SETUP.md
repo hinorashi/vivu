@@ -25,7 +25,7 @@ Dùng khi tạo cặp dev/prod chuẩn, đặc biệt khi production đã có d�
 2. Chọn cùng phiên bản PostgreSQL/region phù hợp, rồi đặt mật khẩu database riêng cho từng project.
 3. Cấu hình từng project độc lập theo phần [Supabase project](#2-cấu-hình-supabase-project).
 4. Sao chép `.env.dev.example` thành `.env.dev` và `.env.prod.example` thành `.env.prod`.
-5. Điền đúng Project URL và Publishable Key tương ứng; giữ `VITE_SUPABASE_SCHEMA=vivu`.
+5. Điền đúng Project URL và Publishable Key tương ứng; giữ `VITE_SUPABASE_SCHEMA=vivu`. Có thể chỉnh `VITE_ONLINE_ROSTER_LIMIT` để giới hạn số người hiển thị trong popup vi vu (mặc định `10`).
 6. Áp migration:
 
    ```powershell
