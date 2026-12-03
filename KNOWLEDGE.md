@@ -150,3 +150,134 @@ Quy ước tương tác:
 3. Với thay đổi schema/RLS, kiểm tra migration theo cả `public`, `vivu_dev`, `vivu_prod`; chạy dry-run/push đúng profile trước khi test live.
 4. Với chế độ tự duyệt, kiểm tra cả hai chiều trên dev/prod: tắt → feedback/comment mới vào `pending`; bật → nội dung bình thường vào `approved`, nội dung bị gắn cờ vào `pending`; xác nhận bản ghi cũ không đổi và user không thể insert trực tiếp `approved`.
 5. Với thay đổi bản đồ/panel, kiểm tra browser ở desktop và mobile: login, pending riêng, approved, resolved, anonymous, click ngoài, camera focus, typing không làm map di chuyển, marker/camera, Realtime.
+
+## Hoạt cảnh giao thông và tránh va chạm
+
+### Phạm vi
+
+- Người đi bộ, xe trên đường và xe trong bãi đều đi theo **tuyến dựng sẵn**. Không có navmesh và không tự tìm đường.
+- Tránh va chạm chỉ thay đổi hai biến của actor:
+  - `progress`: tiến hoặc lùi dọc tuyến.
+  - `lane`: lệch ngang so với tuyến (mét).
+- Mọi logic tránh va chạm nằm trong [src/avoidance.js](./src/avoidance.js). Các controller chỉ khai báo actor và tham số:
+
+| Controller | Actor | Tính năng dùng thêm |
+|---|---|---|
+| [parking.js](./src/parking.js), một controller cho mỗi bãi | Xe chạy trong bãi | `sections` (đoạn một làn), `canStand` tránh cảnh tĩnh và xe đỗ |
+| [visitors.js](./src/visitors.js) | Ô tô, xe máy, xe đạp trên đường | `passLanes` (vượt), `ghost` (vùng xuất hiện/biến mất) |
+| [people.js](./src/people.js) | Người đi theo tuyến | `obstacles` (người đứng yên), `canStand` (chỉ trên mặt lát), liên kết với mọi hệ xe |
+
+### Mô hình thành phần
+
+```mermaid
+flowchart LR
+  Main["main.js: vòng lặp ~25 fps, dt ≤ 0,15 s"] --> V["visitors.update"]
+  Main --> P["people.update"]
+  Main --> K["parking.update"]
+  V --> AV["Avoidance: xe đường bộ"]
+  P --> AP["Avoidance: người đi bộ"]
+  K --> AK["Avoidance: mỗi bãi xe"]
+  AV -. "linkAvoidance: xe nhường" .-> AP
+  AK -. "linkAvoidance: xe nhường" .-> AP
+```
+
+- Mỗi controller sở hữu một **hệ avoidance** (`createAvoidance`). Mỗi hệ có tập actor, khoảng hở và tham số riêng.
+- Các hệ cập nhật lần lượt: đường bộ → người → bãi xe. Khi một hệ chạy, actor của hệ đã liên kết được xem là đứng yên ở `current`.
+
+### Hợp đồng actor
+
+Actor do controller tạo:
+
+```js
+{ id, rank, speed, progress,
+  pose(progress, lane),     // footprint {x, z, yaw, radius} hoặc {x, z, yaw, width, depth}
+  forward(progress, meters), // tiến/lùi dọc tuyến; tuyến vòng phải wrap
+  ghost?(progress) }         // true khi actor đang ở vùng xuất hiện hoặc biến mất
+```
+
+- `progress` không bắt buộc là mét. Người dùng thời gian kịch bản, xe dùng mét. Mọi phép dịch chuyển đều qua `forward`.
+- `createAvoidance` gắn thêm trạng thái vào actor: `mode`, `v`, `lane`, `laneTarget`, `timer`, `current` (pose đang hiển thị), `moved` (quãng đã đi trong frame), `evade`, cùng các bộ đếm `blocked` và `follow`.
+- Controller chỉ đọc `current` để vẽ. `moved > 0` cho biết actor có bước đi trong frame này hay không, dùng cho dáng đi và quay mặt.
+- Footprint tròn dùng cho người. Footprint chữ nhật xoay theo hướng dùng cho xe. `footprintsOverlap` kiểm tra sơ bộ bằng bán kính rồi dùng SAT.
+
+### Bất biến
+
+1. **Không bước vào chỗ có người.** Actor chỉ nhận pose mới khi pose đó trống so với `current` của mọi actor khác, kể cả actor của hệ liên kết, có tính khoảng hở. Actor cập nhật tuần tự theo `rank` giảm dần, nên bất biến đúng ở từng frame, không phụ thuộc `dt`.
+2. **Chỉ được tách ra.** Nếu hai actor đã chồng lấn (ví dụ sau một frame có `dt` lớn), actor chỉ được bước làm tăng khoảng cách tâm.
+3. **Tuyến gốc là hợp lệ.** `canStand` và giới hạn độ dài bước chỉ áp dụng khi `lane ≠ 0`. Độ hợp lệ của tuyến được test layout bảo đảm.
+4. **Ghost bỏ qua va chạm.** Actor ở vùng mờ dần không chặn ai và cũng không bị ai chặn. Ghost chỉ được rời vùng đó vào chỗ trống.
+5. **Đoạn một làn.** Mỗi `section {from, to}` (theo `progress`, có thể wrap qua điểm 0) chỉ chứa một actor. Cổng được kiểm tra trong cả bước đi, đường né và đoạn dò phanh.
+6. **`update(0)` không làm gì.** Không bước, không ghi lại matrix.
+
+### Máy trạng thái có hẹn giờ
+
+Hiện tượng giật trước đây là do actor quyết định lại ở mỗi frame: tiến một chút, bị chặn, lùi một chút. Thiết kế hiện tại giữ mỗi quyết định trong một khoảng thời gian cố định lấy từ `avoidanceTiming`: `wait` 3 s, `hold` 3 s, `evade` 5 m.
+
+```mermaid
+stateDiagram-v2
+  [*] --> go
+  go --> wait: cùng chiều, vật cản đứng yên hoặc cổng đoạn một làn đóng
+  wait --> go: hết 3 s
+  go --> evade: ngược chiều hoặc cắt ngang, actor là bên nhường
+  evade --> hold: đã lùi/né xong (ưu tiên khoảng 5 m)
+  evade --> wait: bị chặn ngay khi vừa né, không tìm lại được đường né
+  hold --> merge: hết 3 s
+  merge --> go: về lại tuyến gốc
+  merge --> go: bị chặn quá 6 s thì bỏ đường cũ
+```
+
+- **go:** tăng tốc tới `speed`. Mỗi frame dò trước một đoạn bằng quãng phanh `v²/(2·brake) + margin`. Khi thấy vật cản thì phanh êm; chỉ xử lý xung đột khi đã dừng hẳn (`v = 0`), trừ trường hợp actor là bên nhường và có thể bắt đầu né ngay.
+- **wait / hold:** đứng yên đến hết `timer`. Không có cơ chế nhích từng chút.
+- **evade:** đi dọc đường né đã kiểm tra trước với tốc độ `evadeSpeed`.
+- **merge:** quay về theo đúng đường đã né (ngược lại), không cắt chéo qua vật cản.
+
+### Phân loại xung đột và ưu tiên
+
+| Quan hệ | Điều kiện | Xử lý |
+|---|---|---|
+| `fixed` | Vật cản đứng yên (`obstacles`) | Thử vượt qua `passLanes`; nếu không được thì chờ 3 s |
+| `same` | `cos(Δyaw) > 0,5` | Bám theo và chờ 3 s; bám đủ 3 s sau actor chậm thì thử vượt. Hai actor chặn nhau lặp lại thì actor phía sau né trước |
+| `cross` | Ngược chiều hoặc cắt ngang | Bên nhường né ngay; bên ưu tiên chờ 3 s. Nếu bế tắc quá `2·wait` thì bên ưu tiên cũng được né |
+
+- `rank`: xe dùng diện tích footprint, người dùng `scale`. Hòa `rank` thì actor khai báo trước được ưu tiên.
+- Giữa hai hệ khác nhau, hệ được đánh dấu `yields` luôn là bên nhường. Hiện tại mọi hệ xe đều nhường người đi bộ.
+- Nếu đối phương đang `evade`, `hold` hoặc `merge`, actor chỉ chờ, không leo thang, để hai bên không cùng lùi.
+- Bộ đếm `blocked` cộng cả thời gian `wait` của mỗi lần chờ. Nhờ đó bên ưu tiên cũng có lúc nhường, tránh bế tắc vô hạn.
+
+### Chọn đường né
+
+- `evadeOptions` là danh sách `[retreat, lane]` theo thứ tự ưu tiên. Lựa chọn đầu tiên nên là lùi/né khoảng 5 m; các lựa chọn gần hơn chỉ là phương án dự phòng.
+- `evasionTrack` lấy mẫu đường né với bước ≤ 0,4 m. Mỗi mẫu phải trống, đứng được (`canStand`), không đi qua cổng đang đóng và không có bước nhảy ngang lớn. Bước thật đầu tiên rất nhỏ nên được kiểm tra riêng, vì quy tắc “chỉ được tách ra” có thể chặn nó.
+- Ở chế độ chặt (`blocked ≤ 2·wait`), không nhận điểm né nằm trong `sweep` mét sắp tới trên tuyến của đối phương, vì đối phương sẽ đi qua đúng chỗ đó. Sau bế tắc lâu thì chấp nhận mọi điểm né trống.
+- Nếu bị chặn ngay khi vừa né (đi được < 0,5 m), actor tìm lại đường né một lần. Nếu vẫn không được, actor chuyển sang `wait` thay vì giữ `hold`; nếu giữ `hold`, bên kia sẽ chờ mãi một khoảng trống không bao giờ mở ra.
+
+### Vượt
+
+- Actor bám sau một actor cùng chiều chậm hơn `0,8·speed` sẽ tích lũy `follow`. Khi `follow ≥ wait`, `tryPass` quét làn vượt trên đoạn `quãng phanh + margin + overtakeLook + 2·reach`; cả đoạn phải trống và đứng được.
+- Actor quay về làn 0 khi `scan` trên làn 0, qua đoạn phía trước tương đương, không gặp vật cản. Việc đổi làn được giới hạn bởi `laneSpeed`.
+
+### Liên kết nhiều hệ
+
+- `linkAvoidance(bênNhường, bênƯuTiên, clearance)` gọi `meet` ở cả hai phía. Mỗi hệ giữ `neighbors` gồm danh sách actor, khoảng hở chung và cờ `yields`.
+- `blocker` kiểm tra actor trong hệ, vật cản cố định, rồi actor của các hệ láng giềng. Cả hai phía cùng kiểm tra khoảng hở, nên bất biến số 1 vẫn đúng qua ranh giới hệ.
+- Actor láng giềng đứng yên trong lúc hệ hiện tại chạy. Vì vậy mỗi `step` chỉ dựng **một lưới không gian ô 8 m** cho chúng, và mỗi truy vấn chỉ xét các ô trong phạm vi `reach + clearance·√2`. Nếu duyệt toàn bộ actor thay vì dùng lưới, hệ xe đường bộ chậm khoảng 3 lần.
+- Thêm một hệ xe mới thì phải đưa `avoidance` của hệ đó vào `createPeople(scene, map, { traffic: [...] })` trong [main.js](./src/main.js). Khoảng hở người–xe là `pedestrianVehicleClearance`.
+
+### Cạm bẫy đã kiểm chứng
+
+- **Kiểm tra sơ bộ bằng bán kính phải cộng `clearance·√2`.** Khoảng hở SAT tính theo từng trục, nên ở góc hình chữ nhật nó phình tới √2 lần. Bỏ phần này thì xe lớn có thể đâm nhau ở góc.
+- **Tuyến polyline cộng làn lệch.** Tiếp tuyến lấy ở đúng một điểm sẽ nhảy tại đỉnh polyline, khiến pose lệch làn bị bước nhảy lớn. Lấy tiếp tuyến theo dây cung ±2 m quanh điểm.
+- **Đoạn một làn dùng chung cho cả vào và ra** (ví dụ bãi phía tây) gây đối đầu không có chỗ né. Phải khai báo `singleLane` thay vì trông vào việc né.
+- **Người đứng yên trên tuyến** là vật cản vĩnh viễn. Người đi bộ sẽ chờ liên tục, nên layout phải đặt người đứng ngoài tuyến đi.
+- **`dt > 1` của người đi bộ** (từ test hoặc khi tab quay lại) nhảy thẳng theo kịch bản thời gian và bỏ qua avoidance. Nếu mô phỏng bước lớn như thế, actor sẽ xuyên qua nhau rồi phải tách ra dần.
+- Thời gian dừng lâu nhất do avoidance gây ra nên chỉ là bội số nhỏ của 3 s. Giá trị lớn hơn nhiều thường cho thấy vòng nhường lặp, ví dụ một bên `hold` trong khi bên kia `wait`.
+
+### Kiểm chứng khi sửa chuyển động
+
+1. Unit test hành vi ở [test/avoidance.test.js](./test/avoidance.test.js): chờ 3 s khi cùng chiều, lùi 5 m rồi giữ 3 s khi ngược chiều, xe nhường người qua liên kết hệ.
+2. Mô phỏng dài ở [test/people.test.js](./test/people.test.js) và [test/map.test.js](./test/map.test.js): chạy đúng thứ tự cập nhật của `main.js` với `dt = 1/25`. Kiểm tra:
+   - không chồng lấn, kể cả giữa người và xe;
+   - không lệch làn ra khỏi mặt lát;
+   - có ít nhất một lần chạm trán thật;
+   - không actor nào dừng quá ngưỡng.
+3. Khi đổi tham số, chạy thêm thủ công một lượt mô phỏng 10 phút ở cả `dt = 1/25` và `dt = 0,1`. Quan sát trong trình duyệt ở các giao cắt: lối nhà Nhâm và nhà thờ họ cắt đường, cổng bãi Làng Sen.
