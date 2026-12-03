@@ -65,12 +65,12 @@
             <div class="map-popover">
               <p id="place-note"></p>
               <div class="place-links">
-                <a id="maps-link" class="ui-button ui-button--secondary" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#external-map-icon"/></svg><span>Google Maps ↗</span></a>
-                <a id="tour-link" class="ui-button ui-button--secondary" target="vivu-vr360" rel="noreferrer" title="Trong tab 360°, bấm “Bắt đầu tham quan” rồi bấm lại link này để tới đúng điểm" hidden><svg aria-hidden="true"><use href="#fly-icon"/></svg><span>Xem 360° ↗</span></a>
+                <a id="maps-link" class="ui-button ui-button--secondary" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#external-map-icon"/></svg><span>Google Maps</span></a>
+                <a id="tour-link" class="ui-button ui-button--secondary" target="vivu-vr360" rel="noreferrer" title="Trong tab 360°, bấm “Bắt đầu tham quan” rồi bấm lại link này để tới đúng điểm" hidden><svg aria-hidden="true"><use href="#fly-icon"/></svg><span>Xem 360°</span></a>
               </div>
               <details id="place-references">
                 <summary id="reference-summary">Nguồn đối chiếu</summary>
-                <div class="reference-links"><a id="photo-link" target="_blank" rel="noopener noreferrer" hidden>Ảnh gốc ↗</a><a id="source-link" target="_blank" rel="noopener noreferrer" hidden>Nguồn tham khảo ↗</a></div>
+                <div class="reference-links"><a id="photo-link" target="_blank" rel="noopener noreferrer" hidden>Ảnh gốc</a><a id="source-link" target="_blank" rel="noopener noreferrer" hidden>Nguồn tham khảo</a></div>
                 <ul id="reference-list"></ul>
               </details>
             </div>
@@ -124,14 +124,16 @@
       <div id="reticle" aria-hidden="true" hidden></div>
       <p id="status" role="status">Đang dựng bản đồ…</p>
       <div id="visit-counter" class="visit-counter" role="status" aria-live="polite" aria-label="Đang tải chỉ số lượt truy cập">
-        <span><small>Truy cập hôm nay</small><strong data-visit="today">—</strong></span>
+        <span><small>Vi vu hôm nay</small><strong data-visit="today">—</strong></span>
         <span><small>Tổng lượt</small><strong data-visit="total">—</strong></span>
         <span title="Ước tính theo ID trình duyệt ngẫu nhiên"><small>Người dùng</small><strong data-visit="unique">—</strong></span>
       </div>
       <aside id="feedback-panel" class="feedback-panel" aria-label="Góp ý Vi Vu" hidden></aside>
     </main>
     <footer>
-      <span class="draft"><i></i> BẢN DỰNG SƠ BỘ</span>
+      <a class="ui-button ui-button--ghost ui-button--small version-link" href="./changelog.html">
+        <svg aria-hidden="true"><use href="#info-icon"/></svg><span>Phiên bản hiện tại: <b data-app-version>0.3.0</b></span>
+      </a>
       <div class="coordinate-tools">
         <button id="copy-coords" class="ui-button ui-button--ghost ui-button--small" type="button" title="Sao chép tọa độ" aria-label="Sao chép tọa độ hiện tại">
           <svg aria-hidden="true"><use href="#copy-icon"/></svg><output id="coords">Đang xác định tọa độ…</output>

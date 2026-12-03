@@ -28,6 +28,10 @@ const mobileLayout = matchMedia('(max-width: 700px)');
 const placeDetail = $('#place-detail');
 let coordinateValue = '';
 
+document.querySelectorAll('[data-app-version]').forEach(element => {
+  element.textContent = import.meta.env.VITE_APP_VERSION;
+});
+
 const panelResize = new ResizeObserver(() => {
   const summaries = mapPanels.map(panel => panel.querySelector('summary').getBoundingClientRect().bottom);
   const feedbackHeight = $('#place-feedback-link').getBoundingClientRect().height;

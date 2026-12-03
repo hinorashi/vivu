@@ -1,0 +1,165 @@
+<!doctype html>
+<html lang="vi">
+  <head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <meta name="theme-color" content="#f6f5ee">
+    <title>Nhật ký thay đổi · Vi Vu</title>
+    <link rel="icon" type="image/svg+xml" href="./lotus.svg">
+    <link rel="stylesheet" href="./src/legal.css">
+    <link rel="stylesheet" href="./src/changelog.css">
+  </head>
+  <body>
+    <header>
+      <a class="brand" href="./"><img src="./lotus.svg" width="34" height="34" alt="">Vi Vu · Làng Sen</a>
+      <nav aria-label="Điều hướng trang">
+        <a href="./">Về bản đồ</a>
+        <a href="./privacy.html">Quyền riêng tư</a>
+      </nav>
+    </header>
+    <main>
+      <p class="eyebrow">VI VU · LÀNG SEN</p>
+      <h1>Nhật ký thay đổi</h1>
+      <p class="updated">Phiên bản hiện tại: <strong data-app-version>0.3.0</strong> · Cập nhật 03/12/2026</p>
+      <p class="changelog-intro">Theo dõi từng ngày Vi Vu “lớn lên” thêm một chút: cảnh 3D, cách tham quan, góp ý cộng đồng và hệ thống vận hành.</p>
+
+      <nav class="version-nav" aria-label="Các phiên bản">
+        <a href="#v030">0.3.0 · Đang phát triển</a>
+        <a href="#v020">0.2.0 · 02/12</a>
+        <a href="#v010">0.1.0 · 01/12</a>
+      </nav>
+
+      <section class="release release--current" id="v030" aria-labelledby="v030-title">
+        <div class="release-heading">
+          <div>
+            <p class="release-status">Đang phát triển</p>
+            <h2 id="v030-title">0.3.0</h2>
+          </div>
+          <time datetime="2026-12-03">03/12/2026</time>
+        </div>
+        <div class="change-group">
+          <h3>Added</h3>
+          <ul>
+            <li>Thêm bãi xe, xe khách, ô tô, xe máy và xe đạp theo tuyến minh họa, cùng điều phối lộ trình, điểm đỗ và khoảng cách an toàn.</li>
+            <li>Thêm bộ đếm lượt truy cập, số người dùng ước tính và chuỗi thống kê 30 ngày cho quản trị viên.</li>
+            <li>Thêm bộ lọc nội dung tiếng Việt và lý do kiểm duyệt; nội dung đáng nghi sẽ chờ duyệt thay vì tự công bố.</li>
+            <li>Bổ sung nhóm nhà vườn phỏng dựng quanh nhà Nguyễn Sinh Sắc, Nguyễn Danh Khai và Vương Hoàng Mỹ, gồm lối đất đỏ, rào, tre, cây cau, cổng và biển dẫn đường.</li>
+            <li>Thêm <strong>Ẩn toàn bộ nhãn</strong> trong Tùy chọn để quan sát cảnh 3D không bị nhãn địa điểm, tuyến hay ghim góp ý che khuất.</li>
+            <li>Thêm <strong>Ghim góp ý</strong> cạnh cụm chế độ tham quan, cho phép chọn tọa độ trực tiếp trên cảnh và cấu hình thời lượng hiệu ứng nảy.</li>
+            <li>Thêm lệnh <code>npm run db:copy:prod-to-dev</code> để chạy thử, kiểm tra khóa ngoại và đồng bộ dữ liệu production sang dev an toàn hơn.</li>
+          </ul>
+        </div>
+        <div class="change-group">
+          <h3>Changed</h3>
+          <ul>
+            <li>Trong chế độ Tự vi vu, phím <strong>Q/E</strong> và <strong>R</strong> có thể đổi điểm đến hoặc chọn điểm ngẫu nhiên mà không thoát chế độ hiện tại.</li>
+            <li>Toàn cảnh có thể tự xoay sau một khoảng không thao tác; người dùng có thể bật/tắt trong Tùy chọn.</li>
+            <li>Người đi bộ và phương tiện dùng chung cơ chế tránh va chạm để chờ, lùi hoặc né làn ổn định hơn; xe nhường người tại giao cắt.</li>
+            <li>Điều chỉnh hướng footprint và bố cục cảnh quanh ba nếp nhà theo góc đối chiếu VR360 và StarGlobal.</li>
+            <li>Góp ý chờ duyệt chỉ hiện marker cho tác giả; marker riêng tư, đã xóa, bị từ chối hoặc đã xử lý được cập nhật theo đúng quyền xem.</li>
+            <li>Gom hướng dẫn Supabase, OAuth và cấu hình môi trường vào nguồn thiết lập tập trung; tiếp tục tách schema dev và production.</li>
+          </ul>
+        </div>
+        <div class="change-group">
+          <h3>Fixed</h3>
+          <ul>
+            <li>Sửa trường hợp marker góp ý chưa duyệt hoặc riêng tư có thể hiện cho người không có quyền xem.</li>
+            <li>Sửa chuyển động xe tại đoạn vào/ra dùng chung một làn để tránh đứng khóa hoặc nhập tuyến lặp lại.</li>
+          </ul>
+        </div>
+        <div class="change-group change-group--security">
+          <h3>Security</h3>
+          <ul>
+            <li>Siết GRANT/RLS cho hồ sơ, quản trị, góp ý và bình luận theo đúng vai trò <code>anon</code>, <code>authenticated</code> và admin.</li>
+            <li>Cấp quyền tối thiểu cho <code>service_role</code> trên <code>vivu_dev</code> và <code>vivu_prod</code> để vận hành admin mà không mở rộng quyền người dùng.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="release" id="v020" aria-labelledby="v020-title">
+        <div class="release-heading">
+          <div>
+            <p class="release-status">Mốc ngày phát triển</p>
+            <h2 id="v020-title">0.2.0</h2>
+          </div>
+          <time datetime="2026-12-02">02/12/2026</time>
+        </div>
+        <div class="change-group">
+          <h3>Added</h3>
+          <ul>
+            <li>Thêm trang quản trị kiểm duyệt góp ý, bình luận, nội dung gắn cờ, nhật ký trạng thái, graph quản trị và công cụ cấp quyền admin.</li>
+            <li>Thêm đăng nhập OAuth theo cấu hình môi trường, có thể bật hoặc tắt từng nhà cung cấp.</li>
+            <li>Thêm thông báo <code>toast</code> thống nhất cho thành công, cảnh báo, lỗi và xác nhận.</li>
+            <li>Thêm Điều khoản sử dụng; mở rộng chính sách quyền riêng tư cho góp ý, bình luận và dữ liệu đăng nhập.</li>
+            <li>Tách profile dev/production cho Supabase, thêm quy trình migration qua CLI và lệnh giải phóng đúng port đang bị chiếm.</li>
+            <li>Thêm Service Worker cho bản production và tải chi tiết cảnh tăng dần sau khung nền đầu tiên.</li>
+          </ul>
+        </div>
+        <div class="change-group">
+          <h3>Changed</h3>
+          <ul>
+            <li>Góp ý trở thành panel tích hợp trong cảnh 3D, hỗ trợ thảo luận, riêng tư/công khai, ẩn danh, bình luận và trạng thái kiểm duyệt.</li>
+            <li>Cấu hình Supabase dùng đúng schema <code>vivu_dev</code> hoặc <code>vivu_prod</code>; OAuth callback được tách theo môi trường.</li>
+            <li>Quản trị hỗ trợ tự duyệt nội dung sạch, giới hạn gửi, tên provider, email liên hệ và trạng thái kiểm duyệt rõ hơn.</li>
+            <li>Cải thiện thanh điều khiển, trang quản trị/graph và bố cục mobile theo hệ nút dùng chung.</li>
+            <li>Hiệu ứng dựng cảnh tăng trưởng mượt hơn, nhường frame và tôn trọng thiết lập giảm chuyển động.</li>
+          </ul>
+        </div>
+        <div class="change-group">
+          <h3>Fixed</h3>
+          <ul>
+            <li>Sửa bố cục và trạng thái cũ khi đóng/mở panel đăng nhập, thông báo hoặc góp ý.</li>
+            <li>Sửa luồng kiểm tra quyền trang admin và trạng thái đăng nhập.</li>
+            <li>Giảm tình trạng asset nặng chặn khung cảnh nền; development không còn đăng ký Service Worker production.</li>
+          </ul>
+        </div>
+        <div class="change-group change-group--security">
+          <h3>Security</h3>
+          <ul>
+            <li>Tách quyền feedback, bình luận, hồ sơ, admin và hàm kiểm tra quyền bằng RLS cho từng schema.</li>
+            <li>Bỏ cooldown phía ứng dụng, chuyển giới hạn gửi và quyền duyệt sang chính sách dữ liệu Supabase.</li>
+          </ul>
+        </div>
+      </section>
+
+      <section class="release" id="v010" aria-labelledby="v010-title">
+        <div class="release-heading">
+          <div>
+            <p class="release-status">Mốc ngày đầu tiên</p>
+            <h2 id="v010-title">0.1.0</h2>
+          </div>
+          <time datetime="2026-12-01">01/12/2026</time>
+        </div>
+        <div class="change-group">
+          <h3>Added</h3>
+          <ul>
+            <li>Dựng bản đồ 3D đầu tiên cho Khu di tích Kim Liên với ảnh vệ tinh Sentinel, dữ liệu OSM, nhà, hồ, sân, cây và tuyến vào khu di tích.</li>
+            <li>Thêm chế độ <strong>Toàn cảnh</strong>, <strong>Đi bộ</strong> và <strong>Bay</strong>, cùng điều khiển chuột, cảm ứng, bàn phím và danh sách điểm đến.</li>
+            <li>Thêm tuyến từ Quốc lộ 46 tới bãi xe, lối đi nội bộ, sơ đồ thu nhỏ và chuyển lớp vệ tinh/sơ đồ.</li>
+            <li>Thêm người tham quan, hướng dẫn viên, xe, cờ, mặt nước, đài phun và tùy chọn tạm dừng hoạt cảnh.</li>
+            <li>Phỏng dựng Giếng Cốc, cụm nhà Làng Sen, hồ sen, sân chính, cổng, đền, nhà tưởng niệm và công trình phụ trợ.</li>
+            <li>Thêm liên kết Google Maps, tour VR360, nguồn đối chiếu, dữ liệu StarGlobal và graph nối điểm đến với nguồn tham khảo.</li>
+            <li>Thêm trang graph công khai, góp ý cộng đồng, bình luận, kiểm duyệt, trang quyền riêng tư và quy trình xóa dữ liệu.</li>
+            <li>Thêm app icon và quy trình deploy GitHub Pages.</li>
+          </ul>
+        </div>
+        <div class="change-group">
+          <h3>Changed</h3>
+          <ul>
+            <li>Chia mặt đường, cây, cỏ, hàng rào và công trình thành module mô hình tái sử dụng, đồng thời gắn mức độ chắc chắn cho phần phỏng dựng.</li>
+            <li>Kết nối bãi xe với các cụm điểm đến qua lộ trình tránh nhà, ao, bồn cây, tường và vật cản.</li>
+          </ul>
+        </div>
+        <div class="change-group change-group--security">
+          <h3>Security</h3>
+          <ul>
+            <li>Góp ý công khai chỉ xuất hiện sau khi duyệt; nội dung riêng tư chỉ dành cho tác giả và quản trị viên.</li>
+          </ul>
+        </div>
+      </section>
+
+      <p class="note">Các mốc phiên bản được dựng lại theo ngày phát triển; 0.1.0 và 0.2.0 chưa có Git tag tương ứng. Changelog không tự chứng minh rằng mọi chức năng đã được kiểm thử hoặc phát hành.</p>
+    </main>
+    <script type="module" src="./src/changelog.js"></script>
+  </body>
+</html>

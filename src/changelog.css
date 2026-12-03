@@ -1,0 +1,19 @@
+.changelog-intro{max-width:680px;font-size:16px}
+.version-nav{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 32px;padding:0;border:0;background:none;box-shadow:none}
+.version-nav a{display:inline-flex;align-items:center;min-height:36px;padding:6px 11px;border:1px solid var(--line);border-radius:20px;background:var(--paper);color:var(--ink);font-size:12px;font-weight:700;text-decoration:none}
+.version-nav a:hover{background:#e6eadc;border-color:#aebca4}
+.release{position:relative;margin-top:38px;padding:26px 28px 30px;border:1px solid var(--line);border-top:4px solid #7f927a;border-radius:12px;background:var(--paper);scroll-margin-top:18px}
+.release--current{border-top-color:#b46d3f}
+.release-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;padding-bottom:15px;border-bottom:1px solid var(--line)}
+.release-heading h2{margin:2px 0 0;font-size:42px}
+.release-heading time{color:#697665;font-size:12px;font-weight:650}
+.release-status{margin:0;color:#a25b35;font-size:10px;font-weight:850;letter-spacing:.13em;text-transform:uppercase}
+.change-group{margin-top:24px}
+.change-group h3{margin:0 0 8px;color:#52664f;font:800 11px/1.3 system-ui,sans-serif;letter-spacing:.12em;text-transform:uppercase}
+.change-group ul{margin:0;padding-left:20px}
+.change-group li{margin:8px 0;line-height:1.6}
+.change-group li::marker{color:#809075}
+.change-group--security h3{color:#8e5130}
+main>.note{margin-top:36px}
+code{padding:.08em .32em;border-radius:4px;background:#ecefe3;color:#38503c;font-size:.88em}
+@media(max-width:560px){.release{margin-left:-8px;margin-right:-8px;padding:20px 18px 24px}.release-heading{align-items:flex-end}.release-heading h2{font-size:36px}.version-nav{gap:6px}.version-nav a{font-size:11px}}
