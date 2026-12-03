@@ -2,6 +2,7 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   createTourMetrics,
+  createTourOperationQueue,
   formatTourDistance,
   formatTourDuration,
   normalizePresencePayload,
@@ -20,6 +21,7 @@ test('presence payloads reject incomplete positions and normalize mode', () => {
       sessionId: 'session-1',
       name: '  Lan Sen  ',
       mode: 'boat',
+      moving: true,
       x: '2',
       y: 3,
       z: 4,
@@ -29,6 +31,7 @@ test('presence payloads reject incomplete positions and normalize mode', () => {
       sessionId: 'session-1',
       name: 'Lan Sen',
       mode: 'walk',
+      moving: true,
       x: 2,
       y: 3,
       z: 4,
@@ -59,4 +62,18 @@ test('tour metrics format compact Vietnamese values', () => {
   assert.equal(formatTourDistance(321), '321 m');
   assert.match(formatTourDistance(1250), /1,25 km/);
   assert.equal(formatTourDuration(75), '1 phút 15 giây');
+});
+
+test('tour operation queue makes concurrent leave requests idempotent', async () => {
+  const run = createTourOperationQueue();
+  let active = true;
+  let persisted = 0;
+  const leave = () => run(async () => {
+    if (!active) return;
+    await Promise.resolve();
+    persisted += 1;
+    active = false;
+  });
+  await Promise.all([leave(), leave(), leave()]);
+  assert.equal(persisted, 1);
 });

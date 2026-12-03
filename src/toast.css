@@ -1,4 +1,6 @@
 .toast-region{position:fixed;z-index:1000;right:clamp(12px,3vw,28px);bottom:clamp(12px,3vw,28px);display:grid;gap:10px;width:min(380px,calc(100vw - 24px));pointer-events:none}
+.toast-region--system{right:auto;left:50%;top:14px;bottom:auto;transform:translateX(-50%);width:min(520px,calc(100vw - 24px))}
+.toast-region--system .toast{border-left:0;border-top:4px solid var(--toast-accent);text-align:left}
 .toast-confirm-overlay{position:fixed;z-index:1100;inset:0;display:grid;place-items:center;padding:20px;background:#16251c59;backdrop-filter:blur(2px)}
 .toast{--toast-accent:#527263;display:grid;grid-template-columns:24px minmax(0,1fr) auto;align-items:center;gap:10px;padding:12px 13px;border:1px solid #c8d2c3;border-left:4px solid var(--toast-accent);border-radius:10px;background:#fffdf5;color:#294636;box-shadow:0 12px 35px #20352638;opacity:0;translate:0 12px;transition:opacity .18s ease,translate .18s ease;pointer-events:auto}
 .toast--visible{opacity:1;translate:0 0}.toast--success{--toast-accent:#2f8a59}.toast--warning{--toast-accent:#d16632}.toast--error{--toast-accent:#a64c3d;background:#fffaf7;color:#71372e}
@@ -7,5 +9,5 @@
 .toast--confirm{grid-template-columns:24px minmax(0,1fr);width:min(400px,calc(100vw - 40px));padding:14px;box-shadow:0 20px 70px #111e1673}.toast--confirm .toast-actions{grid-column:1/-1;display:flex;justify-content:flex-end;gap:8px}
 .toast-action{min-height:34px;border:1px solid #b7c1ab;border-radius:7px;background:#fffdf5;color:#294636;padding:7px 12px;font:750 12px/1 system-ui,sans-serif;cursor:pointer}.toast-action:not(.toast-action--confirm):hover{background:#edf0e4}.toast-action--confirm{border-color:var(--toast-accent);background:var(--toast-accent);color:#fff}.toast-action--confirm:hover{background:#8f3f33;border-color:#8f3f33;color:#fff}.toast-action--confirm:active{background:#793127;border-color:#793127}
 .toast button:focus-visible{outline:3px solid #bf713f;outline-offset:2px}
-@media(max-width:700px){.toast-region{right:12px;bottom:12px}.toast{width:100%}}
+@media(max-width:700px){.toast-region{right:12px;bottom:12px}.toast-region--system{right:auto;left:50%;top:8px;bottom:auto}.toast{width:100%}}
 @media(prefers-reduced-motion:reduce){.toast{transition:none;translate:0}}

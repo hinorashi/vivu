@@ -114,7 +114,7 @@ Thực hiện riêng cho từng project:
 7. **Database → Publications**
    - chỉ bật Realtime cho bảng thật sự cần.
 8. **Realtime → Settings**
-   - bật public channels vì phòng vi vu dùng `Presence` và `Broadcast` cho khách chưa đăng nhập;
+   - bật public channels vì lobby Vi Vu dùng `Presence` và `Broadcast` cho cả khách chưa nhập vai và khách chưa đăng nhập;
    - chỉ cho phép Broadcast/Presence, không thêm `tour_sessions` vào publication: bảng này chỉ nhận dữ liệu khi người dùng rời phiên;
    - nếu chính sách project chỉ cho private channels, phải thiết kế Realtime Authorization riêng trước khi bật chức năng nhiều người.
 9. Cấp quyền admin:
@@ -131,10 +131,11 @@ Migration môi trường phải cấp `USAGE` trên `vivu_dev`/`vivu_prod` và q
 ### Kiểm tra Vi vu online sau migration
 
 1. Xác nhận `tour_sessions` đã có RLS, `anon/authenticated` chỉ có `INSERT`, và chỉ admin có quyền `SELECT`.
-2. Mở trang map ở hai tab/trình duyệt, chọn cùng chế độ Đi bộ/Bay và kiểm tra tên, vị trí và thông báo vào/rời.
+2. Mở trang map ở hai tab/trình duyệt: để tab đầu ở Toàn cảnh, tab sau chọn Đi bộ/Bay. Xác nhận tab Toàn cảnh vẫn nhận thông báo vào/rời ở giữa cạnh trên mà không sinh avatar.
 3. Kiểm tra một tab góc nhìn thứ nhất/thứ ba; tab còn lại vẫn thấy model và bảng tên.
-4. Rời đi rồi xác nhận dashboard admin nhận thêm một phiên, tổng thời gian/quãng đường thay đổi và không có tọa độ/tên trong bảng dữ liệu.
-5. Tắt public channels trong môi trường không hỗ trợ thì giao diện phải báo Realtime lỗi; thống kê insert và luồng bản đồ đơn vẫn hoạt động độc lập.
+4. Đăng nhập, mở Hồ sơ Vi Vu, đổi tên/bí danh rồi xác nhận toàn bộ feedback/comment cũ đổi nhãn theo profile hiện tại. Provider OAuth cập nhật không được ghi đè tên đã sửa.
+5. Rời đi rồi xác nhận dashboard admin nhận thêm một phiên, tổng thời gian/quãng đường thay đổi và không có tọa độ/tên trong bảng dữ liệu.
+6. Tắt public channels trong môi trường không hỗ trợ thì giao diện phải báo Realtime lỗi; thống kê insert và luồng bản đồ đơn vẫn hoạt động độc lập.
 
 ## 3. Google OAuth
 

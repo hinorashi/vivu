@@ -9,7 +9,7 @@ applyTo: "src/feedback-map.js,src/feedback-domain.js,src/admin.js,src/admin-doma
 - Khi thiết lập/cấu hình Supabase, OAuth Google/Facebook, CI secret hoặc tách dev/production, dùng [SETUP.md](../../SETUP.md) làm nguồn chuẩn. Cập nhật SETUP.md cùng thay đổi cấu hình để tài liệu không lệch Dashboard.
 - Không gộp `pending` với `rejected`: pending là chờ duyệt, rejected là admin chủ động ẩn. Public chỉ đọc feedback `public + approved/resolved` và comment `approved`.
 - Nội dung user `approved` không hiện badge “Đang xử lý”; `resolved` mới được tô xanh và có tick. Bài pending của chính user được hiện trong feed nhưng không tạo marker public.
-- Nội dung ẩn danh chỉ snapshot `anonymous_name`; trigger phải xóa `author_name/author_email`. Luồng public không join `profiles` để lấy danh tính.
+- Trigger vẫn xóa `author_name/author_email` cho nội dung ẩn danh và giữ snapshot để audit. UI lấy tên/bí danh hiện tại qua `public_profile_names(uuid[])`; không join trực tiếp `profiles`.
 - Title/body/alias phải validate cùng giới hạn ở frontend và DB. Không bỏ qua RLS/GRANT chỉ vì publishable key hoặc RLS policy trông đúng.
 - Admin quản lý feedback/comment trong cùng thread. Giữ action top-right, filter chip, sort asc/desc, pagination 10 item và auto-collapse thread không có comment pending.
 - Không thêm cooldown ghi vào bảng nghiệp vụ. Dùng OAuth, pending review, Supabase Auth Rate Limits; chỉ thêm rate limiter/CAPTCHA có log khi lưu lượng thật sự cần.

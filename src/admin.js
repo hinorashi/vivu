@@ -221,13 +221,13 @@ async function load() {
   const [feedback, comments, settings, visitStats, visitSeries, tourStats, tourSeries] = await Promise.all([
     state.client
       .from('feedback')
-      .select('id,scope,place_id,latitude,longitude,category,title,body,visibility,status,is_anonymous,anonymous_name,moderation_reasons,moderation_checked_at,author_id,deleted_at,deleted_by,created_at,author:profiles(display_name)')
+      .select('id,scope,place_id,latitude,longitude,category,title,body,visibility,status,is_anonymous,anonymous_name,moderation_reasons,moderation_checked_at,author_id,deleted_at,deleted_by,created_at,author:profiles(display_name,anonymous_name)')
       .in('status', ['pending', 'approved', 'resolved', 'rejected'])
       .order('created_at', { ascending: false })
       .limit(300),
     state.client
       .from('feedback_comments')
-      .select('id,feedback_id,body,status,is_anonymous,anonymous_name,moderation_reasons,moderation_checked_at,author_id,deleted_at,deleted_by,created_at,author:profiles(display_name)')
+      .select('id,feedback_id,body,status,is_anonymous,anonymous_name,moderation_reasons,moderation_checked_at,author_id,deleted_at,deleted_by,created_at,author:profiles(display_name,anonymous_name)')
       .order('created_at', { ascending: false })
       .limit(300),
     state.client

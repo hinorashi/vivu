@@ -21,6 +21,7 @@ export function normalizePresencePayload(payload) {
     sessionId: normalizeTravelerName(payload.sessionId, crypto.randomUUID()).slice(0, 80),
     name: normalizeTravelerName(payload.name),
     mode,
+    moving: Boolean(payload.moving),
     x: Number(payload.x),
     y: Number(payload.y),
     z: Number(payload.z),
@@ -79,5 +80,14 @@ export function createTourMetrics(startedAt = performance.now()) {
       elapsed = Math.max(0, (now - start) / 1000);
       return { seconds: elapsed, distanceMeters: distance };
     }
+  };
+}
+
+export function createTourOperationQueue() {
+  let tail = Promise.resolve();
+  return operation => {
+    const result = tail.then(operation, operation);
+    tail = result.catch(() => {});
+    return result;
   };
 }

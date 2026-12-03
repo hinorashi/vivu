@@ -40,8 +40,10 @@
       <button id="header-login" class="ui-button ui-button--secondary header-login" type="button" hidden>
         <svg aria-hidden="true"><use href="#login-icon"/></svg><span>Đăng nhập</span>
       </button>
-      <div id="header-session" class="header-session" tabindex="0" aria-label="Tài khoản đã đăng nhập" hidden>
-        <span id="header-greeting" class="header-greeting"></span>
+      <div id="header-session" class="header-session" aria-label="Tài khoản đã đăng nhập" hidden>
+        <button id="header-profile" class="header-profile" type="button" aria-label="Mở hồ sơ Vi Vu">
+          <span id="header-greeting" class="header-greeting"></span>
+        </button>
         <button id="header-logout" class="ui-button ui-button--ghost ui-button--small header-logout" type="button">
           <svg aria-hidden="true"><use href="#logout-icon"/></svg><span>Đăng xuất</span>
         </button>
@@ -164,23 +166,18 @@
       <p class="legend"><span>Đường / sân</span><span>Ao</span><span>Vườn</span><span>Nhà</span></p>
       <form method="dialog"><button>Trở lại bản đồ</button></form>
     </dialog>
-    <dialog id="tour-entry" class="tour-entry" aria-labelledby="tour-entry-title">
-      <form id="tour-entry-form">
-        <div class="eyebrow"><i></i> VI VU CÙNG MỌI NGƯỜI</div>
-        <h2 id="tour-entry-title">Bạn tên gì, khách Làng Sen ơi?</h2>
-        <p id="tour-entry-description">Nhập vai để cùng xuất hiện trên bản đồ 3D. Tên này sẽ hiện trên đầu nhân vật.</p>
-        <label class="tour-name-field">
-          <span>Tên hiển thị</span>
-          <input id="tour-name" name="name" type="text" minlength="1" maxlength="36" autocomplete="nickname">
-        </label>
-        <label class="tour-anonymous-choice">
-          <input id="tour-anonymous" name="anonymous" type="checkbox">
-          <span>Đi ẩn danh, dùng biệt danh ngẫu nhiên</span>
-        </label>
-        <p class="tour-entry-mode" id="tour-entry-mode"></p>
-        <div class="tour-entry-actions">
-          <button id="tour-entry-cancel" class="ui-button ui-button--secondary" type="button">Để lần sau</button>
-          <button class="ui-button ui-button--primary" type="submit"><svg aria-hidden="true"><use href="#walk-icon"/></svg><span>Bắt đầu vi vu</span></button>
+    <dialog id="profile-dialog" class="profile-dialog" aria-labelledby="profile-dialog-title">
+      <form id="profile-dialog-form">
+        <div class="eyebrow"><i></i> HỒ SƠ VI VU</div>
+        <h2 id="profile-dialog-title">Tên gọi của bạn</h2>
+        <p>Tên sẽ cập nhật trên toàn bộ góp ý, bình luận và lần vi vu sau. Lần đầu dùng tên nhà cung cấp đăng nhập.</p>
+        <label>Tên hiển thị<input id="profile-display-name" name="display_name" type="text" minlength="1" maxlength="120" autocomplete="name" required></label>
+        <label>Bí danh ẩn danh<input id="profile-anonymous-name" name="anonymous_name" type="text" maxlength="60" autocomplete="nickname" placeholder="Ví dụ: Lan Sen"></label>
+        <label class="profile-online-anonymous"><input id="profile-online-anonymous" type="checkbox"><span>Mặc định vi vu ẩn danh</span></label>
+        <p id="profile-dialog-status" class="profile-dialog-status" role="status"></p>
+        <div class="profile-dialog-actions">
+          <button id="profile-dialog-cancel" class="ui-button ui-button--secondary" type="button">Đóng</button>
+          <button class="ui-button ui-button--primary" type="submit">Lưu hồ sơ</button>
         </div>
       </form>
     </dialog>

@@ -90,8 +90,8 @@ test('admin author label reveals identity behind an anonymous alias', () => {
     adminAuthorName({
       author_id: 'user-1',
       is_anonymous: true,
-      anonymous_name: 'Người qua đường',
-      author: { display_name: 'Reader' }
+      anonymous_name: 'Bí danh cũ',
+      author: { display_name: 'Reader', anonymous_name: 'Người qua đường' }
     }, emailById),
     'Ẩn danh · Người qua đường (reader@example.com)'
   );

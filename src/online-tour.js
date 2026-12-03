@@ -3,6 +3,7 @@ import { createPerson, posePerson } from './models/people.js';
 import { createToyPlane } from './models/toy-plane.js';
 import {
   createTourMetrics,
+  createTourOperationQueue,
   formatTourDistance,
   formatTourDuration,
   normalizePresencePayload,
@@ -84,7 +85,9 @@ export { anonymousName };
 
 export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetrics, onRoster = () => {} }) {
   const metrics = createTourMetrics(0);
+  const runTourOperation = createTourOperationQueue();
   const actors = new Map();
+  const lobbyId = `lobby-${crypto.randomUUID()}`;
   let client = null;
   let channel = null;
   let localActor = null;
@@ -95,8 +98,10 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
   let lastUpdate = 0;
   let realtimeReady = false;
   let realtimeErrorShown = false;
+  let lobbyPromise = null;
   let disposed = false;
   const announced = new Set();
+  const seenNotices = new Set();
 
   function removeActor(id) {
     const actor = actors.get(id);
@@ -113,9 +118,47 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     window.setTimeout(() => document.body.classList.remove('tour-arrival'), 1600);
   }
 
+  function showSystemNotice(payload) {
+    if (!payload || typeof payload !== 'object') return;
+    const id = `${String(payload.type)}:${String(payload.sessionId)}`;
+    if (!id || seenNotices.has(id)) return;
+    seenNotices.add(id);
+    const name = normalizeTravelerName(payload.name);
+    if (payload.type === 'join') {
+      toast.system(`${name} đã đặt chân đến quê Bác.`, { tone: 'success' });
+    } else if (payload.type === 'leave') {
+      toast.system(`Tạm biệt ${name} và xin hẹn gặp lại!`);
+    }
+    if (seenNotices.size > 200) {
+      for (const old of [...seenNotices].slice(0, 100)) seenNotices.delete(old);
+    }
+  }
+
+  async function sendSystemNotice(type) {
+    if (!channel || !realtimeReady || !session) return;
+    const payload = {
+      eventId: crypto.randomUUID(),
+      sessionId: session.id,
+      name: session.name,
+      mode: session.mode,
+      type
+    };
+    seenNotices.add(`${type}:${session.id}`);
+    try {
+      await channel.send({ type: 'broadcast', event: 'tour-notice', payload });
+      return true;
+    } catch (error) {
+      if (!realtimeErrorShown) {
+        realtimeErrorShown = true;
+        toast.warning(`Chưa gửi được thông báo hệ thống: ${error.message}`);
+      }
+      return false;
+    }
+  }
+
   function upsertRemote(payload, announce = false) {
     const state = normalizePresencePayload(payload);
-    if (!state || state.sessionId === session?.id) return;
+    if (!session || !state || state.sessionId === session.id) return;
     if (
       state.x < bounds.left - 1 || state.x > bounds.right + 1 ||
       state.z < bounds.top - 1 || state.z > bounds.bottom + 1 ||
@@ -144,11 +187,17 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     }
     root.userData.name = state.name;
     root.userData.mode = state.mode;
+    root.userData.moving = state.moving;
     root.userData.target.set(state.x, state.y, state.z);
     root.userData.targetYaw = state.yaw;
     if (announce && !announced.has(state.sessionId)) {
       announced.add(state.sessionId);
-      toast.success(`${state.name} đã đặt chân đến quê Bác.`);
+      showSystemNotice({
+        eventId: `presence-join:${state.sessionId}`,
+        sessionId: state.sessionId,
+        name: state.name,
+        type: 'join'
+      });
     }
     onFrame();
   }
@@ -160,7 +209,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     for (const states of Object.values(current)) {
       for (const raw of states) {
         const state = normalizePresencePayload(raw);
-        if (!state || state.sessionId === session.id) continue;
+        if (!state || state.sessionId === session?.id) continue;
         present.add(state.sessionId);
         upsertRemote(state);
       }
@@ -168,11 +217,11 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     for (const id of actors.keys()) if (!present.has(id)) removeActor(id);
   }
 
-  async function connectRealtime() {
+  async function connectLobbyInternal() {
     realtimeErrorShown = false;
     if (!supabaseConfig.url || !supabaseConfig.key) {
       toast.warning('Chế độ nhiều người đang dùng ngoại tuyến vì chưa cấu hình Supabase.');
-      return;
+      return false;
     }
     const { createClient } = await import('@supabase/supabase-js');
     client = createClient(
@@ -186,52 +235,117 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     );
     channel = client.channel(channelTopic, {
       config: {
-        presence: { key: session.id },
+        presence: { key: lobbyId },
         broadcast: { self: false }
       }
     });
     channel
       .on('presence', { event: 'sync' }, reconcilePresence)
       .on('presence', { event: 'join' }, ({ newPresences }) => {
-        for (const state of newPresences ?? []) upsertRemote(state, true);
+        for (const raw of newPresences ?? []) {
+          const state = normalizePresencePayload(raw);
+          if (!state || state.sessionId === session?.id) continue;
+          upsertRemote(state);
+          if (!announced.has(state.sessionId)) {
+            announced.add(state.sessionId);
+            showSystemNotice({
+              eventId: `presence-join:${state.sessionId}`,
+              sessionId: state.sessionId,
+              name: state.name,
+              type: 'join'
+            });
+          }
+        }
       })
       .on('presence', { event: 'leave' }, ({ leftPresences }) => {
         for (const raw of leftPresences ?? []) {
           const state = normalizePresencePayload(raw);
-          if (!state || state.sessionId === session.id) continue;
-          if (actors.has(state.sessionId)) {
-            removeActor(state.sessionId);
-            toast.info(`Tạm biệt ${state.name} và xin hẹn gặp lại!`);
-          }
+          if (!state || state.sessionId === session?.id) continue;
+          if (actors.has(state.sessionId)) removeActor(state.sessionId);
+          if (announced.has(state.sessionId)) showSystemNotice({
+            eventId: `presence-leave:${state.sessionId}`,
+            sessionId: state.sessionId,
+            name: state.name,
+            type: 'leave'
+          });
           announced.delete(state.sessionId);
         }
         onFrame();
       })
       .on('broadcast', { event: 'traveler-position' }, ({ payload }) => {
         upsertRemote(payload);
+      })
+      .on('broadcast', { event: 'tour-notice' }, ({ payload }) => {
+        showSystemNotice(payload);
       });
-    channel.subscribe(async (status, error) => {
-      if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
-        realtimeReady = false;
-        toast.error(`Chưa kết nối được phòng vi vu: ${error?.message || 'Realtime tạm thời gián đoạn.'}`);
-        return;
-      }
-      if (status !== 'SUBSCRIBED' || !session) return;
-      realtimeReady = true;
-      realtimeErrorShown = false;
-      const tracked = await channel.track({
-        sessionId: session.id,
-        name: session.name,
-        mode: session.mode,
-        x: session.position.x,
-        y: session.position.y,
-        z: session.position.z,
-        yaw: session.yaw
+    await new Promise((resolve) => {
+      channel.subscribe(async (status, error) => {
+        if (status === 'CHANNEL_ERROR' || status === 'TIMED_OUT') {
+          realtimeReady = false;
+          if (!realtimeErrorShown) {
+            realtimeErrorShown = true;
+            toast.error(`Chưa kết nối được phòng vi vu: ${error?.message || 'Realtime tạm thời gián đoạn.'}`);
+          }
+          resolve(false);
+          return;
+        }
+        if (status !== 'SUBSCRIBED') return;
+        realtimeReady = true;
+        realtimeErrorShown = false;
+        if (session) {
+          try {
+            await channel.track({
+              sessionId: session.id,
+              name: session.name,
+              mode: session.mode,
+              moving: false,
+              x: session.position.x,
+              y: session.position.y,
+              z: session.position.z,
+              yaw: session.yaw
+            });
+          } catch (error) {
+            console.warn('Không khôi phục được presence vi vu.', error);
+          }
+        }
+        resolve(true);
       });
-      if (tracked !== 'ok') {
-        toast.error('Chưa đồng bộ được danh tính trong phòng vi vu.');
-      }
     });
+    return realtimeReady;
+  }
+
+  function connectLobby() {
+    if (realtimeReady) return Promise.resolve(true);
+    if (lobbyPromise) return lobbyPromise;
+    lobbyPromise = connectLobbyInternal()
+      .finally(() => {
+        if (!realtimeReady) lobbyPromise = null;
+      });
+    return lobbyPromise;
+  }
+
+  async function trackCurrentSession() {
+    if (!channel || !realtimeReady || !session) return;
+    const payload = {
+      sessionId: session.id,
+      name: session.name,
+      mode: session.mode,
+      moving: false,
+      x: session.position.x,
+      y: session.position.y,
+      z: session.position.z,
+      yaw: session.yaw
+    };
+    for (let attempt = 0; attempt < 2; attempt += 1) {
+      try {
+        const tracked = await channel.track(payload);
+        if (tracked === 'ok') return true;
+      } catch (error) {
+        if (attempt === 1) console.warn('Không đồng bộ được presence vi vu.', error);
+      }
+      if (attempt === 0) await new Promise(resolve => setTimeout(resolve, 250));
+    }
+    return false;
   }
 
   async function persist(snapshot) {
@@ -252,7 +366,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
   }
 
   async function join({ name, anonymous, mode, position, yaw }) {
-    if (session) await leave({ persist: true, announce: false });
+    if (session) await leaveInternal({ persist: true, announce: false });
     const id = crypto.randomUUID();
     session = {
       id,
@@ -275,26 +389,30 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     spawnEffect(localActor);
     onMetrics({ seconds: 0, distanceMeters: 0 });
     onRoster(1);
-    toast.success(`${session.name} đã đặt chân đến quê Bác.`);
+    toast.system(`${session.name} đã đặt chân đến quê Bác.`, { tone: 'success' });
     onFrame();
-    await connectRealtime();
+    await connectLobby();
+    await trackCurrentSession();
+    await sendSystemNotice('join');
   }
 
-  async function leave({ persist: save = true, announce = true } = {}) {
+  async function leaveInternal({ persist: save = true, announce = true } = {}) {
     if (!session) return;
     const snapshot = metrics.snapshot(activeSeconds * 1000);
     const displayName = session.name;
     if (save) await persist(snapshot);
-    if (announce) toast.info(`Tạm biệt ${displayName} và xin hẹn gặp lại!`);
-    if (channel) {
-      await channel.untrack();
-      await client?.removeChannel(channel);
+    if (announce) toast.system(`Tạm biệt ${displayName} và xin hẹn gặp lại!`);
+    await sendSystemNotice('leave');
+    if (channel && realtimeReady) {
+      try {
+        await channel.untrack();
+      } catch (error) {
+        console.warn('Không gỡ được presence của khách.', error);
+      }
     }
     if (localActor) disposeObject(localActor);
     localActor = null;
     for (const id of [...actors.keys()]) removeActor(id);
-    channel = null;
-    realtimeReady = false;
     session = null;
     activeSeconds = 0;
     announced.clear();
@@ -315,33 +433,38 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     localActor.userData.name = session.name;
     scene.add(localActor);
     spawnEffect(localActor);
-    if (channel) {
-      const tracked = await channel.track({
-        sessionId: session.id,
-        name: session.name,
-        mode: session.mode,
-        x: position.x,
-        y: position.y,
-        z: position.z,
-        yaw
-      });
-      if (tracked !== 'ok') {
-        toast.error('Chưa đổi được nhân vật trong phòng vi vu.');
-      }
+    if (channel && realtimeReady) {
+      await trackCurrentSession();
     }
     onFrame();
   }
 
-  function update(dt, position, yaw, active = true) {
+  async function setIdentity(name, anonymous) {
+    if (!session) return;
+    session.name = normalizeTravelerName(name, anonymousName());
+    session.anonymous = Boolean(anonymous);
+    if (localActor) disposeObject(localActor);
+    localActor = actorFor(session.mode, session.name);
+    localActor.position.copy(session.position);
+    localActor.rotation.y = session.yaw + Math.PI;
+    localActor.visible = perspective === 'third';
+    localActor.userData.name = session.name;
+    scene.add(localActor);
+    if (channel && realtimeReady) await trackCurrentSession();
+    onFrame();
+  }
+
+  function update(dt, position, yaw, active = true, moving = false) {
     if (!session || disposed) return;
     if (active) activeSeconds += Math.min(.1, Math.max(0, dt));
     session.position.copy(position);
     session.yaw = yaw;
+    session.moving = moving;
     const snapshot = metrics.sample(position, activeSeconds * 1000, active);
     if (localActor) {
       localActor.position.copy(position);
       localActor.rotation.y = yaw + Math.PI;
-      if (session.mode === 'walk') posePerson(localActor.userData.actor, 'walker', activeSeconds * 8);
+      if (session.mode === 'walk') posePerson(localActor.userData.actor, 'walker', moving ? activeSeconds * 8 : 0);
       else localActor.userData.actor.getObjectByName('propeller').rotation.z += dt * 26;
     }
     const now = performance.now();
@@ -354,7 +477,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
       );
       if (!reducedMotion) {
         if (root.userData.mode === 'fly') root.userData.actor.getObjectByName('propeller').rotation.z += dt * 26;
-        else posePerson(root.userData.actor, 'walker', now * .008);
+        else posePerson(root.userData.actor, 'walker', root.userData.moving ? now * .008 : 0);
         const life = (now - root.userData.bornAt) / 1000;
         if (life < .65) root.scale.setScalar(T.MathUtils.smoothstep(life / .65, 0, 1));
       }
@@ -372,6 +495,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
           sessionId: session.id,
           name: session.name,
           mode: session.mode,
+          moving,
           x: position.x,
           y: position.y,
           z: position.z,
@@ -397,11 +521,13 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
   }
 
   return {
-    join,
-    leave,
+    join: input => runTourOperation(() => join(input)),
+    leave: options => runTourOperation(() => leaveInternal(options)),
     update,
-    setMode,
+    setMode: (mode, position, yaw) => runTourOperation(() => setMode(mode, position, yaw)),
+    setIdentity: (name, anonymous) => runTourOperation(() => setIdentity(name, anonymous)),
     setPerspective,
+    connectLobby,
     teleport(position) {
       if (!session) return;
       session.position.copy(position);
@@ -421,7 +547,12 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     },
     async dispose() {
       disposed = true;
-      await leave({ persist: true, announce: false });
+      await runTourOperation(() => leaveInternal({ persist: true, announce: false }));
+      if (channel) {
+        await client?.removeChannel(channel);
+        channel = null;
+        realtimeReady = false;
+      }
     }
   };
 }

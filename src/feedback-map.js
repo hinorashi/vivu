@@ -53,7 +53,8 @@ export function createFeedbackMap({
   onFrame,
   onPickingChange,
   onFocusFeedback,
-  onSelectLocation
+  onSelectLocation,
+  onIdentityChange
 }) {
   const panel = $('#feedback-panel');
   const markerLayer = $('#feedback-markers');
@@ -74,7 +75,9 @@ export function createFeedbackMap({
     pointerStart: null,
     visible: true,
     hint: '',
-    anonymousName: ''
+    displayName: '',
+    anonymousName: '',
+    onlineAnonymous: false
   };
   const raycaster = new Raycaster();
   const pointer = new Vector2();
@@ -111,11 +114,13 @@ export function createFeedbackMap({
     );
     const sessionResult = await state.client.auth.getSession();
     state.session = sessionResult.data.session;
-    await loadAnonymousName();
+    await loadProfile();
+    onIdentityChange?.(identity());
     state.client.auth.onAuthStateChange((_event, session) => {
       state.session = session;
-      Promise.all([loadAnonymousName(), loadFeedback()]).then(() => {
+      Promise.all([loadProfile(), loadFeedback()]).then(() => {
         renderPanel();
+        onIdentityChange?.(identity());
         if (session) restoreAuthReturn();
       });
     });
@@ -136,25 +141,55 @@ export function createFeedbackMap({
         loadFeedback();
         if (state.selected) loadComments(state.selected.id);
       })
+      .on('postgres_changes', {
+        event: 'update',
+        schema: config.schema,
+        table: 'profiles'
+      }, loadFeedback)
       .subscribe();
   }
 
-  async function loadAnonymousName() {
+  async function loadProfile() {
     if (!state.client || !state.session) {
+      state.displayName = '';
       state.anonymousName = '';
+      state.onlineAnonymous = true;
       return;
     }
     const { data, error } = await state.client
       .from('profiles')
-      .select('anonymous_name')
+      .select('display_name,anonymous_name,online_anonymous')
       .eq('id', state.session.user.id)
       .maybeSingle();
     if (error) {
       console.error(error);
-      showNotice(`Không tải được bí danh: ${error.message}`, true);
+      showNotice(`Không tải được hồ sơ: ${error.message}`, true);
       return;
     }
+    state.displayName = data?.display_name?.trim() || sessionDisplayName(state.session);
     state.anonymousName = data?.anonymous_name ?? '';
+    state.onlineAnonymous = Boolean(data?.online_anonymous);
+  }
+
+  async function attachCurrentProfiles(items) {
+    if (!state.client || !items.length) return items;
+    const userIds = [...new Set(items.map(item => item.author_id).filter(Boolean))];
+    if (!userIds.length) return items;
+    const { data, error } = await state.client.rpc('public_profile_names', { user_ids: userIds });
+    if (error) {
+      console.error(error);
+      showNotice(`Không tải được tên hiện tại: ${supabaseErrorMessage(error)}`, true);
+      return items;
+    }
+    const profiles = new Map((data ?? []).map(item => [item.id, {
+      display_name: item.display_name,
+      anonymous_name: item.anonymous_name
+    }]));
+    for (const item of items) {
+      const profile = profiles.get(item.author_id);
+      if (profile) item.author = profile;
+    }
+    return items;
   }
 
   async function loadFeedback() {
@@ -189,7 +224,9 @@ export function createFeedbackMap({
       showNotice(`Không tải được góp ý: ${supabaseErrorMessage(error)}`, true);
       return false;
     }
-    state.feedback = mergeVisibleFeedback(publicResult.data ?? [], ownResult.data ?? []);
+    state.feedback = await attachCurrentProfiles(
+      mergeVisibleFeedback(publicResult.data ?? [], ownResult.data ?? [])
+    );
     if (state.selected && !state.feedback.some(item => item.id === state.selected.id)) {
       state.selected = null;
       state.view = 'feed';
@@ -319,7 +356,7 @@ export function createFeedbackMap({
       showNotice(`Không tải được bình luận: ${error.message}`, true);
       return;
     }
-    state.comments.set(feedbackId, data ?? []);
+    state.comments.set(feedbackId, await attachCurrentProfiles(data ?? []));
     renderPanel();
   }
 
@@ -664,7 +701,9 @@ export function createFeedbackMap({
     if (adminLink) adminLink.hidden = !state.session;
     if (sessionGroup) sessionGroup.hidden = !state.session;
     if (greeting) {
-      greeting.textContent = state.session ? `Xin chào ${sessionDisplayName(state.session)}` : '';
+      greeting.textContent = state.session
+        ? `Xin chào ${state.displayName || sessionDisplayName(state.session)}`
+        : '';
     }
     const currentDraft = capturePanelDraft();
     const markup = state.view === 'thread'
@@ -847,6 +886,17 @@ export function createFeedbackMap({
     if (!anonymousName || anonymousName.length > 60) {
       throw new FeedbackValidationError('anonymous_name', 'Bí danh phải có từ 1 đến 60 ký tự.');
     }
+    return saveAnonymousAlias(anonymousName);
+  }
+
+  async function saveAnonymousAlias(value) {
+    if (!state.client || !state.session) {
+      throw new Error('Hãy đăng nhập trước khi lưu bí danh.');
+    }
+    const anonymousName = String(value ?? '').trim();
+    if (!anonymousName || anonymousName.length > 60) {
+      throw new FeedbackValidationError('anonymous_name', 'Bí danh phải có từ 1 đến 60 ký tự.');
+    }
     if (anonymousName !== state.anonymousName) {
       const { error } = await state.client
         .from('profiles')
@@ -855,7 +905,53 @@ export function createFeedbackMap({
       if (error) throw error;
       state.anonymousName = anonymousName;
     }
+    onIdentityChange?.(identity());
     return anonymousName;
+  }
+
+  function identity() {
+    return {
+      signedIn: Boolean(state.session),
+      displayName: state.session
+        ? state.displayName || sessionDisplayName(state.session)
+        : '',
+      anonymousName: state.anonymousName,
+      onlineAnonymous: !state.session || state.onlineAnonymous,
+      providers: [...authProviders]
+    };
+  }
+
+  async function saveProfile({ displayName, anonymousName, onlineAnonymous }) {
+    if (!state.client || !state.session) throw new Error('Hãy đăng nhập trước khi sửa hồ sơ.');
+    const cleanDisplayName = String(displayName ?? '').trim().replace(/\s+/g, ' ');
+    const cleanAlias = String(anonymousName ?? '').trim().replace(/\s+/g, ' ');
+    if (!cleanDisplayName || cleanDisplayName.length > 120) {
+      throw new FeedbackValidationError('display_name', 'Tên hiển thị phải có từ 1 đến 120 ký tự.');
+    }
+    if (cleanAlias.length > 60) {
+      throw new FeedbackValidationError('anonymous_name', 'Bí danh không được quá 60 ký tự.');
+    }
+    const { error } = await state.client
+      .from('profiles')
+      .update({
+        display_name: cleanDisplayName,
+        anonymous_name: cleanAlias || null,
+        online_anonymous: Boolean(onlineAnonymous)
+      })
+      .eq('id', state.session.user.id);
+    if (error) throw error;
+    state.displayName = cleanDisplayName;
+    state.anonymousName = cleanAlias;
+    state.onlineAnonymous = Boolean(onlineAnonymous);
+    await Promise.all([loadFeedback(), loadCurrentThreadProfiles()]);
+    renderPanel();
+    onIdentityChange?.(identity());
+  }
+
+  async function loadCurrentThreadProfiles() {
+    if (!state.selected) return;
+    const comments = state.comments.get(state.selected.id) ?? [];
+    await attachCurrentProfiles(comments);
   }
 
   async function deleteOwnFeedback(id) {
@@ -882,7 +978,7 @@ export function createFeedbackMap({
     if (state.selected) await loadComments(state.selected.id);
   }
 
-  async function signIn(provider) {
+  async function signIn(provider, { rememberFeedback = true } = {}) {
     if (!authProviders.includes(provider)) {
       showNotice('Nhà cung cấp đăng nhập này hiện đã được tắt.', true);
       return;
@@ -891,13 +987,13 @@ export function createFeedbackMap({
       showNotice('Chưa cấu hình Supabase; không thể đăng nhập.', true);
       return;
     }
-    rememberAuthReturn();
+    if (rememberFeedback) rememberAuthReturn();
     const { error } = await state.client.auth.signInWithOAuth({
       provider,
       options: { redirectTo: new URL(location.pathname, location.origin).href }
     });
     if (error) {
-      sessionStorage.removeItem(authReturnKey);
+      if (rememberFeedback) sessionStorage.removeItem(authReturnKey);
       showNotice(`Không đăng nhập được: ${error.message}`, true);
     }
   }
@@ -1061,7 +1157,38 @@ export function createFeedbackMap({
   });
   $('#header-logout').addEventListener('click', () => state.client?.auth.signOut());
   $('#header-login').addEventListener('click', () => signIn(authProviders[0]));
+  $('#header-profile')?.addEventListener('click', () => {
+    if (!state.session) return;
+    $('#profile-display-name').value = state.displayName || sessionDisplayName(state.session);
+    $('#profile-anonymous-name').value = state.anonymousName;
+    $('#profile-online-anonymous').checked = state.onlineAnonymous;
+    $('#profile-dialog-status').textContent = '';
+    $('#profile-dialog').showModal();
+  });
+  $('#profile-dialog-cancel')?.addEventListener('click', () => $('#profile-dialog').close());
+  $('#profile-dialog-form')?.addEventListener('submit', async event => {
+    event.preventDefault();
+    const submit = event.currentTarget.querySelector('button[type="submit"]');
+    submit.disabled = true;
+    $('#profile-dialog-status').textContent = 'Đang lưu hồ sơ…';
+    try {
+      await saveProfile({
+        displayName: $('#profile-display-name').value,
+        anonymousName: $('#profile-anonymous-name').value,
+        onlineAnonymous: $('#profile-online-anonymous').checked
+      });
+      $('#profile-dialog-status').textContent = 'Đã cập nhật tên trên toàn Vi Vu.';
+      toast.success('Đã cập nhật hồ sơ.');
+      $('#profile-dialog').close();
+    } catch (error) {
+      $('#profile-dialog-status').textContent = error.message;
+      toast.error(error.message);
+    } finally {
+      submit.disabled = false;
+    }
+  });
 
+  onIdentityChange?.(identity());
   renderPanel();
   connect().catch(error => {
     console.error(error);
@@ -1083,6 +1210,10 @@ export function createFeedbackMap({
       $('#place-feedback-link').feedbackPlace = place;
     },
     cancelPick: stopPicking,
-    dismiss
+    dismiss,
+    identity,
+    signIn,
+    saveAnonymousAlias,
+    saveProfile
   };
 }

@@ -7,12 +7,13 @@ const toneIcons = {
   error: '!'
 };
 
-function region() {
-  let element = document.querySelector('[data-toast-region]');
+function region(system = false) {
+  const selector = system ? '[data-toast-region="system"]' : '[data-toast-region="regular"]';
+  let element = document.querySelector(selector);
   if (element) return element;
   element = document.createElement('div');
-  element.className = 'toast-region';
-  element.dataset.toastRegion = '';
+  element.className = system ? 'toast-region toast-region--system' : 'toast-region';
+  element.dataset.toastRegion = system ? 'system' : 'regular';
   element.setAttribute('aria-label', 'Thông báo');
   document.body.append(element);
   return element;
@@ -23,7 +24,8 @@ function createToast(message, {
   duration = 4500,
   confirm = false,
   confirmLabel = 'Đồng ý',
-  cancelLabel = 'Hủy'
+  cancelLabel = 'Hủy',
+  system = false
 } = {}) {
   const element = document.createElement('section');
   element.className = `toast toast--${tone}`;
@@ -40,7 +42,7 @@ function createToast(message, {
   content.textContent = message;
   element.append(icon, content);
 
-  const host = confirm ? document.createElement('div') : region();
+  const host = confirm ? document.createElement('div') : region(system);
   if (confirm) {
     host.className = 'toast-confirm-overlay';
     document.body.append(host);
@@ -118,6 +120,9 @@ export const toast = {
   },
   error(message, options) {
     return createToast(message, { ...options, tone: 'error', duration: 6500 });
+  },
+  system(message, options) {
+    return createToast(message, { ...options, system: true, tone: options?.tone ?? 'info' });
   },
   confirm(message, options) {
     return createToast(message, { ...options, tone: options?.tone ?? 'warning', confirm: true });

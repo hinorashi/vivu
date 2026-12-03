@@ -162,11 +162,6 @@ async function start() {
   const speedButton = $('#move-speed'), reticle = $('#reticle');
   const perspectiveButton = $('#camera-perspective');
   const tourStatus = $('#tour-session-status');
-  const tourDialog = $('#tour-entry');
-  const tourForm = $('#tour-entry-form');
-  const tourName = $('#tour-name');
-  const tourAnonymous = $('#tour-anonymous');
-  const tourEntryMode = $('#tour-entry-mode');
   const hints = {
     overview: touch ? 'Vuốt để xoay · Chụm để thu phóng' : 'WASD / ↑↓←→ di chuyển · Kéo xoay · Cuộn thu phóng · Q/E đổi điểm · R ngẫu nhiên',
     walk: touch ? 'Tự vi vu · Chạm điểm đến · Vuốt để nhìn · Dùng phím mũi tên' : 'Click điểm đến để Tự vi vu · Kéo trái để nhìn · WASD đi · Shift chạy',
@@ -175,7 +170,14 @@ async function start() {
   let mode = 'overview', selected = initialStop, drag = null, dirty = true;
   let sprint = false, autoTarget = null, mouseLook = false;
   let cameraPerspective = 'first', onlineTour = null, onlineTourModule = null;
-  let tourIdentityRequest = null, lastTourName = localStorage.getItem('vivu-online-last-name') || '';
+  let tourModeRequest = Promise.resolve();
+  let tourIdentity = {
+    signedIn: false,
+    displayName: '',
+    anonymousName: '',
+    onlineAnonymous: true,
+    providers: []
+  };
   const traveler = new T.Vector3();
   let autoRotateEnabled = true, autoRotating = false, lastOverviewInteraction = performance.now();
   let pointerWasLocked = false, pointerUnlockedAt = 0;
@@ -286,17 +288,17 @@ async function start() {
     onPickingChange: value => {
       if (value) {
         stopOverviewAutoRotate();
-        if (mode !== 'overview' || wide) {
-          if (onlineTour?.active) void onlineTour.leave();
-          setMode('overview');
-        }
+        stopAutoMove();
+        exitMouseLook();
+        keys.clear();
       }
       orbit.enablePan = value;
       orbit.enabled = mode === 'overview' && !wide;
       orbit.autoRotate = false;
     },
     onFocusFeedback: focusFeedback,
-    onSelectLocation: selectFeedbackLocation
+    onSelectLocation: selectFeedbackLocation,
+    onIdentityChange: updateTourIdentity
   });
   const localFog=scene.fog, routeButton=$('#arrival-view'), autoRotateButton=$('#auto-rotate'),
     motionButton=$('#traffic'), labelsButton=$('#labels-toggle');
@@ -481,12 +483,25 @@ async function start() {
     dirty = true;
   }
   function selectFeedbackLocation(location) {
+    if (mode !== 'overview') {
+      dirty = true;
+      return;
+    }
     const offset = camera.position.clone().sub(orbit.target);
     orbit.target.set(location.x, 0, location.z);
     camera.position.copy(orbit.target).add(offset);
     orbit.update();
     lastOverviewInteraction = performance.now();
     dirty = true;
+  }
+  function updateTourIdentity(identity) {
+    tourIdentity = identity;
+    const current = currentTourIdentity();
+    if (onlineTour?.active) {
+      void onlineTour.setIdentity(current.name, current.anonymous).catch(error => {
+        console.warn('Không cập nhật được danh tính trong phòng vi vu.', error);
+      });
+    }
   }
   function syncPerspectiveButton() {
     const active = mode !== 'overview';
@@ -534,48 +549,17 @@ async function start() {
     }
     return onlineTour;
   }
-  function askTourIdentity(nextMode) {
-    if (tourIdentityRequest) return tourIdentityRequest;
-    tourIdentityRequest = new Promise(resolve => {
-      tourEntryMode.textContent = nextMode === 'walk'
-        ? 'Bạn sẽ hóa thân thành một nhân vật đi bộ. Đổi sang Bay để lái máy bay đồ chơi nhé!'
-        : 'Bạn sẽ hóa thân thành một chiếc máy bay đồ chơi lượn quanh Làng Sen.';
-      tourName.value = lastTourName;
-      tourAnonymous.checked = !lastTourName;
-      tourName.disabled = tourAnonymous.checked;
-      if (tourAnonymous.checked) tourName.value = onlineTourModule.anonymousName();
-      tourDialog.showModal();
-      const finish = value => {
-        if (!tourDialog.open) return;
-        tourDialog.close();
-        tourIdentityRequest = null;
-        resolve(value);
-      };
-      tourForm.onsubmit = event => {
-        event.preventDefault();
-        const anonymous = tourAnonymous.checked;
-        const name = normalizeTravelerName(
-          anonymous ? onlineTourModule.anonymousName() : tourName.value,
-          'Du khách Làng Sen'
-        );
-        if (!anonymous) {
-          lastTourName = name;
-          localStorage.setItem('vivu-online-last-name', name);
-        }
-        finish({ name, anonymous });
-      };
-      $('#tour-entry-cancel').onclick = () => finish(null);
-      tourDialog.oncancel = event => {
-        event.preventDefault();
-        finish(null);
-      };
-      tourAnonymous.onchange = () => {
-        tourName.disabled = tourAnonymous.checked;
-        if (tourAnonymous.checked) tourName.value = onlineTourModule.anonymousName();
-        else tourName.select();
-      };
-    });
-    return tourIdentityRequest;
+  function currentTourIdentity() {
+    if (!onlineTourModule) {
+      return { name: 'Du khách Làng Sen', anonymous: true };
+    }
+    const anonymous = !tourIdentity.signedIn || tourIdentity.onlineAnonymous;
+    const name = anonymous
+      ? (tourIdentity.signedIn
+        ? normalizeTravelerName(tourIdentity.anonymousName, onlineTourModule.anonymousName())
+        : onlineTourModule.anonymousName())
+      : normalizeTravelerName(tourIdentity.displayName, 'Người dùng Vi Vu');
+    return { name, anonymous };
   }
   function lookAtStop() {
     const stop = stops[selected];
@@ -727,14 +711,10 @@ async function start() {
       setMode('overview');
       return;
     }
-    let identity = null;
     if (!onlineTour?.active) {
       await ensureOnlineTour();
-      identity = await askTourIdentity(nextMode);
-      if (!identity) return;
-    }
-    setMode(nextMode);
-    if (identity) {
+      const identity = currentTourIdentity();
+      setMode(nextMode);
       await onlineTour.join({
         ...identity,
         mode: nextMode,
@@ -743,17 +723,21 @@ async function start() {
       });
       tourStatus.hidden = false;
     } else {
+      setMode(nextMode);
       await onlineTour.setMode(nextMode, tourActorPosition(), camera.rotation.y);
     }
     canvas.focus();
   }
-  async function requestModeSafely(nextMode) {
-    try {
-      await requestMode(nextMode);
-    } catch (error) {
+  function requestModeSafely(nextMode) {
+    const request = tourModeRequest.then(
+      () => requestMode(nextMode),
+      () => requestMode(nextMode)
+    );
+    tourModeRequest = request.catch(() => {});
+    return request.catch(error => {
       console.error('Không đổi được chế độ vi vu.', error);
       toast.error(`Chưa chuyển được chế độ vi vu: ${error.message}`);
-    }
+    });
   }
   viewButtons.forEach(b => b.onclick = () => {
     feedback.cancelPick();
@@ -880,18 +864,20 @@ async function start() {
     const f = held('KeyW','ArrowUp') - held('KeyS','ArrowDown'), s = held('KeyD','ArrowRight') - held('KeyA','ArrowLeft');
     if (mode === 'overview') {
       panOverview(camera, orbit, map, f, s, dt, sprint || held('ShiftLeft','ShiftRight'));
-      return;
+      return false;
     }
     const u = mode === 'fly' ? held('KeyE') - held('KeyQ') : 0;
     const speed = movementSpeed(mode, sprint || held('ShiftLeft','ShiftRight'));
     const d = speed * dt / Math.max(1, Math.hypot(f, s, u)), yaw = camera.rotation.y;
-    const p = traveler, x = clamp(p.x + d * (s * Math.cos(yaw) - f * Math.sin(yaw)), map.left + 1, map.right - 1);
+    const p = traveler, previousX = p.x, previousY = p.y, previousZ = p.z;
+    const x = clamp(p.x + d * (s * Math.cos(yaw) - f * Math.sin(yaw)), map.left + 1, map.right - 1);
     const z = clamp(p.z + d * (-s * Math.sin(yaw) - f * Math.cos(yaw)), map.top + 1, map.bottom - 1);
     if (mode === 'fly' || map.canWalk(x, p.z)) p.x = x;
     if (mode === 'fly' || map.canWalk(p.x, z)) p.z = z;
     if (mode === 'fly') p.y = clamp(p.y + d * u, 1.65, 220);
     else p.y = map.heightAt(p.x,p.z);
     syncTravelerCamera();
+    return Math.hypot(p.x - previousX, p.y - previousY, p.z - previousZ) > .0001;
   }
   function moveToTarget(dt) {
     if (!autoTarget || mode === 'overview') return false;
@@ -922,6 +908,9 @@ async function start() {
   }
   new ResizeObserver(resize).observe(canvas); resize(); setMode('overview'); showSelection();
   if (requestedPlace!==null) setOverview(true);
+  void ensureOnlineTour()
+    .then(tour => tour.connectLobby())
+    .catch(error => console.warn('Không mở được lobby vi vu.', error));
   const projected = new T.Vector3(), dir = new T.Vector3();
   function drawHUD() {
     const p = orbit.enabled ? orbit.target : traveler;
@@ -989,13 +978,19 @@ async function start() {
     const dt = Math.min(.05, Math.max(0, (time - last) / 1000));
     if (!about.open) {
       const manual = ['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyQ','KeyE'].some(code => keys.has(code));
+      let travelerMoving = false;
       if (manual) {
-        move(dt);
+        travelerMoving = move(dt);
         dirty = true;
-      } else if (moveToTarget(dt)) dirty = true;
-    }
-    if (onlineTour?.active && mode !== 'overview') {
-      onlineTour.update(dt, tourActorPosition(), camera.rotation.y, !document.hidden && !about.open);
+      } else if (moveToTarget(dt)) {
+        travelerMoving = true;
+        dirty = true;
+      }
+      if (onlineTour?.active && mode !== 'overview') {
+        onlineTour.update(dt, tourActorPosition(), camera.rotation.y, true, travelerMoving);
+      } else if (onlineTour?.active) {
+        onlineTour.update(dt, tourActorPosition(), camera.rotation.y, false, false);
+      }
     }
     const canAutoRotate = autoRotateEnabled
       && mode === 'overview'

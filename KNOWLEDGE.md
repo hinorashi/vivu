@@ -103,13 +103,14 @@ Tự duyệt được cấu hình riêng theo schema trong bảng singleton `fee
 
 ### Danh tính và ẩn danh
 
-- Nội dung không ẩn danh hiển thị tên và email theo dạng `Tên provider (email)`.
-- Tên provider được chuẩn hóa theo thứ tự Việt Nam: ưu tiên `family_name/last_name + given_name/first_name`, sau đó `full_name/name`, cuối cùng mới dùng phần trước `@` của email.
-- `author_name` và `author_email` là snapshot server-side gắn vào từng feedback/comment khi ghi. User đổi hồ sơ hoặc provider sau này không làm đổi tên của nội dung cũ.
-- Khi `is_anonymous = true`, trigger xóa `author_name` và `author_email` của bản ghi public; giao diện chỉ nhận `anonymous_name`.
-- Nếu có bí danh, nhãn public là `<bí danh> (ẩn danh)`. Nếu thiếu bí danh, dùng `Người dùng ẩn danh`; không hardcode cụm “Bí danh (ẩn danh)” như tên mẫu.
-- Admin được phép tra email/danh tính thật qua RPC allowlist để kiểm duyệt, nhưng giao diện user không join `profiles`.
-- Bí danh lưu trong profile để tái sử dụng và snapshot lại vào từng nội dung để lịch sử không đổi khi user đổi bí danh.
+- Nội dung không ẩn danh ưu tiên `profiles.display_name` hiện tại, hiển thị cùng email theo snapshot.
+- Tên mặc định của profile lấy từ provider theo thứ tự Việt Nam: ưu tiên `family_name/last_name + given_name/first_name`, sau đó `full_name/name`, cuối cùng mới dùng phần trước `@` của email.
+- User đổi tên hoặc bí danh trong Hồ sơ Vi Vu thì toàn bộ feedback/comment đã có dùng giá trị profile mới. Trigger vẫn giữ `author_name`, `author_email`, `anonymous_name` làm snapshot audit; UI không dùng snapshot tên khi profile còn tồn tại.
+- Khi `is_anonymous = true`, trigger xóa `author_name` và `author_email` của bản ghi public; UI lấy bí danh hiện tại từ profile.
+- Nếu có bí danh, nhãn public là `<bí danh> (ẩn danh)`. Nếu profile hiện tại bỏ bí danh, nhãn quay về `Người dùng ẩn danh`.
+- Admin được phép tra email/danh tính thật qua RPC allowlist để kiểm duyệt, nhưng giao diện user không truy cập trực tiếp bảng `profiles`.
+- `public_profile_names(uuid[])` là SECURITY DEFINER giới hạn, chỉ trả `id/display_name/anonymous_name` và được grant cho `anon/authenticated`; nó là đường đọc duy nhất cho tên công khai động.
+- Trigger auth user chỉ ghi `display_name` khi profile mới được tạo. OAuth update không được ghi đè tên tùy chỉnh.
 
 ### Phạm vi feedback và UI bản đồ
 
@@ -174,16 +175,21 @@ Quy ước tương tác:
 
 ## Vi vu online và thống kê di chuyển
 
-- Khi chọn Đi bộ hoặc Bay lần đầu, frontend mở form nhập vai và tải [src/online-tour.js](./src/online-tour.js) động. Nhờ đó model người/máy bay và Supabase Realtime không trở lại bundle khởi động.
+- Bấm Đi bộ hoặc Bay vào vi vu ngay; frontend tải [src/online-tour.js](./src/online-tour.js) động, không mở dialog nhập vai. Người chưa đăng nhập dùng tên ẩn danh ngẫu nhiên; tài khoản đăng nhập dùng `profiles.display_name` hoặc bí danh nếu hồ sơ bật “Mặc định vi vu ẩn danh”.
+- [src/main.js](./src/main.js) tải Realtime online thành một lobby sau frame đầu; tab đang ở Toàn cảnh cũng nhận thông báo vào/rời nhưng không tự sinh avatar. Avatar chỉ xuất hiện sau khi người dùng nhập vai.
+- Hồ sơ trong header cho phép sửa tên hiển thị, bí danh và mặc định ẩn danh. Đổi hồ sơ trong lúc đang vi vu sẽ cập nhật actor/Presence hiện tại.
 - Supabase Realtime dùng một public channel theo profile (`vivu-online-dev` hoặc `vivu-online-prod`):
   - Presence chỉ giữ danh tính, chế độ và tọa độ khởi đầu;
   - Broadcast gửi vị trí tối đa khoảng 8 lần/giây, không phát qua REST trong lúc channel đang nối;
-  - tên và vị trí chỉ tồn tại trong phiên; disconnect tạo sự kiện rời phòng.
+  - tên, trạng thái đang di chuyển và vị trí chỉ tồn tại trong phiên; disconnect tạo sự kiện rời phòng;
+  - thông báo `join/leave` dùng Broadcast và Presence fallback để tới cả tab đang ở giao diện Vi Vu nhưng chưa nhập vai.
 - Tên hiển thị tối đa 36 ký tự và luôn chuẩn hóa ở cả frontend lẫn payload nhận về. Chế độ ẩn danh dùng biệt danh ngẫu nhiên lưu cục bộ, không cần đăng nhập.
 - Bảng `tour_sessions` là đường thống kê hoàn thành chuyến. `anon/authenticated` chỉ được insert; không được select/update/delete. Admin đọc qua policy hoặc RPC kiểm tra `is_feedback_admin()`.
 - Bảng chỉ lưu chế độ, cờ ẩn danh, thời gian, quãng đường và mốc thời gian; không lưu tên hiển thị, vị trí hay đường đi. Trigger ghi lại `finished_at` ở server và giới hạn dữ liệu theo khoảng thời gian hợp lệ.
 - `start→overview`, nút Rời đi và `pagehide` đều kết thúc phiên. Số liệu chỉ cộng thời gian khi tab đang tham gia; teleport/chọn điểm cũ không cộng thành quãng đường.
 - Góc nhìn thứ nhất dùng điểm điều khiển làm vị trí người dùng; góc nhìn thứ ba camera chỉ đi theo phía sau actor. Model local và remote dùng cùng actor/nhãn, nhân vật không tham gia avoidance của NPC tĩnh.
+- Pose đi bộ chỉ chạy khi payload `moving` thật sự thay đổi; đứng yên giữ khung nghỉ. Thông báo hệ thống dùng vùng toast riêng ở giữa cạnh trên.
+- Ghim góp ý vẫn hoạt động trong Đi bộ/Bay: vào chế độ chọn ghim dừng Tự vi vu/điều khiển chuột, chấm tọa độ rồi mở composer nhưng không chuyển tab đó về Toàn cảnh.
 
 ## Hoạt cảnh giao thông và tránh va chạm
 
