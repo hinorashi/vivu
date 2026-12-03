@@ -4,9 +4,10 @@ import {
   commentSubmissionMessage,
   FeedbackValidationError,
   feedbackCategories,
+  feedbackMarkerVisible,
   feedbackPinBounceDuration,
   feedbackSubmissionMessage,
-  mergeOwnPendingFeedback,
+  mergeVisibleFeedback,
   moderateFeedback,
   providerDisplayName,
   publicAuthorName,
@@ -99,10 +100,11 @@ test('public author labels show email but keep anonymous identity private', () =
   assert.equal(publicAuthorName({ is_anonymous: true }), 'Người dùng ẩn danh');
 });
 
-test('merges only pending feedback owned by the current user without duplicates', () => {
+test('merges visible feedback owned by the current user without duplicates', () => {
   const approved = { id: 'public', status: 'approved', created_at: '2026-12-01' };
   const pending = { id: 'own', status: 'pending', created_at: '2026-12-02' };
   const duplicate = { id: 'public', status: 'pending', created_at: '2026-12-03' };
+  const ownPrivate = { id: 'private', status: 'resolved', visibility: 'private', created_at: '2026-12-04' };
   const deletedPublic = {
     id: 'deleted-public',
     status: 'resolved',
@@ -116,13 +118,37 @@ test('merges only pending feedback owned by the current user without duplicates'
     created_at: '2026-12-05'
   };
   assert.deepEqual(
-    mergeOwnPendingFeedback(
+    mergeVisibleFeedback(
       [approved, deletedPublic],
-      [pending, duplicate, deletedOwn, { id: 'ignored', status: 'approved' }]
+      [ownPrivate, pending, duplicate, deletedOwn, { id: 'ignored', status: 'rejected' }]
     ).map(item => item.id),
-    ['own', 'public']
+    ['private', 'own', 'public']
   );
   assert.ok(feedbackCategories.some(item => item.id === 'suggestion' && item.label === 'Đề xuất'));
+});
+
+test('feedback markers follow viewer access through the moderation lifecycle', () => {
+  const location = { scope: 'location', visibility: 'public', author_id: 'author' };
+  assert.equal(feedbackMarkerVisible({ ...location, status: 'pending' }, 'author'), true);
+  assert.equal(feedbackMarkerVisible({ ...location, status: 'pending' }, 'other'), false);
+  assert.equal(feedbackMarkerVisible({ ...location, status: 'approved' }, 'other'), true);
+  assert.equal(feedbackMarkerVisible({ ...location, status: 'resolved' }, null), true);
+  assert.equal(feedbackMarkerVisible({
+    ...location,
+    visibility: 'private',
+    status: 'approved'
+  }, 'author'), true);
+  assert.equal(feedbackMarkerVisible({
+    ...location,
+    visibility: 'private',
+    status: 'approved'
+  }, 'other'), false);
+  assert.equal(feedbackMarkerVisible({ ...location, status: 'rejected' }, 'author'), false);
+  assert.equal(feedbackMarkerVisible({
+    ...location,
+    status: 'approved',
+    deleted_at: '2026-12-01'
+  }, 'author'), false);
 });
 
 test('orders structured provider names for Vietnamese display and validates length limits', () => {

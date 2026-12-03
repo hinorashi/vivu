@@ -180,17 +180,28 @@ export function providerDisplayName(metadata = {}, email = '') {
   return providerName || 'bạn';
 }
 
-export function mergeOwnPendingFeedback(publicItems, ownItems) {
+export function mergeVisibleFeedback(publicItems, ownItems) {
   const items = new Map(
     publicItems.filter(item => !item.deleted_at).map(item => [item.id, item])
   );
   for (const item of ownItems) {
-    if (!item.deleted_at && item.status === 'pending' && !items.has(item.id)) {
+    if (!item.deleted_at
+      && ['pending', 'approved', 'resolved'].includes(item.status)
+      && !items.has(item.id)) {
       items.set(item.id, item);
     }
   }
   return [...items.values()].sort((a, b) =>
     new Date(b.created_at).valueOf() - new Date(a.created_at).valueOf());
+}
+
+export function feedbackMarkerVisible(item, viewerId) {
+  if (!item || item.deleted_at || item.scope === 'system' || item.status === 'rejected') return false;
+  if (item.status === 'pending') return Boolean(viewerId && item.author_id === viewerId);
+  if (['approved', 'resolved'].includes(item.status)) {
+    return item.visibility !== 'private' || Boolean(viewerId && item.author_id === viewerId);
+  }
+  return false;
 }
 
 export function feedbackSubmissionMessage(status, visibility) {

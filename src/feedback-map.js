@@ -2,12 +2,13 @@ import { Plane, Raycaster, Vector2, Vector3 } from 'three';
 import { project, unproject } from './map.js';
 import {
   commentSubmissionMessage,
+  feedbackMarkerVisible,
   feedbackSubmissionMessage,
   feedbackPinBounceDuration,
   FeedbackValidationError,
   feedbackCategories,
   feedbackLimits,
-  mergeOwnPendingFeedback,
+  mergeVisibleFeedback,
   moderateFeedback,
   providerDisplayName,
   publicAuthorName,
@@ -157,7 +158,7 @@ export function createFeedbackMap({
   }
 
   async function loadFeedback() {
-    if (!state.client) return;
+    if (!state.client) return false;
     const publicQuery = state.client
       .from('feedback')
       .select('id,scope,place_id,latitude,longitude,category,title,body,status,is_anonymous,anonymous_name,author_name,author_email,author_id,deleted_at,created_at,comments:feedback_comments(count)')
@@ -173,7 +174,7 @@ export function createFeedbackMap({
         .select('id,scope,place_id,latitude,longitude,category,title,body,visibility,status,is_anonymous,anonymous_name,author_name,author_email,author_id,deleted_at,created_at,comments:feedback_comments(count)')
         .is('deleted_at', null)
         .eq('author_id', state.session.user.id)
-        .eq('status', 'pending')
+        .in('status', ['pending', 'approved', 'resolved'])
         .is('comments.deleted_at', null)
         .order('created_at', { ascending: false })
         .limit(50)
@@ -186,9 +187,9 @@ export function createFeedbackMap({
       const error = publicResult.error || ownResult.error;
       console.error(error);
       showNotice(`Không tải được góp ý: ${supabaseErrorMessage(error)}`, true);
-      return;
+      return false;
     }
-    state.feedback = mergeOwnPendingFeedback(publicResult.data ?? [], ownResult.data ?? []);
+    state.feedback = mergeVisibleFeedback(publicResult.data ?? [], ownResult.data ?? []);
     if (state.selected && !state.feedback.some(item => item.id === state.selected.id)) {
       state.selected = null;
       state.view = 'feed';
@@ -197,12 +198,13 @@ export function createFeedbackMap({
     buildGroups();
     renderPanel();
     onFrame();
+    return true;
   }
 
   function buildGroups() {
     state.groups.clear();
     for (const feedback of state.feedback) {
-      if (feedback.scope === 'system' || feedback.status === 'pending') continue;
+      if (!feedbackMarkerVisible(feedback, state.session?.user.id)) continue;
       const key = feedback.scope === 'place'
         ? `place:${feedback.place_id}`
         : `location:${Number(feedback.latitude).toFixed(5)},${Number(feedback.longitude).toFixed(5)}`;
@@ -406,7 +408,7 @@ export function createFeedbackMap({
   }
 
   function moveCursorPin(event) {
-    if (!state.picking || state.dropping) return;
+    if (!state.picking || state.dropping || state.previewPosition) return;
     if (state.pointerStart && event.pointerId === state.pointerStart.pointerId) {
       const moved = Math.hypot(
         event.clientX - state.pointerStart.x,
@@ -431,8 +433,8 @@ export function createFeedbackMap({
     panel.classList.remove('feedback-panel-error');
   }
 
-  function closePanel() {
-    if (!state.picking) clearPreview();
+  function closePanel({ preservePreview = false } = {}) {
+    if (!state.picking && !preservePreview) clearPreview();
     panel.hidden = true;
     document.body.classList.remove('feedback-panel-open');
   }
@@ -941,13 +943,13 @@ export function createFeedbackMap({
         .single();
       if (receipt.error) {
         console.error(receipt.error);
-        await loadFeedback();
-        closePanel();
+        const refreshed = await loadFeedback();
+        closePanel({ preservePreview: !refreshed });
         showNotice('Góp ý đã được gửi, nhưng chưa xác nhận được trạng thái hiển thị.', true);
         return;
       }
-      await loadFeedback();
-      closePanel();
+      const refreshed = await loadFeedback();
+      closePanel({ preservePreview: !refreshed });
       showNotice(feedbackSubmissionMessage(receipt.data.status, feedback.visibility));
     } catch (error) {
       showNotice(error instanceof FeedbackValidationError ? error.message : `Không gửi được: ${error.message}`, true);
@@ -1028,7 +1030,7 @@ export function createFeedbackMap({
     if (event.pointerType !== 'touch') moveCursorPin(event);
   });
   canvas.addEventListener('pointerleave', () => {
-    if (!state.pointerStart && !state.dropping) cursorPin.hidden = true;
+    if (!state.previewPosition && !state.pointerStart && !state.dropping) cursorPin.hidden = true;
   });
   canvas.addEventListener('pointerup', pickPoint);
   canvas.addEventListener('pointercancel', () => { state.pointerStart = null; });
