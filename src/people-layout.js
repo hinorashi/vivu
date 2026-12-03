@@ -47,7 +47,7 @@ export function readPeople(map) {
   }
   for(const [i,[center,target]] of [
     [onAxis(101,3),onAxis(80)],[onAxis(32,-3),onAxis(5)],
-    [[-157,-23.5],lotusSite.center],[[-125,88],[-112,72]]
+    [[-146.5,-26],lotusSite.center],[[-125,88],[-112,72]]
   ].entries())people.push({
     id:`people/photo/${i}`,role:'photographer',center,
     yaw:Math.atan2(target[0]-center[0],target[1]-center[1]),scale:1,tint:.93+i*.02

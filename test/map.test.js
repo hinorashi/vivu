@@ -4,6 +4,7 @@ import { readFileSync } from 'node:fs';
 import { project, unproject, readMap, selectCanopy, inside } from '../src/map.js';
 import { readArrival, onPath, paintArrival } from '../src/arrival.js';
 import { createVisitors } from '../src/visitors.js';
+import { footprintsOverlap } from '../src/avoidance.js';
 import { createParkingTraffic, orientedFootprintsOverlap, readParkingPath, readWestParkingPath } from '../src/parking.js';
 import { vehicleSizes } from '../src/models/vehicles.js';
 import { Box3, BoxGeometry, Group, Mesh, MeshLambertMaterial, Scene, Matrix4, PerspectiveCamera, Vector3 } from 'three';
@@ -131,6 +132,22 @@ test('cars, motorcycles and bicycles advance independently and pause at zero ela
     mesh.getMatrixAt(0,a);visitors.update(.2);mesh.getMatrixAt(0,b);
     assert.ok(!a.equals(b)); visitors.update(0);mesh.getMatrixAt(0,a);assert.ok(a.equals(b));
   }
+});
+
+test('road visitors never overlap outside the fade zones and nobody stalls for long',()=>{
+  const {trips,update}=createVisitors(new Scene(),readArrival(map)),dt=1/25;
+  const stopped=new Map(trips.map(trip=>[trip,0])),longest=new Map(trips.map(trip=>[trip,0]));
+  for(let i=0;i<180/dt;i++) {
+    update(dt);
+    const solid=trips.filter(trip=>!trip.ghost?.(trip.progress));
+    for(const [k,a] of solid.entries())for(const b of solid.slice(k+1))
+      assert.ok(!footprintsOverlap(a.current,b.current),`${a.id} overlaps ${b.id} at ${(i*dt).toFixed(1)}s`);
+    for(const trip of trips) {
+      stopped.set(trip,trip.moved>1e-6?0:stopped.get(trip)+dt);
+      longest.set(trip,Math.max(longest.get(trip),stopped.get(trip)));
+    }
+  }
+  for(const [trip,seconds] of longest)assert.ok(seconds<20,`${trip.id} stalled for ${seconds.toFixed(1)}s`);
 });
 
 test('western parking has mixed moving coach, minibus and pickup traffic with an exact pause',()=>{

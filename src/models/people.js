@@ -55,7 +55,7 @@ export function createPerson(role='walker',variant='classic') {
   root.userData.stride=style?.elder ? .24 : style?.outfit==='ao-dai' ? .28 : .4;
   // Keep the seat at its existing height; standing children use shorter proportions.
   if(style&&role!=='seated')root.scale.setScalar(style.height);
-  const seated=role==='seated',skin='#c89370',hair=style?.hair??'#34332f',trousers=style?.trousers??(seated?'#655b70':'#465563');
+  const seated=role==='seated',skin='#f2cfb3',hair=style?.hair??'#34332f',trousers=style?.trousers??(seated?'#655b70':'#465563');
   const shirt=style?.shirt??{walker:'#7eafba',guide:'#bd5543',seated:'#d2ad71',photographer:'#e4ddc8',vendor:'#6a8f75'}[role];
   const hip=seated?.6:.86,shoulder=seated?1.13:1.36;
   function joint(name,parent,position,draw) {

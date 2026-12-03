@@ -5,7 +5,11 @@ import { Matrix4, Scene } from 'three';
 import { readMap } from '../src/map.js';
 import { readWalkways } from '../src/walkways.js';
 import { readPeople, personCycle, personPosition } from '../src/people-layout.js';
-import { createPeople } from '../src/people.js';
+import { createPeople, pedestrianVehicleClearance } from '../src/people.js';
+import { footprintsOverlap } from '../src/avoidance.js';
+import { readArrival } from '../src/arrival.js';
+import { createVisitors } from '../src/visitors.js';
+import { createAllParkingTraffic } from '../src/parking.js';
 import { personVariants, vendorVariants } from '../src/models/people.js';
 import { entranceGarden, lotusSite, memorialGarden, shopPlacement, shopSites } from '../src/village-layout.js';
 import { houseEntrances, houseHeightAt, housePoint } from '../src/house-access.js';
@@ -167,4 +171,33 @@ test('instanced people advance their gait and gestures, freeze exactly, resume a
   assert.ok(triangles<150000,`Crowd triangle budget exceeded: ${triangles}`);
   assert.throws(()=>people.update(-1));
   assert.throws(()=>people.update(NaN));
+});
+
+test('walkers give way without overlapping each other or crossing vehicles, leaving the paving or stalling',()=>{
+  const scene=new Scene(),visitors=createVisitors(scene,readArrival(map)),parking=createAllParkingTraffic(scene,map);
+  const people=createPeople(scene,map,{traffic:[visitors.avoidance,...parking.avoidances]}),walkers=people.walkers,dt=1/25;
+  const vehicles=[...visitors.trips,...parking.avoidances.flatMap(a=>a.agents)],encounters=new Set();
+  const standing=layout.filter(p=>!p.route).map(p=>({...personPosition(p,0),radius:.22*p.scale}));
+  const longest=new Map(walkers.map(w=>[w,0])),stopped=new Map(walkers.map(w=>[w,0]));
+  for(let i=0;i<120/dt;i++) {
+    // Same order as the render loop: road traffic, people, then parking lots.
+    visitors.update(dt);people.update(dt);parking.update(dt);
+    for(const [k,a] of walkers.entries()) {
+      for(const b of walkers.slice(k+1))
+        assert.ok(!footprintsOverlap(a.current,b.current),`${a.id} overlaps ${b.id} at ${(i*dt).toFixed(1)}s`);
+      for(const b of standing)assert.ok(!footprintsOverlap(a.current,b),`${a.id} walks through a standing person`);
+      for(const b of vehicles) {
+        if(b.ghost?.(b.progress))continue;
+        assert.ok(!footprintsOverlap(a.current,b.current,pedestrianVehicleClearance*.99),
+          `${a.id} collides with ${b.id} at ${(i*dt).toFixed(1)}s`);
+        if(footprintsOverlap(a.current,b.current,1.5))encounters.add(visitors.trips.includes(b)?b.kind:'parking');
+      }
+      if(a.lane)assert.ok(walkways.contains(a.current.x,a.current.z),`${a.id} side-steps off the paving`);
+      stopped.set(a,a.moved>1e-6||!a.current.walking?0:stopped.get(a)+dt);
+      longest.set(a,Math.max(longest.get(a),stopped.get(a)));
+    }
+  }
+  assert.ok(encounters.has('bicycle')&&encounters.has('parking'),`no walker met crossing traffic: ${[...encounters]}`);
+  // Scripted pauses (house visits, turning points) are not stalls; avoidance waits are 3s each.
+  for(const [w,seconds] of longest)assert.ok(seconds<20,`${w.id} stalled for ${seconds.toFixed(1)}s`);
 });

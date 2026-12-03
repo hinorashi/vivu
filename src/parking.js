@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { makePath,onPath } from './arrival.js';
+import { avoidanceTiming, createAvoidance } from './avoidance.js';
 import { createVehicle, vehicleSizes } from './models/vehicles.js';
 import { parkingSites, westParkingSite } from './village-layout.js';
 
@@ -75,89 +76,67 @@ export function createParkingTraffic(scene,map,site=westParkingSite) {
   })).concat(site.trees.map(tree=>({
     id:tree.id,x:tree.position[0],z:tree.position[1],yaw:0,width:.9,depth:.9
   })));
-  const state=(vehicle,distance=vehicle.distance,laneOffset=vehicle.laneOffset)=>{
-    const p=onPath(path,distance);
+  const wrap=distance=>(distance%path.length+path.length)%path.length;
+  const state=(vehicle,distance,laneOffset=0)=>{
+    const p=onPath(path,wrap(distance)),[width,depth]=vehicleSizes[vehicle.variant];
     return {
-      id:vehicle.id,variant:vehicle.variant,
+      id:vehicle.id,variant:vehicle.variant,width,depth,
       x:p.x-p.dz*(vehicle.lane+laneOffset),
       z:p.z+p.dx*(vehicle.lane+laneOffset),
       yaw:Math.atan2(p.dx,p.dz)
     };
   };
-  const canOccupy=(candidate,ignored)=>!scenery.some(other=>
+  const clearOfScenery=candidate=>!scenery.some(other=>
     orientedFootprintsOverlap(candidate,other,site.traffic.obstacleClearance))
     &&!parked.some(other=>
-    vehicleFootprintsOverlap(candidate,other,site.traffic.obstacleClearance))
-    &&!fleet.some(other=>other!==ignored&&
-      vehicleFootprintsOverlap(candidate,state(other),site.traffic.clearance));
-  const apply=(vehicle,next,laneOffset=vehicle.laneOffset,yielding=false)=>{
-    vehicle.distance=next;
-    vehicle.laneOffset=laneOffset;
-    vehicle.yielding=yielding;
-    const pose=state(vehicle);
+    vehicleFootprintsOverlap(candidate,other,site.traffic.obstacleClearance));
+  for(const vehicle of fleet){
+    vehicle.progress=vehicle.distance;
+    vehicle.rank=vehicle.priority;
+    vehicle.pose=(distance,lane)=>state(vehicle,distance,lane);
+    vehicle.forward=(distance,meters)=>wrap(distance+meters);
+  }
+  // Prefer yielding spots a full 5 m away; nearer ones are only a fallback.
+  const evadeOptions=[0,1.6,3.2,5,8,12,16].flatMap(retreat=>
+    [0,2,-2,3.25,-3.25,4.5,-4.5,5.5,-5.5,6.5,-6.5].map(lane=>[retreat,lane]))
+    .filter(([retreat,lane])=>retreat||lane)
+    .sort((a,b)=>(Math.hypot(...a)<avoidanceTiming.evade)-(Math.hypot(...b)<avoidanceTiming.evade)
+      ||Math.hypot(...a)-Math.hypot(...b));
+  const avoidance=createAvoidance(fleet,{
+    clearance:site.traffic.clearance,
+    sections:(site.traffic.singleLane??[]).map(({from,to})=>({from:from*path.length,to:to*path.length})),
+    canStand:(vehicle,pose)=>clearOfScenery(pose),
+    evadeOptions,sweep:24,accel:1.2,brake:2.5,margin:1,evadeSpeed:2,laneSpeed:.8
+  });
+  const apply=vehicle=>{
+    vehicle.distance=vehicle.progress;
+    vehicle.laneOffset=vehicle.lane;
+    vehicle.yielding=vehicle.mode==='evade'||vehicle.mode==='hold';
+    const pose=vehicle.current;
     vehicle.model.position.set(pose.x,.045,pose.z);
     vehicle.model.rotation.y=pose.yaw;
     vehicle.model.updateMatrix();
-    vehicle.model.userData.yielding=yielding;
-  };
-  const blockers=(candidate,ignored)=>fleet.filter(other=>other!==ignored
-    &&vehicleFootprintsOverlap(candidate,state(other),site.traffic.clearance));
-  const yieldVehicle=(vehicle,priorityVehicle)=>{
-    for(const offset of [0,2,-2,3.25,-3.25,4.5,-4.5,5.5,-5.5,6.5,-6.5])
-      for(const retreat of [.8,.4,1.6,3.2,5,8]){
-      const distance=(vehicle.distance-retreat+path.length)%path.length;
-      const laneOffset=Math.sign(offset)*Math.max(Math.abs(vehicle.laneOffset),Math.abs(offset));
-      const candidate=state(vehicle,distance,laneOffset);
-      if(canOccupy(candidate,vehicle)
-        &&!vehicleFootprintsOverlap(candidate,state(priorityVehicle),site.traffic.clearance)){
-        apply(vehicle,distance,laneOffset,true);
-        return true;
-      }
-    }
-    return false;
-  };
-  const safeTarget=(vehicle,target)=>{
-    if(canOccupy(state(vehicle,target),vehicle))return target;
-    let low=vehicle.distance,high=Math.min(target,path.length);
-    for(let i=0;i<10;i++){
-      const middle=(low+high)/2;
-      if(canOccupy(state(vehicle,middle),vehicle))low=middle;
-      else high=middle;
-    }
-    return low;
+    vehicle.model.userData.yielding=vehicle.yielding;
+    vehicle.model.userData.trafficMode=vehicle.mode;
   };
   function update(dt) {
     if(!Number.isFinite(dt)||dt<0)throw new Error('Bước thời gian hoạt cảnh bãi xe không hợp lệ.');
     if(dt===0)return;
-    for(const vehicle of [...fleet].sort((a,b)=>b.priority-a.priority)){
-      const end=vehicle.distance+dt*vehicle.speed;
-      const target=end>path.length?end-path.length:end;
-      const desired=state(vehicle,target);
-      const largerBlockers=blockers(desired,vehicle).filter(other=>other.priority>vehicle.priority);
-      if(largerBlockers.length){
-        if(yieldVehicle(vehicle,largerBlockers[0]))continue;
-        vehicle.yielding=true;
-        continue;
-      }
-      for(const smaller of blockers(desired,vehicle).filter(other=>other.priority<vehicle.priority))
-        yieldVehicle(smaller,vehicle);
-      const safe=safeTarget(vehicle,target);
-      const returnOffset=Math.sign(vehicle.laneOffset)*Math.max(0,
-        Math.abs(vehicle.laneOffset)-Math.min(.7,dt*.8));
-      const appliedOffset=canOccupy(state(vehicle,safe,returnOffset),vehicle)
-        ?returnOffset:vehicle.laneOffset;
-      if(safe!==vehicle.distance||appliedOffset!==vehicle.laneOffset)
-        apply(vehicle,safe,appliedOffset,false);
-    }
+    avoidance.step(dt);
+    fleet.forEach(apply);
   }
   fleet.forEach(vehicle=>{
-    if(!canOccupy(state(vehicle),vehicle))throw new Error(`Vị trí khởi đầu xe ${vehicle.id} bị va chạm.`);
-    apply(vehicle,vehicle.distance);
+    if(!clearOfScenery(vehicle.current)||avoidance.blocker(vehicle,vehicle.current))
+      throw new Error(`Vị trí khởi đầu xe ${vehicle.id} bị va chạm.`);
+    apply(vehicle);
   });
-  return {root,update};
+  return {root,update,fleet,avoidance};
 }
 
 export function createAllParkingTraffic(scene,map) {
   const controllers=parkingSites.map(site=>createParkingTraffic(scene,map,site));
-  return {update(dt){controllers.forEach(controller=>controller.update(dt));}};
+  return {
+    update(dt){controllers.forEach(controller=>controller.update(dt));},
+    avoidances:controllers.map(controller=>controller.avoidance)
+  };
 }

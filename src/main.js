@@ -176,8 +176,8 @@ async function start() {
   const speedButton = $('#move-speed'), reticle = $('#reticle');
   const hints = {
     overview: touch ? 'Vuốt để xoay · Chụm để thu phóng' : 'WASD / ↑↓←→ di chuyển · Kéo xoay · Cuộn thu phóng · Q/E đổi điểm · R ngẫu nhiên',
-    walk: touch ? 'Tự vi vu · Chạm điểm đến · Vuốt để nhìn · Dùng phím mũi tên' : 'Tự vi vu · Click điểm đến + khóa chuột · WASD đi · Shift chạy · Esc hoặc chuột phải thả',
-    fly: touch ? 'Tự vi vu · Chạm điểm đến · Vuốt để nhìn · ＋ / − đổi độ cao' : 'Tự vi vu · Click điểm đến + khóa chuột · WASD bay · Shift nhanh · Esc hoặc chuột phải thả'
+    walk: touch ? 'Tự vi vu · Chạm điểm đến · Vuốt để nhìn · Dùng phím mũi tên' : 'Click điểm đến để Tự vi vu · Kéo trái để nhìn · WASD đi · Shift chạy',
+    fly: touch ? 'Tự vi vu · Chạm điểm đến · Vuốt để nhìn · ＋ / − đổi độ cao' : 'Click điểm đến để Tự vi vu · Kéo trái để nhìn · WASD bay · Shift nhanh'
   };
   let mode = 'overview', selected = initialStop, drag = null, dirty = true;
   let sprint = false, autoTarget = null, mouseLook = false;
@@ -261,7 +261,7 @@ async function start() {
   floatingMarker.renderOrder = 30;
   floatingMarker.visible = false;
   const groundMaterial = new T.MeshBasicMaterial({
-    color: '#d96f39',
+    color: '#f7df9a',
     transparent: true,
     opacity: .88,
     side: T.DoubleSide,
@@ -603,40 +603,40 @@ async function start() {
     }
     if (e.button !== 0) return;
     canvas.focus();
-    if (touch) {
-      if (drag !== null) return;
-      drag = {
-        pointerId: e.pointerId,
-        startX: e.clientX,
-        startY: e.clientY,
-        lastX: e.clientX,
-        lastY: e.clientY,
-        moved: false
-      };
-      canvas.setPointerCapture(e.pointerId);
+    if (!touch && (mouseLook || autoTarget)) {
+      if (chooseAutoTarget(e)) enterMouseLook();
       return;
     }
-    if (chooseAutoTarget(e)) enterMouseLook();
+    if (drag !== null) return;
+    drag = {
+      pointerId: e.pointerId,
+      startX: e.clientX,
+      startY: e.clientY,
+      lastX: e.clientX,
+      lastY: e.clientY,
+      moved: false
+    };
+    canvas.setPointerCapture(e.pointerId);
   });
   canvas.addEventListener('pointermove', e => {
     if (orbit.enabled || feedback.isPicking()) return;
-    if (touch) {
-      if (drag?.pointerId !== e.pointerId) return;
+    if (!drag) {
+      if (touch || !mouseLook) return;
+      camera.rotation.y -= e.movementX * .0035;
+      camera.rotation.x = clamp(camera.rotation.x - e.movementY * .0035, -1.48, 1.48);
+    } else {
+      if (drag.pointerId !== e.pointerId) return;
       if (Math.hypot(e.clientX - drag.startX, e.clientY - drag.startY) > 6) drag.moved = true;
       camera.rotation.y -= (e.clientX - drag.lastX) * .0035;
       camera.rotation.x = clamp(camera.rotation.x - (e.clientY - drag.lastY) * .0035, -1.48, 1.48);
       drag.lastX = e.clientX;
       drag.lastY = e.clientY;
-    } else {
-      if (!mouseLook) return;
-      camera.rotation.y -= e.movementX * .0035;
-      camera.rotation.x = clamp(camera.rotation.x - e.movementY * .0035, -1.48, 1.48);
     }
     dirty = true;
   });
   canvas.addEventListener('pointerup', e => {
     if (drag?.pointerId !== e.pointerId) return;
-    if (!drag.moved) chooseAutoTarget(e);
+    if (!drag.moved && chooseAutoTarget(e) && !touch) enterMouseLook();
     if (canvas.hasPointerCapture(e.pointerId)) canvas.releasePointerCapture(e.pointerId);
     drag = null;
   });
@@ -875,7 +875,7 @@ async function start() {
   dirty=true;
   await yieldFrame();
   addedFrom=scene.children.length;
-  people=createPeople(scene,map);
+  people=createPeople(scene,map,{traffic:[visitors.avoidance,...parkingTraffic.avoidances]});
   growth.add(scene.children.slice(addedFrom),performance.now());
   dirty=true;
   const heritageAssets=await heritageAssetsReady;
