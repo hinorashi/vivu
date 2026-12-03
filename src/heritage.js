@@ -9,12 +9,13 @@ import { createEntranceProp } from './models/entrance-garden.js';
 import { createCourtyardDetail } from './models/courtyard-details.js';
 import { createPond } from './models/water.js';
 import { createLitterBin, createPondLawn, createPondRail } from './models/pond-garden.js';
+import { createVillageFence, createVillageSign } from './models/village-garden.js';
 import { createWalkwayPaving } from './models/paving.js';
 import { createParkingBay } from './models/parking-bay.js';
 import { createVehicle, vehicleSizes } from './models/vehicles.js';
 import { readWalkways } from './walkways.js';
 import { inside } from './polygon.js';
-import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, onAxis, parkingSites, shopPlacement, shopSites, stadiumSite, villageHouses, wellSite } from './village-layout.js';
+import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, neighborhoodGardens, onAxis, parkingSites, shopPlacement, shopSites, stadiumSite, villageHouses, wellSite } from './village-layout.js';
 
 // [style, eyeX, eyeZ]: the facade turns toward the eye point.
 const court=onAxis(23);
@@ -155,6 +156,21 @@ export function* drawVillageStages(scene,map,assets) {
   place(createVillageWell(wellSite.radius),wellSite.id,scene,...wellSite.center);
   place(createSign('GIẾNG CỐC\nPhỏng dựng · vị trí ước tính'),`${wellSite.id}/board`,scene,
     wellSite.center[0]-4,wellSite.center[1]-5.5);
+  for(const [gardenIndex,garden] of neighborhoodGardens.entries()){
+    for(const [index,fence] of garden.fences.entries()){
+      const model=createVillageFence(fence.length,fence.style,31+gardenIndex*100+index);
+      place(model,fence.id,scene,...fence.center,fence.yaw);
+    }
+    for(const sign of garden.signs){
+      place(createVillageSign(sign.kind,sign.label),sign.id,scene,...sign.center,sign.yaw);
+    }
+    for(const tree of garden.trees){
+      const model=tree.kind==='bamboo'?createBamboo(tree.height):createGardenTree(tree.species,tree.height,tree.seed);
+      model.userData.confidence=tree.confidence;
+      place(model,tree.id,scene,...tree.position,tree.yaw);
+    }
+  }
+  yield 'Lối Giếng Cốc tới nhà cụ Nguyễn Sinh Sắc';
   place(createBanyanV2(),'model/cay-da',scene,...stadiumSite.banyan,.35);
   const {pitch}=stadiumSite;
   place(createPitch(pitch.length,pitch.width),pitch.id,scene,...pitch.center,pitch.yaw);
@@ -174,7 +190,7 @@ export function* drawVillageStages(scene,map,assets) {
     model.scale.multiplyScalar(tree.height/8);
     place(model,tree.id,scene,...tree.position,tree.yaw);
   }
-  yield 'Nội thất, biển dẫn và cây cảnh lối vào';
+  yield 'Biển dẫn và cây cảnh lối vào';
   for (const [i,plant] of gardenPlants.entries()) {
     if (map.features.some(f=>['building','water','barrier'].includes(f.kind)
       &&f.id!==`model/garden-trunk/${i}`&&inside(plant.position,f.points[0]))) {

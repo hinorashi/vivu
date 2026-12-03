@@ -1,0 +1,220 @@
+# Thiết lập hệ thống bên thứ ba
+
+Tài liệu này hướng dẫn dựng lại các dịch vụ bên thứ ba mà Vi Vu phụ thuộc. Mọi secret chỉ lưu trong Dashboard, môi trường CI hoặc file `.local` bị Git bỏ qua; không commit secret và không dùng biến `VITE_*` cho giá trị phải giữ kín.
+
+## Kiến trúc nên dùng
+
+Production và development dùng hai Supabase project độc lập:
+
+| Môi trường | Supabase project | Schema Data API | File cấu hình |
+|---|---|---|---|
+| Development | `vivu-dev` | `vivu_dev` | `.env.dev` |
+| Production | `vivu-prod` | `vivu_prod` | `.env.prod` |
+
+Hai schema trong cùng project không cách ly `auth.users`, OAuth, session, Storage, rate limit hay cấu hình Auth. Vì vậy schema khác nhau chỉ phù hợp như lớp tổ chức SQL; môi trường production nên có project riêng.
+
+Không expose `public`, `vivu_dev` hoặc schema còn lại trên nhầm project. Trigger và function nội bộ vẫn có thể nằm trong `public`.
+
+## 1. Chọn cách tạo project Supabase
+
+### Nhánh A — Tạo project mới, khuyến nghị cho Vi Vu
+
+Dùng khi tạo cặp dev/prod chuẩn, đặc biệt khi production đã có dữ liệu thật và dev không cần tài khoản production.
+
+1. Tạo project development và production trong Supabase Dashboard.
+2. Chọn cùng phiên bản PostgreSQL/region phù hợp, rồi đặt mật khẩu database riêng cho từng project.
+3. Cấu hình từng project độc lập theo phần [Supabase project](#2-cấu-hình-supabase-project).
+4. Sao chép `.env.dev.example` thành `.env.dev` và `.env.prod.example` thành `.env.prod`.
+5. Điền đúng Project URL và Publishable Key tương ứng; giữ `VITE_SUPABASE_SCHEMA` là `vivu_dev` hoặc `vivu_prod`.
+6. Áp migration:
+
+   ```powershell
+   npm ci
+   npm run db:login
+   npm run db:push:dev -- --dry-run
+   npm run db:push:dev
+   npm run db:push:prod -- --dry-run
+   npm run db:push:prod
+   ```
+
+7. Nếu cần dữ liệu nghiệp vụ để test, ưu tiên dữ liệu seed giả. Có thể dùng `npm run db:copy:prod-to-dev` theo hướng dẫn trong [README.md](./README.md), nhưng không copy password/token/session OAuth từ production.
+8. Xác nhận dev và production đăng nhập được với người dùng riêng, không dùng chung `auth.users`.
+
+**Hoàn tất khi:** schema đúng được expose; migration history khớp; login dev không xuất hiện trong production và ngược lại; frontend đọc/ghi đúng schema; Advisors không còn lỗi nghiêm trọng.
+
+### Nhánh B — Supabase Branch, dùng cho preview hoặc staging ngắn hạn
+
+Supabase Branch là bản clone cô lập có instance/API credentials riêng và tự lấy cấu hình/schema từ base project. Theo thiết lập mặc định, branch không có dữ liệu production; OAuth secret và SMTP password được thay bằng placeholder.
+
+1. Bật Branching hoặc mở Branches trong Supabase Dashboard.
+2. Tạo persistent branch nếu cần môi trường dev lâu dài; tạo preview branch cho PR/test ngắn hạn.
+3. Chỉ bật **Include data** khi đã đánh giá dữ liệu production được sao chép và bảo vệ đúng.
+4. Cấu hình lại:
+   - OAuth Client ID/Secret
+   - SMTP secret
+   - Redirect URLs
+   - API credentials trong CI/frontend
+5. Áp migration và Edge Functions qua Git flow hoặc migration history của base project.
+6. Chạy smoke test rồi merge hoặc xóa branch.
+
+Không dùng một branch nối liền với production làm thay thế lâu dài cho project dev độc lập. Merge branch có thể đưa thay đổi cấu hình/schema về production; thao tác này phải được review và xác nhận.
+
+### Nhánh C — Restore/clone toàn project, chỉ khi thật sự cần bản sao
+
+Supabase có tính năng **Restore to a New Project** cho paid plan có physical backup. Luồng này:
+
+- copy database schema, data, roles, `auth.users` và khóa mã hóa;
+- tạo project mới hoàn toàn độc lập;
+- không copy đầy đủ Storage objects, Edge Functions, OAuth/Auth settings, API keys, Realtime/Database settings hay integrations;
+- có thể khởi động lại cron/webhook/wrapper có tác dụng bên ngoài ngay sau restore.
+
+Các bước:
+
+1. Kiểm tra gói Supabase, physical backup và chi phí project mới.
+2. Dừng hoặc kiểm kê `pg_cron`, webhook và integration có thể tác động ra ngoài.
+3. Vào Database Backups → **Restore to a New Project**, chọn backup/PITR và hoàn tất restore.
+4. Cấu hình lại toàn bộ mục chưa được copy trong project mới.
+5. Đổi API key/URL trong môi trường mới; tuyệt đối không giữ production key nếu đây là dev.
+6. Chạy Advisors, kiểm tra RLS/GRANT, Realtime, OAuth, Storage và các job có side effect.
+
+Nếu chưa dùng paid plan có physical backup, dùng nhánh A. Restore SQL thủ công chỉ dành cho di chuyển DB chuyên biệt; không nên dùng cho việc tách dev/prod thông thường.
+
+## 2. Cấu hình Supabase project
+
+Thực hiện riêng cho từng project:
+
+1. **Data API → Exposed schemas**
+   - dev: chỉ `vivu_dev`
+   - production: chỉ `vivu_prod`
+   - không expose `private` hoặc schema của môi trường còn lại
+2. **Authentication → URL Configuration**
+   - production Site URL: `https://hinorashi.github.io/vivu/`
+   - production Redirect URLs chỉ gồm URL HTTPS thật:
+     - `https://hinorashi.github.io/vivu/`
+     - `https://hinorashi.github.io/vivu/admin.html`
+     - `https://hinorashi.github.io/vivu/data-deletion.html`
+     - `https://hinorashi.github.io/vivu/admin/graph.html`
+   - dev mới thêm:
+     - `http://localhost:5173`
+     - `http://127.0.0.1:5173`
+     - các route admin cần thiết
+   - không thêm `localhost`, `127.0.0.1`, IP LAN hoặc wildcard vào production; ưu tiên URL đầy đủ thay vì `**`
+3. **Authentication → Password**
+   - bật **Leaked password protection**
+   - mật khẩu tối thiểu 8 ký tự
+   - bật refresh token rotation
+4. **Authentication → Providers**
+   - chỉ bật Google/Facebook đã cấu hình đầy đủ;
+   - lưu Client Secret/App Secret ở đây, không lưu trong repo.
+5. **Authentication → Rate Limits**
+   - giữ giới hạn phù hợp và kiểm tra lại khi đổi gói/tải.
+6. **Database → Advisors**
+   - xử lý finding `ERROR` trước deploy;
+   - review thủ công mọi `SECURITY DEFINER`, RLS và GRANT.
+7. **Database → Publications**
+   - chỉ bật Realtime cho bảng thật sự cần.
+8. Cấp quyền admin:
+
+   ```powershell
+   $env:SUPABASE_SECRET_KEY = "sb_secret_..."
+   npm run admin:grant:dev -- --email "user@example.com"
+   npm run admin:grant:prod -- --email "user@example.com"
+   ```
+
+Secret chỉ tồn tại trong terminal hiện tại. `admin:grant:*` yêu cầu đúng profile/schema và không nên dùng production secret cho tác vụ dev.
+
+## 3. Google OAuth
+
+### Khi dùng hai project Supabase
+
+Khuyến nghị tạo một Google OAuth client riêng cho production và một client riêng cho development. Mỗi client phải có callback của đúng Supabase project:
+
+```text
+https://<project-ref>.supabase.co/auth/v1/callback
+```
+
+Các bước:
+
+1. Vào Google Cloud Console → Google Auth Platform.
+2. Cấu hình Branding/Audience:
+   - Homepage: `https://hinorashi.github.io/vivu/`
+   - Privacy Policy: `https://hinorashi.github.io/vivu/privacy.html`
+   - Terms: `https://hinorashi.github.io/vivu/terms.html`
+3. Chỉ xin scope `openid`, email và profile cơ bản.
+4. Tạo OAuth client loại **Web application** cho từng môi trường.
+5. Authorized JavaScript Origins:
+   - production: `https://hinorashi.github.io`
+   - dev: `http://localhost:5173` và `http://127.0.0.1:5173` nếu cần
+6. Authorized Redirect URI:
+   - dùng đúng callback của Supabase project tương ứng
+7. Dán Client ID/Secret vào Supabase Authentication → Providers → Google của đúng project.
+8. Xác nhận OAuth consent screen:
+   - Testing chỉ phục vụ test users;
+   - Production theo đối tượng dùng công khai và quy trình xác minh hiện hành của Google.
+
+**Hoàn tất khi:** đăng nhập Google thành công từ trang map và admin; callback không rơi về nhầm project; tài khoản dev không hiện trong production.
+
+## 4. Facebook Login
+
+Facebook hiện chưa được bật trong Vi Vu. Khi cần bật:
+
+1. Tạo Facebook Consumer app riêng cho production; có thể dùng test app riêng cho development.
+2. Chọn use case **Authenticate and request data from users with Facebook Login**.
+3. Chỉ xin `public_profile` và `email`.
+4. Cấu hình:
+   - App Domains: `hinorashi.github.io` và hostname `<project-ref>.supabase.co`
+   - Valid OAuth Redirect URI: `https://<project-ref>.supabase.co/auth/v1/callback`
+   - Privacy Policy: `https://hinorashi.github.io/vivu/privacy.html`
+   - Data Deletion: `https://hinorashi.github.io/vivu/data-deletion.html`
+   - Terms: `https://hinorashi.github.io/vivu/terms.html`
+   - Category: `Education` hoặc loại phù hợp đang được Meta cung cấp
+5. Dán App ID/App Secret vào đúng Supabase project.
+6. Giữ app ở Development Mode nếu chỉ dùng tester/app role. Khi phát hành công khai, hoàn tất App Review/Business Verification mà dashboard yêu cầu.
+7. Đặt `VITE_AUTH_FACEBOOK_ENABLED=true` chỉ sau khi provider và callback đã smoke test.
+
+Không thêm URL localhost/LAN vào Meta App Domains hoặc Facebook callback; Facebook chỉ gọi callback Supabase. Các URL local chỉ nằm trong Redirect URLs của Supabase project dev.
+
+## 5. GitHub Pages và CI
+
+Trong GitHub repository variables của production:
+
+- `VITE_SUPABASE_URL`
+- `VITE_SUPABASE_PUBLISHABLE_KEY`
+- `VITE_AUTH_GOOGLE_ENABLED`
+- `VITE_AUTH_FACEBOOK_ENABLED`
+
+Publishable key và Project URL là dữ liệu công khai nhưng vẫn phụ thuộc RLS/GRANT. Không đặt trong repository:
+
+- `SUPABASE_SECRET_KEY` hoặc `service_role`
+- database password/connection string
+- Google Client Secret
+- Facebook App Secret
+- Supabase Personal Access Token
+
+**Hoàn tất khi:** build production dùng đúng project/ref, OAuth quay về đúng trang GitHub Pages và bundle không chứa secret backend.
+
+## 6. Checklist trước khi bật production
+
+- [ ] Production chỉ expose `vivu_prod`.
+- [ ] Dev chỉ expose `vivu_dev`.
+- [ ] Production không có Redirect URL localhost, IP LAN hoặc wildcard.
+- [ ] Hai project dùng API key và OAuth credential riêng.
+- [ ] Leaked Password Protection đã bật.
+- [ ] JWT expiry, refresh token rotation và rate limit đã review.
+- [ ] Migration đã áp dụng qua CLI, không sửa schema hosted thủ công ngoài migration.
+- [ ] RLS/GRANT/profile policy đã smoke test bằng `anon` và `authenticated`.
+- [ ] Security Advisor không còn finding `ERROR`.
+- [ ] Backup/restore hoặc rollback đã xác định.
+- [ ] Google login đã test ở map/admin.
+- [ ] Facebook chỉ bật sau khi hoàn tất phần provider hiện tại.
+- [ ] Không có secret trong `dist/`, repo, log hoặc GitHub Variables.
+
+## Nguồn Supabase nên kiểm tra khi cấu hình thay đổi
+
+- [Branching](https://supabase.com/docs/guides/deployment/branching)
+- [Restore to a New Project](https://supabase.com/docs/guides/platform/clone-project)
+- [Backup and Restore using the CLI](https://supabase.com/docs/guides/platform/migrating-within-supabase/backup-restore)
+- [Redirect URLs](https://supabase.com/docs/guides/auth/redirect-urls)
+- [Personal access tokens](https://supabase.com/docs/guides/platform/personal-access-tokens)
+
+Dashboard và quyền theo plan có thể thay đổi. Trước thao tác hosted, đối chiếu bước thực tế trong tài liệu Supabase hiện hành và chạy dry-run/smoke test khi CLI hỗ trợ.

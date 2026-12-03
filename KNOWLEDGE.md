@@ -35,13 +35,22 @@ Ví dụ đã kiểm chứng: `way/428165577` có trong snapshot OSM với kiể
 
 ID hoặc vị trí OSM không tự xác nhận công năng, hình dáng hoặc đường đi thực địa. Nếu thông tin chưa được đối chiếu, ghi rõ trong bằng chứng và mức chắc chắn.
 
+## Lối đi cụm ba nếp nhà, hồ sen và Giếng Cốc
+
+- Thứ tự theo trục bắc–nam đã đối chiếu bằng GPS panorama: Hồ sen (`node57`) → nhà ông Vương Hoàng Mỹ (`node32`) → nhà ông Nguyễn Danh Khai (`node23`) → nhà cụ Nguyễn Sinh Sắc (`node24–27`); Giếng Cốc nằm ở phía đông của đoạn giữa cụm, gần `node4–5`.
+- Các góc StarGlobal cho thấy lối thực địa là ngõ đất/đất gạch đỏ hẹp, cong nhẹ, có khe cổng và hàng rào tre/bụi hai bên; không mô hình chúng như ba trục bê tông thẳng.
+- Mặt nước hồ và footprint nhà/giếng vẫn là nguồn hình học chính; GPS panorama là vị trí đứng và điểm định hướng sân, không phải tâm công trình.
+- Chi tiết đoạn rào, loài cây, biển và bề rộng ngõ là minh họa; layout tập trung tại `src/village-layout.js`, collision tại `src/map.js`, bề mặt lối tại `src/walkways.js`.
+
 ## Góp ý cộng đồng trên bản đồ 3D
 
 ### Kiến trúc và ranh giới
 
 - Frontend trên GitHub Pages kết nối trực tiếp Supabase; không có backend runtime riêng.
 - `VITE_SUPABASE_URL` và `VITE_SUPABASE_PUBLISHABLE_KEY` là dữ liệu công khai. Mọi an toàn phụ thuộc vào `GRANT`, RLS, trigger và các policy server-side.
-- Môi trường dùng schema riêng: `vivu_dev` cho dev, `vivu_prod` cho production. Có thể dùng hai Supabase project riêng để cách ly cả `auth.users`.
+- Môi trường dùng schema riêng: `vivu_dev` cho dev, `vivu_prod` cho production. Production nên dùng Supabase project riêng để cách ly cả `auth.users`, session, Storage, OAuth, rate limit và cấu hình Auth; schema riêng không thay thế cách ly project.
+- Lệnh `npm run db:copy:prod-to-dev` copy dữ liệu ứng dụng từ `vivu_prod` sang `vivu_dev`. `SUPABASE_DB_URL` và secret dev chỉ đặt trong `.env.*.local` hoặc terminal; user prod thiếu ở dev được thay bằng tài khoản giả lập không copy mật khẩu/token. Copy dùng transaction, bỏ bản ghi trùng và kiểm tra khóa ngoại trước khi commit.
+- Auth production bật Leaked Password Protection, mật khẩu tối thiểu 8 ký tự và giới hạn tốc độ phù hợp; đây là cấu hình hosted trong Dashboard, không được kiểm soát hoàn toàn bởi `supabase/config.jsonc` local.
 - `admins` là allowlist quyền quản trị, không dùng `profiles.is_admin` và không ghi cờ quyền vào OAuth metadata.
 - `profiles` lưu tên hiển thị và bí danh tái sử dụng; chỉ tài khoản hiện tại hoặc admin được đọc. Luồng public không join `profiles` để tránh lộ tên thật của nội dung ẩn danh.
 - Không đưa `service_role`/`SUPABASE_SECRET_KEY`, OAuth secret, database password hoặc secret backend vào `VITE_*`, bundle hoặc GitHub Variables.
@@ -76,11 +85,12 @@ Tự duyệt được cấu hình riêng theo schema trong bảng singleton `fee
 - Giá trị mặc định `auto_approve = false`; chỉ admin đọc cấu hình và gọi RPC `set_feedback_auto_approve(boolean)`.
 - User vẫn chỉ insert `pending`. Trigger `AFTER INSERT` server-side mới chuyển bài hoặc comment mới sang `approved` khi switch đang bật; client không thể ghi trực tiếp `approved` để bỏ qua RLS.
 - Trigger chỉ chạy cho bản ghi mới từ tài khoản đã đăng nhập. Bật/tắt không cập nhật nội dung cũ.
-- Khi auto-approve bật, frontend gửi `moderation_reasons` cùng bản ghi. Trigger Supabase tự duyệt khi mảng rỗng; nội dung nghi ngờ giữ `pending`.
+- Khi auto-approve bật, frontend gửi `moderation_reasons` cùng bản ghi. Trigger Supabase tin mảng này theo lựa chọn hiện tại và tự duyệt khi mảng rỗng; nội dung nghi ngờ giữ `pending`.
 - Bộ lọc local chỉ dùng luật/regex JavaScript, không dependency, API hay gửi dữ liệu ra bên ngoài. Từ điển tiếng Việt duy nhất ở `bad-words-filter/vi.json`; các định dạng TXT trùng đã loại bỏ. Tín hiệu còn lại là link/quảng cáo và chuỗi vô nghĩa.
 - Tín hiệu moderation không phải án phạt: không tự đổi sang `rejected`, không xóa và không có quyết định ngữ nghĩa tự động. Human-in-the-loop là admin duyệt/ẩn/xóa sau khi đọc nội dung.
-- `moderation_reasons` là tín hiệu tin cậy từ frontend theo lựa chọn hiện tại, không phải bằng chứng chống bypass. RLS vẫn yêu cầu insert bắt đầu bằng `pending`; nếu yêu cầu bảo vệ trước request thủ công, chuyển luật vào Edge Function/trigger và không tin mảng do client gửi.
+- `moderation_reasons` là tín hiệu do frontend gửi theo lựa chọn hiện tại. RLS vẫn yêu cầu insert bắt đầu bằng `pending`; request trực tiếp có thể bỏ qua bộ lọc local, đây là rủi ro spam được chấp nhận, không phải cơ chế chống tấn công.
 - `feedback_settings` cùng trigger/RPC phải được cài đồng bộ cho `public`, `vivu_dev`, `vivu_prod` bằng migration.
+- Redirect URL trong project production chỉ gồm origin HTTPS và đường dẫn thật của ứng dụng. `localhost`, `127.0.0.1`, IP LAN và wildcard dành cho project dev/local, không để trong allowlist production.
 
 ### Danh tính và ẩn danh
 

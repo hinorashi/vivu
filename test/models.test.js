@@ -15,13 +15,14 @@ import { createCourtyardBanyan } from '../src/models/courtyard-banyan.js';
 import { createPerson, mergePersonGeometry, personRoles, personVariants, posePerson, vendorVariants } from '../src/models/people.js';
 import { createCourtyardDetail } from '../src/models/courtyard-details.js';
 import { createLitterBin, createPondLawn, createPondRail, litterBinSize, pondRailDepth } from '../src/models/pond-garden.js';
+import { createVillageFence, createVillageSign, villageFenceDepth, villageSignSizes } from '../src/models/village-garden.js';
 import { distanceToRing } from '../src/polygon.js';
 import { createCourtLamp, createCourtPlanter, createGardenBorder, createMemorialFence, createMemorialFlowerBed, createMemorialGate } from '../src/models/memorial-garden.js';
 import { wind } from '../src/models/scenery.js';
 import { inside, project, readMap, roadWidth, selectCanopy, unproject } from '../src/map.js';
 import { readPlaces } from '../src/places.js';
 import { drawHeritage, drawVillage } from '../src/heritage.js';
-import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, langSenParkingSite, lotusSite, memorialGarden, onAxis, parkingSites, sacHouse, shopPlacement, shopSites, stadiumSite, villageHouses, wellSite, westParkingSite } from '../src/village-layout.js';
+import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, langSenParkingSite, lotusSite, memorialGarden, neighborhoodGardens, onAxis, parkingSites, sacGarden, sacHouse, shopPlacement, shopSites, stadiumSite, villageHouses, wellSite, westParkingSite } from '../src/village-layout.js';
 import { houseEntrances, housePoint, thatchDoorway } from '../src/house-access.js';
 import { createSceneGrowth } from '../src/scene-growth.js';
 import { drawLandscapeBuilding } from '../src/landscape-buildings.js';
@@ -664,6 +665,47 @@ test('lotus meadow densely fills both node57 ponds with raised leaves and flower
       assert.ok(inside([point.x,point.z],rings[0])&&!inside([point.x,point.z],rings[1]));
       assert.ok(Number.isFinite(point.y)&&point.y>=0);
     }
+  }
+});
+
+test('village fences and signs are grounded, reproducible and keep their collision footprints',()=>{
+  const oldDocument=globalThis.document,labels=[];
+  globalThis.document={createElement:()=>({getContext:()=>({
+    fillRect(){},fillText(text){labels.push(text);},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){}
+  })})};
+  try{
+    for(const style of ['woven','hedge']){
+      const fence=createVillageFence(9.4,style,61),same=createVillageFence(9.4,style,61);
+      const bounds=new T.Box3().setFromObject(fence);
+      assert.ok(bounds.min.y>=-1e-6&&bounds.max.y>1.05&&bounds.max.y<1.7,style);
+      assert.ok(bounds.max.x-bounds.min.x<=9.6&&bounds.max.z-bounds.min.z<=villageFenceDepth[style],style);
+      assert.deepEqual(fence.children[0].geometry.attributes.position.array,
+        same.children[0].geometry.attributes.position.array);
+      assert.equal(fence.userData.confidence,'estimated');
+    }
+    for(const sign of sacGarden.signs){
+      const model=createVillageSign(sign.kind,sign.label),bounds=new T.Box3().setFromObject(model);
+      const [width,depth]=villageSignSizes[sign.kind];
+      assert.ok(bounds.min.y>=-1e-6&&bounds.max.y>1.2);
+      assert.ok(bounds.max.x-bounds.min.x<=width+.4&&bounds.max.z-bounds.min.z<=depth+.2);
+      assert.equal(model.userData.confidence,'estimated');
+      for(const line of sign.label.split('\n'))assert.ok(labels.includes(line),line);
+    }
+    const scene=new T.Scene();
+    drawVillage(scene,map,assets());
+    for(const item of neighborhoodGardens.flatMap(garden=>garden.fences.concat(garden.signs,garden.trees))){
+      assert.ok(scene.getObjectByName(item.id),item.id);
+    }
+    assert.throws(()=>createVillageFence(1,'brick'));
+    assert.throws(()=>createVillageSign('unknown','Biển'));
+  }finally{
+    if(oldDocument===undefined)delete globalThis.document;
+    else globalThis.document=oldDocument;
+  }
+  for(const item of neighborhoodGardens.flatMap(garden=>garden.fences.concat(garden.signs,garden.trees))){
+    const feature=map.features.find(f=>f.id===item.id);
+    assert.ok(feature,item.id);
+    assert.equal(map.canWalk(...(item.center??item.position)),false,item.id);
   }
 });
 

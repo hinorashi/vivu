@@ -1,7 +1,8 @@
-import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, parkingSites, sacHouse, stadiumSite, villageHouses, wellSite } from './village-layout.js';
+import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, neighborhoodGardens, parkingSites, sacHouse, stadiumSite, villageHouses, wellSite } from './village-layout.js';
 import { gardenBorderDepth, memorialFenceDepth, memorialGateBlocks } from './models/memorial-garden.js';
 import { entrancePropSizes } from './models/entrance-garden.js';
 import { courtyardDetailSizes } from './models/courtyard-details.js';
+import { villageFenceDepth, villageSignSizes } from './models/village-garden.js';
 import { litterBinSize, pondRailDepth } from './models/pond-garden.js';
 import { vehicleSizes } from './models/vehicles.js';
 import { inside } from './polygon.js';
@@ -96,6 +97,24 @@ export function readMap(data) {
   for(const prop of lotusSite.props){
     const [width,depth]=prop.kind==='bin'?litterBinSize:entrancePropSizes[prop.kind];
     features.push({id:prop.id,kind:'barrier',points:[rect(prop.center,prop.yaw,width,depth)]});
+  }
+  for(const garden of neighborhoodGardens){
+    for(const fence of garden.fences){
+      features.push({id:fence.id,kind:'barrier',points:[
+        rect(fence.center,fence.yaw,fence.length+.2,villageFenceDepth[fence.style])
+      ]});
+    }
+    for(const sign of garden.signs){
+      features.push({id:sign.id,kind:'barrier',points:[
+        rect(sign.center,sign.yaw,...villageSignSizes[sign.kind])
+      ]});
+    }
+    for(const tree of garden.trees){
+      const diameter=tree.kind==='bamboo'?1.25:.9*tree.height/8;
+      features.push({id:tree.id,kind:'barrier',points:[
+        rect(tree.position,0,diameter,diameter)
+      ]});
+    }
   }
   const lotusPond=features.find(f=>f.id===lotusSite.id&&f.kind==='water');
   if(!lotusPond)throw new Error('Thiếu mặt bằng hồ sen node57.');

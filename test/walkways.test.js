@@ -4,10 +4,10 @@ import { readFileSync } from 'node:fs';
 import { readMap, readTreeSites } from '../src/map.js';
 import { inside } from '../src/polygon.js';
 import { readPlaces } from '../src/places.js';
-import { pathRings, readWalkways } from '../src/walkways.js';
+import { pathRings, readWalkways, walkwayApproaches } from '../src/walkways.js';
 import { createWalkwayPaving } from '../src/models/paving.js';
 import { createPondLawn } from '../src/models/pond-garden.js';
-import { gardenPlants, lotusSite } from '../src/village-layout.js';
+import { gardenPlants, lotusSite, neighborhoodGardens } from '../src/village-layout.js';
 import { Matrix4 } from 'three';
 
 const map=readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json',import.meta.url))));
@@ -62,6 +62,26 @@ test('planned paths cut through lawns without paving the rest of the grass',()=>
   assert.ok(Math.abs(area-56)<1e-5);
 });
 
+test('Giếng Cốc approach reaches the Sắc house through the bamboo yard opening',()=>{
+  const approaches=['sac-house','danh-khai','hoang-my'].map(id=>
+    walkwayApproaches.find(route=>route.id===`approach/${id}`));
+  assert.deepEqual(approaches[0].points.at(-1),[-160,-136.5]);
+  assert.deepEqual(approaches[1].points.at(-1),[-153.38,-89.06]);
+  assert.deepEqual(approaches[2].points.at(-1),[-156.63,-63]);
+  for(const approach of approaches)for(let i=1;i<approach.points.length;i++){
+    const a=approach.points[i-1],b=approach.points[i],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+    for(let distance=0;distance<=length;distance+=.2)for(const side of [-.6,0,.6]){
+      const x=a[0]+dx*distance/length+dz*side/length,z=a[1]+dz*distance/length-dx*side/length;
+      assert.ok(walkways.contains(x,z),`${i}/${distance}/${side}`);
+    }
+  }
+  for(const surface of ['sac-house','danh-khai','hoang-my','well'])
+    assert.equal(walkways.surfaces.find(s=>s.id.startsWith(`approach/${surface}/`)).style,'earth');
+  for(const item of neighborhoodGardens.flatMap(garden=>garden.fences.concat(garden.signs,garden.trees))){
+    assert.ok(map.features.some(feature=>feature.id===item.id),item.id);
+  }
+});
+
 test('visitor surfaces preserve water, beds, tree trunks, lawns and private access exclusions',()=>{
   const custom=readWalkways({features:[
     {id:'public',kind:'road',highway:'service',points:[[0,0],[0,20]]},
@@ -93,10 +113,11 @@ test('grass can leave a paved opening while the original full lawn remains avail
   }
 });
 
-test('site paving renders four bounded batches and keeps both parking areas on smooth concrete',()=>{
+test('site paving renders bounded batches and keeps neighborhood lanes on earthy surfaces',()=>{
   const root=createWalkwayPaving(walkways);
-  assert.equal(root.children.length,4);
+  assert.equal(root.children.length,5);
   assert.ok(root.getObjectByName('smooth-concrete'));
+  assert.ok(root.getObjectByName('earth'));
   assert.ok(!walkways.surfaces.find(s=>s.id==='way/428480338').style.includes('tiles'));
   assert.equal(walkways.surfaces.find(s=>s.id==='way/428480343').style,'smooth-concrete');
   let triangles=0;

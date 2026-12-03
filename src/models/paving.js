@@ -40,7 +40,7 @@ function subtract(poly,cut) {
 }
 
 function material(style) {
-  const colors={ivory:'#f1e8d2',concrete:'#d5d2c7','smooth-concrete':'#d0cdc2',asphalt:'#92968e'};
+  const colors={ivory:'#f1e8d2',concrete:'#d5d2c7','smooth-concrete':'#d0cdc2',asphalt:'#92968e',earth:'#b98258'};
   const mat=new T.MeshLambertMaterial({color:colors[style],side:T.DoubleSide});
   mat.onBeforeCompile=shader=>{
     shader.vertexShader=shader.vertexShader.replace('#include <common>','#include <common>\nvarying vec2 vPaving;')
@@ -52,9 +52,12 @@ function material(style) {
         vec2 edge = min(fract(p), 1.0 - fract(p));
         vec2 aa = max(fwidth(p), vec2(0.0001));
         vec2 line = smoothstep(vec2(0.003), vec2(0.003) + aa, edge);
-        float joint = ${style==='asphalt'||style==='smooth-concrete'?'1.0':'min(line.x, line.y)'};
+        float joint = ${['asphalt','smooth-concrete','earth'].includes(style)?'1.0':'min(line.x, line.y)'};
         float grain = fract(sin(dot(floor(vPaving * 95.0), vec2(127.1,311.7))) * 43758.5453);
+        float fleck = step(0.94, grain);
         diffuseColor.rgb *= mix(0.83, 1.0, joint) * (0.985 + grain * 0.03);
+        diffuseColor.rgb = mix(diffuseColor.rgb, diffuseColor.rgb * 0.72,
+          ${style==='earth'?'fleck * 0.35':'0.0'});
       `);
   };
   mat.customProgramCacheKey=()=>`site-paving-${style}`;
@@ -67,7 +70,7 @@ export function createWalkwayPaving({surfaces,exclusions,lawns=[],extent}) {
   const lawnCuts=lawns.flatMap(triangles).map(ring=>({ring,bounds:bounds(ring)}));
   const batches=new Map();
   for(const surface of surfaces) {
-    if(!['ivory','concrete','smooth-concrete','asphalt'].includes(surface.style))throw new Error('Vật liệu mặt đường không hợp lệ.');
+    if(!['ivory','concrete','smooth-concrete','asphalt','earth'].includes(surface.style))throw new Error('Vật liệu mặt đường không hợp lệ.');
     if(!batches.has(surface.style))batches.set(surface.style,[]);
     const positions=batches.get(surface.style);
     const surfaceCuts=surface.cutsLawn?cuts:cuts.concat(lawnCuts);
@@ -84,7 +87,8 @@ export function createWalkwayPaving({surfaces,exclusions,lawns=[],extent}) {
       }
       for(const p of parts)for(let i=1;i<p.length-1;i++) {
         if(Math.abs(area([p[0],p[i],p[i+1]]))<1e-8)continue;
-        for(const [x,z] of [p[0],p[i],p[i+1]])positions.push(x,surface.style==='ivory'?.032:surface.style==='concrete'?.024:.016,z);
+        for(const [x,z] of [p[0],p[i],p[i+1]])positions.push(
+          x,surface.style==='earth'?.035:surface.style==='ivory'?.032:surface.style==='concrete'?.024:.016,z);
       }
     }
   }

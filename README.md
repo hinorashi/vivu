@@ -51,6 +51,8 @@ Pin công khai được project vào cùng camera/tọa độ của bản đồ.
 
 ### Supabase
 
+Các bước dựng/cô lập project Supabase, cấu hình OAuth Google/Facebook và checklist secret/production được duy trì tập trung trong [SETUP.md](./SETUP.md). Khi thay đổi hệ thống bên thứ ba, cập nhật tài liệu đó thay vì chỉ mô tả trong README.
+
 GitHub Pages chỉ phục vụ frontend. [Migration nền](./supabase/migrations/20261201140000_feedback.sql) và [migration môi trường](./supabase/migrations/20261202030000_environment_schemas.sql) tạo bảng `profiles`, `admins`, `feedback`, `feedback_comments`, event, trigger, RPC, Realtime và toàn bộ RLS trong hai schema. [Migration tự duyệt](./supabase/migrations/20261202221500_feedback_auto_approve.sql) thêm cấu hình singleton `feedback_settings`; [migration moderation frontend](./supabase/migrations/20261203010000_feedback_frontend_moderation_followup.sql) cài cột lý do nghi ngờ và chỉ tự duyệt nội dung không bị gắn cờ.
 
 [Migration lượt truy cập](./supabase/migrations/20261203020000_visit_counter.sql) dùng UUID ngẫu nhiên trong `localStorage` để ước tính người dùng và UUID theo tab trong `sessionStorage` để tránh refresh tăng lượt. Frontend chỉ gọi RPC để ghi và đọc ba số tổng; bảng mã khách/phiên bị khóa bằng RLS. Dashboard quản trị có thêm chuỗi 30 ngày, chỉ truy cập được qua kiểm tra admin phía server.
@@ -75,8 +77,8 @@ Nên dùng **hai Supabase project riêng**, mỗi project chỉ được fronten
    ```
 
    `db:push:dev` và `db:push:prod` đọc Project URL từ `.env.dev`/`.env.prod`, tự liên kết đúng project rồi chạy `db push --remote`. Hai lệnh không ghi đè cấu hình môi trường của nhau; lệnh sau thay project liên kết cục bộ. Có thể truyền cờ CLI như `npm run db:push:dev -- --dry-run`. Lệnh `npm run db:push` vẫn dùng project đang liên kết gần nhất. Nếu cố ý dùng local stack, chạy `npx supabase start` rồi `npx supabase db push`. Migration vẫn nằm trong `supabase/migrations/` và có lịch sử áp dụng trong database.
-5. Trong **Authentication → URL Configuration** của từng project, thêm URL GitHub Pages, URL phát triển, `admin.html` và `admin/graph.html` vào Redirect URLs. Site URL production nên là URL trang chủ chính thức.
-6. Chỉ bật các OAuth provider đang sẵn sàng trong **Authentication → Providers**, lưu Client Secret chỉ trong Supabase Dashboard. Trạng thái nút frontend được điều khiển độc lập bằng `VITE_AUTH_GOOGLE_ENABLED` và `VITE_AUTH_FACEBOOK_ENABLED`; mặc định Google bật, Facebook tắt.
+5. Tách dev và production thành hai Supabase project riêng. Project production chỉ allowlist các URL HTTPS thực của GitHub Pages, gồm trang chủ, `admin.html`, `data-deletion.html` và `admin/graph.html`; không thêm `localhost`, `127.0.0.1`, IP LAN hoặc wildcard. Các URL phát triển chỉ đặt trong Redirect URLs của project dev/local. Site URL production là URL trang chủ chính thức.
+6. Chỉ bật các OAuth provider đang sẵn sàng trong **Authentication → Providers**, lưu Client Secret chỉ trong Supabase Dashboard. Bật **Leaked password protection**, giữ độ dài mật khẩu tối thiểu 8 ký tự và kiểm tra **Authentication → Rate Limits**. Trạng thái nút frontend được điều khiển độc lập bằng `VITE_AUTH_GOOGLE_ENABLED` và `VITE_AUTH_FACEBOOK_ENABLED`; mặc định Google bật, Facebook tắt.
 7. Đăng nhập tài khoản quản trị một lần qua [trang admin](./admin.html). Nếu chưa có quyền, trang sẽ hiện email + UUID của phiên hiện tại, nút copy lệnh cấp quyền đúng profile và email liên hệ lấy từ các tài khoản trong bảng `admins`. Migration `admin_contact_emails` chỉ trả email liên hệ cho người dùng đã xác thực.
 8. Trong terminal local, cấp quyền bằng email:
 
@@ -87,6 +89,32 @@ Nên dùng **hai Supabase project riêng**, mỗi project chỉ được fronten
    ```
 
    Có thể thu hồi bằng cách thêm `--remove`. URL được đọc từ `.env.dev` hoặc `.env.prod`; script bắt buộc profile và từ chối schema không khớp. Secret key chỉ tồn tại trong process terminal hiện tại; đừng đặt vào `.env.dev`, `.env.prod`, `VITE_*`, commit hoặc GitHub Variables.
+
+#### Copy dữ liệu production sang dev
+
+Lệnh sau copy từng bảng dữ liệu từ `vivu_prod` sang `vivu_dev`; dòng trùng khóa chính/khóa unique được bỏ qua. Script sắp xếp bảng theo khóa ngoại, chạy trong transaction, kiểm tra lại toàn bộ quan hệ FK rồi mới commit.
+
+Tạo hai file local đã được Git bỏ qua:
+
+```dotenv
+# .env.prod.local
+SUPABASE_PROD_DB_URL=postgresql://postgres:...@...:5432/postgres
+
+# .env.dev.local
+SUPABASE_DEV_DB_URL=postgresql://postgres:...@...:5432/postgres
+SUPABASE_DEV_SECRET_KEY=sb_secret_...
+```
+
+Lấy database URL trong Supabase Dashboard → **Connect**. Dùng Session pooler trên mạng chỉ có IPv4. Kết nối hosted mặc định dùng TLS `require` để mã hóa kênh, nhưng không xác thực chứng chỉ máy chủ; cách này tương thích pooler/proxy cấp chứng chỉ self-signed. Để xác thực đầy đủ, tải CA từ **Database settings** rồi thêm `?sslmode=verify-full&sslrootcert=/đường/dẫn/ca.crt` vào DB URL. `SUPABASE_SECRET_KEY` chỉ cần ở dev để tạo tài khoản giả lập cho các FK `auth.users` chưa tồn tại; script không copy mật khẩu, token OAuth hoặc session từ production. Có thể thay hai khóa URL bằng biến terminal `SUPABASE_PROD_DB_URL` / `SUPABASE_DEV_DB_URL`, và key dev bằng `SUPABASE_DEV_SECRET_KEY`.
+
+Chạy thử trước, sau đó xác nhận:
+
+```powershell
+npm run db:copy:prod-to-dev -- --dry-run
+npm run db:copy:prod-to-dev -- --yes
+```
+
+Tài khoản dev giả lập dùng email dạng `vivu-copy-<uuid>@vivu.invalid`, nhận mật khẩu ngẫu nhiên không được in ra và chỉ phục vụ các quan hệ dữ liệu. Nếu trùng email, script map sang tài khoản dev hiện có. Production và dev có thể dùng cùng Supabase project/database miễn là `VITE_SUPABASE_SCHEMA` khác nhau; trong trường hợp này script dùng chung các tài khoản `auth.users`. Không chạy nếu dev chưa áp dụng migration mới nhất hoặc cả hai profile trỏ cùng một schema.
 
 9. Khi deploy GitHub Pages, tạo repository variables `VITE_SUPABASE_URL` và `VITE_SUPABASE_PUBLISHABLE_KEY` cho project production. Tùy chọn tạo `VITE_AUTH_GOOGLE_ENABLED` hoặc `VITE_AUTH_FACEBOOK_ENABLED` (`true`/`false`) để đổi provider được hiển thị; nếu không đặt, workflow dùng Google bật và Facebook tắt. Profile/schema production được đọc từ `.env.prod`.
 
@@ -121,7 +149,7 @@ Trong Supabase **Authentication → Providers → Facebook**, dán App ID vào C
 
 Trước khi kiểm tra, xác nhận trang **Settings → Basic** đang thuộc chính App ID xuất hiện trong `client_id` của URL đăng nhập. Lưu thay đổi ở cả hai màn hình và chờ vài phút nếu Meta chưa áp dụng cấu hình mới.
 
-Để test Facebook local, cả `http://localhost:5173/` và `http://127.0.0.1:5173/` vẫn phải nằm trong **Supabase Authentication → URL Configuration → Redirect URLs**, nhưng không được thêm vào Meta App Domains. Nếu Meta vẫn chặn URL quay về local, kiểm tra flow trên bản deploy production trước; khi cần hoàn tất đăng nhập ngay trong dev server, dùng một HTTPS tunnel có tên miền hợp lệ hoặc tạm cấu hình `redirectTo` về production.
+Để test Facebook local, thêm `http://localhost:5173/` và `http://127.0.0.1:5173/` vào Redirect URLs của **project dev**, không phải project production, và không thêm chúng vào Meta App Domains. Nếu Meta vẫn chặn URL quay về local, kiểm tra flow trên bản deploy production trước; khi cần hoàn tất đăng nhập ngay trong dev server, dùng một HTTPS tunnel riêng cho dev.
 
 Thông tin bắt buộc cho Facebook Basic Settings:
 
@@ -184,6 +212,7 @@ Kiến trúc Vi Vu hiện tại là **GitHub Pages → Supabase REST/Auth/Realti
 | `VITE_AUTH_FACEBOOK_ENABLED` | Có | `true` bật nút đăng nhập Facebook; mặc định `false`. Giá trị chỉ hiện nút, không thay thế việc bật provider trong Supabase Dashboard. |
 | `VITE_OVERVIEW_AUTO_ROTATE_IDLE_SECONDS` | Có | Số giây chờ trước khi camera Toàn cảnh tự xoay; mặc định `10`. |
 | `SUPABASE_SECRET_KEY` / `service_role` | Không | Bypass RLS, chỉ dùng ở server, Edge Function hoặc job mà bạn hoàn toàn kiểm soát. Không đặt trong `VITE_*`, GitHub Pages bundle hay GitHub Variables. |
+| `SUPABASE_PROD_DB_URL` / `SUPABASE_DEV_DB_URL` | Chỉ cho script copy DB | Chuỗi kết nối PostgreSQL phía server; chứa mật khẩu nên đặt trong `.env.dev.local` / `.env.prod.local` hoặc biến terminal, tuyệt đối không đặt trong file env đã theo dõi. Script vẫn nhận `SUPABASE_DB_URL` riêng trong từng file profile. |
 | `SUPABASE_JWKS_URL` | Không | URL công khai chứa khóa xác minh JWT; chỉ cần khi một backend riêng tự verify JWT. Supabase client hiện đã nhận, refresh và gửi JWT; Supabase REST/Auth/Realtime tự xác minh. |
 | Google/Facebook Client Secret | Không ở frontend | Chỉ lưu trong Supabase **Authentication → Providers**. OAuth Client ID/App ID là thông tin công khai, nhưng trong luồng hiện tại frontend không cần chúng vì Supabase quản lý OAuth. |
 
@@ -203,13 +232,13 @@ Trang quản trị có hai khu chính: [góp ý cộng đồng](./admin.html) v�
 - Switch toàn cục **Tự duyệt nội dung mới** điều khiển cả góp ý và bình luận. Mặc định tắt; chỉ nội dung sạch tạo sau khi bật mới chuyển `pending → approved`. Nội dung nghi ngờ giữ `pending`, còn nội dung đã gửi không đổi trạng thái.
 - Switch gọi RPC chỉ dành cho admin. Client chỉ được insert trạng thái `pending`; frontend chạy luật nhẹ và gửi kèm `moderation_reasons`, còn trigger Supabase chỉ tự duyệt khi switch bật và mảng lý do rỗng.
 - Bộ lọc local chạy ở frontend, không gửi dữ liệu ra ngoài và không dùng ML/API. Nó chỉ gắn lý do cho từ tục tĩu/xúc phạm, link/quảng cáo và chuỗi vô nghĩa. Admin thấy lý do ngay trong thread `pending` và là người quyết định cuối cùng.
-- Thiết kế này tin cậy kết quả gửi từ frontend. Người gọi API có thể can thiệp request, nhưng với quy mô hiện tại ưu tiên đã chọn là triển khai nhẹ; RLS vẫn chặn ghi trực tiếp trạng thái `approved`.
+- Thiết kế này chủ động tin kết quả gửi từ frontend. Request REST thủ công có thể tự tạo mảng lý do rỗng và bỏ qua bộ lọc; đây là rủi ro spam được chấp nhận, còn RLS vẫn chặn ghi trực tiếp trạng thái `approved`.
 - Thread có bình luận `pending` tự mở; thread không có nội dung chờ duyệt tự thu gọn. Có nút thu/mở toàn bộ.
 - Có filter chip **Ẩn danh**, **Chờ duyệt**, **Đang ẩn**; sort asc/desc theo chờ duyệt, chờ xử lý, thời gian hoặc số bình luận; phân trang 10 thread/trang.
 - `pending` nghĩa là chờ duyệt. `rejected` nghĩa là admin chủ động ẩn. Hai trạng thái không được gộp dù cả hai đều không công khai.
 - Dashboard tổng hợp số lượng theo trạng thái và địa điểm có nhiều phản hồi.
 
-Nội dung đã xóa biến khỏi giao diện công khai nhưng vẫn hiện trong quản trị dưới nhãn **Đã xóa**. Nội dung ẩn danh chỉ hiện bí danh ở giao diện công khai; admin vẫn được tra danh tính thật để kiểm duyệt/chống lạm dụng. Dữ liệu chưa hiện chỉ người gửi hoặc admin đọc được. Khi bật tự duyệt, bộ lọc local có chủ ý thiên về nhạy thay vì cứng rắn: kết quả nghi ngờ chỉ giữ `pending`, không tự ẩn/xóa nội dung, và admin vẫn quyết định cuối cùng. Bộ lọc chạy trong [feedback-domain.js](./src/feedback-domain.js); trigger Supabase chỉ đọc `moderation_reasons` để áp chế độ.
+Nội dung đã xóa biến khỏi giao diện công khai nhưng vẫn hiện trong quản trị dưới nhãn **Đã xóa**. Nội dung ẩn danh chỉ hiện bí danh ở giao diện công khai; admin vẫn được tra danh tính thật để kiểm duyệt/chống lạm dụng. Dữ liệu chưa hiện chỉ người gửi hoặc admin đọc được. Khi bật tự duyệt, bộ lọc local có chủ ý thiên về nhạy thay vì cứng rắn: kết quả nghi ngờ chỉ giữ `pending`, không tự ẩn/xóa nội dung, và admin vẫn quyết định cuối cùng. Bộ lọc chạy trong [feedback-domain.js](./src/feedback-domain.js); trigger Supabase đọc `moderation_reasons` mà frontend gửi để áp chế độ.
 
 Chi tiết kiến trúc, status, snapshot danh tính, UX, pagination và checklist kiểm chứng được tổng hợp trong [KNOWLEDGE.md](./KNOWLEDGE.md#góp-ý-cộng-đồng-trên-bản-đồ-3d).
 
@@ -225,13 +254,13 @@ Vào **Supabase Dashboard → Project Settings → Data API → Exposed schemas*
 
 Nếu mở `http://192.168.1.124:5173/` nhưng sau OAuth hệ thống quay về `https://hinorashi.github.io/vivu/`, Supabase đang bỏ `redirect_to` và fallback về **Site URL** vì URL LAN không khớp Redirect URL allowlist hosted. App đã gửi đúng origin LAN trong request OAuth.
 
-Trong **Supabase Dashboard → Authentication → URL Configuration → Redirect URLs**, thêm:
+Trong **Supabase Dashboard → Authentication → URL Configuration → Redirect URLs của project dev**, thêm:
 
 - `http://192.168.1.124:5173/`
 - `http://192.168.1.124:5173/admin.html`
 - `http://192.168.1.124:5173/data-deletion.html`
 
-Hoặc dùng một pattern `http://192.168.1.124:5173/**` để khớp cả root và các trang con. Nếu IP LAN đổi theo DHCP, cập nhật IP hoặc dùng hostname DNS nội bộ ổn định. Không thêm IP LAN vào Google Authorized redirect URI; Google chỉ gọi callback Supabase `https://<project-ref>.supabase.co/auth/v1/callback`.
+Chỉ dùng pattern LAN nếu project đó không phục vụ production; ưu tiên liệt kê URL chính xác. Nếu IP LAN đổi theo DHCP, cập nhật IP hoặc dùng hostname DNS nội bộ ổn định. Không thêm IP LAN vào Google Authorized redirect URI; Google chỉ gọi callback Supabase `https://<dev-project-ref>.supabase.co/auth/v1/callback`.
 
 ## Tham quan
 
@@ -279,6 +308,7 @@ Cụm khu tưởng niệm được nhận diện lại bằng tọa độ các �
 - **Hàng lưu niệm:** tái sử dụng một mẫu gian hàng cho năm dấu nhà cạnh bãi xe phía tây, thêm quầy, mái che, nón, chậu, sách và biển tên chung. [Visit Nghệ An](https://visitnghean.gov.vn/tin-tuc/dau-an-lang-sen-qua-luu-niem-goi-nho-bac-ho-va-que-huong) cung cấp bối cảnh về quà lưu niệm, **không xác thực kiến trúc quầy hay công năng từng dấu nhà**. Đây không phải tên hoặc quảng cáo cho cửa hàng có thật.
 - **Ao:** mặt nước và gợn nước theo các đường bờ OSM, tôn trọng đảo/lỗ trong đa giác. Hai ao `way/428166830` và `way/428166826` có cụm lá, thân và hoa sen minh họa. Không suy ra mùa hoa hay mật độ sen từ ảnh Sentinel‑2.
 - **Hồ sen cạnh giếng Cốc:** điểm đến riêng theo GPS ảnh mặt đất [VR360 node57](https://vr360.com.vn/projects/ditich-langkimlien-vr360/#node57), giữa hai hồ [OSM 428481681](https://www.openstreetmap.org/way/428481681) và [428481677](https://www.openstreetmap.org/way/428481677), không phải hồ phun nước hay ghim ảnh Google Maps cũ. Bổ sung hơn 3.000 lá nổi/lá cao, hơn 500 hoa nở/nụ/gương, lan can xanh kiểu tre giằng chéo quanh hồ phía bắc, sáu ghế đá, bốn thùng rác xanh nắp vàng, 16 cây cao thấp và chín thảm cỏ có cọng cỏ 3D, gồm dải cỏ men bờ. Bờ hồ, lan can, thùng rác và cây rợp bóng được đối chiếu qua nhiều hướng node57; mật độ sen, ghế, cây, thảm cỏ và vị trí từng tiện ích là **phỏng dựng/minh họa**, không suy ra mùa hoa hoặc số lượng cây thật. Chừa lối đi giữa hai hồ, không phủ cỏ lên mặt nước, nhà hoặc đường OSM.
+- **Cụm lối đi ba nếp nhà, hồ sen và Giếng Cốc:** ba nhánh từ hồ qua Giếng Cốc tới nhà ông Vương Hoàng Mỹ, ông Nguyễn Danh Khai và nhà cụ Nguyễn Sinh Sắc được khóa lại bằng tọa độ ảnh VR360 node32, node23 và node24–26. Các góc StarGlobal “Vương Hoàng Mỹ 1/3”, “Nguyễn Danh Khai 1/2” và “Nguyễn Sinh Sắc 1/2/6” cho thấy ngõ đất gạch đỏ hẹp, rẽ theo khe cổng, dọc hai bên là tre, cau, bụi rậm, hàng rào mây/tre thấp và cổng sân; không phải đường bê tông thẳng. Cảnh dùng mặt đất màu nâu đỏ, cổng mở và rào riêng cho từng nhà; vị trí từng cây, chiều dài rào, độ rộng lối và biển giới thiệu vẫn là **ước tính/minh họa**, không xác nhận ranh giới thực địa.
 
 Mô hình công trình chủ yếu được dựng bằng hình học Three.js; các tài nguyên chung sau được đóng gói cục bộ, không phải bản quét di tích:
 

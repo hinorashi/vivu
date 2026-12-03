@@ -47,6 +47,7 @@ function memorialLine(a,b,id) {
   return {id,center:[(a[0]+b[0])/2,(a[1]+b[1])/2],
     length:Math.hypot(b[0]-a[0],b[1]-a[1]),yaw:Math.atan2(a[1]-b[1],b[0]-a[0])};
 }
+const gardenLine=(a,b,id,style)=>({...memorialLine(a,b,id),style});
 
 // Node54 supplies the front-wall appearance, node60 the courtyard furnishings.
 // Side/rear returns follow the OSM plaza envelope approximately, not a legal boundary.
@@ -109,14 +110,109 @@ export const memorialGarden={
 // Thatched house of Nguyễn Sinh Sắc near VR360 interior node27; the yard is not mapped in OSM.
 export const sacHouse = { id:'model/nha-cu-sac', center:[-160,-143], width:14, depth:7, yaw:0 };
 
+// The route from pond 10 to house 6 follows VR360 nodes 4–5 and 24–27 and
+// StarGlobal's Nguyễn Sinh Sắc views 1/2/6. Footprints are estimated; the
+// bamboo/hedge edges, areca palms and signs are an illustrative reconstruction.
+export const sacGarden = {
+  fences:[
+    gardenLine([-171,-131],[-163,-131],'model/sac-garden/fence/front-west','hedge'),
+    gardenLine([-157,-131],[-149,-131],'model/sac-garden/fence/front-east','hedge'),
+    gardenLine([-171,-131],[-171,-151],'model/sac-garden/fence/west','woven'),
+    gardenLine([-149,-131],[-149,-151],'model/sac-garden/fence/east','hedge'),
+    gardenLine([-171,-151],[-149,-151],'model/sac-garden/fence/rear','woven'),
+    gardenLine([-115.2,-93.1],[-122.9,-113.3],'model/sac-garden/fence/approach-south','hedge'),
+    gardenLine([-124.1,-114.8],[-141.4,-125.6],'model/sac-garden/fence/approach-yard','hedge')
+  ],
+  trees:[
+    {kind:'bamboo',position:[-176,-147],height:6.8},
+    {kind:'bamboo',position:[-177,-132],height:6.2},
+    {kind:'bamboo',position:[-142,-151],height:7.1},
+    {kind:'bamboo',position:[-142,-136],height:6.6},
+    {kind:'bamboo',position:[-103,-109],height:6.4},
+    {kind:'tree',species:'cau',position:[-129,-126],height:10.8},
+    {kind:'tree',species:'cau',position:[-179,-117],height:11.5},
+    {kind:'tree',species:'cau',position:[-132,-143],height:9.8},
+    {kind:'tree',species:'bang',position:[-184,-142],height:9.6},
+    {kind:'tree',species:'dai',position:[-120,-132],height:5.2}
+  ].map((tree,i)=>({...tree,id:`model/sac-garden/tree/${i}`,seed:610+i,yaw:i*2.39996,confidence:'estimated'})),
+  signs:[
+    {
+      id:'model/sac-garden/sign/wayfinding',kind:'wayfinding',center:[-114,-96],yaw:0,
+      label:'← GIẾNG CỐC\nNHÀ CỤ NGUYỄN SINH SẮC →'
+    },
+    {
+      id:'model/sac-garden/sign/house',kind:'interpretive',center:[-145,-126.5],yaw:0,
+      label:'NHÀ CỤ NGUYỄN SINH SẮC\nKhông gian nhà vườn · phỏng dựng'
+    }
+  ].map(sign=>({...sign,confidence:'estimated'}))
+};
+
+// VR360 node23 and StarGlobal Nguyễn Danh Khai views 1/2 show a narrow
+// brick-and-earth lane, bamboo on both sides and a gate in front of the house.
+export const danhKhaiGarden = {
+  fences:[
+    gardenLine([-167,-87],[-157,-87],'model/danh-khai-garden/fence/front-west','hedge'),
+    gardenLine([-150,-87],[-139,-87],'model/danh-khai-garden/fence/front-east','woven'),
+    gardenLine([-139,-94],[-140,-102],'model/danh-khai-garden/fence/east','hedge'),
+    gardenLine([-167,-87],[-168,-103],'model/danh-khai-garden/fence/west','woven'),
+    gardenLine([-139,-83],[-128,-87],'model/danh-khai-garden/fence/approach-east','hedge')
+  ],
+  trees:[
+    {kind:'bamboo',position:[-170,-96],height:6.8},
+    {kind:'bamboo',position:[-171,-84],height:6.4},
+    {kind:'bamboo',position:[-138,-97],height:7.1},
+    {kind:'bamboo',position:[-135,-86],height:6.2},
+    {kind:'tree',species:'cau',position:[-174,-108],height:10.6},
+    {kind:'tree',species:'cau',position:[-132,-99],height:9.8},
+    {kind:'tree',species:'bang',position:[-145,-110],height:9.1}
+  ].map((tree,i)=>({...tree,id:`model/danh-khai-garden/tree/${i}`,seed:640+i,yaw:i*2.39996,confidence:'estimated'})),
+  signs:[
+    {
+      id:'model/danh-khai-garden/sign/house',kind:'interpretive',center:[-145,-83.5],yaw:0,
+      label:'NHÀ ÔNG NGUYỄN DANH KHAI\nLối tham quan · phỏng dựng'
+    }
+  ].map(sign=>({...sign,confidence:'estimated'}))
+};
+
+// VR360 node32 and StarGlobal Vương Hoàng Mỹ views 1/3 show the house beyond a
+// narrow lane edged with bamboo, planted hedges and a waist-high wooden rail.
+export const hoangMyGarden = {
+  fences:[
+    gardenLine([-170,-53],[-162,-53],'model/hoang-my-garden/fence/front-west','woven'),
+    gardenLine([-154,-53],[-146,-53],'model/hoang-my-garden/fence/front-east','hedge'),
+    gardenLine([-168,-53],[-169,-68],'model/hoang-my-garden/fence/west','woven'),
+    gardenLine([-146,-53],[-145,-68],'model/hoang-my-garden/fence/east','hedge'),
+    gardenLine([-181,-32],[-172,-49],'model/hoang-my-garden/fence/approach-west','hedge'),
+    gardenLine([-165,-34],[-158,-50],'model/hoang-my-garden/fence/approach-east','woven')
+  ],
+  trees:[
+    {kind:'bamboo',position:[-176,-49],height:6.7},
+    {kind:'bamboo',position:[-176,-34],height:6.3},
+    {kind:'bamboo',position:[-164,-43],height:7},
+    {kind:'bamboo',position:[-145,-63],height:6.6},
+    {kind:'tree',species:'cau',position:[-176,-66],height:11.2},
+    {kind:'tree',species:'cau',position:[-147,-73],height:10.4},
+    {kind:'tree',species:'bang',position:[-180,-59],height:9.7},
+    {kind:'tree',species:'dai',position:[-151,-76],height:5.1}
+  ].map((tree,i)=>({...tree,id:`model/hoang-my-garden/tree/${i}`,seed:670+i,yaw:i*2.39996,confidence:'estimated'})),
+  signs:[
+    {
+      id:'model/hoang-my-garden/sign/house',kind:'interpretive',center:[-148,-50],yaw:0,
+      label:'NHÀ ÔNG VƯƠNG HOÀNG MỸ\nNgõ vườn · phỏng dựng'
+    }
+  ].map(sign=>({...sign,confidence:'estimated'}))
+};
+
+export const neighborhoodGardens=[sacGarden,danhKhaiGarden,hoangMyGarden];
+
 // Unmapped houses placed from geotagged VR360 ground nodes and the StarGlobal cluster map.
 // Footprints, sizes and orientation are reconstructions ("phỏng dựng"), not surveys.
 export const villageHouses = [
   {id:'model/nha-ong-tieng',style:'thatch-open',center:[-86,-155],width:10,depth:5,yaw:0,eye:[-86,-140]},
   {id:'model/bep-ong-tieng',style:'kitchen',center:[-72,-142],width:5,depth:3.6,yaw:Math.PI/2,eye:[-80,-140]},
-  {id:'model/nha-ong-danh-khai',style:'thatch-open',center:[-157,-97],width:10,depth:5,yaw:0,eye:[-155,-86]},
+  {id:'model/nha-ong-danh-khai',style:'thatch-open',center:[-157,-97],width:10,depth:5,yaw:0,eye:[-153.38,-89.06]},
   {id:'model/bep-ong-danh-khai',style:'kitchen',center:[-146,-99],width:5,depth:3.6,yaw:0,eye:[-148,-88]},
-  {id:'model/nha-ong-hoang-my',style:'thatch-open',center:[-161,-67],width:10,depth:5,yaw:0,eye:[-158,-55]},
+  {id:'model/nha-ong-hoang-my',style:'thatch-open',center:[-161,-67],width:10,depth:5,yaw:0,eye:[-156.63,-58.83]},
   {id:'model/bep-ong-hoang-my',style:'kitchen',center:[-173,-63],width:5,depth:3.6,yaw:0,eye:[-171,-53]},
   {id:'model/lo-ren-co-dien',style:'loren',center:[-63,-110],width:4.5,depth:3.4,yaw:0,eye:[-63,-100]},
   {id:'model/nha-cu-nham',style:'ngoi-tre',center:[38,-162],width:11,depth:5.5,yaw:0,eye:[34,-150]},

@@ -9,10 +9,10 @@ const extent = [[-420,-460],[430,-460],[430,460],[-420,460],[-420,-460]];
 export const walkwayApproaches = [
   ['parking-gate',3.2,[[-68,145],[-98,125],[-114,89]]],
   ['pond-junction',3,[[-105.7,60],[-111,43],[-112,23],[-110.6,-20.8]]],
-  ['well',2.4,[[-110.6,-20.8],[-95.3,-45.1],[-87,-76],[-106,-84],[-118,-92]]],
-  ['sac-house',2.4,[[-118,-92],[-134,-109],[-160,-115],[-160,-128]]],
-  ['danh-khai',2,[[-134,-109],[-143,-86],[-155,-86]]],
-  ['hoang-my',2,[[-173.2,-27.7],[-170,-46],[-158,-55]]],
+  ['well',2.4,[[-110.6,-20.8],[-99,-44],[-91,-65],[-99,-76],[-105,-88],[-118,-92]]],
+  ['sac-house',2,[[-118,-92],[-125.69,-112.23],[-143,-123],[-160,-128],[-160,-136.5]]],
+  ['danh-khai',2,[[-118,-92],[-135,-91],[-147,-89],[-153.38,-89.06]]],
+  ['hoang-my',1.9,[[-173.2,-27.7],[-169,-44],[-160,-53],[-156.63,-58.83],[-156.63,-63]]],
   ['tieng',2,[[-87,-76],[-79,-118],[-86,-140]]],
   ['forge',2,[[-79,-118],[-63,-100]]],
   ['nham',2.4,[[6.3,-206],[20,-184],[20,-150],[34,-150]]],
@@ -97,7 +97,9 @@ export function readWalkways(map) {
     const points=[-1,1].map(k=>[p.center[0]+k*p.length/2*s,p.center[1]+k*p.length/2*c]);
     path(p.id,'ivory',points,p.width);
   }
-  for(const p of walkwayApproaches)path(p.id,p.id.includes('memorial')?'ivory':'concrete',p.points,p.width);
+  for(const p of walkwayApproaches)path(p.id,p.id.includes('memorial')?'ivory':
+    ['approach/sac-house','approach/danh-khai','approach/hoang-my','approach/well'].includes(p.id)?'earth':'concrete',
+    p.points,p.width);
   for(const h of houseEntrances)path(`${h.id}/entry`,'concrete',
     [h.eye,housePoint(h,0,h.depth/2+1.5),housePoint(h,0,h.facade-.35)],h.doorWidth);
   const ponds=map.features.filter(f=>lotusSite.ponds.includes(f.id));

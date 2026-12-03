@@ -18,6 +18,7 @@
     "db:push": "supabase db push --remote",
     "db:push:dev": "node scripts/push-supabase.mjs --env dev",
     "db:push:prod": "node scripts/push-supabase.mjs --env prod",
+    "db:copy:prod-to-dev": "node scripts/copy-supabase-data.mjs",
     "admin:grant": "node scripts/set-admin.mjs",
     "admin:grant:dev": "node scripts/set-admin.mjs --env dev",
     "admin:grant:prod": "node scripts/set-admin.mjs --env prod"
@@ -27,6 +28,7 @@
     "three": "0.187.0"
   },
   "devDependencies": {
+    "pg": "8.23.1",
     "supabase": "^3.5.0",
     "vite": "^7.3.0"
   }
