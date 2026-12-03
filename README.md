@@ -17,6 +17,8 @@ Dev server dùng cờ `--host` chuẩn của Vite để nhận đồng thời `l
 
 Vite dùng hai mode cố định: `npm run dev` nạp `.env.dev`, còn `npm run build` và `npm run preview` nạp `.env.prod`. `npm run build:dev` chỉ dùng khi cần kiểm tra artifact của profile phát triển.
 
+Các trang tài liệu ở URL gốc (`privacy.html`, `terms.html`, `data-deletion.html`, `changelog.html`) dùng chung topbar và footer qua [scripts/vite-page-shell.mjs](./scripts/vite-page-shell.mjs). Layout được chèn bởi plugin Vite lúc dev/build nên URL pháp lý cho OAuth và GitHub Pages không thay đổi.
+
 Nếu một port đang bị process khác chiếm, truyền số port cần giải phóng:
 
 ```sh

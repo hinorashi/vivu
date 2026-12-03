@@ -2,7 +2,7 @@
 .version-nav{display:flex;gap:8px;flex-wrap:wrap;margin:22px 0 32px;padding:0;border:0;background:none;box-shadow:none}
 .version-nav a{display:inline-flex;align-items:center;min-height:36px;padding:6px 11px;border:1px solid var(--line);border-radius:20px;background:var(--paper);color:var(--ink);font-size:12px;font-weight:700;text-decoration:none}
 .version-nav a:hover{background:#e6eadc;border-color:#aebca4}
-.release{position:relative;margin-top:38px;padding:26px 28px 30px;border:1px solid var(--line);border-top:4px solid #7f927a;border-radius:12px;background:var(--paper);scroll-margin-top:18px}
+.release{position:relative;margin-top:38px;padding:26px 28px 30px;border:1px solid var(--line);border-top:4px solid #7f927a;border-radius:12px;background:var(--paper);scroll-margin-top:calc(var(--header-offset) + 12px)}
 .release--current{border-top-color:#b46d3f}
 .release-heading{display:flex;align-items:flex-start;justify-content:space-between;gap:20px;padding-bottom:15px;border-bottom:1px solid var(--line)}
 .release-heading h2{margin:2px 0 0;font-size:42px}

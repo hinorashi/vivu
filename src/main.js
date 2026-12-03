@@ -21,12 +21,11 @@ import { trackVisitCounter } from './visitor-counter.js';
 const $ = selector => document.querySelector(selector);
 const canvas = $('#scene'), status = $('#status'), about = $('#about');
 const viewButtons = [...document.querySelectorAll('[data-view]')];
-const coordinateTools = $('#copy-coords'), coordinateMap = $('#coords-map');
+const coordinateMap = $('#coords-map');
 const mapPanels = [...document.querySelectorAll('.map-disclosures > details')];
 const mapDisclosures = $('.map-disclosures');
 const mobileLayout = matchMedia('(max-width: 700px)');
 const placeDetail = $('#place-detail');
-let coordinateValue = '';
 
 document.querySelectorAll('[data-app-version]').forEach(element => {
   element.textContent = import.meta.env.VITE_APP_VERSION;
@@ -56,32 +55,6 @@ mapPanels.forEach(panel => panel.addEventListener('keydown', event => {
   panel.querySelector('summary').focus();
 }));
 canvas.addEventListener('pointerdown', closeMapPanels);
-
-function fallbackCopy(text) {
-  const field = document.createElement('textarea');
-  field.value = text;
-  field.style.position = 'fixed';
-  field.style.opacity = '0';
-  document.body.append(field);
-  field.select();
-  const copied = document.execCommand('copy');
-  field.remove();
-  if (!copied) throw new Error('Trình duyệt không cho phép sao chép.');
-}
-
-coordinateTools.addEventListener('click', async () => {
-  if (!coordinateValue) return;
-  try {
-    if (navigator.clipboard?.writeText) await navigator.clipboard.writeText(coordinateValue);
-    else fallbackCopy(coordinateValue);
-    toast.success('Đã chép tọa độ.');
-    coordinateTools.classList.add('copied');
-  } catch (error) {
-    console.error('Không sao chép được tọa độ.', error);
-    toast.error('Chưa sao chép được tọa độ.');
-  }
-  window.setTimeout(() => coordinateTools.classList.remove('copied'), 1800);
-});
 
 $('#download').href = dataUrl;
 $('#info').onclick = () => about.showModal();
@@ -782,9 +755,9 @@ async function start() {
     $('.compass').style.transform = `rotate(${-heading}rad)`;
     $('.compass b').style.transform = `rotate(${heading}rad)`;
     const [lon, lat] = unproject([p.x, p.z]);
-    coordinateValue = `${lat.toFixed(7)}, ${lon.toFixed(7)}`;
+    const coordinateQuery = `${lat.toFixed(7)}, ${lon.toFixed(7)}`;
     $('#coords').textContent = `${lat.toFixed(5)}° B · ${lon.toFixed(5)}° Đ${orbit.enabled ? '' : ` · ${camera.position.y.toFixed(1)} m`}`;
-    coordinateMap.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coordinateValue)}`;
+    coordinateMap.href = `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(coordinateQuery)}`;
     if(wide){
       const ink=$('#route-ink'),pen=ink.getContext('2d'),w=ink.width,h=ink.height;
       pen.clearRect(0,0,w,h);pen.lineJoin=pen.lineCap='round';

@@ -9,14 +9,8 @@
     <link rel="stylesheet" href="./src/legal.css">
     <link rel="stylesheet" href="./src/changelog.css">
   </head>
-  <body>
-    <header>
-      <a class="brand" href="./"><img src="./lotus.svg" width="34" height="34" alt="">Vi Vu · Làng Sen</a>
-      <nav aria-label="Điều hướng trang">
-        <a href="./">Về bản đồ</a>
-        <a href="./privacy.html">Quyền riêng tư</a>
-      </nav>
-    </header>
+  <body class="document-page">
+    <!-- vivu:page-header -->
     <main>
       <p class="eyebrow">VI VU · LÀNG SEN</p>
       <h1>Nhật ký thay đổi</h1>
@@ -57,6 +51,7 @@
             <li>Người đi bộ và phương tiện dùng chung cơ chế tránh va chạm để chờ, lùi hoặc né làn ổn định hơn; xe nhường người tại giao cắt.</li>
             <li>Điều chỉnh hướng footprint và bố cục cảnh quanh ba nếp nhà theo góc đối chiếu VR360 và StarGlobal.</li>
             <li>Góp ý chờ duyệt chỉ hiện marker cho tác giả; marker riêng tư, đã xóa, bị từ chối hoặc đã xử lý được cập nhật theo đúng quyền xem.</li>
+            <li>Thanh trạng thái gộp tọa độ và Google Maps thành một nút: hiện tọa độ hiện tại, rê chuột vào để mở trên Google Maps; bỏ nút sao chép tọa độ.</li>
             <li>Gom hướng dẫn Supabase, OAuth và cấu hình môi trường vào nguồn thiết lập tập trung; tiếp tục tách schema dev và production.</li>
           </ul>
         </div>
@@ -160,6 +155,7 @@
 
       <p class="note">Các mốc phiên bản được dựng lại theo ngày phát triển; 0.1.0 và 0.2.0 chưa có Git tag tương ứng. Changelog không tự chứng minh rằng mọi chức năng đã được kiểm thử hoặc phát hành.</p>
     </main>
+    <!-- vivu:page-footer -->
     <script type="module" src="./src/changelog.js"></script>
   </body>
 </html>

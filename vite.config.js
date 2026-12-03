@@ -1,6 +1,7 @@
 import { defineConfig, loadEnv } from 'vite';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
+import { pageShellPlugin } from './scripts/vite-page-shell.mjs';
 
 export default defineConfig(({ mode }) => {
   const packageMetadata = JSON.parse(
@@ -45,6 +46,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     base:'./',
+    plugins:[pageShellPlugin(packageMetadata.version)],
     define:{
       'import.meta.env.VITE_SUPABASE_PROFILE':JSON.stringify(resolvedProfile),
       'import.meta.env.VITE_SUPABASE_SCHEMA':JSON.stringify(resolvedSchema),

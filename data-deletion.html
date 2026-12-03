@@ -8,11 +8,8 @@
     <link rel="icon" type="image/svg+xml" href="./lotus.svg">
     <link rel="stylesheet" href="./src/legal.css">
   </head>
-  <body>
-    <header>
-      <a class="brand" href="./"><img src="./lotus.svg" width="34" height="34" alt="">Vi Vu · Làng Sen</a>
-      <nav aria-label="Thông tin pháp lý"><a href="./privacy.html">Quyền riêng tư</a><a href="./terms.html">Điều khoản</a></nav>
-    </header>
+  <body class="document-page">
+    <!-- vivu:page-header -->
     <main>
       <p class="eyebrow">QUẢN LÝ DỮ LIỆU</p>
       <h1>Xóa dữ liệu người dùng</h1>
@@ -22,8 +19,8 @@
         <h2>Đăng nhập để xác minh quyền sở hữu</h2>
         <p>Hãy đăng nhập bằng đúng nhà cung cấp từng dùng với Vi Vu.</p>
         <div class="legal-actions">
-          <button type="button" data-auth="google" hidden>Google</button>
-          <button type="button" data-auth="facebook" hidden>Facebook</button>
+          <button class="ui-button ui-button--secondary" type="button" data-auth="google" hidden>Google</button>
+          <button class="ui-button ui-button--secondary" type="button" data-auth="facebook" hidden>Facebook</button>
         </div>
       </section>
 
@@ -37,14 +34,15 @@
         </ul>
         <label class="confirm-delete"><input id="confirm-delete" type="checkbox"> Tôi hiểu thao tác này không thể hoàn tác.</label>
         <div class="legal-actions">
-          <button id="delete-account" type="button" class="danger" disabled>Xóa tài khoản và dữ liệu</button>
-          <button id="deletion-logout" type="button" class="secondary">Đăng xuất</button>
+          <button id="delete-account" class="ui-button ui-button--danger" type="button" disabled>Xóa tài khoản và dữ liệu</button>
+          <button id="deletion-logout" class="ui-button ui-button--secondary" type="button">Đăng xuất</button>
         </div>
       </section>
 
       <p id="deletion-status" role="status"></p>
       <p class="note">Nếu nhà cung cấp bạn từng dùng đã bị tắt và bạn không thể đăng nhập, hãy liên hệ quản trị viên để được hỗ trợ xác minh và xóa dữ liệu. Bạn vẫn có thể thu hồi quyền truy cập của Vi Vu trong cài đặt tài khoản của nhà cung cấp. Xem thêm <a href="./privacy.html">chính sách quyền riêng tư</a>.</p>
     </main>
+    <!-- vivu:page-footer -->
     <script type="module" src="./src/data-deletion.js"></script>
   </body>
 </html>

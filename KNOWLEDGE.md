@@ -2,6 +2,13 @@
 
 Tài liệu này lưu các kiến thức bền vững, đã kiểm chứng của dự án để agent tra cứu và tái sử dụng giữa các phiên làm việc.
 
+## Cấu trúc trang Vite và trang tài liệu
+
+- Vite ở chế độ multi-page: mỗi HTML gốc là một entry build, khai báo trong [vite.config.js](./vite.config.js). Không chuyển các trang tài liệu sang SPA vì các URL `privacy.html` và `terms.html` đã được cấu hình ở OAuth/provider.
+- Header và footer chung của `privacy.html`, `terms.html`, `data-deletion.html`, `changelog.html` được chèn qua [scripts/vite-page-shell.mjs](./scripts/vite-page-shell.mjs) bằng hook `transformIndexHtml`.
+- Các HTML tài liệu giữ hai marker `vivu:page-header` và `vivu:page-footer`. Khi thêm một trang vào shell, phải khai báo đường dẫn trong helper, giữ marker, gắn class `document-page` và thêm trang vào Vite build input.
+- Topbar dùng `position: sticky`; [src/legal.css](./src/legal.css) cũng đặt `scroll-padding-top` và chiều cao bù trên mobile để nội dung/anchor không bị topbar che.
+
 ## OpenStreetMap và graph nguồn tham chiếu
 
 ### Phạm vi của hai nguồn dữ liệu
