@@ -100,8 +100,10 @@ body.pointer-locked #scene{cursor:none}
 nav{border:1px solid #afbaa2;background:var(--paper);padding:5px;display:flex;gap:2px;box-shadow:0 5px 20px #2f452323;border-radius:30px}
 nav button{display:flex;align-items:center;justify-content:center;gap:7px;font-weight:650;font-size:13px;padding:10px 15px;border:none;border-radius:22px;background:transparent;white-space:nowrap}
 nav button[aria-pressed="true"],dialog button{background:var(--ink);color:#fff}nav button:hover:not([aria-pressed="true"]){background:#e6eadc}
-.feedback-pick-control{min-height:49px;border-radius:26px;padding:8px 14px;background:#fff8e9;box-shadow:0 5px 20px #2f452323}
+.feedback-pick-control{--button-bg:#fff8e9;--button-color:var(--ink);--button-border:#b7c1ab;min-height:49px;border-radius:26px;padding:8px 14px;box-shadow:0 5px 20px #2f452323}
+.feedback-pick-control:hover{--button-bg:#f0eadc}
 .feedback-pick-control[aria-pressed="true"]{--button-bg:#a95a35;--button-color:#fff;--button-border:#8b4729}
+.feedback-pick-control[aria-pressed="true"]:hover{--button-bg:#914924;--button-color:#fff;--button-border:#793b1d}
 .inset{position:absolute;bottom:24px;right:clamp(16px,3vw,44px);background:#fbfaf1ed;border:1px solid #aeb8a1;border-radius:9px;padding:8px;width:153px;box-shadow:0 3px 14px #253c2517;pointer-events:none}
 .inset-title{display:flex;justify-content:space-between;font-size:8px;letter-spacing:.11em;margin:0 2px 6px}.inset-title span{color:#7b806b}
 #mini{display:block;width:100%;border-radius:3px}
@@ -159,7 +161,7 @@ body:not([data-mode="overview"]) h1{font-size:38px}body:not([data-mode="overview
   .header-greeting{max-width:85px}
   .control-dock{gap:5px}
   nav button{gap:4px;padding:8px 7px;font-size:11px}
-  .feedback-pick-control{width:44px;min-width:44px;min-height:46px;padding:0;border-radius:23px;background:var(--paper);box-shadow:0 5px 20px #2f452323}
+  .feedback-pick-control{--button-bg:var(--paper);width:44px;min-width:44px;min-height:46px;padding:0;border-radius:23px;box-shadow:0 5px 20px #2f452323}
   .feedback-pick-control span{position:absolute;width:1px;height:1px;padding:0;overflow:hidden;clip-path:inset(50%);white-space:nowrap}
 }
 @media(max-width:360px){
