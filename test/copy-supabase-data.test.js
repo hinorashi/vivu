@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  buildConflictClause,
   findUserReferenceColumns,
   parsePgArray,
   pgOptions,
@@ -182,4 +183,33 @@ test('normalizes PostgreSQL arrays returned as strings or arrays', () => {
     ['author,id', 'profile_id']
   );
   assert.deepEqual(parsePgArray(['user_id']), ['user_id']);
+});
+
+test('builds a primary-key update without overwriting the key', () => {
+  const conflict = buildConflictClause(
+    ['id', 'status', 'updated_at'],
+    ['id'],
+    true
+  );
+
+  assert.match(conflict.clause, /on conflict \("id"\) do update/);
+  assert.match(conflict.clause, /"status" = excluded\."status"/);
+  assert.doesNotMatch(
+    conflict.clause,
+    /set "id" = excluded\."id"/
+  );
+  assert.equal(conflict.returningInserted, true);
+});
+
+test('keeps duplicate rows when existing-row updates are disabled', () => {
+  const conflict = buildConflictClause(
+    ['id', 'status'],
+    ['id'],
+    false
+  );
+
+  assert.deepEqual(conflict, {
+    clause: 'on conflict do nothing',
+    returningInserted: false
+  });
 });

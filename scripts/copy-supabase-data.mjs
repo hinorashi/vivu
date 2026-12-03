@@ -218,6 +218,41 @@ export function pgOptions(databaseUrl) {
     ssl: { rejectUnauthorized: false }
   };
 }
+export function buildConflictClause(writableColumns, primaryKeys, updateExisting) {
+  const quoteColumns = columns => columns.map(quoteIdentifier);
+  if (!updateExisting || primaryKeys.length === 0) {
+    return {
+      clause: 'on conflict do nothing',
+      returningInserted: false
+    };
+  }
+
+  const keySet = new Set(primaryKeys);
+  const updateColumns = writableColumns.filter(column => !keySet.has(column));
+  if (updateColumns.length === 0) {
+    return {
+      clause: `on conflict (${quoteColumns(primaryKeys).join(', ')}) do nothing`,
+      returningInserted: false
+    };
+  }
+
+  const assignments = updateColumns
+    .map(column => `${quoteIdentifier(column)} = excluded.${quoteIdentifier(column)}`)
+    .join(', ');
+  const comparison = updateColumns
+    .map(column =>
+      `target.${quoteIdentifier(column)} is distinct from excluded.${quoteIdentifier(column)}`
+    )
+    .join(' or ');
+  return {
+    clause:
+      `on conflict (${quoteColumns(primaryKeys).join(', ')}) do update\n`
+      + `       set ${assignments}\n`
+      + `       where ${comparison}`,
+    returningInserted: true,
+    targetAlias: 'target'
+  };
+}
 
 async function readMetadata(client, schema) {
   const tablesResult = await client.query(
@@ -485,22 +520,54 @@ async function tableRowCount(client, schema, table) {
   return Number(result.rows[0].count);
 }
 
+async function feedbackVisibilitySummary(client, schema, metadata) {
+  if (!metadata.tables.includes('feedback')) return null;
+  const columns = new Set(metadata.columns.get('feedback').map(column => column.name));
+  const required = ['status', 'visibility', 'deleted_at'];
+  if (!required.every(column => columns.has(column))) return null;
+
+  const result = await client.query(
+    `select
+       count(*)::bigint as total,
+       count(*) filter (
+         where deleted_at is null
+           and visibility = 'public'
+           and status in ('approved', 'resolved')
+       )::bigint as public_visible,
+       count(*) filter (where status = 'pending' and deleted_at is null)::bigint as pending,
+       count(*) filter (where visibility = 'private' and deleted_at is null)::bigint as private_active,
+       count(*) filter (where deleted_at is not null)::bigint as deleted
+     from ${quoteTable(schema, 'feedback')}`
+  );
+  return Object.fromEntries(
+    Object.entries(result.rows[0]).map(([key, value]) => [key, Number(value)])
+  );
+}
+
 async function copyTable({
   sourceClient,
   targetClient,
   source,
   table,
-  userMap
+  userMap,
+  updateExisting
 }) {
   const writableColumns = source.metadata.columns
     .get(table)
     .filter(column => column.writable)
     .map(column => column.name);
   const userColumns = source.userReferenceColumns.get(table);
-  const orderColumns = source.metadata.primaryKeys.get(table) || writableColumns;
+  const primaryKeys = source.metadata.primaryKeys.get(table) || [];
+  const conflict = buildConflictClause(
+    writableColumns,
+    primaryKeys,
+    updateExisting
+  );
+  const orderColumns = primaryKeys.length > 0 ? primaryKeys : writableColumns;
   const batchSize = Math.max(1, Math.min(500, Math.floor(60000 / writableColumns.length)));
   let offset = 0;
   let inserted = 0;
+  let updated = 0;
   let read = 0;
 
   while (true) {
@@ -531,19 +598,28 @@ async function copyTable({
       placeholders.push(`(${rowPlaceholders.join(', ')})`);
     }
 
+    const alias = conflict.targetAlias ? ` as ${conflict.targetAlias}` : '';
+    const returning = conflict.returningInserted
+      ? '\n       returning (xmax = 0) as inserted'
+      : '';
     const insert = await targetClient.query(
-      `insert into ${quoteTable(source.targetSchema, table)}
+      `insert into ${quoteTable(source.targetSchema, table)}${alias}
        (${writableColumns.map(quoteIdentifier).join(', ')})
        values ${placeholders.join(', ')}
-       on conflict do nothing`,
+       ${conflict.clause}${returning}`,
       values
     );
-    inserted += insert.rowCount;
+    if (conflict.returningInserted) {
+      inserted += insert.rows.filter(row => row.inserted).length;
+      updated += insert.rows.filter(row => !row.inserted).length;
+    } else {
+      inserted += insert.rowCount;
+    }
     read += rows.length;
     offset += rows.length;
   }
 
-  return { inserted, read };
+  return { inserted, read, updated };
 }
 
 async function resetSequences(client, metadata, schema) {
@@ -617,16 +693,30 @@ async function dryRun(sourceClient, targetClient, source, target, metadata) {
     referencedUserIds,
     dryRun: true
   });
+  const [sourceFeedback, targetFeedback] = await Promise.all([
+    feedbackVisibilitySummary(sourceClient, source.schema, metadata.source),
+    feedbackVisibilitySummary(targetClient, target.schema, metadata.target)
+  ]);
 
   console.log(`Dry run ${source.schema} → ${target.schema}:`);
   for (const table of metadata.order) {
     console.log(`  ${table}: ${tableCounts.get(table)} dòng nguồn`);
   }
   console.log(`  Tài khoản giả lập dev cần tạo: ${userPlan.plannedUsers}`);
+  if (sourceFeedback && targetFeedback) {
+    console.log(
+      `  Feedback public/active: prod ${sourceFeedback.public_visible}/${sourceFeedback.total}, `
+      + `dev ${targetFeedback.public_visible}/${targetFeedback.total}`
+    );
+    console.log(
+      `  Feedback prod bị lọc khỏi public: pending ${sourceFeedback.pending}, `
+      + `private ${sourceFeedback.private_active}, deleted ${sourceFeedback.deleted}`
+    );
+  }
   console.log('Chưa thay đổi dữ liệu.');
 }
 
-async function copyData(source, target, { dryRun: shouldDryRun }) {
+async function copyData(source, target, { dryRun: shouldDryRun, updateExisting }) {
   const sourceClient = new Client(pgOptions(source.databaseUrl));
   const targetClient = new Client(pgOptions(target.databaseUrl));
   try {
@@ -682,11 +772,14 @@ async function copyData(source, target, { dryRun: shouldDryRun }) {
           targetClient,
           source,
           table,
-          userMap: userPlan.userMap
+          userMap: userPlan.userMap,
+          updateExisting
         });
+        const skipped = result.read - result.inserted - result.updated;
         console.log(
           `  ${source.schema}.${table} → ${target.schema}.${table}: `
-          + `đọc ${result.read}, thêm ${result.inserted}, bỏ trùng ${result.read - result.inserted}`
+          + `đọc ${result.read}, thêm ${result.inserted}, cập nhật ${result.updated}, `
+          + `bỏ trùng ${skipped}`
         );
       }
       await resetSequences(targetClient, targetMetadata, target.schema);
@@ -700,6 +793,17 @@ async function copyData(source, target, { dryRun: shouldDryRun }) {
       `Hoàn tất. Đã tạo ${userPlan.createdUsers} tài khoản dev giả lập; `
       + 'mật khẩu/token prod không được copy.'
     );
+    const targetFeedback = await feedbackVisibilitySummary(
+      targetClient,
+      target.schema,
+      targetMetadata
+    );
+    if (targetFeedback) {
+      console.log(
+        `Feedback dev hiện có ${targetFeedback.public_visible}/${targetFeedback.total} `
+        + 'bản ghi public approved/resolved chưa xóa.'
+      );
+    }
   } finally {
     await Promise.allSettled([sourceClient.end(), targetClient.end()]);
   }
@@ -707,6 +811,7 @@ async function copyData(source, target, { dryRun: shouldDryRun }) {
 
 export async function main(args = process.argv.slice(2)) {
   const shouldDryRun = args.includes('--dry-run');
+  const updateExisting = args.includes('--update-existing');
   if (!shouldDryRun && !args.includes('--yes')) {
     throw new Error(
       'Copy prod → dev là thao tác ghi. Chạy --dry-run trước, sau đó thêm --yes để thực hiện.'
@@ -717,8 +822,15 @@ export async function main(args = process.argv.slice(2)) {
   const target = readProfile('dev');
   validateTransferTargets(source, target);
 
-  console.log(`Chuẩn bị copy ${source.schema} → ${target.schema}${shouldDryRun ? ' (dry run)' : ''}...`);
-  await copyData(source, target, { dryRun: shouldDryRun });
+  console.log(
+    `Chuẩn bị copy ${source.schema} → ${target.schema}`
+    + `${shouldDryRun ? ' (dry run)' : ''}`
+    + `${updateExisting ? ' (cập nhật bản ghi trùng)' : ''}...`
+  );
+  await copyData(source, target, {
+    dryRun: shouldDryRun,
+    updateExisting
+  });
 }
 
 const isMain = process.argv[1]

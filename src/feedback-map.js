@@ -51,7 +51,8 @@ export function createFeedbackMap({
   onHint,
   onFrame,
   onPickingChange,
-  onFocusFeedback
+  onFocusFeedback,
+  onSelectLocation
 }) {
   const panel = $('#feedback-panel');
   const markerLayer = $('#feedback-markers');
@@ -81,6 +82,7 @@ export function createFeedbackMap({
   const ground = new Plane(new Vector3(0, 1, 0), 0);
   const pinBounceDuration = feedbackPinBounceDuration(import.meta.env.VITE_FEEDBACK_PIN_BOUNCE_SECONDS);
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
+  const mobileLayout = matchMedia('(max-width: 700px)');
   cursorPin.style.setProperty('--feedback-pin-bounce-duration', `${pinBounceDuration}ms`);
   const enabled = Boolean(config.url && config.key);
   const feedbackAvailable = authProviders.length > 0;
@@ -237,20 +239,18 @@ export function createFeedbackMap({
 
   function update() {
     markerLayer.hidden = !feedbackAvailable || !state.visible;
-    if (!state.visible) {
-      if (!state.picking) cursorPin.hidden = true;
-      return;
-    }
-    for (const group of state.groups.values()) {
-      if (!group.element || !group.position) continue;
-      projected.copy(group.position).project(camera);
-      const visible = Math.abs(projected.x) < .98
-        && Math.abs(projected.y) < .96
-        && Math.abs(projected.z) <= 1;
-      group.element.hidden = !visible;
-      if (!visible) continue;
-      group.element.style.left = `${(projected.x + 1) / 2 * canvas.clientWidth}px`;
-      group.element.style.top = `${(1 - projected.y) / 2 * canvas.clientHeight}px`;
+    if (state.visible) {
+      for (const group of state.groups.values()) {
+        if (!group.element || !group.position) continue;
+        projected.copy(group.position).project(camera);
+        const visible = Math.abs(projected.x) < .98
+          && Math.abs(projected.y) < .96
+          && Math.abs(projected.z) <= 1;
+        group.element.hidden = !visible;
+        if (!visible) continue;
+        group.element.style.left = `${(projected.x + 1) / 2 * canvas.clientWidth}px`;
+        group.element.style.top = `${(1 - projected.y) / 2 * canvas.clientHeight}px`;
+      }
     }
     if (state.previewPosition && !state.picking) {
       projected.copy(state.previewPosition).project(camera);
@@ -325,7 +325,7 @@ export function createFeedbackMap({
     if (!feedbackAvailable) return;
     if (compose.scope !== 'location') clearPreview();
     stopPicking();
-    cursorPin.hidden = true;
+    if (compose.scope !== 'location') cursorPin.hidden = true;
     state.compose = compose;
     state.view = 'compose';
     openPanel();
@@ -360,7 +360,7 @@ export function createFeedbackMap({
     if (!preserveDrop) {
       state.dropToken += 1;
       state.dropping = false;
-      cursorPin.classList.remove('feedback-cursor-pin-dropping');
+      if (!state.previewPosition) cursorPin.classList.remove('feedback-cursor-pin-dropping');
       if (!state.previewPosition) cursorPin.hidden = true;
     }
     $('#feedback-pick-link').setAttribute('aria-pressed', 'false');
@@ -392,16 +392,16 @@ export function createFeedbackMap({
     state.previewPosition = point.clone().setY(1.5);
     state.dropping = true;
     const dropToken = ++state.dropToken;
+    onSelectLocation?.({ x: point.x, z: point.z, latitude, longitude });
     stopPicking({ preserveDrop: true });
     cursorPin.hidden = false;
     cursorPin.classList.add('feedback-cursor-pin-locked', 'feedback-cursor-pin-dropping');
     onFrame();
-    if (!reducedMotion && pinBounceDuration > 0) {
+    if (mobileLayout.matches && !reducedMotion && pinBounceDuration > 0) {
       await new Promise(resolve => window.setTimeout(resolve, pinBounceDuration));
     }
     if (dropToken !== state.dropToken || !state.previewPosition || !state.dropping) return;
     state.dropping = false;
-    cursorPin.classList.remove('feedback-cursor-pin-dropping');
     openComposer({ scope: 'location', latitude, longitude });
   }
 
@@ -1072,6 +1072,7 @@ export function createFeedbackMap({
     openPlace,
     openFeed,
     isPicking: () => state.picking,
+    previewPosition: () => state.previewPosition,
     setVisible: visible => {
       state.visible = visible;
       update();

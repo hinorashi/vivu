@@ -116,8 +116,8 @@ Quy ước tương tác:
 
 - Nút góp ý của địa điểm đang chọn chỉ mở form cho `place_id`; không bắt user ghim tọa độ lại.
 - “Ghim góp ý trên bản đồ” có cả trong menu góp ý và nút nhanh bên phải cụm chế độ tham quan. Chế độ này luôn về Toàn cảnh, vẫn cho xoay camera, kéo/pan (hai ngón hoặc chuột phải) và chỉ chạm đơn không di chuyển mới chọn tọa độ trong bounds của map; kéo/thả phải không tạo ghim.
-- Khi bắt đầu ghim, không hiện pin cursor mặc định giữa bản đồ. Pin chỉ xuất hiện đúng nơi con trỏ/chạm, neo theo camera và nảy trong `VITE_FEEDBACK_PIN_BOUNCE_SECONDS` giây (mặc định 2, `0` để tắt) trước khi mở form; timer phải hủy nếu user đổi mode/đóng mode ghim.
-- Khi form ghim mở, pin cursor phải ẩn hoàn toàn để không đè lên nội dung. Trên mobile, cả feed/thread/form là sheet cao dưới topbar; field dùng chữ 16px, nút gửi bám gần đáy và footer tọa độ/Google Maps bị che trong thời gian panel mở.
+- Khi bắt đầu ghim, không hiện pin cursor mặc định giữa bản đồ. Chạm chọn tọa độ sẽ đặt pin tạm làm tâm selected location cho camera, nảy theo chu kỳ `VITE_FEEDBACK_PIN_BOUNCE_SECONDS` (mặc định 2, `0` để tắt) và không thuộc layer nhãn bền vững. Mobile chờ hiệu ứng rồi mở form; desktop mở form ngay nhưng pin vẫn tiếp tục nảy trên cảnh. Đóng form hay đổi địa điểm phải xóa pin tạm; timer phải hủy nếu đổi mode/đóng mode ghim.
+- Khi form ghim mở trên mobile, pin nằm dưới sheet và không đè nội dung; trên desktop pin vẫn hiện trên bản đồ. Trên mobile, cả feed/thread/form là sheet cao dưới topbar; field dùng chữ 16px, nút gửi bám gần đáy và footer tọa độ/Google Maps bị che trong thời gian panel mở.
 - Khi form đang nhập, WASD/camera shortcut phải bỏ qua input, textarea, select và `contenteditable`.
 - Click ngoài panel đóng panel và hủy draft; click trong panel hoặc trigger mở panel không bị đóng.
 - Đổi địa điểm đang chọn sẽ đóng panel để không che cảnh mới.

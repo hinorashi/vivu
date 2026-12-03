@@ -296,7 +296,8 @@ async function start() {
       orbit.enabled = mode === 'overview' && !wide;
       orbit.autoRotate = false;
     },
-    onFocusFeedback: focusFeedback
+    onFocusFeedback: focusFeedback,
+    onSelectLocation: selectFeedbackLocation
   });
   const localFog=scene.fog, routeButton=$('#arrival-view'), autoRotateButton=$('#auto-rotate'),
     motionButton=$('#traffic'), labelsButton=$('#labels-toggle');
@@ -470,6 +471,14 @@ async function start() {
     orbit.update();
     $('#place-detail').hidden = true;
     keys.clear();
+    dirty = true;
+  }
+  function selectFeedbackLocation(location) {
+    const offset = camera.position.clone().sub(orbit.target);
+    orbit.target.set(location.x, 0, location.z);
+    camera.position.copy(orbit.target).add(offset);
+    orbit.update();
+    lastOverviewInteraction = performance.now();
     dirty = true;
   }
   function lookAtStop() {
@@ -844,7 +853,7 @@ async function start() {
       autoRotating = canAutoRotate;
       orbit.autoRotate = canAutoRotate;
       if (canAutoRotate) {
-        const anchor = anchors[selected];
+        const anchor = feedback.previewPosition() ?? anchors[selected];
         const offset = camera.position.clone().sub(orbit.target);
         orbit.target.set(anchor.x, 0, anchor.z);
         camera.position.copy(orbit.target).add(offset);

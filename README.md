@@ -114,6 +114,14 @@ npm run db:copy:prod-to-dev -- --dry-run
 npm run db:copy:prod-to-dev -- --yes
 ```
 
+Mặc định, khóa đã có ở dev được giữ nguyên. Khi cần đồng bộ cả trạng thái/thiết lập của dữ liệu cũ trong schema prod, thêm `--update-existing`:
+
+```powershell
+npm run db:copy:prod-to-dev -- --yes --update-existing
+```
+
+Lệnh sẽ chỉ cập nhật theo khóa chính; hạn chế này giúp dữ liệu dev bám sát prod mà không thêm bản ghi từ khóa khác. Dry run in số feedback public/approved hoặc resolved/active để phân biệt “đã copy” với dữ liệu bị RLS/UI cố ý lọc.
+
 Tài khoản dev giả lập dùng email dạng `vivu-copy-<uuid>@vivu.invalid`, nhận mật khẩu ngẫu nhiên không được in ra và chỉ phục vụ các quan hệ dữ liệu. Nếu trùng email, script map sang tài khoản dev hiện có. Production và dev có thể dùng cùng Supabase project/database miễn là `VITE_SUPABASE_SCHEMA` khác nhau; trong trường hợp này script dùng chung các tài khoản `auth.users`. Không chạy nếu dev chưa áp dụng migration mới nhất hoặc cả hai profile trỏ cùng một schema.
 
 9. Khi deploy GitHub Pages, tạo repository variables `VITE_SUPABASE_URL` và `VITE_SUPABASE_PUBLISHABLE_KEY` cho project production. Tùy chọn tạo `VITE_AUTH_GOOGLE_ENABLED` hoặc `VITE_AUTH_FACEBOOK_ENABLED` (`true`/`false`) để đổi provider được hiển thị; nếu không đặt, workflow dùng Google bật và Facebook tắt. Profile/schema production được đọc từ `.env.prod`.
