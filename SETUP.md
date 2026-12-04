@@ -200,16 +200,15 @@ Frontend production đọc cấu hình công khai từ `.env.prod`. Trong GitHub
 - `VITE_AUTH_GOOGLE_ENABLED`
 - `VITE_AUTH_FACEBOOK_ENABLED`
 
-Mỗi lần push `main`, workflow chạy test/build trước, `dry-run` migration Supabase production, áp migration rồi mới deploy GitHub Pages. Lỗi ở bất kỳ bước nào sẽ dừng deploy frontend; `concurrency` giữ một luồng production tại một thời điểm và không hủy migration đang chạy.
+Mỗi lần push `main`, workflow kiểm tra graph/build trước, `dry-run` migration Supabase production, áp migration rồi mới deploy GitHub Pages. Lỗi ở bất kỳ bước nào sẽ dừng deploy frontend; `concurrency` giữ một luồng production tại một thời điểm và không hủy migration đang chạy.
 
-Trong **GitHub repository → Settings → Secrets and variables → Actions**, tạo hai Actions secret:
+Trong **GitHub repository → Settings → Secrets and variables → Actions**, tạo Actions secret:
 
-- `SUPABASE_ACCESS_TOKEN`: Personal Access Token scoped riêng cho production project. Token chỉ cần quyền đọc **Project Settings**, **API Keys** và **API Key Secrets** để `supabase link`.
 - `PRODUCTION_DB_PASSWORD`: mật khẩu database của đúng project production.
 
 Workflow đặt `ENABLE_SUPABASE_MIGRATIONS=true` trực tiếp trong `.github/workflows/deploy.yml`; không cần tạo repository variable. Vì vậy mỗi deploy `main` luôn chạy migration production và lỗi migration sẽ chặn Pages.
 
-Project ref được đọc từ `VITE_SUPABASE_URL` trong `.env.prod`, sau đó script `db:push:prod` liên kết đúng project và chạy CLI v3 với `--remote --yes`. Mật khẩu database không được ghi trong URL, `.env.prod`, GitHub Variables hoặc log.
+Project ref và Session pooler host được đọc từ `VITE_SUPABASE_URL` và `SUPABASE_POOLER_HOST` trong `.env.prod`. Khi có `PRODUCTION_DB_PASSWORD`, script ghép URL Session pooler IPv4 rồi chạy CLI v3 với `--remote=<url> --yes`; không phụ thuộc trạng thái `supabase link` hoặc PAT. GitHub Actions runner không hỗ trợ endpoint database direct IPv6. Mật khẩu chỉ nằm trong secret và URL kết nối chỉ tồn tại trong process của CLI, không được ghi vào `.env.prod`, GitHub Variables hoặc log.
 
 `SUPABASE_SECRET_KEY` chỉ xác thực Data API với `service_role`; nó không phải Supabase Personal Access Token và không thay thế được database password. Không đặt key này vào workflow migration và không tạo endpoint “chạy SQL tùy ý” bằng key service role chỉ để CI áp migration.
 
@@ -221,7 +220,7 @@ Publishable key và Project URL là dữ liệu công khai nhưng vẫn phụ th
 
 Không dùng `supabase migration repair` để che lịch sử lệch, sửa schema hosted qua SQL Editor hoặc chạy hai migration production song song. Migration phải tương thích với frontend cũ đang phục vụ trong khoảng từ lúc database đổi đến lúc GitHub Pages deploy xong. Nếu áp migration thành công nhưng deploy Pages lỗi, sửa/chạy lại workflow; `db push` sẽ bỏ qua migration đã áp dụng. Rollback giao diện không tự rollback database: schema cần migration đảo ngược riêng, được review và kiểm chứng trước khi đưa về production.
 
-**Hoàn tất khi:** test/build xanh; dry-run không báo lệch migration; CI áp đúng migration production; GitHub Pages chỉ deploy sau migration; OAuth quay về đúng trang và bundle không chứa secret backend.
+**Hoàn tất khi:** graph check/build xanh; dry-run không báo lệch migration; CI áp đúng migration production; GitHub Pages chỉ deploy sau migration; OAuth quay về đúng trang và bundle không chứa secret backend.
 
 ## 6. Checklist trước khi bật production
 
@@ -232,7 +231,8 @@ Không dùng `supabase migration repair` để che lịch sử lệch, sửa sch
 - [ ] Leaked Password Protection đã bật.
 - [ ] JWT expiry, refresh token rotation và rate limit đã review.
 - [ ] Migration đã áp dụng qua CLI, không sửa schema hosted thủ công ngoài migration.
-- [ ] GitHub Actions đã có token Supabase scoped cho đúng production project và `PRODUCTION_DB_PASSWORD`.
+- [ ] GitHub Actions đã có `PRODUCTION_DB_PASSWORD` của đúng production project.
+- [ ] `.env.prod` có Session pooler host IPv4 lấy từ Dashboard → Connect; workflow không dùng endpoint direct IPv6.
 - [ ] `ENABLE_SUPABASE_MIGRATIONS=true` đã được giữ trong `.github/workflows/deploy.yml`.
 - [ ] Deploy Pages chỉ chạy sau job migration production thành công.
 - [ ] RLS/GRANT/profile policy đã smoke test bằng `anon` và `authenticated`.

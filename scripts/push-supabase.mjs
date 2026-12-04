@@ -1,47 +1,7 @@
 import { spawnSync } from 'node:child_process';
+import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadEnv } from 'vite';
-
-const args = process.argv.slice(2);
-const envIndex = args.indexOf('--env');
-const profile = (envIndex >= 0 ? args[envIndex + 1] : '').trim();
-const schemas = {
-  dev: 'vivu',
-  prod: 'vivu'
-};
-
-if (!schemas[profile]) {
-  console.error('Thiếu profile. Dùng --env dev hoặc --env prod.');
-  process.exit(1);
-}
-
-const fileEnv = loadEnv(profile, process.cwd(), '');
-const declaredProfile = fileEnv.VITE_SUPABASE_PROFILE?.trim()
-  || (profile === 'dev' ? 'dev' : '');
-const schema = fileEnv.VITE_SUPABASE_SCHEMA?.trim() || schemas[profile];
-const url = fileEnv.VITE_SUPABASE_URL?.trim();
-
-if (declaredProfile !== profile) {
-  console.error(`VITE_SUPABASE_PROFILE trong .env.${profile} phải là ${profile}.`);
-  process.exit(1);
-}
-if (schema !== schemas[profile]) {
-  console.error(`VITE_SUPABASE_SCHEMA trong .env.${profile} phải là ${schemas[profile]}.`);
-  process.exit(1);
-}
-
-let projectRef;
-try {
-  projectRef = new URL(url).hostname.match(/^([a-z]{20})\.supabase\.co$/)?.[1];
-} catch {
-  projectRef = undefined;
-}
-if (!projectRef) {
-  console.error(
-    `Không đọc được Supabase project ref từ VITE_SUPABASE_URL trong .env.${profile}.`
-  );
-  process.exit(1);
-}
 
 const cliPath = fileURLToPath(
   new URL('../node_modules/supabase/dist/supabase.js', import.meta.url)
@@ -56,9 +16,83 @@ const run = commandArgs => {
   return result.status ?? 1;
 };
 
-console.log(`Liên kết Supabase profile "${profile}" (${schema})...`);
-const linkStatus = run(['link', '--project-ref', projectRef]);
-if (linkStatus !== 0) process.exit(linkStatus);
+export function buildSessionPoolerUrl({ projectRef, poolerHost, password }) {
+  if (!password) return null;
+  if (!/^[a-z0-9-]+\.pooler\.supabase\.com$/.test(poolerHost)) {
+    throw new Error(
+      'SUPABASE_POOLER_HOST phải là hostname pooler.supabase.com lấy từ Dashboard → Connect.'
+    );
+  }
 
-const pushArgs = args.filter((_, index) => index !== envIndex && index !== envIndex + 1);
-process.exit(run(['db', 'push', '--remote', ...pushArgs]));
+  const databaseUrl = new URL('postgresql://placeholder/postgres');
+  databaseUrl.hostname = poolerHost;
+  databaseUrl.port = '5432';
+  databaseUrl.username = `postgres.${projectRef}`;
+  databaseUrl.password = password;
+  databaseUrl.searchParams.set('sslmode', 'require');
+  return databaseUrl.toString();
+}
+
+export function runMain(args = process.argv.slice(2)) {
+  const envIndex = args.indexOf('--env');
+  const profile = (envIndex >= 0 ? args[envIndex + 1] : '').trim();
+  const schemas = {
+    dev: 'vivu',
+    prod: 'vivu'
+  };
+
+  if (!schemas[profile]) {
+    console.error('Thiếu profile. Dùng --env dev hoặc --env prod.');
+    return 1;
+  }
+
+  const fileEnv = loadEnv(profile, process.cwd(), '');
+  const declaredProfile = fileEnv.VITE_SUPABASE_PROFILE?.trim()
+    || (profile === 'dev' ? 'dev' : '');
+  const schema = fileEnv.VITE_SUPABASE_SCHEMA?.trim() || schemas[profile];
+  const url = fileEnv.VITE_SUPABASE_URL?.trim();
+
+  if (declaredProfile !== profile) {
+    console.error(`VITE_SUPABASE_PROFILE trong .env.${profile} phải là ${profile}.`);
+    return 1;
+  }
+  if (schema !== schemas[profile]) {
+    console.error(`VITE_SUPABASE_SCHEMA trong .env.${profile} phải là ${schemas[profile]}.`);
+    return 1;
+  }
+
+  let projectRef;
+  try {
+    projectRef = new URL(url).hostname.match(/^([a-z]{20})\.supabase\.co$/)?.[1];
+  } catch {
+    projectRef = undefined;
+  }
+  if (!projectRef) {
+    console.error(
+      `Không đọc được Supabase project ref từ VITE_SUPABASE_URL trong .env.${profile}.`
+    );
+    return 1;
+  }
+
+  const pushArgs = args.filter((_, index) => index !== envIndex && index !== envIndex + 1);
+  const databaseUrl = buildSessionPoolerUrl({
+    projectRef,
+    poolerHost: fileEnv.SUPABASE_POOLER_HOST?.trim(),
+    password: process.env.SUPABASE_DB_PASSWORD
+  });
+
+  if (databaseUrl) {
+    console.log(`Dùng Session pooler IPv4 cho profile "${profile}" (${schema})...`);
+    return run(['db', 'push', `--remote=${databaseUrl}`, ...pushArgs]);
+  }
+
+  console.log(`Liên kết Supabase profile "${profile}" (${schema})...`);
+  const linkStatus = run(['link', '--project-ref', projectRef]);
+  if (linkStatus !== 0) return linkStatus;
+
+  return run(['db', 'push', '--remote', ...pushArgs]);
+}
+
+if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {
+  process.exit(runMain());
+}
