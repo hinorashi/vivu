@@ -55,7 +55,8 @@ Copilot dùng `applyTo` để nạp hướng dẫn theo đường dẫn. Agent k
 
 ## Changelog
 
-- Khi thay đổi hành vi người dùng nhận thấy, bảo mật hoặc vận hành đã hoàn tất, dùng skill `changelog` và cập nhật mục mo của [changelog.html](changelog.html) theo nhóm Added/Changed/Deprecated/Removed/Fixed/Security.
+- Giữ hai đầu ra changelog: [CHANGELOG.md](CHANGELOG.md) là nguồn nhật ký nội bộ theo Keep a Changelog cho người phát triển/vận hành; [changelog.html](changelog.html) là bản thân thiện, súc tích dành cho người dùng và được đưa vào ứng dụng.
+- Khi thay đổi hành vi người dùng nhận thấy, bảo mật hoặc vận hành đã hoàn tất, dùng skill `changelog` và cập nhật đồng bộ cả hai bản theo nhóm Added/Changed/Deprecated/Removed/Fixed/Security. Hai bản có cùng mốc phiên bản và phân loại, nhưng cho phép cách diễn đạt và mức chi tiết khác nhau.
 - Đối chiếu mã và kiểm thử thực tế; gộp mục trùng, không liệt kê refactor nội bộ hoặc từng commit. Giữ nguyên lịch sử đã phát hành; không tự đổi phiên bản, tag, commit/push hay phát hành.
 - Dùng chỉ dẫn này như lời nhắc suy luận ngữ nghĩa. Không thêm hook PostToolUse/Stop tự viết changelog vì hook không biết thay đổi đã hoàn tất hay đáng ghi.
 

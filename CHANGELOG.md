@@ -1,0 +1,140 @@
+# Nhật ký thay đổi
+
+Nguồn nhật ký nội bộ cho người phát triển và vận hành Vi Vu, theo [Keep a Changelog 1.1.0](https://keepachangelog.com/vi/1.1.0/).
+
+Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngôn ngữ ngắn gọn hơn và được đưa vào ứng dụng. Hai bản giữ cùng các mốc phiên bản và phân loại thay đổi, nhưng không cần giống nhau từng câu.
+
+## [Unreleased]
+
+### Fixed
+
+- Dashboard quản trị tải lại được danh sách khách Vi Vu thay vì lỗi không khớp kiểu dữ liệu email của RPC.
+
+## [0.4.0] — 04/12/2026
+
+### Added
+
+- Thêm nhạc nền trong **Tùy chọn**, bật mặc định, chọn ngẫu nhiên bài khởi đầu và bắt đầu cùng chế độ tự xoay sau khoảng chờ cấu hình.
+- Thêm bộ điều khiển bài trước/sau, phát/tạm dừng và tải bài hiện tại. Playlist được quét đệ quy từ thư mục `music/` lúc chạy hoặc build nên thêm, đổi tên và xóa file không cần sửa mã.
+- Thêm nút thu gọn ở giữa mép trái trên điện thoại để hiện hoặc ẩn các pane địa điểm, Chi tiết, Tùy chọn và Góp ý.
+- Thêm chế độ Vi Vu online: khách chưa đăng nhập vẫn dùng được tên riêng hoặc tên ngẫu nhiên, xuất hiện cùng khách khác, xem khoảng cách và ghim góp ý khi di chuyển.
+- Thêm system notice ở cạnh trên giữa khi khách đặt chân đến hoặc rời Làng Sen; khách ở Toàn cảnh vẫn nhận thông báo.
+- Thêm hồ sơ Vi Vu để đổi tên hiển thị, bí danh và tùy chọn mặc định vi vu ẩn danh mà không bắt buộc đăng nhập.
+- Thêm thống kê thời gian, quãng đường và số phiên Đi bộ/Bay trong quản trị, tổng hợp riêng cho tài khoản đã đăng nhập và khách trình duyệt.
+- Thêm nhiều mẫu máy bay và chọn ngẫu nhiên mẫu người/máy bay mỗi lần bắt đầu hoặc chuyển chế độ.
+- Phóng to sơ đồ vị trí để xem khách đang Vi Vu; bấm điểm trống để bắt đầu Đi bộ hoặc tự di chuyển tới đó, đóng sơ đồ bằng nút, `Esc` hoặc bấm ra ngoài.
+
+### Changed
+
+- Đổi lời nhắn ở luồng Bắt đầu Vi Vu và Lưu hành trình theo giọng thân mật, nêu rõ khách chưa đăng nhập vẫn có thể tham quan và lưu thống kê.
+- Bấm Đi bộ/Bay chuyển chế độ ngay và dùng tên provider, tên hồ sơ hoặc bí danh hiện có thay vì mở form nhập vai mỗi lần.
+- Đổi tên hiển thị hoặc bí danh sẽ cập nhật góp ý, bình luận và actor online hiện tại.
+- Dev và production dùng chung tên schema Supabase `vivu`; profile/project quyết định môi trường. Feedback chỉ lưu `author_id`, còn tên, email và bí danh lấy từ hồ sơ hiện tại.
+- Khách mới được chào riêng trong khi khách khác nhận thông báo đã đến Làng Sen; lời tạm biệt được gửi nhất quán khi rời.
+- Khách ở Toàn cảnh chỉ nhận tổng số người đang Vi Vu, không hiện tên từng người vừa vào hoặc rời.
+- Nhân vật chỉ chạy hoạt cảnh tay/chân khi thực sự di chuyển và giữ tư thế nghỉ khi đứng yên.
+- Mở ghim, thread góp ý hoặc pane địa điểm trong Đi bộ/Bay không kết thúc phiên Vi Vu; các loại nhãn có thể bật/tắt riêng.
+- Lưu riêng tùy chọn nhãn địa điểm, ghim góp ý và tên du khách trên thiết bị hoặc hồ sơ Supabase; mặc định ẩn nhãn địa điểm nhưng hiện ghim và tên khách.
+- Khi rời Vi Vu, khách chưa đăng nhập được gợi ý nhận hành trình vào tài khoản nhưng vẫn lưu thống kê khi bỏ qua đăng nhập.
+- Trên điện thoại, bộ đếm lượt truy cập thu thành nút tròn; popup tự đóng khi chạm ra ngoài hoặc hết thời gian cấu hình.
+- Bỏ nhãn đầu trang không còn dùng, làm nổi bật nút Góp ý và đổi liên kết phiên bản thành nút dễ nhận biết.
+- Thu gọn nhóm Góp ý, Đăng nhập và Chạy nhanh trên điện thoại; roster mặc định chỉ hiện tối đa 10 người gần nhất với giới hạn cấu hình được.
+
+### Fixed
+
+- Chrome chặn autoplay nhạc không còn phát cảnh báo lỗi khi chưa có thao tác người dùng.
+- Popup Chi tiết/Tùy chọn trên điện thoại giới hạn đúng chiều rộng pane.
+- Nút hiện/ẩn pane trên điện thoại luôn giữ ở giữa chiều cao màn hình, không bị ảnh hưởng bởi transform của pane.
+- Thao tác đổi Đi bộ/Bay hoặc rời nhiều lần được xếp hàng idempotent, tránh lỗi Presence và ghi trùng phiên thống kê.
+- Đóng phiên an toàn khi có lỗi hoặc thoát trang đột ngột; checkpoint thời gian/quãng đường được đồng bộ lại mà không ghi trùng.
+- Không gửi system notice khi chưa có ai đang Vi Vu.
+
+### Security
+
+- Thông tin hồ sơ công khai được đọc qua RPC giới hạn 500 tác giả mỗi lần; email chỉ trả cho chính chủ, admin hoặc tác giả nội dung công khai không ẩn danh.
+- Hồ sơ tiếp tục được RLS bảo vệ; Presence chỉ mang trạng thái tạm thời và không lưu tọa độ hay đường đi vào thống kê hành trình.
+
+## [0.3.0] — 03/12/2026
+
+### Added
+
+- Thêm bãi xe, xe khách, ô tô, xe máy và xe đạp theo tuyến minh họa, cùng điều phối lộ trình, điểm đỗ và khoảng cách an toàn.
+- Thêm bộ đếm lượt truy cập, số người dùng ước tính và chuỗi thống kê 30 ngày cho quản trị viên.
+- Thêm bộ lọc nội dung tiếng Việt và lý do kiểm duyệt; nội dung đáng nghi chờ duyệt thay vì tự công bố.
+- Bổ sung nhóm nhà vườn phỏng dựng quanh nhà Nguyễn Sinh Sắc, Nguyễn Danh Khai và Vương Hoàng Mỹ, gồm lối đất đỏ, rào, tre, cây cau, cổng và biển dẫn đường.
+- Thêm **Ẩn toàn bộ nhãn** trong Tùy chọn để quan sát cảnh 3D không bị nhãn che khuất.
+- Thêm **Ghim góp ý** cạnh cụm chế độ tham quan, cho phép chọn tọa độ trực tiếp và cấu hình hiệu ứng nảy.
+- Thêm `npm run db:copy:prod-to-dev` để chạy thử, kiểm tra khóa ngoại và đồng bộ dữ liệu production sang dev an toàn hơn.
+
+### Changed
+
+- Trong chế độ Tự vi vu, phím **Q/E** và **R** đổi điểm đến hoặc chọn điểm ngẫu nhiên mà không thoát chế độ hiện tại.
+- Toàn cảnh tự xoay sau một khoảng không thao tác và có thể bật/tắt trong Tùy chọn.
+- Người đi bộ và phương tiện dùng chung cơ chế tránh va chạm để chờ, lùi hoặc né làn ổn định; xe nhường người tại giao cắt.
+- Điều chỉnh footprint và bố cục cảnh quanh ba nếp nhà theo góc đối chiếu VR360 và StarGlobal.
+- Góp ý chờ duyệt chỉ hiện marker cho tác giả; marker riêng tư, đã xóa, bị từ chối hoặc đã xử lý cập nhật theo đúng quyền xem.
+- Gom tọa độ và Google Maps thành một nút; bỏ nút sao chép tọa độ riêng.
+- Thu gọn pane Chi tiết trên điện thoại, phân nhóm nguồn đối chiếu và tạm ẩn nội dung phụ khi mở nguồn.
+- Gom hướng dẫn Supabase, OAuth và cấu hình môi trường vào nguồn thiết lập tập trung.
+
+### Fixed
+
+- Sửa marker góp ý chưa duyệt hoặc riêng tư có thể xuất hiện cho người không có quyền xem.
+- Sửa chuyển động xe tại đoạn vào/ra dùng chung một làn để tránh đứng khóa hoặc nhập tuyến lặp.
+
+### Security
+
+- Siết GRANT/RLS cho hồ sơ, quản trị, góp ý và bình luận theo vai trò `anon`, `authenticated` và admin.
+- Cấp quyền tối thiểu cho `service_role` trên schema ứng dụng để vận hành admin mà không mở rộng quyền người dùng.
+
+## [0.2.0] — 02/12/2026
+
+### Added
+
+- Thêm trang quản trị kiểm duyệt góp ý, bình luận, nội dung gắn cờ, nhật ký trạng thái, graph quản trị và công cụ cấp quyền admin.
+- Thêm đăng nhập OAuth theo cấu hình môi trường, có thể bật hoặc tắt từng nhà cung cấp.
+- Thêm thông báo `toast` thống nhất cho thành công, cảnh báo, lỗi và xác nhận.
+- Thêm Điều khoản sử dụng và mở rộng chính sách quyền riêng tư cho góp ý, bình luận và dữ liệu đăng nhập.
+- Tách profile dev/production cho Supabase, thêm quy trình migration qua CLI và lệnh giải phóng port.
+- Thêm Service Worker cho production và tải chi tiết cảnh tăng dần sau khung nền đầu tiên.
+
+### Changed
+
+- Góp ý trở thành panel tích hợp trong cảnh 3D, hỗ trợ thảo luận, riêng tư/công khai, ẩn danh, bình luận và trạng thái kiểm duyệt.
+- Cấu hình Supabase dùng schema riêng cho profile; OAuth callback được tách theo môi trường.
+- Quản trị hỗ trợ tự duyệt nội dung sạch, giới hạn gửi, tên provider, email liên hệ và trạng thái kiểm duyệt rõ hơn.
+- Cải thiện thanh điều khiển, trang quản trị/graph và bố cục mobile theo hệ nút dùng chung.
+- Hiệu ứng dựng cảnh nhường frame và tôn trọng thiết lập giảm chuyển động.
+
+### Fixed
+
+- Sửa bố cục và trạng thái cũ khi đóng/mở panel đăng nhập, thông báo hoặc góp ý.
+- Sửa luồng kiểm tra quyền trang admin và trạng thái đăng nhập.
+- Giảm tình trạng asset nặng chặn khung cảnh nền; development không đăng ký Service Worker production.
+
+### Security
+
+- Tách quyền feedback, bình luận, hồ sơ, admin và hàm kiểm tra quyền bằng RLS cho từng schema.
+- Chuyển giới hạn gửi và quyền duyệt sang chính sách dữ liệu Supabase.
+
+## [0.1.0] — 01/12/2026
+
+### Added
+
+- Dựng bản đồ 3D đầu tiên cho Khu di tích Kim Liên với ảnh vệ tinh Sentinel, dữ liệu OSM, nhà, hồ, sân, cây và tuyến vào khu di tích.
+- Thêm chế độ **Toàn cảnh**, **Đi bộ** và **Bay** với điều khiển chuột, cảm ứng, bàn phím và danh sách điểm đến.
+- Thêm tuyến từ Quốc lộ 46 tới bãi xe, lối đi nội bộ, sơ đồ thu nhỏ và chuyển lớp vệ tinh/sơ đồ.
+- Thêm người tham quan, hướng dẫn viên, xe, cờ, mặt nước, đài phun và tùy chọn tạm dừng hoạt cảnh.
+- Phỏng dựng Giếng Cốc, cụm nhà Làng Sen, hồ sen, sân chính, cổng, đền, nhà tưởng niệm và công trình phụ trợ.
+- Thêm liên kết Google Maps, tour VR360, nguồn đối chiếu, dữ liệu StarGlobal và graph nối điểm đến với nguồn tham khảo.
+- Thêm trang graph công khai, góp ý cộng đồng, bình luận, kiểm duyệt, trang quyền riêng tư và quy trình xóa dữ liệu.
+- Thêm app icon và quy trình deploy GitHub Pages.
+
+### Changed
+
+- Chia mặt đường, cây, cỏ, hàng rào và công trình thành module mô hình tái sử dụng, đồng thời gắn mức độ chắc chắn cho phần phỏng dựng.
+- Kết nối bãi xe với các cụm điểm đến qua lộ trình tránh nhà, ao, bồn cây, tường và vật cản.
+
+### Security
+
+- Góp ý công khai chỉ xuất hiện sau khi duyệt; nội dung riêng tư chỉ dành cho tác giả và quản trị viên.

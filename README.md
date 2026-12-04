@@ -19,6 +19,8 @@ Vite dùng hai mode cố định: `npm run dev` nạp `.env.dev`, còn `npm run 
 
 Các trang tài liệu ở URL gốc (`privacy.html`, `terms.html`, `data-deletion.html`, `changelog.html`) dùng chung topbar và footer qua [scripts/vite-page-shell.mjs](./scripts/vite-page-shell.mjs). Layout được chèn bởi plugin Vite lúc dev/build nên URL pháp lý cho OAuth và GitHub Pages không thay đổi.
 
+Nhật ký thay đổi có hai đầu ra: [CHANGELOG.md](./CHANGELOG.md) là bản nội bộ theo Keep a Changelog cho người phát triển và vận hành; [changelog.html](./changelog.html) là bản ngắn gọn, thân thiện dành cho người dùng trong ứng dụng. Hai bản giữ cùng mốc phiên bản và chỉ khác mức độ diễn giải.
+
 Nếu một port đang bị process khác chiếm, truyền số port cần giải phóng:
 
 ```sh
