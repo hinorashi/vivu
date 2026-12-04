@@ -9,6 +9,13 @@ Tài liệu này lưu các kiến thức bền vững, đã kiểm chứng của
 - Các HTML tài liệu giữ hai marker `vivu:page-header` và `vivu:page-footer`. Khi thêm một trang vào shell, phải khai báo đường dẫn trong helper, giữ marker, gắn class `document-page` và thêm trang vào Vite build input.
 - Topbar dùng `position: sticky`; [src/legal.css](./src/legal.css) cũng đặt `scroll-padding-top` và chiều cao bù trên mobile để nội dung/anchor không bị topbar che.
 
+## Nhạc nền bản đồ
+
+- Danh sách và trạng thái phát nhạc nằm trong [src/background-music.js](./src/background-music.js). [src/main.js](./src/main.js) dùng `import.meta.glob` quét đệ quy thư mục `music/`, nên thêm/xóa/đổi tên file audio không cần sửa source code; build cần chạy lại để cập nhật asset phát hành.
+- Nhạc nền bật mặc định và lưu lựa chọn bật/tắt trong `localStorage`. Khi Toàn cảnh bắt đầu tự xoay sau `VITE_OVERVIEW_AUTO_ROTATE_IDLE_SECONDS`, `playAutomatically()` cũng được gọi để dùng cùng khoảng chờ; `Pause` chủ động không bị lần tự xoay sau ghi đè.
+- Audio được import bằng `?url` để Vite phát hành thành asset có hash. Nhãn bài hát giữ nguyên tên file trên disk, gồm cả phần mở rộng; thư mục trống vẫn để app chạy bình thường và chỉ vô hiệu nút Nhạc nền.
+- Service Worker cache-first gồm các định dạng audio đang quét. Khi đổi tập asset hoặc chiến lược cache phải tăng `CACHE_VERSION` trong [public/sw.js](./public/sw.js).
+
 ## OpenStreetMap và graph nguồn tham chiếu
 
 ### Phạm vi của hai nguồn dữ liệu
@@ -187,6 +194,7 @@ Quy ước tương tác:
   - thông báo `join/leave` dùng Broadcast và Presence fallback để tới cả tab đang ở giao diện Vi Vu nhưng chưa nhập vai.
 - Tên hiển thị tối đa 36 ký tự và luôn chuẩn hóa ở cả frontend lẫn payload nhận về. Chế độ ẩn danh dùng biệt danh ngẫu nhiên lưu cục bộ, không cần đăng nhập.
 - Danh sách người tham gia lấy từ roster Realtime. Nút đếm người mở danh sách tên, chế độ và khoảng cách 3D tới người đó; vị trí roster chỉ dùng để hiển thị trong phiên.
+- Lobby giữ riêng trạng thái vị trí Realtime trong bộ nhớ để sơ đồ góc dưới phải vẽ khách đang Vi Vu cả khi tab đang ở Toàn cảnh; khách vãng lai không sinh avatar 3D hay hiển thị thông báo tên vào/rời. Sơ đồ phóng to tái sử dụng cùng hệ tọa độ của mặt bằng và chuyển click trái thành đích Tự vi vu, không teleport hay ghi đường đi vào thống kê.
 - Khi khách rời phiên, một dialog khác gợi ý đăng nhập để nhận hành trình. RPC `claim_tour_session(session_id, claim_key)` chỉ cập nhật bằng `claim_key` ngẫu nhiên do chính phiên giữ trong localStorage; anon không gọi được và không có quyền update bảng.
 - Bảng `tour_sessions` là đường thống kê hoàn thành chuyến. `anon/authenticated` chỉ được insert; không được select/update/delete. Admin đọc qua policy hoặc RPC kiểm tra `is_feedback_admin()`.
 - Bảng lưu chế độ, cờ ẩn danh, thời gian, quãng đường, mốc thời gian, tên hành trình hiện tại, `visitor_id`, `user_id` và khóa nhận phiên; không lưu tọa độ hay đường đi. Trigger chỉ nhận `user_id` từ JWT server, ghi `finished_at` và giới hạn dữ liệu theo khoảng thời gian hợp lệ.

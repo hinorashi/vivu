@@ -92,7 +92,7 @@ test('tour metrics format compact Vietnamese values', () => {
   assert.equal(formatTourDistance(321), '321 m');
   assert.match(formatTourDistance(1250), /1,25 km/);
   assert.equal(formatTourDuration(75), '1 phút 15 giây');
-  assert.equal(formatTourPresenceCount(0), 'Hiện chưa có ai đang vi vu.');
+  assert.equal(formatTourPresenceCount(0), '');
   assert.equal(formatTourPresenceCount(1), 'Hiện có 1 người đang vi vu.');
   assert.equal(formatTourPresenceCount(12), 'Hiện có 12 người đang vi vu.');
 });

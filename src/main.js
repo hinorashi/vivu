@@ -19,6 +19,18 @@ import { toast } from './toast.js';
 import { setupVisitCounter, trackVisitCounter } from './visitor-counter.js';
 import { visitCounterAutoCloseDelay } from './visitor-domain.js';
 import {
+  createMinimapView,
+  drawMinimap,
+  minimapPointContains,
+  minimapToWorld
+} from './minimap.js';
+import {
+  backgroundMusicPreferenceKey,
+  createBackgroundMusic,
+  musicEnabledFromStorage,
+  musicTracksFromAssets
+} from './background-music.js';
+import {
   defaultLabelPreferences,
   labelPreferencesKey,
   normalizeLabelPreferences,
@@ -39,7 +51,7 @@ const $ = selector => document.querySelector(selector);
 const canvas = $('#scene'), status = $('#status'), about = $('#about');
 const viewButtons = [...document.querySelectorAll('[data-view]')];
 const coordinateMap = $('#coords-map');
-const mapPanels = [...document.querySelectorAll('.map-disclosures > details')];
+const mapPanels = [...document.querySelectorAll('.map-disclosure-toolbar > details')];
 const mapDisclosures = $('.map-disclosures');
 const mobileLayout = matchMedia('(max-width: 700px)');
 const placeDetail = $('#place-detail');
@@ -49,6 +61,84 @@ const infoPaneToggleIcon = infoPaneToggle.querySelector('use');
 const tourGuestNameKey = 'vivu-tour-guest-name';
 const tourVisitorKey = 'vivu-tour-visitor-id';
 const tourAuthReturnKey = 'vivu-tour-auth-return';
+const musicToggle = $('#background-music-toggle');
+const musicControls = $('#music-controls');
+const musicPlayButton = $('#music-play');
+const musicDownloadLink = $('#music-download');
+const backgroundMusicAssets = import.meta.glob([
+  '../music/**/*.[mM][pP]3',
+  '../music/**/*.[oO][gG][gG]',
+  '../music/**/*.[wW][aA][vV]',
+  '../music/**/*.[mM]4[aA]',
+  '../music/**/*.[aA][aA][cC]',
+  '../music/**/*.[fF][lL][aA][cC]',
+  '../music/**/*.[wW][eE][bB][mM]'
+],
+  { eager: true, query: '?url', import: 'default' }
+);
+const backgroundMusicTracks = musicTracksFromAssets(backgroundMusicAssets);
+
+function showMusicState(state) {
+  const hasTracks = state.track !== null;
+  musicToggle.disabled = !hasTracks;
+  musicControls.hidden = !state.enabled;
+  musicToggle.setAttribute('aria-pressed', String(state.enabled));
+  musicToggle.querySelector('span').textContent = hasTracks
+    ? state.enabled ? 'Tắt nhạc nền' : 'Bật nhạc nền'
+    : 'Chưa có nhạc nền';
+  musicToggle.title = hasTracks
+    ? state.enabled
+    ? 'Đang bật nhạc nền; có thể phát cùng lúc camera bắt đầu tự xoay'
+    : 'Bật nhạc nền và hiện bộ điều khiển'
+    : 'Thêm tệp nhạc vào thư mục music rồi build lại trang';
+  if (!hasTracks) {
+    musicDownloadLink.removeAttribute('href');
+    return;
+  }
+  const playLabel = `${state.playing ? 'Tạm dừng' : 'Phát'} “${state.track.title}”`;
+  musicPlayButton.setAttribute('aria-label', playLabel);
+  musicPlayButton.setAttribute('aria-pressed', String(state.playing));
+  musicPlayButton.title = playLabel;
+  musicPlayButton.querySelector('use').setAttribute('href', state.playing ? '#pause-icon' : '#play-icon');
+  musicDownloadLink.href = state.track.url;
+  musicDownloadLink.download = state.track.filename;
+  const downloadLabel = `Tải “${state.track.title}”`;
+  musicDownloadLink.setAttribute('aria-label', downloadLabel);
+  musicDownloadLink.title = downloadLabel;
+  musicControls.setAttribute('aria-label', `Điều khiển nhạc nền: ${state.track.title}`);
+}
+
+const backgroundMusic = createBackgroundMusic({
+  tracks: backgroundMusicTracks,
+  onStateChange: showMusicState,
+  onError(error, { track }) {
+    console.error(`Không mở được nhạc nền “${track?.title ?? 'không xác định'}”.`, error);
+    toast.error('Không phát được bài nhạc này. Thử bài kế hoặc tải lại trang nhé.');
+  }
+});
+
+let musicEnabled = true;
+try {
+  musicEnabled = musicEnabledFromStorage(localStorage.getItem(backgroundMusicPreferenceKey));
+} catch (error) {
+  console.warn('Không đọc được tùy chọn nhạc nền đã lưu.', error);
+  toast.warning('Không đọc được tùy chọn nhạc nền đã lưu. Vi Vu sẽ bật nhạc theo mặc định.');
+}
+backgroundMusic.setEnabled(musicEnabled);
+
+musicToggle.onclick = () => {
+  musicEnabled = !musicEnabled;
+  backgroundMusic.setEnabled(musicEnabled);
+  try {
+    localStorage.setItem(backgroundMusicPreferenceKey, String(musicEnabled));
+  } catch (error) {
+    console.warn('Không lưu được tùy chọn nhạc nền trên thiết bị.', error);
+    toast.error('Không lưu được tùy chọn nhạc nền trên thiết bị.');
+  }
+};
+musicPlayButton.onclick = () => { void backgroundMusic.togglePlayback(); };
+$('#music-previous').onclick = () => { void backgroundMusic.previous(); };
+$('#music-next').onclick = () => { void backgroundMusic.next(); };
 
 document.querySelectorAll('[data-app-version]').forEach(element => {
   element.textContent = import.meta.env.VITE_APP_VERSION;
@@ -198,6 +288,8 @@ async function start() {
   orbit.maxPolarAngle = Math.PI * .46;
   orbit.enableDamping = false;
   const mini = $('#mini'), mc = mini.getContext('2d');
+  const miniLarge = $('#mini-large'), miniLargeContext = miniLarge.getContext('2d');
+  const minimapDialog = $('#minimap-dialog');
   const buttons = [], anchors = [];
   const keys = new Set(), touch = matchMedia('(pointer:coarse)').matches;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -219,6 +311,8 @@ async function start() {
   };
   let mode = 'overview', selected = initialStop, drag = null, dirty = true;
   let sprint = false, autoTarget = null, mouseLook = false;
+  let pendingMinimapTarget = null;
+  let tourParticipants = [];
   let cameraPerspective = 'third', onlineTour = null, onlineTourModule = null;
   let requestModeSafely = null;
   let pendingTourMode = null;
@@ -660,11 +754,26 @@ async function start() {
     return traveler;
   }
   function updateTourRoster(participants) {
+    tourParticipants = participants.map(participant => ({
+      ...participant,
+      position: {
+        x: participant.position.x,
+        y: participant.position.y,
+        z: participant.position.z
+      }
+    }));
     const self = participants.find(participant => participant.self);
     const visibleParticipants = nearestTourParticipants(participants, self?.position ?? traveler, tourRosterLimit);
-    tourRosterSummary.textContent = participants.length > 1
+    const onlineSummary = self
+      ? (participants.length > 1 ? `${participants.length} người đang vi vu` : 'Bạn đang vi vu một mình')
+      : (participants.length ? `${participants.length} người đang vi vu` : 'Chưa có ai đang vi vu');
+    tourRosterSummary.textContent = onlineSummary;
+    $('#minimap-online-count').textContent = participants.length
       ? `${participants.length} người đang vi vu`
-      : 'Bạn đang vi vu một mình';
+      : 'Bấm để phóng to';
+    $('#minimap-dialog-summary').textContent = participants.length
+      ? `${participants.length} người đang vi vu trên sơ đồ. Bấm một điểm trống để tới đó.`
+      : 'Chưa thấy vị trí bạn đồng hành nào; bạn vẫn có thể bấm sơ đồ để bắt đầu Tự vi vu.';
     tourRosterList.replaceChildren();
     for (const participant of visibleParticipants) {
       const item = document.createElement('li');
@@ -687,6 +796,7 @@ async function start() {
       empty.textContent = 'Chưa có ai trong phòng vi vu.';
       tourRosterList.append(empty);
     }
+    dirty = true;
   }
   async function ensureOnlineTour() {
     onlineTourModule ??= await import('./online-tour.js');
@@ -811,19 +921,13 @@ async function start() {
       return false;
     }
   }
-  function chooseAutoTarget(event) {
-    if (mode === 'overview' || document.body.classList.contains('feedback-picking') || event.button !== 0) return false;
-    if (document.pointerLockElement === canvas) pointer.set(0, 0);
-    else {
-      const bounds = canvas.getBoundingClientRect();
-      pointer.set(
-        (event.clientX - bounds.left) / bounds.width * 2 - 1,
-        -(event.clientY - bounds.top) / bounds.height * 2 + 1
-      );
-    }
-    raycaster.setFromCamera(pointer, camera);
-    const point = raycaster.ray.intersectPlane(groundPlane, new T.Vector3());
-    if (!point || point.x < map.left + 1 || point.x > map.right - 1 || point.z < map.top + 1 || point.z > map.bottom - 1) {
+  function setAutoTarget(point) {
+    if (
+      !Number.isFinite(point?.x)
+      || !Number.isFinite(point?.z)
+      || point.x < map.left + 1 || point.x > map.right - 1
+      || point.z < map.top + 1 || point.z > map.bottom - 1
+    ) {
       toast.info('Hãy chọn một điểm trên bề mặt bản đồ nhé.');
       return false;
     }
@@ -842,6 +946,20 @@ async function start() {
     updateHint();
     dirty = true;
     return true;
+  }
+  function chooseAutoTarget(event) {
+    if (mode === 'overview' || document.body.classList.contains('feedback-picking') || event.button !== 0) return false;
+    if (document.pointerLockElement === canvas) pointer.set(0, 0);
+    else {
+      const bounds = canvas.getBoundingClientRect();
+      pointer.set(
+        (event.clientX - bounds.left) / bounds.width * 2 - 1,
+        -(event.clientY - bounds.top) / bounds.height * 2 + 1
+      );
+    }
+    raycaster.setFromCamera(pointer, camera);
+    const point = raycaster.ray.intersectPlane(groundPlane, new T.Vector3());
+    return setAutoTarget(point);
   }
   function land() {
     const { x, z } = traveler;
@@ -899,6 +1017,9 @@ async function start() {
       setMode(nextMode);
       await onlineTour.setMode(nextMode, tourActorPosition(), camera.rotation.y);
     }
+    const mapTarget = pendingMinimapTarget;
+    pendingMinimapTarget = null;
+    if (mapTarget) setAutoTarget(mapTarget);
     canvas.focus();
   }
   requestModeSafely = createLatestOperation(requestMode, {
@@ -942,7 +1063,11 @@ async function start() {
     if (!tourIdentity.providers.includes(provider)) return;
     if (intent === 'start') {
       if (!pendingTourMode) return;
-      saveTourAuthReturn({ intent, mode: pendingTourMode });
+      saveTourAuthReturn({
+        intent,
+        mode: pendingTourMode,
+        target: pendingMinimapTarget
+      });
     } else {
       const active = onlineTour?.session;
       if (!active) return;
@@ -971,6 +1096,11 @@ async function start() {
     if (saved.intent === 'start' && ['walk', 'fly'].includes(saved.mode)) {
       pendingTourMode = null;
       tourStartDialog.close();
+      if (
+        saved.target
+        && Number.isFinite(saved.target.x)
+        && Number.isFinite(saved.target.z)
+      ) pendingMinimapTarget = { x: saved.target.x, z: saved.target.z };
       requestModeSafely(saved.mode);
       return;
     }
@@ -993,6 +1123,7 @@ async function start() {
     if (recoveringTour) return;
     recoveringTour = true;
     console.error('Không hoàn tất thao tác vi vu.', error);
+    pendingMinimapTarget = null;
     feedback.cancelPick();
     setMode('overview');
     try {
@@ -1018,6 +1149,7 @@ async function start() {
   }
   $('#tour-start-cancel').onclick = () => {
     pendingTourMode = null;
+    pendingMinimapTarget = null;
     tourStartDialog.close();
   };
   $('#tour-random-name').onclick = () => {
@@ -1047,9 +1179,94 @@ async function start() {
         event.clientX >= rect.left && event.clientX <= rect.right &&
         event.clientY >= rect.top && event.clientY <= rect.bottom
       ) return;
+      if (dialog === tourStartDialog) {
+        pendingTourMode = null;
+        pendingMinimapTarget = null;
+      }
       dialog.close();
     });
   }
+  tourStartDialog.addEventListener('cancel', () => {
+    pendingTourMode = null;
+    pendingMinimapTarget = null;
+  });
+  function resizeLargeMinimap() {
+    const rect = miniLarge.getBoundingClientRect();
+    if (!rect.width || !rect.height) return;
+    const density = Math.min(devicePixelRatio, 2);
+    const width = Math.max(1, Math.round(rect.width * density));
+    const height = Math.max(1, Math.round(rect.height * density));
+    if (miniLarge.width !== width || miniLarge.height !== height) {
+      miniLarge.width = width;
+      miniLarge.height = height;
+    }
+    dirty = true;
+  }
+  $('#minimap-open').onclick = () => {
+    feedback.cancelPick();
+    stopOverviewAutoRotate();
+    stopAutoMove();
+    exitMouseLook();
+    keys.clear();
+    minimapDialog.showModal();
+    resizeLargeMinimap();
+    requestAnimationFrame(resizeLargeMinimap);
+  };
+  $('#minimap-close').onclick = () => minimapDialog.close();
+  minimapDialog.addEventListener('click', event => {
+    if (event.target !== minimapDialog) return;
+    const rect = minimapDialog.getBoundingClientRect();
+    if (
+      event.clientX >= rect.left && event.clientX <= rect.right
+      && event.clientY >= rect.top && event.clientY <= rect.bottom
+    ) return;
+    minimapDialog.close();
+  });
+  miniLarge.addEventListener('click', event => {
+    if (event.button !== 0) return;
+    const rect = miniLarge.getBoundingClientRect();
+    const density = miniLarge.width / rect.width;
+    const view = createMinimapView(map, miniLarge.width, miniLarge.height, {
+      padding: 18 * density
+    });
+    const canvasPoint = {
+      x: (event.clientX - rect.left) * density,
+      y: (event.clientY - rect.top) * density
+    };
+    if (!minimapPointContains(view, canvasPoint)) return;
+    const point = minimapToWorld(view, canvasPoint);
+    if (
+      point.x < map.left + 1 || point.x > map.right - 1
+      || point.z < map.top + 1 || point.z > map.bottom - 1
+    ) return;
+    if (mode === 'overview') {
+      if (!map.canWalk(point.x, point.z)) {
+        toast.info('Chỗ đó bị nhà hoặc mặt nước che; chọn điểm trên lối trống nhé.');
+        return;
+      }
+      pendingMinimapTarget = point;
+      minimapDialog.close();
+      requestTourStart('walk');
+      return;
+    }
+    if (setAutoTarget(point)) minimapDialog.close();
+  });
+  miniLarge.addEventListener('pointermove', event => {
+    const rect = miniLarge.getBoundingClientRect();
+    const density = miniLarge.width / rect.width;
+    const view = createMinimapView(map, miniLarge.width, miniLarge.height, {
+      padding: 18 * density
+    });
+    const overMap = minimapPointContains(view, {
+      x: (event.clientX - rect.left) * density,
+      y: (event.clientY - rect.top) * density
+    });
+    miniLarge.dataset.mapHover = String(overMap);
+  });
+  miniLarge.addEventListener('pointerleave', () => {
+    delete miniLarge.dataset.mapHover;
+  });
+  new ResizeObserver(resizeLargeMinimap).observe(miniLarge);
   void resumeTourAuthReturn();
   perspectiveButton.onclick = () => {
     cameraPerspective = cameraPerspective === 'first' ? 'third' : 'first';
@@ -1151,6 +1368,10 @@ async function start() {
       keys.clear();
       return;
     }
+    if (minimapDialog.open) {
+      if (e.code !== 'Escape') keys.clear();
+      return;
+    }
     if (about.open || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
     if (e.code === 'Escape') {
       handleEscape();
@@ -1219,7 +1440,7 @@ async function start() {
     if (result.arrived) stopAutoMove();
     else if (result.moved < .0001) {
       stopAutoMove();
-      toast.info('Đường thẳng tới điểm này bị chắn; thử chọn đích gần hơn nhé.');
+      toast.info('Đường bị chắn; hãy chọn đích gần hơn hoặc chuyển qua chế độ bay nhé.');
     }
     return result.moved > 0;
   }
@@ -1292,13 +1513,36 @@ async function start() {
       }
     }
     feedback.update();
-    const w = mini.width, h = mini.height, span = wide ? 2800 : orbit.enabled ? 440 : 140, scale = w / span;
-    mc.setTransform(scale, 0, 0, scale, w / 2 - p.x * scale, h / 2 - p.z * scale);
-    mc.fillStyle = '#e9e9d8'; mc.fillRect(p.x - span / 2, p.z - h / (2 * scale), span, h / scale);
-    mc.drawImage(landscape.canvas, map.left, map.top, map.right - map.left, map.bottom - map.top);
-    mc.setTransform(1,0,0,1,w/2,h/2); mc.rotate(heading);
-    mc.beginPath(); mc.moveTo(0,-14); mc.lineTo(8,8); mc.lineTo(0,5); mc.lineTo(-8,8); mc.closePath();
-    mc.fillStyle = '#344f3c'; mc.fill(); mc.strokeStyle = '#fff9df'; mc.lineWidth = 2; mc.stroke();
+    const mapParticipants = tourParticipants.map(participant => participant.self
+      ? { ...participant, position: p }
+      : participant);
+    drawMinimap(mc, {
+      background: landscape.canvas,
+      bounds: map,
+      width: mini.width,
+      height: mini.height,
+      center: p,
+      heading,
+      participants: mapParticipants,
+      span: wide ? 2800 : orbit.enabled ? 440 : 140,
+      padding: 3,
+      density: mini.width / Math.max(1, mini.clientWidth)
+    });
+    if (minimapDialog.open) {
+      const density = miniLarge.width / Math.max(1, miniLarge.clientWidth);
+      drawMinimap(miniLargeContext, {
+        background: landscape.canvas,
+        bounds: map,
+        width: miniLarge.width,
+        height: miniLarge.height,
+        center: p,
+        heading,
+        participants: mapParticipants,
+        padding: 18 * density,
+        density,
+        showNames: true
+      });
+    }
   }
   let last = performance.now(), lastMotion=last;
   renderer.setAnimationLoop(time => {
@@ -1335,6 +1579,7 @@ async function start() {
         const offset = camera.position.clone().sub(orbit.target);
         orbit.target.set(anchor.x, 0, anchor.z);
         camera.position.copy(orbit.target).add(offset);
+        void backgroundMusic.playAutomatically();
       }
       updateHint();
       dirty = true;

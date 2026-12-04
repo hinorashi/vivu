@@ -35,6 +35,7 @@
         <div class="change-group">
           <h3>Added</h3>
           <ul>
+            <li>Thêm nhạc nền trong Tùy chọn, bật mặc định, chọn ngẫu nhiên bài khởi đầu và cùng bắt đầu với chế độ tự xoay sau khoảng chờ cấu hình; bộ nút icon bên cạnh Tùy chọn cho phép bài trước/sau, phát/tạm dừng và tải bài hiện tại. Playlist tự quét thư mục nhạc khi chạy hoặc build, có thể thêm/xóa bài mà không sửa mã nguồn.</li>
             <li>Trên điện thoại, thêm nút nhỏ ở giữa mép trái màn hình để hiện hoặc ẩn cả cụm chọn địa điểm, Chi tiết, Tùy chọn và Góp ý, giúp nhìn bản đồ 3D thoáng hơn.</li>
             <li class="change-highlight">Thêm chế độ vi vu online cùng nhau: khách chưa đăng nhập được gợi ý đăng nhập nhưng vẫn có thể dùng tên riêng hoặc tên ngẫu nhiên; vào ngay bằng góc thứ ba, gặp người khác, xem khoảng cách và ghim góp ý khi di chuyển.<span class="change-highlight__icon" role="img" aria-label="Tính năng nổi bật" title="Tính năng nổi bật">✦</span></li>
             <li>Thêm thông báo hệ thống ở giữa cạnh trên khi khách đặt chân đến hoặc rời Làng Sen; tab vẫn ở Toàn cảnh cũng nhận được thông báo.</li>
@@ -42,11 +43,13 @@
             <li>Thêm thống kê thời gian, quãng đường và số phiên đi bộ/bay trong bảng quản trị.</li>
             <li>Dashboard quản trị gom thời gian, quãng đường và số chuyến theo từng tài khoản đăng nhập hoặc từng khách trình duyệt chưa đăng nhập.</li>
             <li>Thêm nhiều mẫu máy bay nhỏ, đồng thời chọn ngẫu nhiên mẫu người khi Đi bộ và mẫu máy bay khi Bay ở mỗi lần bắt đầu hoặc chuyển chế độ.</li>
+            <li>Phóng to sơ đồ vị trí ở góc dưới bên phải để xem các khách đang Vi Vu; bấm một điểm trống sẽ bắt đầu Đi bộ hoặc tự đi/bay tới đó, và có thể đóng sơ đồ bằng nút, phím Esc hoặc bấm ra ngoài.</li>
           </ul>
         </div>
         <div class="change-group">
           <h3>Changed</h3>
           <ul>
+            <li>Thay lời nhắn ở form Bắt đầu Vi Vu và Lưu hành trình theo giọng thân mật, vui nhẹ, giải thích rõ khách vẫn có thể đi và lưu thống kê mà không cần đăng nhập.</li>
             <li>Bấm Đi bộ hoặc Bay chuyển chế độ ngay, dùng tên provider, tên hồ sơ hoặc bí danh hiện có thay vì mở hộp nhập vai.</li>
             <li>Đổi tên hiển thị hoặc bí danh trong hồ sơ sẽ cập nhật toàn bộ góp ý và bình luận cũ, đồng thời cập nhật actor đang online.</li>
             <li>Dev và production cùng dùng schema Supabase <code>vivu</code>; bảng góp ý/bình luận chỉ lưu <code>author_id</code>, còn tên, email và bí danh luôn lấy từ hồ sơ hiện tại.</li>
@@ -64,8 +67,11 @@
         <div class="change-group">
           <h3>Fixed</h3>
           <ul>
+            <li>Không còn hiện cảnh báo khi Chrome chặn tự phát nhạc trước thao tác người dùng; popup Chi tiết/Tùy chọn trên điện thoại được giới hạn trong đúng chiều rộng bảng thông tin thay vì mở rộng ra ngoài.</li>
+            <li>Giữ nút hiện/ẩn bảng thông tin luôn ở giữa chiều cao màn hình trên điện thoại, không còn bị kéo theo vị trí giữa pane khi giao diện có transform.</li>
             <li>Sửa thao tác đổi Đi bộ/Bay hoặc nhấn rời nhiều lần có thể chạy chồng, gây lỗi đồng bộ Presence hoặc ghi lặp phiên thống kê.</li>
             <li>Đóng phiên vi vu an toàn khi có lỗi hoặc thoát trang đột ngột, giữ checkpoint thời gian/quãng đường để đồng bộ lại mà không ghi trùng thống kê.</li>
+            <li>Không còn hiện thông báo khi chưa có ai đang Vi Vu.</li>
           </ul>
         </div>
         <div class="change-group change-group--security">

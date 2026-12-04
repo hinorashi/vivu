@@ -1,5 +1,5 @@
 const CACHE_PREFIX='vivu-assets-';
-const CACHE_VERSION='v1';
+const CACHE_VERSION='v2';
 const CACHE_NAME=`${CACHE_PREFIX}${CACHE_VERSION}`;
 const DOCUMENTS=new Set(['/', '/index.html']);
 
@@ -24,7 +24,7 @@ self.addEventListener('fetch',event=>{
     event.respondWith(networkFirst(request));
     return;
   }
-  if(/\.(?:glb|gltf|png|jpe?g|webp|avif|json|js|css|svg|woff2?)$/.test(url.pathname)){
+  if(/\.(?:glb|gltf|png|jpe?g|webp|avif|mp3|m4a|aac|flac|ogg|wav|webm|json|js|css|svg|woff2?)$/i.test(url.pathname)){
     event.respondWith(cacheFirst(request));
   }
 });

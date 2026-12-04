@@ -95,6 +95,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
   const metrics = createTourMetrics(0);
   const runTourOperation = createTourOperationQueue();
   const actors = new Map();
+  const observed = new Map();
   const lobbyId = `lobby-${crypto.randomUUID()}`;
   let client = null;
   let channel = null;
@@ -129,12 +130,13 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
         self: true
       });
     }
-    for (const [id, actor] of actors) {
+    for (const [id, state] of observed) {
+      if (id === session?.id) continue;
       participants.push({
         id,
-        name: actor.userData.name,
-        mode: actor.userData.mode,
-        position: actor.userData.target.clone(),
+        name: state.name,
+        mode: state.mode,
+        position: state.position.clone(),
         self: false
       });
     }
@@ -158,6 +160,12 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     disposeObject(actor);
     actors.delete(id);
     emitRoster(true);
+  }
+
+  function removeObserved(id) {
+    const existed = observed.delete(id);
+    if (existed) emitRoster(true);
+    return existed;
   }
 
   function spawnEffect(root, time = performance.now()) {
@@ -208,7 +216,8 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
       const count = currentPresenceCount();
       if (count === lastLobbyCount) return;
       lastLobbyCount = count;
-      toast.system(formatTourPresenceCount(count));
+      const message = formatTourPresenceCount(count);
+      if (message) toast.system(message);
     }, delay);
   }
 
@@ -248,12 +257,27 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
 
   function upsertRemote(payload, announce = false) {
     const state = normalizePresencePayload(payload);
-    if (!session || !state || state.sessionId === session.id) return;
+    if (!state || state.sessionId === session?.id) return;
     if (
       state.x < bounds.left - 1 || state.x > bounds.right + 1 ||
       state.z < bounds.top - 1 || state.z > bounds.bottom + 1 ||
       state.y < -10 || state.y > 260
     ) return;
+    const existing = observed.get(state.sessionId);
+    if (!existing && observed.size >= remoteLimit) return;
+    const position = new T.Vector3(state.x, state.y, state.z);
+    observed.set(state.sessionId, {
+      name: state.name,
+      mode: state.mode,
+      moving: state.moving,
+      actorVariant: state.actorVariant,
+      position
+    });
+    if (!existing) emitRoster(true);
+    if (!session) {
+      onFrame();
+      return;
+    }
     if (!actors.has(state.sessionId) && actors.size >= remoteLimit) return;
     let root = actors.get(state.sessionId);
     if (!root) {
@@ -306,10 +330,6 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
 
   function reconcilePresence() {
     if (!channel) return;
-    if (!session) {
-      scheduleLobbyNotice();
-      return;
-    }
     const current = channel.presenceState();
     const present = new Set();
     for (const states of Object.values(current)) {
@@ -320,7 +340,12 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
         upsertRemote(state);
       }
     }
-    for (const id of actors.keys()) if (!present.has(id)) removeActor(id);
+    for (const id of observed.keys()) if (!present.has(id)) {
+      removeObserved(id);
+      if (actors.has(id)) removeActor(id);
+    }
+    if (!session) scheduleLobbyNotice();
+    else for (const id of actors.keys()) if (!present.has(id)) removeActor(id);
   }
 
   function sessionRow(traveler, snapshot) {
@@ -479,6 +504,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
           const state = normalizePresencePayload(raw);
           if (!state || state.sessionId === session?.id) continue;
           if (!session) {
+            upsertRemote(state);
             scheduleLobbyNotice();
             continue;
           }
@@ -498,6 +524,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
         for (const raw of leftPresences ?? []) {
           const state = normalizePresencePayload(raw);
           if (!state || state.sessionId === session?.id) continue;
+          removeObserved(state.sessionId);
           if (!session) {
             if (state.sessionId === lastLocalSessionId) {
               lastLocalSessionId = null;
@@ -520,6 +547,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
       })
       .on('broadcast', { event: 'traveler-position' }, ({ payload }) => {
         upsertRemote(payload);
+        emitRoster();
       })
       .on('broadcast', { event: 'tour-notice' }, ({ payload }) => {
         showSystemNotice(payload);
@@ -651,6 +679,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     toast.system(`Chào mừng ${session.name} đến với Làng Sen Quê Bác.`, { tone: 'success' });
     onFrame();
     await trackCurrentSession();
+    reconcilePresence();
     await sendSystemNotice('join');
   }
 
@@ -833,7 +862,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
       return session ? { ...session, position: session.position.clone() } : null;
     },
     get onlineCount() {
-      return actors.size + Number(Boolean(session));
+      return observed.size + Number(Boolean(session));
     },
     async dispose() {
       disposed = true;
