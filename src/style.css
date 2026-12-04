@@ -25,7 +25,7 @@ button:focus-visible,a:focus-visible{outline:3px solid #bf713f;outline-offset:3p
 header,footer{display:flex;align-items:center;width:100%;min-width:0;max-width:100%;padding:0 clamp(16px,3vw,46px);gap:22px;border-color:var(--line);border-style:solid;border-width:0 0 1px}
 header{position:relative;z-index:40;padding-top:env(safe-area-inset-top);padding-right:max(clamp(16px,3vw,46px),env(safe-area-inset-right));padding-left:max(clamp(16px,3vw,46px),env(safe-area-inset-left));background:#f6f5ee}
 header>*,footer>*{min-width:0}
-.brand{display:flex;align-items:center;gap:10px}.brand b{font: bold 30px Georgia,serif;letter-spacing:-1.8px}
+.brand{display:flex;align-items:center;gap:10px;margin-right:4px}.brand b{font: bold 30px Georgia,serif;letter-spacing:-1.8px}
 .eyebrow,.inset-title{font-size:10px;letter-spacing:.16em;font-weight:750}
 .header-login{margin-left:auto}.header-login:not([hidden])~.info{margin-left:0}.header-session{margin-left:auto;display:flex;align-items:center;gap:6px;border-radius:6px}.header-session:focus-within{outline:3px solid #bf713f;outline-offset:3px}.header-profile{max-width:220px;border:0;border-radius:6px;background:transparent;padding:5px 7px;cursor:pointer}.header-profile:hover{background:#e6eadc}.header-greeting{display:block;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;color:#405844;font-size:12px;font-weight:650}.header-logout{max-width:0;overflow:hidden;opacity:0;pointer-events:none;padding-left:0;padding-right:0;transition:max-width .18s ease,opacity .18s ease,padding .18s ease}.header-session:hover .header-logout,.header-session:focus-within .header-logout{max-width:104px;opacity:1;pointer-events:auto;padding-left:7px;padding-right:7px}.header-session:not([hidden])+.info{margin-left:0}
 .info{margin-left:auto}
@@ -266,7 +266,9 @@ body.tour-arrival main::after{content:"";position:absolute;z-index:25;inset:0;po
   .map-tools{margin-top:3px}
   .map-info-pane,.map-tools,.map-disclosures{width:min(300px,calc(100vw - 24px))}
   .map-tools label{gap:3px;padding:0 5px}
-  .map-tools select,.layer-control select{font-size:16px}
+  .map-tools select{font-size:16px}
+  .layer-control{gap:6px;min-width:0;font-size:10px}
+  .layer-control select{min-width:0;min-height:30px;padding:2px 5px;border-radius:4px;font-size:10px;line-height:1.2}
   .map-disclosures{gap:2px;margin-top:2px}
   .map-disclosure-toolbar>details>summary{gap:3px;padding:3px 6px;font-size:11px}
   .music-controls{padding:1px}
@@ -327,7 +329,7 @@ body.tour-arrival main::after{content:"";position:absolute;z-index:25;inset:0;po
 @media(pointer:coarse){
   body:not([data-mode="overview"]) #pad{bottom:185px}
   .info-pane-toggle{width:44px;min-width:44px;min-height:44px;border-radius:22px}
-  .map-tools select,.map-disclosure-toolbar>details>summary,.layer-control select,.map-popover .ui-button,#place-references summary,#place-feedback-link,#reference-list .reference-chips a{min-height:44px}
+  .map-tools select,.map-disclosure-toolbar>details>summary,.map-popover .ui-button,#place-references summary,#place-feedback-link,#reference-list .reference-chips a{min-height:44px}
   #reference-list .reference-chips a{min-width:44px}
   .map-info-pane .ui-button--minimized{min-height:30px;min-width:0;padding:3px 6px;font-size:10px;gap:4px}
   .map-info-pane .ui-button--minimized svg{width:12px;height:12px}
