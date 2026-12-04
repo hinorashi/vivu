@@ -19,6 +19,13 @@ import { toast } from './toast.js';
 import { setupVisitCounter, trackVisitCounter } from './visitor-counter.js';
 import { visitCounterAutoCloseDelay } from './visitor-domain.js';
 import {
+  defaultLabelPreferences,
+  labelPreferencesKey,
+  normalizeLabelPreferences,
+  parseLabelPreferences,
+  placeLabelsVisible as arePlaceLabelsVisible
+} from './overlay-labels.js';
+import {
   createLatestOperation,
   distanceBetweenPositions,
   formatTourDistance,
@@ -203,6 +210,7 @@ async function start() {
   const tourStartDialog = $('#tour-start-dialog');
   const tourFinishDialog = $('#tour-finish-dialog');
   const tourGuestNameInput = $('#tour-guest-name');
+  let labelControlsReady = false;
   const tourRosterLimit = onlineRosterLimit(import.meta.env.VITE_ONLINE_ROSTER_LIMIT);
   const hints = {
     overview: touch ? 'Vuốt để xoay · Chụm để thu phóng' : 'WASD / ↑↓←→ di chuyển · Kéo xoay · Cuộn thu phóng · Q/E đổi điểm · R ngẫu nhiên',
@@ -354,8 +362,24 @@ async function start() {
     onIdentityChange: updateTourIdentity
   });
   const localFog=scene.fog, routeButton=$('#arrival-view'), autoRotateButton=$('#auto-rotate'),
-    motionButton=$('#traffic'), labelsButton=$('#labels-toggle');
-  let wide=false, moving=true, labelsVisible=true;
+    motionButton=$('#traffic'), placeLabelsButton=$('#place-labels-toggle'),
+    feedbackLabelsButton=$('#feedback-labels-toggle'), visitorLabelsButton=$('#visitor-labels-toggle');
+  let localLabelPreferences = { ...defaultLabelPreferences };
+  try {
+    const saved = parseLabelPreferences(localStorage.getItem(labelPreferencesKey));
+    localLabelPreferences = { ...saved.preferences };
+    if (saved.error) {
+      console.warn('Không đọc được tùy chọn nhãn đã lưu.', saved.error);
+      toast.warning('Tùy chọn nhãn đã lưu không hợp lệ. Vi Vu sẽ dùng thiết lập mặc định.');
+    }
+  } catch (error) {
+    console.warn('Không đọc được tùy chọn nhãn đã lưu.', error);
+    toast.warning('Không đọc được tùy chọn nhãn đã lưu. Vi Vu sẽ dùng thiết lập mặc định.');
+  }
+  let wide=false, moving=true, placeLabelsVisible=localLabelPreferences.places,
+    feedbackLabelsVisible=localLabelPreferences.feedback,
+    visitorLabelsVisible=localLabelPreferences.visitors;
+  let labelPreferenceSaveQueue = Promise.resolve();
   const roadLabels=[...arrival.labels,{text:'Khu di tích Kim Liên · cụm Làng Sen',point:[-100,-92]}].map(({text,point})=>{
     const b=document.createElement('span');b.className='road-label';b.textContent=text;
     $('#road-labels').append(b);return {b,anchor:new T.Vector3(point[0],3,point[1])};
@@ -398,19 +422,66 @@ async function start() {
   }
   showMotionState();
   motionButton.onclick=()=>{moving=!moving;showMotionState();dirty=true;};
-  function syncOverlayLabels(){
-    $('#markers').hidden=!labelsVisible||wide||mode!=='overview';
-    $('#road-labels').hidden=!labelsVisible||!wide;
-    feedback.setVisible(labelsVisible&&!wide);
-    onlineTour?.setLabelsVisible(labelsVisible);
-    labelsButton.setAttribute('aria-pressed',String(labelsVisible));
-    labelsButton.querySelector('span').textContent=labelsVisible?'Ẩn toàn bộ nhãn':'Hiện toàn bộ nhãn';
-    labelsButton.title=labelsVisible
-      ? 'Ẩn nhãn địa điểm, tuyến đường và marker góp ý để nhìn rõ cảnh 3D'
-      : 'Hiện lại các nhãn địa điểm, tuyến đường và marker góp ý';
+  function syncLabelButton(button, visible, hideText, showText) {
+    button.setAttribute('aria-pressed', String(visible));
+    button.querySelector('span').textContent = visible ? hideText : showText;
+    button.title = visible ? hideText : showText;
   }
+  function syncOverlayLabels(){
+    $('#markers').hidden=!arePlaceLabelsVisible({ enabled: placeLabelsVisible, wide, mode });
+    $('#road-labels').hidden=!placeLabelsVisible||!wide;
+    feedback.setVisible(feedbackLabelsVisible&&!wide);
+    onlineTour?.setLabelsVisible(visitorLabelsVisible);
+    syncLabelButton(placeLabelsButton, placeLabelsVisible, 'Ẩn nhãn địa điểm', 'Hiện nhãn địa điểm');
+    syncLabelButton(feedbackLabelsButton, feedbackLabelsVisible, 'Ẩn nhãn ghim góp ý', 'Hiện nhãn ghim góp ý');
+    syncLabelButton(visitorLabelsButton, visitorLabelsVisible, 'Ẩn tên du khách', 'Hiện tên du khách');
+  }
+  function applyLabelPreferences(value) {
+    const preferences = normalizeLabelPreferences(value);
+    placeLabelsVisible = preferences.places;
+    feedbackLabelsVisible = preferences.feedback;
+    visitorLabelsVisible = preferences.visitors;
+    syncOverlayLabels();
+    dirty = true;
+  }
+  async function persistLabelPreferences() {
+    const preferences = normalizeLabelPreferences({
+      places: placeLabelsVisible,
+      feedback: feedbackLabelsVisible,
+      visitors: visitorLabelsVisible
+    });
+    if (tourIdentity.signedIn) {
+      labelPreferenceSaveQueue = labelPreferenceSaveQueue
+        .catch(() => {})
+        .then(() => feedback.saveLabelPreferences(preferences))
+        .catch(error => {
+          console.warn('Không lưu được tùy chọn nhãn vào hồ sơ.', error);
+          toast.error('Không lưu được tùy chọn nhãn vào hồ sơ. Vui lòng thử lại.');
+        });
+      await labelPreferenceSaveQueue;
+      return;
+    }
+    localLabelPreferences = { ...preferences };
+    try {
+      localStorage.setItem(labelPreferencesKey, JSON.stringify(preferences));
+    } catch (error) {
+      console.warn('Không lưu được tùy chọn nhãn trên thiết bị.', error);
+      toast.error('Không lưu được tùy chọn nhãn trên thiết bị.');
+    }
+  }
+  function changeLabelPreference(key, visible) {
+    if (key === 'places') placeLabelsVisible = visible;
+    if (key === 'feedback') feedbackLabelsVisible = visible;
+    if (key === 'visitors') visitorLabelsVisible = visible;
+    syncOverlayLabels();
+    dirty = true;
+    void persistLabelPreferences();
+  }
+  labelControlsReady = true;
   syncOverlayLabels();
-  labelsButton.onclick=()=>{labelsVisible=!labelsVisible;syncOverlayLabels();dirty=true;};
+  placeLabelsButton.onclick=()=>{changeLabelPreference('places', !placeLabelsVisible);};
+  feedbackLabelsButton.onclick=()=>{changeLabelPreference('feedback', !feedbackLabelsVisible);};
+  visitorLabelsButton.onclick=()=>{changeLabelPreference('visitors', !visitorLabelsVisible);};
   function wideState(value){
     wide=value;scene.fog=value?null:localFog;orbit.maxDistance=value?11000:520;
     routeButton.setAttribute('aria-pressed',String(value));
@@ -550,6 +621,13 @@ async function start() {
   }
   function updateTourIdentity(identity) {
     tourIdentity = identity;
+    if (labelControlsReady) {
+      applyLabelPreferences(
+        identity.signedIn
+          ? identity.labelPreferences ?? defaultLabelPreferences
+          : localLabelPreferences
+      );
+    }
     const current = currentTourIdentity();
     if (onlineTour?.active) {
       void onlineTour.setIdentity(current.name, current.anonymous).catch(error => {
@@ -625,7 +703,7 @@ async function start() {
         onRoster: updateTourRoster
       });
       onlineTour.setPerspective(cameraPerspective);
-      onlineTour.setLabelsVisible(labelsVisible);
+      onlineTour.setLabelsVisible(visitorLabelsVisible);
     }
     return onlineTour;
   }
@@ -1198,7 +1276,7 @@ async function start() {
         while(y>30&&used.some(p=>Math.abs(p.x-x)<p.half+half+4&&Math.abs(p.y-y)<23)) y-=23;
         used.push({x,y,half});b.style.left=`${x}px`;b.style.top=`${y}px`;
       }
-    }else if (orbit.enabled) {
+    }else if (arePlaceLabelsVisible({ enabled: placeLabelsVisible, wide, mode })) {
       const placed = [];
       for (let offset = 0; offset < buttons.length; offset++) {
         const i = (selected + offset) % buttons.length;

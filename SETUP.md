@@ -140,6 +140,7 @@ Migration môi trường phải cấp `USAGE` trên `vivu` và quyền quản l�
 5. Rời đi rồi xác nhận dashboard admin nhận thêm một phiên, tổng thời gian/quãng đường thay đổi và không có tọa độ/tên trong bảng dữ liệu.
 6. Smoke test hai dialog: khách được gợi ý đăng nhập nhưng vẫn vào bằng tên tự chọn/tên ngẫu nhiên; khi rời được gợi ý nhận hành trình hoặc tiếp tục lưu dưới khách.
 7. Tắt public channels trong môi trường không hỗ trợ thì giao diện phải báo Realtime lỗi; thống kê insert và luồng bản đồ đơn vẫn hoạt động độc lập.
+8. Mở một tài khoản đã đăng nhập, đổi ba tùy chọn nhãn rồi tải lại trang: lựa chọn phải được đọc lại từ `profiles.label_preferences`. Đăng xuất và kiểm tra trình duyệt khách: tùy chọn riêng dùng localStorage và không ghi đè hồ sơ tài khoản.
 
 ## 3. Google OAuth
 

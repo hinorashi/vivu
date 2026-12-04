@@ -77,7 +77,8 @@ export function createFeedbackMap({
     hint: '',
     displayName: '',
     anonymousName: '',
-    onlineAnonymous: false
+    onlineAnonymous: false,
+    labelPreferences: null
   };
   const raycaster = new Raycaster();
   const pointer = new Vector2();
@@ -154,11 +155,12 @@ export function createFeedbackMap({
       state.displayName = '';
       state.anonymousName = '';
       state.onlineAnonymous = true;
+      state.labelPreferences = null;
       return;
     }
     const { data, error } = await state.client
       .from('profiles')
-      .select('display_name,anonymous_name,online_anonymous')
+      .select('display_name,anonymous_name,online_anonymous,label_preferences')
       .eq('id', state.session.user.id)
       .maybeSingle();
     if (error) {
@@ -169,6 +171,7 @@ export function createFeedbackMap({
     state.displayName = data?.display_name?.trim() || sessionDisplayName(state.session);
     state.anonymousName = data?.anonymous_name ?? '';
     state.onlineAnonymous = Boolean(data?.online_anonymous);
+    state.labelPreferences = data?.label_preferences ?? null;
   }
 
   async function attachCurrentProfiles(items) {
@@ -921,6 +924,7 @@ export function createFeedbackMap({
         : '',
       anonymousName: state.anonymousName,
       onlineAnonymous: !state.session || state.onlineAnonymous,
+      labelPreferences: state.labelPreferences,
       providers: [...authProviders]
     };
   }
@@ -950,6 +954,17 @@ export function createFeedbackMap({
     await Promise.all([loadFeedback(), loadCurrentThreadProfiles()]);
     renderPanel();
     onIdentityChange?.(identity());
+  }
+
+  async function saveLabelPreferences(preferences) {
+    if (!state.client || !state.session) return false;
+    const { error } = await state.client
+      .from('profiles')
+      .update({ label_preferences: preferences })
+      .eq('id', state.session.user.id);
+    if (error) throw error;
+    state.labelPreferences = preferences;
+    return true;
   }
 
   async function loadCurrentThreadProfiles() {
@@ -1228,6 +1243,7 @@ export function createFeedbackMap({
     signIn,
     claimTourSession,
     saveAnonymousAlias,
-    saveProfile
+    saveProfile,
+    saveLabelPreferences
   };
 }

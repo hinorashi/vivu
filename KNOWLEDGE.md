@@ -177,6 +177,7 @@ Quy ước tương tác:
 - Bấm Đi bộ hoặc Bay tải [src/online-tour.js](./src/online-tour.js) động. Tài khoản đã đăng nhập vào ngay bằng `profiles.display_name` hoặc bí danh nếu hồ sơ bật “Mặc định vi vu ẩn danh”; khách chưa đăng nhập được gợi ý đăng nhập nhưng có thể tiếp tục bằng tên tự nhập hoặc tên ngẫu nhiên. Góc nhìn thứ ba là mặc định và có thể chuyển về thứ nhất ngay trong phiên.
 - [src/main.js](./src/main.js) tải Realtime online thành một lobby sau frame đầu; tab đang ở Toàn cảnh là khách vãng lai, chỉ nhận thông báo tổng `N người đang vi vu` và không tự sinh avatar. Khi tab có phiên Vi Vu thì nhận thông báo chào/biệt theo tên. Avatar chỉ xuất hiện sau khi người dùng nhập vai.
 - Hồ sơ trong header cho phép sửa tên hiển thị, bí danh và mặc định ẩn danh. Đổi hồ sơ trong lúc đang vi vu sẽ cập nhật actor/Presence hiện tại.
+- `profiles.label_preferences` là JSONB gồm đúng ba cờ boolean `places`, `feedback`, `visitors`. Người đã đăng nhập lấy thiết lập từ hồ sơ; khách chưa đăng nhập lưu cùng lựa chọn trong localStorage. Mặc định là ẩn nhãn địa điểm, hiện ghim góp ý và hiện tên du khách.
 - Supabase Realtime dùng một public channel theo profile (`vivu-online-dev` hoặc `vivu-online-prod`):
   - Presence chỉ giữ danh tính, chế độ và tọa độ khởi đầu;
     - Broadcast gửi vị trí tối đa 5 lần/giây và chỉ khi pose đổi, không phát qua REST trong lúc channel đang nối;
@@ -185,7 +186,7 @@ Quy ước tương tác:
   - tên, trạng thái đang di chuyển và vị trí chỉ tồn tại trong phiên; disconnect tạo sự kiện rời phòng;
   - thông báo `join/leave` dùng Broadcast và Presence fallback để tới cả tab đang ở giao diện Vi Vu nhưng chưa nhập vai.
 - Tên hiển thị tối đa 36 ký tự và luôn chuẩn hóa ở cả frontend lẫn payload nhận về. Chế độ ẩn danh dùng biệt danh ngẫu nhiên lưu cục bộ, không cần đăng nhập.
-- Danh sách người tham gia lấy từ roster Realtime. Nút đếm người mở danh sách tên, chế độ và khoảng cách 3D tới người đó; vị trí roster chỉ dùng để hiển thị trong phiên. Nút Ẩn toàn bộ nhãn đồng thời ẩn nhãn địa điểm, ghim và bảng tên actor online.
+- Danh sách người tham gia lấy từ roster Realtime. Nút đếm người mở danh sách tên, chế độ và khoảng cách 3D tới người đó; vị trí roster chỉ dùng để hiển thị trong phiên.
 - Khi khách rời phiên, một dialog khác gợi ý đăng nhập để nhận hành trình. RPC `claim_tour_session(session_id, claim_key)` chỉ cập nhật bằng `claim_key` ngẫu nhiên do chính phiên giữ trong localStorage; anon không gọi được và không có quyền update bảng.
 - Bảng `tour_sessions` là đường thống kê hoàn thành chuyến. `anon/authenticated` chỉ được insert; không được select/update/delete. Admin đọc qua policy hoặc RPC kiểm tra `is_feedback_admin()`.
 - Bảng lưu chế độ, cờ ẩn danh, thời gian, quãng đường, mốc thời gian, tên hành trình hiện tại, `visitor_id`, `user_id` và khóa nhận phiên; không lưu tọa độ hay đường đi. Trigger chỉ nhận `user_id` từ JWT server, ghi `finished_at` và giới hạn dữ liệu theo khoảng thời gian hợp lệ.
@@ -193,8 +194,10 @@ Quy ước tương tác:
 - `start→overview`, nút Rời đi và `pagehide` đều kết thúc phiên. Số liệu chỉ cộng thời gian khi tab đang tham gia; teleport/chọn điểm cũ không cộng thành quãng đường.
 - Trong lúc vi vu, frontend checkpoint tạm theo từng `session_id` trong localStorage, không chứa tọa độ: chỉ có danh tính phân loại, chế độ, cờ ẩn danh, thời gian, quãng đường, thời điểm bắt đầu và khóa nhận phiên. Khi đóng trang bất thường hoặc rời phiên, lobby gửi checkpoint đã kết thúc lên `tour_sessions` bằng insert bỏ bản ghi trùng; checkpoint của tab khác đang chạy không bị đồng bộ sớm, và lỗi mạng được giữ cho lần thử sau mà không mở quyền đọc bảng insert-only.
 - Góc nhìn thứ nhất dùng điểm điều khiển làm vị trí người dùng; góc nhìn thứ ba camera chỉ đi theo phía sau actor. Model local và remote dùng cùng actor/nhãn, nhân vật không tham gia avoidance của NPC tĩnh.
+- Mỗi lần bắt đầu phiên hoặc chuyển Đi bộ/Bay sẽ chọn actor ngẫu nhiên mới: Đi bộ lấy mẫu trong `personVariants` (trừ vai bán hàng và bảo vệ), Bay lấy mẫu trong `planeVariants`. Presence/Broadcast mang `actorVariant` để tab khác dựng đúng cùng mẫu; payload cũ thiếu trường này vẫn được suy ra ổn định từ ID phiên và chế độ.
 - Pose đi bộ chỉ chạy khi payload `moving` thật sự thay đổi; đứng yên giữ khung nghỉ. Thông báo hệ thống dùng vùng toast riêng ở giữa cạnh trên: người vừa vào thấy lời chào riêng, người khác đang Vi Vu thấy thông báo đã đặt chân, còn khách vãng lai chỉ thấy tổng số người đang Vi Vu; khi rời, người đang tham gia thấy cùng lời tạm biệt.
 - Ghim góp ý và thread địa điểm/vị trí vẫn hoạt động trong Đi bộ/Bay: chọn ghim dừng tạm thời Tự vi vu/điều khiển chuột, chấm tọa độ rồi mở composer; mở chi tiết hoặc bình luận không chuyển phiên đang chạy về Toàn cảnh.
+- Tùy chọn nhãn dùng ba trạng thái độc lập trong Toàn cảnh, Đi bộ và Bay: nhãn địa điểm (gồm nhãn tuyến trong chế độ xem rộng), nhãn ghim góp ý và tên du khách đang online. Pin tạm khi đang chọn tọa độ góp ý không thuộc các lớp nhãn này và vẫn hiện để hoàn thành thao tác.
 
 ## Hoạt cảnh giao thông và tránh va chạm
 

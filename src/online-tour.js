@@ -1,7 +1,8 @@
 import * as T from 'three';
-import { createPerson, posePerson } from './models/people.js';
-import { createToyPlane } from './models/toy-plane.js';
+import { createPerson, personVariants, posePerson, vendorVariants } from './models/people.js';
+import { createToyPlane, planeVariants } from './models/toy-plane.js';
 import {
+  chooseTourModelVariant,
   createTourMetrics,
   createTourOperationQueue,
   formatTourPresenceCount,
@@ -18,6 +19,9 @@ const channelTopic = `vivu-online-${supabaseConfig.profile || 'local'}`;
 const anonymousKey = 'vivu-online-name';
 const pendingSessionPrefix = 'vivu-online-pending-session:';
 const remoteLimit = 24;
+const onlinePersonVariants = personVariants.filter(variant =>
+  variant !== 'security' && !vendorVariants.includes(variant)
+);
 
 function roundedLabel(text) {
   const label = document.createElement('canvas');
@@ -62,16 +66,18 @@ function disposeObject(root) {
   });
 }
 
-function actorFor(mode, name) {
+function actorFor(mode, name, variantSeed, requestedVariant) {
   const root = new T.Group();
+  const variants = mode === 'fly' ? planeVariants : onlinePersonVariants;
+  const actorVariant = chooseTourModelVariant(variantSeed, variants, requestedVariant);
   const actor = mode === 'fly'
-    ? createToyPlane()
-    : createPerson('walker', 'young-man-casual');
+    ? createToyPlane(actorVariant)
+    : createPerson('walker', actorVariant);
   root.add(actor);
   const label = roundedLabel(name);
   label.position.y = mode === 'fly' ? 2 : 2.35;
   root.add(label);
-  root.userData = { actor, label, bornAt: performance.now(), mode };
+  root.userData = { actor, actorVariant, label, bornAt: performance.now(), mode };
   return root;
 }
 
@@ -251,7 +257,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     if (!actors.has(state.sessionId) && actors.size >= remoteLimit) return;
     let root = actors.get(state.sessionId);
     if (!root) {
-      root = actorFor(state.mode, state.name);
+      root = actorFor(state.mode, state.name, `${state.sessionId}:${state.mode}`, state.actorVariant);
       showActorLabel(root, labelsVisible);
       root.position.set(state.x, state.y, state.z);
       root.userData.target = new T.Vector3(state.x, state.y, state.z);
@@ -262,10 +268,18 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
       root.userData.moving = state.moving;
       spawnEffect(root);
       emitRoster(true);
-    } else if (root.userData.mode !== state.mode || root.userData.name !== state.name) {
+    } else if (
+      root.userData.mode !== state.mode
+      || root.userData.name !== state.name
+      || (
+        state.actorVariant
+        && root.userData.actorVariant !== state.actorVariant
+        && (state.mode === 'fly' ? planeVariants : onlinePersonVariants).includes(state.actorVariant)
+      )
+    ) {
       const previous = root.position.clone();
       disposeObject(root);
-      root = actorFor(state.mode, state.name);
+      root = actorFor(state.mode, state.name, `${state.sessionId}:${state.mode}`, state.actorVariant);
       showActorLabel(root, labelsVisible);
       root.position.copy(previous);
       root.userData.target = new T.Vector3(state.x, state.y, state.z);
@@ -534,6 +548,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
               sessionId: session.id,
               name: session.name,
               mode: session.mode,
+              actorVariant: session.actorVariant,
               moving: false,
               x: session.position.x,
               y: session.position.y,
@@ -566,6 +581,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
       sessionId: session.id,
       name: session.name,
       mode: session.mode,
+      actorVariant: session.actorVariant,
       moving: false,
       x: session.position.x,
       y: session.position.y,
@@ -620,7 +636,8 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     activeSeconds = 0;
     lastUpdate = 0;
     metrics.reset(session.position, 0);
-    localActor = actorFor(mode, session.name);
+    localActor = actorFor(mode, session.name, crypto.randomUUID());
+    session.actorVariant = localActor.userData.actorVariant;
     showActorLabel(localActor, labelsVisible);
     localActor.position.copy(position);
     localActor.rotation.y = yaw + Math.PI;
@@ -676,7 +693,8 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     session.position.copy(position);
     session.yaw = yaw;
     if (localActor) disposeObject(localActor);
-    localActor = actorFor(mode, session.name);
+    localActor = actorFor(mode, session.name, crypto.randomUUID());
+    session.actorVariant = localActor.userData.actorVariant;
     showActorLabel(localActor, labelsVisible);
     localActor.position.copy(position);
     localActor.rotation.y = yaw + Math.PI;
@@ -697,7 +715,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     session.name = normalizeTravelerName(name, anonymousName());
     session.anonymous = Boolean(anonymous);
     if (localActor) disposeObject(localActor);
-    localActor = actorFor(session.mode, session.name);
+    localActor = actorFor(session.mode, session.name, `${session.id}:${session.mode}`, session.actorVariant);
     showActorLabel(localActor, labelsVisible);
     localActor.position.copy(session.position);
     localActor.rotation.y = session.yaw + Math.PI;
@@ -754,6 +772,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
           sessionId: session.id,
           name: session.name,
           mode: session.mode,
+          actorVariant: session.actorVariant,
           moving,
           x: position.x,
           y: position.y,

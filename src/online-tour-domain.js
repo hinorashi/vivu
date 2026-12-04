@@ -17,6 +17,9 @@ export function normalizePresencePayload(payload) {
   const position = ['x', 'y', 'z'].every(key => Number.isFinite(Number(payload[key])));
   const yaw = Number(payload.yaw);
   if (!position || !Number.isFinite(yaw)) return null;
+  const actorVariant = typeof payload.actorVariant === 'string'
+    ? payload.actorVariant.replace(/[^a-z0-9-]/gi, '').slice(0, 48)
+    : '';
   return {
     sessionId: normalizeTravelerName(payload.sessionId, crypto.randomUUID()).slice(0, 80),
     name: normalizeTravelerName(payload.name),
@@ -25,8 +28,23 @@ export function normalizePresencePayload(payload) {
     x: Number(payload.x),
     y: Number(payload.y),
     z: Number(payload.z),
-    yaw
+    yaw,
+    ...(actorVariant ? { actorVariant } : {})
   };
+}
+
+export function chooseTourModelVariant(seed, variants, requested) {
+  if (!Array.isArray(variants) || variants.length === 0) {
+    throw new TypeError('Danh sách mẫu actor Vi Vu không được rỗng.');
+  }
+  if (variants.includes(requested)) return requested;
+  const input = String(seed ?? '');
+  let hash = 2166136261;
+  for (let i = 0; i < input.length; i += 1) {
+    hash ^= input.charCodeAt(i);
+    hash = Math.imul(hash, 16777619);
+  }
+  return variants[(hash >>> 0) % variants.length];
 }
 
 export function formatTourDistance(meters) {

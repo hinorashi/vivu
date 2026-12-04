@@ -1,6 +1,7 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
+  chooseTourModelVariant,
   createTourMetrics,
   createLatestOperation,
   createTourOperationQueue,
@@ -44,6 +45,30 @@ test('presence payloads reject incomplete positions and normalize mode', () => {
     }
   );
   assert.equal(normalizePresencePayload({ x: 1, y: 2, z: 3 }), null);
+});
+
+test('tour model selection is stable per session and validates remote variants', () => {
+  const variants = ['classic', 'sunbird', 'biplane'];
+  assert.equal(
+    chooseTourModelVariant('session-123:fly', variants),
+    chooseTourModelVariant('session-123:fly', variants)
+  );
+  assert.ok(variants.includes(chooseTourModelVariant('random-roll-456:walk', variants)));
+  assert.equal(chooseTourModelVariant('session-123:fly', variants, 'sunbird'), 'sunbird');
+  assert.ok(variants.includes(chooseTourModelVariant('session-123:fly', variants, 'tampered')));
+  assert.throws(() => chooseTourModelVariant('session-123:fly', []), /không được rỗng/);
+  assert.equal(
+    normalizePresencePayload({
+      sessionId: 'session-2',
+      mode: 'fly',
+      actorVariant: 'sunbird',
+      x: 0,
+      y: 8,
+      z: 0,
+      yaw: 0
+    }).actorVariant,
+    'sunbird'
+  );
 });
 
 test('tour metrics count movement but ignore position teleports', () => {

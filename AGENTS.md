@@ -12,6 +12,8 @@
 ## Thuật ngữ sản phẩm
 
 - **Vi Vu**: tính năng du lịch 3D; chỉ bắt đầu khi người dùng chọn **Đi bộ** hoặc **Bay** và có phiên di chuyển. **Toàn cảnh** chỉ là quan sát bản đồ, chưa tính là đang Vi Vu.
+- **Đi bộ (`walk`)**: chế độ Vi Vu theo mặt đất; actor và camera di chuyển trên lối đi ở độ cao người.
+- **Bay (`fly`)**: chế độ Vi Vu trên không; actor và camera được đổi độ cao trong phiên.
 - **Phiên Vi Vu**: khoảng từ lúc chọn Đi bộ/Bay đến khi rời; dùng để ghép actor, Presence, thông báo và thống kê hành trình.
 - **Navigation pane** (`navigation-pane`): cụm điều hướng chế độ gồm **Toàn cảnh / Đi bộ / Bay**. Khi cần tên code, ưu tiên `viewButtons` hoặc `navigation pane`, không gọi chung là menu.
 - **Ghim góp ý**: chế độ chọn tọa độ trên cảnh để mở form góp ý; không làm kết thúc phiên Vi Vu.
