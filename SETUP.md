@@ -133,14 +133,16 @@ Migration môi trường phải cấp `USAGE` trên `vivu` và quyền quản l�
 1. Xác nhận `tour_sessions` đã có RLS, `anon/authenticated` chỉ có `INSERT`, và chỉ admin có quyền `SELECT`.
    - Mọi bản ghi mới mang `visitor_id`, `traveler_name` và `claim_key`; bản đăng nhập mang thêm `user_id` lấy từ JWT ở trigger.
    - `claim_tour_session` chỉ grant cho `authenticated`, kiểm tra cặp `session_id + claim_key` và không cho khách update trực tiếp bảng.
+   - `my_tour_metrics` chỉ grant cho `authenticated`, kiểm tra `auth.uid()` và chỉ trả một dòng tổng hợp trọn đời của tài khoản đang gọi; user vẫn không có quyền `SELECT` trực tiếp `tour_sessions`.
    - `admin_tour_users` gom hành trình theo tài khoản hoặc `visitor_id`, chỉ admin gọi được và dùng cho Dashboard; `day_count = null` trả toàn bộ hành trình, Dashboard phân trang 10 người và cho sort từng cột.
 2. Mở trang map ở hai tab/trình duyệt: để tab đầu ở Toàn cảnh, tab sau chọn Đi bộ/Bay. Xác nhận tab Toàn cảnh vẫn nhận thông báo vào/rời ở giữa cạnh trên mà không sinh avatar.
 3. Kiểm tra một tab góc nhìn thứ nhất/thứ ba; tab còn lại vẫn thấy model và bảng tên.
 4. Đăng nhập, mở Hồ sơ Vi Vu, đổi tên/bí danh rồi xác nhận toàn bộ feedback/comment cũ đổi nhãn theo profile hiện tại. Provider OAuth cập nhật không được ghi đè tên đã sửa.
 5. Rời đi rồi xác nhận dashboard admin nhận thêm một phiên, tổng thời gian/quãng đường thay đổi và không có tọa độ/tên trong bảng dữ liệu.
-6. Smoke test hai dialog: khách được gợi ý đăng nhập nhưng vẫn vào bằng tên tự chọn/tên ngẫu nhiên; khi rời được gợi ý nhận hành trình hoặc tiếp tục lưu dưới khách.
-7. Tắt public channels trong môi trường không hỗ trợ thì giao diện phải báo Realtime lỗi; thống kê insert và luồng bản đồ đơn vẫn hoạt động độc lập.
-8. Mở một tài khoản đã đăng nhập, đổi ba tùy chọn nhãn rồi tải lại trang: lựa chọn phải được đọc lại từ `profiles.label_preferences`. Đăng xuất và kiểm tra trình duyệt khách: tùy chọn riêng dùng localStorage và không ghi đè hồ sơ tài khoản.
+6. Trong lúc Vi Vu bằng tài khoản đã đăng nhập, bấm bộ chỉ số phiên và xác nhận popup chỉ hiện tổng số chuyến, thời gian, quãng đường và số lần Đi bộ/Bay của chính tài khoản; nút tương ứng bị khóa với khách chưa đăng nhập.
+7. Smoke test hai dialog: khách được gợi ý đăng nhập nhưng vẫn vào bằng tên tự chọn/tên ngẫu nhiên; khi rời được gợi ý nhận hành trình hoặc tiếp tục lưu dưới khách.
+8. Tắt public channels trong môi trường không hỗ trợ thì giao diện phải báo Realtime lỗi; thống kê insert và luồng bản đồ đơn vẫn hoạt động độc lập.
+9. Mở một tài khoản đã đăng nhập, đổi ba tùy chọn nhãn rồi tải lại trang: lựa chọn phải được đọc lại từ `profiles.label_preferences`. Đăng xuất và kiểm tra trình duyệt khách: tùy chọn riêng dùng localStorage và không ghi đè hồ sơ tài khoản.
 
 ## 3. Google OAuth
 

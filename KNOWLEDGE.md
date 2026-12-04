@@ -8,6 +8,7 @@ Tài liệu này lưu các kiến thức bền vững, đã kiểm chứng của
 - Header và footer chung của `privacy.html`, `terms.html`, `data-deletion.html`, `changelog.html` được chèn qua [scripts/vite-page-shell.mjs](./scripts/vite-page-shell.mjs) bằng hook `transformIndexHtml`.
 - Các HTML tài liệu giữ hai marker `vivu:page-header` và `vivu:page-footer`. Khi thêm một trang vào shell, phải khai báo đường dẫn trong helper, giữ marker, gắn class `document-page` và thêm trang vào Vite build input.
 - Topbar dùng `position: sticky`; [src/legal.css](./src/legal.css) cũng đặt `scroll-padding-top` và chiều cao bù trên mobile để nội dung/anchor không bị topbar che.
+- Trang bản đồ là canvas toàn viewport: [index.html](./index.html) dùng `viewport-fit=cover`, còn [src/style.css](./src/style.css) khóa grid `body` vào `100dvh`, chặn tràn/scroll ngang và bù `env(safe-area-inset-*)` cho header/footer. Không đổi chiều rộng bằng `position: fixed` hay khóa pinch zoom vì sẽ làm hỏng khả năng phóng to và tính lại camera.
 
 ## Nhạc nền bản đồ
 
@@ -196,7 +197,7 @@ Quy ước tương tác:
 - Danh sách người tham gia lấy từ roster Realtime. Nút đếm người mở danh sách tên, chế độ và khoảng cách 3D tới người đó; vị trí roster chỉ dùng để hiển thị trong phiên.
 - Lobby giữ riêng trạng thái vị trí Realtime trong bộ nhớ để sơ đồ góc dưới phải vẽ khách đang Vi Vu cả khi tab đang ở Toàn cảnh; khách vãng lai không sinh avatar 3D hay hiển thị thông báo tên vào/rời. Sơ đồ phóng to tái sử dụng cùng hệ tọa độ của mặt bằng và chuyển click trái thành đích Tự vi vu, không teleport hay ghi đường đi vào thống kê.
 - Khi khách rời phiên, một dialog khác gợi ý đăng nhập để nhận hành trình. RPC `claim_tour_session(session_id, claim_key)` chỉ cập nhật bằng `claim_key` ngẫu nhiên do chính phiên giữ trong localStorage; anon không gọi được và không có quyền update bảng.
-- Bảng `tour_sessions` là đường thống kê hoàn thành chuyến. `anon/authenticated` chỉ được insert; không được select/update/delete. Admin đọc qua policy hoặc RPC kiểm tra `is_feedback_admin()`.
+- Bảng `tour_sessions` là đường thống kê hoàn thành chuyến. `anon/authenticated` chỉ được insert; không được select/update/delete. Admin đọc qua policy hoặc RPC kiểm tra `is_feedback_admin()`. Thành viên đã đăng nhập chỉ gọi `my_tour_metrics()` để nhận một dòng tổng hợp trọn đời của chính `auth.uid()`; bảng gốc vẫn không mở quyền đọc theo dòng.
 - Bảng lưu chế độ, cờ ẩn danh, thời gian, quãng đường, mốc thời gian, tên hành trình hiện tại, `visitor_id`, `user_id` và khóa nhận phiên; không lưu tọa độ hay đường đi. Trigger chỉ nhận `user_id` từ JWT server, ghi `finished_at` và giới hạn dữ liệu theo khoảng thời gian hợp lệ.
 - RPC admin `admin_tour_users(day_count)` gom tổng chuyến, thời gian và quãng đường theo `user_id`; khách chưa đăng nhập được gom theo `visitor_id` ổn định của trình duyệt. Truyền `NULL` để lấy trọn đời hoặc số ngày để giới hạn thời gian. Email/tên profile chỉ trả qua lệnh quản trị có guard `is_feedback_admin()`. `auth.users.email` là `varchar(255)`, nên kết quả RPC công bố `email text` phải ép kiểu tường minh trong truy vấn. Dashboard dùng dữ liệu trọn đời, sort client-side theo từng cột và phân trang 10 người.
 - `start→overview`, nút Rời đi và `pagehide` đều kết thúc phiên. Số liệu chỉ cộng thời gian khi tab đang tham gia; teleport/chọn điểm cũ không cộng thành quãng đường.

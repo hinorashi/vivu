@@ -1029,6 +1029,18 @@ export function createFeedbackMap({
     return Boolean(data);
   }
 
+  async function loadMyTourMetrics() {
+    if (!state.client || !state.session) {
+      throw new Error('Hãy đăng nhập để xem tổng hành trình.');
+    }
+    const { data, error } = await state.client.rpc('my_tour_metrics');
+    if (error) throw error;
+    if (!Array.isArray(data) || !data[0]) {
+      throw new Error('Không nhận được tổng hành trình của tài khoản.');
+    }
+    return data[0];
+  }
+
   async function submitFeedback(event) {
     event.preventDefault();
     if (!state.session || !state.client) {
@@ -1242,6 +1254,7 @@ export function createFeedbackMap({
     identity,
     signIn,
     claimTourSession,
+    loadMyTourMetrics,
     saveAnonymousAlias,
     saveProfile,
     saveLabelPreferences

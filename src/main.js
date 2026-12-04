@@ -16,6 +16,7 @@ import { createPlaceGraph } from './place-graph.js';
 import { groupReferences, referenceItem } from './reference-links.js';
 import { createFeedbackMap } from './feedback-map.js';
 import { toast } from './toast.js';
+import { supabaseErrorMessage } from './supabase-error.js';
 import { setupVisitCounter, trackVisitCounter } from './visitor-counter.js';
 import { visitCounterAutoCloseDelay } from './visitor-domain.js';
 import {
@@ -40,6 +41,7 @@ import {
 import {
   createLatestOperation,
   distanceBetweenPositions,
+  formatTourAccountMetrics,
   formatTourDistance,
   formatTourDuration,
   nearestTourParticipants,
@@ -296,6 +298,10 @@ async function start() {
   const speedButton = $('#move-speed'), reticle = $('#reticle');
   const perspectiveButton = $('#camera-perspective');
   const tourStatus = $('#tour-session-status');
+  const tourMetrics = $('#tour-metrics');
+  const tourMetricsSummary = $('#tour-session-metrics');
+  const tourMetricsLabel = tourMetricsSummary.querySelector('span');
+  const tourAccountMetrics = $('#tour-account-metrics p');
   const tourRoster = $('#tour-roster');
   const tourRosterSummary = $('#tour-online-count');
   const tourRosterList = $('#tour-roster-list');
@@ -303,6 +309,7 @@ async function start() {
   const tourFinishDialog = $('#tour-finish-dialog');
   const tourGuestNameInput = $('#tour-guest-name');
   let labelControlsReady = false;
+  let tourMetricsLoading = false;
   const tourRosterLimit = onlineRosterLimit(import.meta.env.VITE_ONLINE_ROSTER_LIMIT);
   const hints = {
     overview: touch ? 'Vuốt để xoay · Chụm để thu phóng' : 'WASD / ↑↓←→ di chuyển · Kéo xoay · Cuộn thu phóng · Q/E đổi điểm · R ngẫu nhiên',
@@ -715,6 +722,8 @@ async function start() {
   }
   function updateTourIdentity(identity) {
     tourIdentity = identity;
+    syncTourMetricsButton();
+    if (!identity.signedIn) tourMetrics.open = false;
     if (labelControlsReady) {
       applyLabelPreferences(
         identity.signedIn
@@ -807,7 +816,7 @@ async function start() {
         reducedMotion,
         onFrame: () => { dirty = true; },
         onMetrics: snapshot => {
-          $('#tour-session-metrics').textContent =
+          tourMetricsLabel.textContent =
             `${formatTourDuration(snapshot.seconds)} · ${formatTourDistance(snapshot.distanceMeters)}`;
         },
         onRoster: updateTourRoster
@@ -992,7 +1001,10 @@ async function start() {
     syncSpeedButton();
     syncPerspectiveButton();
     tourStatus.hidden = !onlineTour?.active || mode === 'overview';
-    if (mode === 'overview') tourRoster.open = false;
+    if (mode === 'overview') {
+      tourRoster.open = false;
+      tourMetrics.open = false;
+    }
     updateHint();
     syncOverlayLabels();
   }
@@ -1027,6 +1039,41 @@ async function start() {
     onError(error) {
       void recoverTour(error);
     }
+  });
+  function syncTourMetricsButton() {
+    tourMetricsSummary.setAttribute('aria-disabled', String(!tourIdentity.signedIn));
+    tourMetricsSummary.setAttribute('aria-busy', String(tourMetricsLoading));
+    tourMetricsSummary.tabIndex = tourIdentity.signedIn ? 0 : -1;
+    const label = tourIdentity.signedIn
+      ? 'Xem tổng hành trình Vi Vu từ trước đến nay'
+      : 'Đăng nhập để xem tổng hành trình Vi Vu';
+    tourMetricsSummary.setAttribute('aria-label', label);
+    tourMetricsSummary.title = label;
+  }
+  tourMetrics.addEventListener('toggle', async () => {
+    if (!tourMetrics.open) return;
+    if (!tourIdentity.signedIn || tourMetricsLoading) {
+      tourMetrics.open = false;
+      return;
+    }
+    tourRoster.open = false;
+    tourMetricsLoading = true;
+    tourAccountMetrics.textContent = 'Đang tải…';
+    syncTourMetricsButton();
+    try {
+      const metrics = await feedback.loadMyTourMetrics();
+      tourAccountMetrics.textContent = formatTourAccountMetrics(metrics);
+    } catch (error) {
+      console.error('Không tải được tổng hành trình Vi Vu.', error);
+      tourMetrics.open = false;
+      toast.error(`Không tải được tổng hành trình: ${supabaseErrorMessage(error)}`);
+    } finally {
+      tourMetricsLoading = false;
+      syncTourMetricsButton();
+    }
+  });
+  tourRoster.addEventListener('toggle', () => {
+    if (tourRoster.open) tourMetrics.open = false;
   });
   function saveTourAuthReturn(value) {
     sessionStorage.setItem(tourAuthReturnKey, JSON.stringify(value));

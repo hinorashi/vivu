@@ -6,6 +6,7 @@ import {
   createLatestOperation,
   createTourOperationQueue,
   distanceBetweenPositions,
+  formatTourAccountMetrics,
   formatTourDistance,
   formatTourDuration,
   formatTourPresenceCount,
@@ -95,6 +96,30 @@ test('tour metrics format compact Vietnamese values', () => {
   assert.equal(formatTourPresenceCount(0), '');
   assert.equal(formatTourPresenceCount(1), 'Hiện có 1 người đang vi vu.');
   assert.equal(formatTourPresenceCount(12), 'Hiện có 12 người đang vi vu.');
+});
+
+test('tour account metrics format all completed sessions', () => {
+  assert.equal(
+    formatTourAccountMetrics({
+      total_sessions: '7',
+      total_duration_seconds: '3725',
+      total_distance_meters: '1250',
+      walking_sessions: '4',
+      flying_sessions: '3'
+    }),
+    '7 chuyến · 1 giờ 2 phút 5 giây · 1,25 km · Đi bộ 4 · Bay 3.'
+  );
+  assert.match(
+    formatTourAccountMetrics({
+      total_sessions: 0,
+      total_duration_seconds: 0,
+      total_distance_meters: 0,
+      walking_sessions: 0,
+      flying_sessions: 0
+    }),
+    /chưa có chuyến/
+  );
+  assert.throws(() => formatTourAccountMetrics({ total_sessions: -1 }), /không hợp lệ/);
 });
 
 test('traveler distances use the full 3D position', () => {

@@ -57,11 +57,34 @@ export function formatTourDistance(meters) {
 
 export function formatTourDuration(seconds) {
   const value = Math.max(0, Math.floor(Number(seconds) || 0));
-  const minutes = Math.floor(value / 60);
+  const hours = Math.floor(value / 3600);
+  const minutes = Math.floor((value % 3600) / 60);
   const remaining = value % 60;
-  return minutes > 0
-    ? `${minutes} phút ${remaining} giây`
-    : `${remaining} giây`;
+  if (hours > 0) return `${hours} giờ ${minutes} phút ${remaining} giây`;
+  if (minutes > 0) return `${minutes} phút ${remaining} giây`;
+  return `${remaining} giây`;
+}
+
+export function formatTourAccountMetrics(metrics) {
+  const values = {
+    totalSessions: Number(metrics?.total_sessions),
+    totalDurationSeconds: Number(metrics?.total_duration_seconds),
+    totalDistanceMeters: Number(metrics?.total_distance_meters),
+    walkingSessions: Number(metrics?.walking_sessions),
+    flyingSessions: Number(metrics?.flying_sessions)
+  };
+  if (!Object.values(values).every(value => Number.isFinite(value) && value >= 0)) {
+    throw new TypeError('Tổng hành trình tài khoản không hợp lệ.');
+  }
+  if (values.totalSessions === 0) {
+    return 'Tài khoản này chưa có chuyến Vi Vu nào đã hoàn thành.';
+  }
+  return [
+    `${Math.floor(values.totalSessions).toLocaleString('vi-VN')} chuyến`,
+    formatTourDuration(values.totalDurationSeconds),
+    formatTourDistance(values.totalDistanceMeters),
+    `Đi bộ ${Math.floor(values.walkingSessions).toLocaleString('vi-VN')} · Bay ${Math.floor(values.flyingSessions).toLocaleString('vi-VN')}.`
+  ].join(' · ');
 }
 
 export function formatTourPresenceCount(value) {

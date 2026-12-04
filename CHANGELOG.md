@@ -6,6 +6,10 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 
 ## [Unreleased]
 
+### Added
+
+- Thành viên đã đăng nhập có thể bấm vào chỉ số thời gian/quãng đường đang Vi Vu để mở ngay popup phía trên nút, xem tổng hành trình trọn đời của chính tài khoản.
+
 ### Changed
 
 - Dashboard quản trị chuyển thống kê hành trình theo người sang trọn đời, đồng thời bổ sung sort từng cột và phân trang 10 người.
@@ -13,6 +17,7 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 
 ### Fixed
 
+- Giao diện bản đồ điện thoại không còn tràn ngang: top bar và thanh trạng thái tự co theo màn hình, ổn định theo safe area và không hiện thanh cuộn ngoài ý muốn.
 - Dashboard quản trị tải lại được danh sách khách Vi Vu thay vì lỗi không khớp kiểu dữ liệu email của RPC.
 - Nhạc nền không còn bị lỗi trên GitHub Pages khi trình duyệt tải từng đoạn MP3.
 
