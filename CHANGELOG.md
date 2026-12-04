@@ -8,6 +8,7 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 
 ### Added
 
+- La bàn trên bản đồ trở thành nút có giải thích: kim quay đúng hướng bắc, label cố định hiển thị độ lệch so với phương bắc; bấm để quay camera về bắc mà vẫn giữ vị trí/độ cao.
 - Thêm phím tắt `M` để bật/tắt sơ đồ vị trí, `F` để mở góp ý và `C` để mở trò chuyện chung; toàn bộ phím tắt bản đồ được quản lý tập trung.
 - Thêm chat global cho tài khoản đã đăng nhập: nút/khung bên phải thích ứng mobile và PC, Enter gửi tin, Shift + Enter xuống dòng, badge chưa đọc và lịch sử lưu DB kèm sự kiện vào/rời. Mặc định đọc tối đa 30 phút trước lúc tham gia, cấu hình qua `CHAT_HISTORY_MINUTES` và lệnh `db:push:*`; quyền đọc được kiểm soát ở DB, có thông báo khi vào kênh.
 - Thành viên đã đăng nhập có thể bấm vào chỉ số thời gian/quãng đường đang Vi Vu để mở ngay popup phía trên nút, xem tổng hành trình trọn đời của chính tài khoản.
@@ -15,6 +16,7 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 ### Changed
 
 - Nâng cấp sơ đồ vị trí: phóng to/thu nhỏ và kéo trên PC/mobile, marker khác ngoài khung hiện sát mép kèm hướng; người đang Vi Vu dùng icon riêng biệt, la bàn và nút đóng được đồng bộ theo icon/theme của ứng dụng.
+- Nút Đăng xuất chuyển vào Hồ sơ Vi Vu; trên điện thoại có thể bấm trực tiếp mà không cần trạng thái hover, đồng thời xác nhận trước khi đăng xuất.
 - Dashboard quản trị chuyển thống kê hành trình theo người sang trọn đời, đồng thời bổ sung sort từng cột và phân trang 10 người.
 - Luồng deploy GitHub Pages chỉ dry-run và áp migration Supabase production khi `supabase/migrations/` có thay đổi; lỗi migration sẽ chặn deploy, còn deploy không liên quan schema vẫn tiếp tục bình thường.
 

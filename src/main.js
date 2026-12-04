@@ -8,7 +8,7 @@ import { fountainSite } from './village-layout.js';
 import { createLandscapeSkeleton } from './landscape-skeleton.js';
 import { createSceneGrowth } from './scene-growth.js';
 import { readArrival } from './arrival.js';
-import { advanceToTarget, movementSpeed, overviewAutoRotateDelay, panOverview, targetMarkerKind } from './navigation.js';
+import { advanceToTarget, movementSpeed, northUpOffset, overviewAutoRotateDelay, panOverview, targetMarkerKind } from './navigation.js';
 import { wind } from './models/scenery.js';
 import { openTour } from './tour-link.js';
 import graphData from '../assets/place-graph.json';
@@ -891,6 +891,23 @@ async function start() {
     document.body.classList.toggle('pointer-locked', locked);
     document.body.classList.toggle('auto-vi-vu', autoTarget !== null);
   }
+  function alignViewNorth() {
+    stopOverviewAutoRotate();
+    noteOverviewInteraction();
+    stopAutoMove();
+    exitMouseLook();
+    keys.clear();
+    if (mode === 'overview') {
+      const northOffset = northUpOffset(camera.position.clone().sub(orbit.target));
+      camera.position.copy(orbit.target).add(northOffset);
+      orbit.update();
+    } else {
+      camera.rotation.y = 0;
+      syncTravelerCamera();
+    }
+    dirty = true;
+  }
+  $('#compass').onclick = alignViewNorth;
   function stopAutoMove() {
     autoTarget = null;
     floatingMarker.visible = false;
@@ -1697,8 +1714,13 @@ async function start() {
     const p = orbit.enabled ? orbit.target : traveler;
     camera.getWorldDirection(dir);
     const heading = Math.atan2(dir.x, -dir.z);
-    $('.compass').style.transform = `rotate(${-heading}rad)`;
-    $('#needle').style.transform = `rotate(${heading}rad)`;
+    const headingDegrees = Math.round(heading * 180 / Math.PI);
+    $('#needle').style.transform = `rotate(${-heading}rad)`;
+    $('#compass-angle').textContent = `${headingDegrees > 0 ? '+' : ''}${headingDegrees}°`;
+    $('#compass').setAttribute(
+      'aria-label',
+      `La bàn: hướng nhìn lệch ${headingDegrees} độ so với bắc. Bấm để quay về hướng bắc.`
+    );
     const [lon, lat] = unproject([p.x, p.z]);
     const coordinateQuery = `${lat.toFixed(7)}, ${lon.toFixed(7)}`;
     const altitude = mode === 'walk' ? traveler.y + 1.65 : traveler.y;

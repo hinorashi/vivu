@@ -10,7 +10,7 @@ import { vehicleSizes } from '../src/models/vehicles.js';
 import { Box3, BoxGeometry, Group, Mesh, MeshLambertMaterial, Scene, Matrix4, PerspectiveCamera, Vector3 } from 'three';
 import { readPlaces } from '../src/places.js';
 import { drawHeritage } from '../src/heritage.js';
-import { advanceToTarget, movementSpeed, overviewAutoRotateDelay, panOverview, targetMarkerKind } from '../src/navigation.js';
+import { advanceToTarget, movementSpeed, northUpOffset, overviewAutoRotateDelay, panOverview, targetMarkerKind } from '../src/navigation.js';
 import { centerSite, langSenParkingSite, onAxis, westParkingSite } from '../src/village-layout.js';
 
 const map = readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json', import.meta.url))));
@@ -22,6 +22,12 @@ test('overview auto-rotate reads a configurable idle delay and defaults to ten s
   assert.equal(overviewAutoRotateDelay('2.5'), 2500);
   assert.throws(() => overviewAutoRotateDelay('0'), /VITE_OVERVIEW_AUTO_ROTATE_IDLE_SECONDS/);
   assert.throws(() => overviewAutoRotateDelay('sau'), /VITE_OVERVIEW_AUTO_ROTATE_IDLE_SECONDS/);
+});
+
+test('north-up offset preserves overview distance and elevation while looking north', () => {
+  const north = northUpOffset({ x: 30, z: 40, y: 70 });
+  assert.deepEqual(north, { x: 0, y: 70, z: 50 });
+  assert.equal(Math.hypot(north.x, north.z), Math.hypot(30, 40));
 });
 
 test('overview panning follows the view, preserves the camera offset and normalizes diagonals', () => {

@@ -142,7 +142,7 @@ Quy ước tương tác:
 - Card resolved có nền xanh nhạt, tick trong vòng tròn ở phía phải. Label scope `tọa độ/địa điểm` dùng tông tím xám riêng có border, không tái dùng màu trạng thái.
 - Form hiển thị thứ tự: tiêu đề → scope/type/status → nội dung → author + ngày; có số bình luận.
 - Detail thread không lặp tiêu đề trong section highlight. Tiêu đề nằm ở header, phần còn lại là metadata, nội dung và bình luận.
-- Sau OAuth, `sessionStorage` lưu view/draft để mở lại đúng form; logout ở topbar, không render section đăng xuất lặp trong form.
+- Sau OAuth, `sessionStorage` lưu view/draft để mở lại đúng form; đăng xuất nằm trong dialog Hồ sơ Vi Vu, không phụ thuộc hover ở topbar và không lặp trong form góp ý.
 
 ### Admin moderation
 
@@ -191,6 +191,7 @@ Quy ước tương tác:
 - Sơ đồ nhỏ và dialog phóng to dùng chung phép chiếu, màu và marker trong [src/minimap.js](./src/minimap.js). Marker “Bạn/điểm xem” là mũi hướng; người khác dùng tròn đỏ khi Đi bộ và hình thoi xanh khi Bay, vì vậy không vẽ hai lớp marker trùng nhau tại vị trí của chính mình.
 - Với người ngoài viewport đang quan sát, marker được kẹp vào cạnh trong của sơ đồ và kèm mũi chỉ hướng thay vì biến mất. Dialog hỗ trợ wheel, nút +/−, kéo một ngón/chuột và pinch hai ngón; mức 100% giữ view fit toàn khu trước khi chuyển sang crop khi zoom.
 - Màu marker sơ đồ (`--minimap-self/walk/fly/edge`) và icon điều khiển được quản lý cùng token/theme giao diện chung; không hardcode màu riêng trong CSS widget.
+- La bàn có khung và label góc cố định; label hiển thị `0°` hoặc góc dương/âm so với phương bắc, còn chỉ kim quay theo góc ngược hướng camera. Bấm la bàn sẽ xoay về bắc nhưng giữ nguyên tâm, độ cao và khoảng cách hiện tại.
 
 ## Trò chuyện chung
 

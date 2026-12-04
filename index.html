@@ -34,7 +34,7 @@
       <symbol id="eye-icon" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></symbol>
       <symbol id="eye-off-icon" viewBox="0 0 24 24"><path d="m3 3 18 18M10.6 6.2A10.5 10.5 0 0 1 12 6c6 0 9.5 6 9.5 6a15 15 0 0 1-2.3 2.9M6.2 7.7A16.8 16.8 0 0 0 2.5 12s3.5 6 9.5 6a9.8 9.8 0 0 0 4.1-.9M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
       <symbol id="close-icon" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
-      <symbol id="compass-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 5.5-2 7-5 6 2-7 5-6Z"/><circle cx="12" cy="12" r="1"/></symbol>
+      <symbol id="compass-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m12 4 5 15-5-3-5 3 5-15Z"/><circle cx="12" cy="12" r="1"/></symbol>
       <symbol id="zoom-in-icon" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M10.5 7.5v6m-3-3h6"/></symbol>
       <symbol id="zoom-out-icon" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M7.5 10.5h6"/></symbol>
       <symbol id="recenter-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></symbol>
@@ -55,9 +55,6 @@
       <div id="header-session" class="header-session" aria-label="Tài khoản đã đăng nhập" hidden>
         <button id="header-profile" class="header-profile" type="button" aria-label="Mở hồ sơ Vi Vu">
           <span id="header-greeting" class="header-greeting"></span>
-        </button>
-        <button id="header-logout" class="ui-button ui-button--ghost ui-button--small header-logout" type="button">
-          <svg aria-hidden="true"><use href="#logout-icon"/></svg><span>Đăng xuất</span>
         </button>
       </div>
       <button id="info" class="ui-button ui-button--ghost info" type="button" aria-label="Lời tựa">
@@ -145,7 +142,7 @@
           </div>
         </div>
       </section>
-      <div class="compass" aria-label="La bàn"><b>B</b><svg id="needle" aria-hidden="true"><use href="#compass-icon"/></svg></div>
+      <button id="compass" class="compass" type="button" aria-label="La bàn: bấm để quay về hướng bắc" title="Bấm để quay góc nhìn về hướng bắc."><span id="compass-angle" class="compass-heading">0°</span><svg id="needle" aria-hidden="true"><use href="#compass-icon"/></svg></button>
       <div id="markers" aria-label="Điểm tham quan"></div>
       <div id="feedback-markers" aria-label="Góp ý công khai trên bản đồ" hidden></div>
       <div id="feedback-cursor-pin" class="feedback-cursor-pin" aria-hidden="true" hidden><span></span></div>
@@ -312,6 +309,9 @@
         <label class="profile-online-anonymous"><input id="profile-online-anonymous" type="checkbox"><span>Mặc định vi vu ẩn danh</span></label>
         <p id="profile-dialog-status" class="profile-dialog-status" role="status"></p>
         <div class="profile-dialog-actions">
+          <button id="profile-dialog-logout" class="ui-button ui-button--secondary profile-dialog-logout" type="button">
+            <svg aria-hidden="true"><use href="#logout-icon"/></svg><span>Đăng xuất</span>
+          </button>
           <button id="profile-dialog-cancel" class="ui-button ui-button--secondary" type="button">Đóng</button>
           <button class="ui-button ui-button--primary" type="submit">Lưu hồ sơ</button>
         </div>

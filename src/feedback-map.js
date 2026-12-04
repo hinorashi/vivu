@@ -1195,7 +1195,6 @@ export function createFeedbackMap({
     const place = event.currentTarget.feedbackPlace;
     if (place) openPlace(place);
   });
-  $('#header-logout').addEventListener('click', () => state.client?.auth.signOut());
   $('#header-login').addEventListener('click', () => signIn(authProviders[0]));
   $('#header-profile')?.addEventListener('click', () => {
     if (!state.session) return;
@@ -1206,6 +1205,22 @@ export function createFeedbackMap({
     $('#profile-dialog').showModal();
   });
   $('#profile-dialog-cancel')?.addEventListener('click', () => $('#profile-dialog').close());
+  $('#profile-dialog-logout')?.addEventListener('click', async () => {
+    if (!state.client || !state.session) return;
+    $('#profile-dialog').close();
+    const confirmed = await toast.confirm('Ở lại vi vu thêm đã?', {
+      confirmLabel: 'Mai quay lại',
+      cancelLabel: 'Vi vu tiếp',
+      tone: 'warning'
+    });
+    if (!confirmed) return;
+    const { error } = await state.client.auth.signOut();
+    if (error) {
+      toast.error(`Không đăng xuất được: ${error.message}`);
+      return;
+    }
+    toast.success('Đã đăng xuất. Hẹn gặp lại bạn!');
+  });
   $('#profile-dialog-form')?.addEventListener('submit', async event => {
     event.preventDefault();
     const submit = event.currentTarget.querySelector('button[type="submit"]');

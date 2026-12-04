@@ -1,5 +1,12 @@
 import { MathUtils } from 'three';
 
+export function northUpOffset(offset) {
+  if (![offset?.x, offset?.y, offset?.z].every(Number.isFinite)) {
+    throw new TypeError('Độ lệch camera phải hợp lệ.');
+  }
+  return { x: 0, y: offset.y, z: Math.hypot(offset.x, offset.z) };
+}
+
 export function overviewAutoRotateDelay(rawSeconds) {
   if (rawSeconds === undefined || rawSeconds === null || String(rawSeconds).trim() === '') return 10000;
   const seconds = Number(rawSeconds);
