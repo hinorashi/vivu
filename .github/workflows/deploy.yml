@@ -16,6 +16,44 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  detect-migrations:
+    runs-on: ubuntu-latest
+    outputs:
+      changed: ${{ steps.paths.outputs.changed }}
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
+      - name: Phát hiện thay đổi migration
+        id: paths
+        env:
+          BEFORE_SHA: ${{ github.event.before }}
+          HEAD_SHA: ${{ github.sha }}
+        shell: bash
+        run: |
+          set -euo pipefail
+
+          base_sha=''
+          if [[ "$GITHUB_EVENT_NAME" == 'push' ]]; then
+            if [[ -n "$BEFORE_SHA" && ! "$BEFORE_SHA" =~ ^0+$ ]]; then
+              base_sha="$BEFORE_SHA"
+            fi
+          elif git rev-parse "${HEAD_SHA}^" >/dev/null 2>&1; then
+            base_sha="$(git rev-parse "${HEAD_SHA}^")"
+          fi
+
+          if [[ -n "$base_sha" ]]; then
+            migration_changes="$(git diff --name-only "$base_sha" "$HEAD_SHA" -- supabase/migrations)"
+          else
+            migration_changes="$(git ls-tree -r --name-only "$HEAD_SHA" -- supabase/migrations)"
+          fi
+
+          if [[ -n "$migration_changes" ]]; then
+            echo 'changed=true' >> "$GITHUB_OUTPUT"
+          else
+            echo 'changed=false' >> "$GITHUB_OUTPUT"
+          fi
+
   build:
     runs-on: ubuntu-latest
     steps:
@@ -42,9 +80,8 @@ jobs:
           path: dist
 
   migrate:
-    # if: false
-    if: github.ref == 'refs/heads/main'
-    needs: build
+    if: github.ref == 'refs/heads/main' && needs.detect-migrations.outputs.changed == 'true'
+    needs: [detect-migrations, build]
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
@@ -75,9 +112,13 @@ jobs:
         run: npm run db:push:prod -- --yes
 
   deploy:
-    if: github.ref == 'refs/heads/main'
-    needs: [build, migrate]
-    # needs: [build]
+    if: |
+      always() &&
+      github.ref == 'refs/heads/main' &&
+      needs.detect-migrations.result == 'success' &&
+      needs.build.result == 'success' &&
+      (needs.migrate.result == 'success' || needs.migrate.result == 'skipped')
+    needs: [detect-migrations, build, migrate]
     runs-on: ubuntu-latest
     permissions:
       pages: write
