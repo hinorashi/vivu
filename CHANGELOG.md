@@ -6,6 +6,10 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 
 ## [Unreleased]
 
+### Changed
+
+- Dashboard quản trị chuyển thống kê hành trình theo người sang trọn đời, đồng thời bổ sung sort từng cột và phân trang 10 người.
+
 ### Fixed
 
 - Dashboard quản trị tải lại được danh sách khách Vi Vu thay vì lỗi không khớp kiểu dữ liệu email của RPC.

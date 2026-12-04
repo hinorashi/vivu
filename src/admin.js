@@ -5,6 +5,7 @@ import {
   groupCommentsByFeedback,
   paginateItems,
   sortModerationItems,
+  sortTourUsers,
   toggleVisibleStatus,
   visibleStatuses
 } from './admin-domain.js';
@@ -52,6 +53,10 @@ const state = {
   sortDirection: 'desc',
   page: 1,
   pageSize: 10,
+  tourUserSort: 'distance',
+  tourUserSortDirection: 'desc',
+  tourUserPage: 1,
+  tourUserPageSize: 10,
   view: validViews.has(requestedView) ? requestedView : 'feedback'
 };
 
@@ -242,7 +247,7 @@ async function load() {
     state.client.rpc('admin_visit_series', { day_count: 30 }),
     state.client.rpc('admin_tour_stats'),
     state.client.rpc('admin_tour_series', { day_count: 30 }),
-    state.client.rpc('admin_tour_users', { day_count: 30 })
+    state.client.rpc('admin_tour_users', { day_count: null })
   ]);
   if (feedback.error || comments.error) {
     const error = feedback.error || comments.error;
@@ -651,6 +656,7 @@ function renderDashboard() {
         </a>
       `).join('') || '<p class="empty">Chưa có phản hồi gắn địa điểm.</p>'}
     </section>`;
+  bindTourUserControls();
 }
 
 function renderTourDashboard() {
@@ -676,7 +682,18 @@ function renderTourDashboard() {
     </div>`;
   }).join('');
   const duration = Math.round(state.tourStats.averageDurationSeconds);
-  const travelers = state.tourUsers.map(item => {
+  const sortedTourUsers = sortTourUsers(
+    state.tourUsers,
+    state.tourUserSort,
+    state.tourUserSortDirection
+  );
+  const pagedTourUsers = paginateItems(
+    sortedTourUsers,
+    state.tourUserPage,
+    state.tourUserPageSize
+  );
+  state.tourUserPage = pagedTourUsers.page;
+  const travelers = pagedTourUsers.items.map(item => {
     const totalDuration = Math.round(item.totalDurationSeconds);
     const name = escapeHtml(item.displayName);
     const identity = item.authenticated
@@ -709,17 +726,72 @@ function renderTourDashboard() {
     </div>
     <div class="tour-user-list">
       <div class="visit-chart-title">
-        <h3>Hành trình theo người trong 30 ngày</h3>
-        <span>${formatVisitCount(state.tourUsers.length)} người</span>
+        <h3>Hành trình theo người · trọn đời</h3>
+        <span>${formatVisitCount(state.tourUsers.length)} người · Trang ${pagedTourUsers.page}/${pagedTourUsers.pageCount}</span>
       </div>
       <div class="tour-user-table-wrap">
         <table class="tour-user-table">
-          <thead><tr><th>Người vi vu</th><th>Chuyến</th><th>Thời gian</th><th>Quãng đường</th><th>Loại tài khoản</th></tr></thead>
+          <thead><tr>
+            ${[
+              ['name', 'Người vi vu'],
+              ['sessions', 'Chuyến'],
+              ['duration', 'Thời gian'],
+              ['distance', 'Quãng đường'],
+              ['account', 'Loại tài khoản']
+            ].map(([key, label]) => `
+              <th scope="col">
+                <button type="button" class="ui-button ui-button--ghost ui-button--small tour-user-sort"
+                  data-tour-user-sort="${key}" aria-pressed="${state.tourUserSort === key}">
+                  <span>${label}</span>
+                  ${state.tourUserSort === key
+                    ? adminIcon(state.tourUserSortDirection === 'desc' ? 'arrowDown' : 'arrowUp', 'sort-direction')
+                    : ''}
+                </button>
+              </th>`).join('')}
+          </tr></thead>
           <tbody>${travelers || `<tr><td colspan="5">${escapeHtml(state.tourUserError || 'Chưa có hành trình đã hoàn thành.')}</td></tr>`}</tbody>
         </table>
       </div>
+      ${tourUserPaginationMarkup(pagedTourUsers)}
     </div>
   </section>`;
+}
+
+function tourUserPaginationMarkup({ page, pageCount }) {
+  if (pageCount <= 1) return '';
+  return `
+    <nav class="review-pagination tour-user-pagination" aria-label="Phân trang hành trình theo người">
+      <button type="button" class="ui-button ui-button--secondary ui-button--small"
+        data-tour-user-page="${page - 1}" ${page === 1 ? 'disabled' : ''}>
+        ${adminIcon('arrowLeft')}Trước
+      </button>
+      <span>Trang ${page} / ${pageCount}</span>
+      <button type="button" class="ui-button ui-button--secondary ui-button--small"
+        data-tour-user-page="${page + 1}" ${page === pageCount ? 'disabled' : ''}>
+        Sau${adminIcon('arrowRight')}
+      </button>
+    </nav>`;
+}
+
+function bindTourUserControls() {
+  document.querySelectorAll('[data-tour-user-sort]').forEach(button => {
+    button.onclick = () => {
+      const key = button.dataset.tourUserSort;
+      state.tourUserSortDirection = state.tourUserSort === key
+        ? state.tourUserSortDirection === 'desc' ? 'asc' : 'desc'
+        : key === 'name' ? 'asc' : 'desc';
+      state.tourUserSort = key;
+      state.tourUserPage = 1;
+      renderDashboard();
+    };
+  });
+  document.querySelectorAll('[data-tour-user-page]').forEach(button => {
+    button.onclick = () => {
+      state.tourUserPage = Number(button.dataset.tourUserPage);
+      renderDashboard();
+      $('.tour-user-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+  });
 }
 
 function renderVisitDashboard() {
@@ -750,7 +822,7 @@ function renderVisitDashboard() {
       <div class="metric-grid visit-metric-grid">
         <article><small>Truy cập hôm nay</small><strong>${formatVisitCount(state.visitStats.todayVisits)}</strong></article>
         <article><small>Tổng lượt truy cập</small><strong>${formatVisitCount(state.visitStats.totalVisits)}</strong></article>
-        <article><small>Người dùng</small><strong>${formatVisitCount(state.visitStats.uniqueVisitors)}</strong></article>
+        <article><small>Lượng người dùng</small><strong>${formatVisitCount(state.visitStats.uniqueVisitors)}</strong></article>
       </div>
       <div class="visit-chart">
         <div class="visit-chart-title"><h3>Lượt truy cập 30 ngày qua</h3><span>Việt Nam · UTC+7</span></div>

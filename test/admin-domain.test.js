@@ -8,6 +8,7 @@ import {
   moderationPriority,
   paginateItems,
   sortModerationItems,
+  sortTourUsers,
   toggleResolvedStatus,
   toggleVisibleStatus
 } from '../src/admin-domain.js';
@@ -93,5 +94,42 @@ test('admin author label reveals identity behind an anonymous alias', () => {
       author: { display_name: 'Reader', anonymous_name: 'Người qua đường' }
     }, emailById),
     'Ẩn danh · Người qua đường (reader@example.com)'
+  );
+});
+
+test('tour users sort numeric totals and names in either direction', () => {
+  const users = [
+    {
+      displayName: 'Bình',
+      totalSessions: 2n,
+      totalDurationSeconds: 120,
+      totalDistanceMeters: 800,
+      authenticated: true,
+      lastSeenAt: '2026-12-03'
+    },
+    {
+      displayName: 'An',
+      totalSessions: 3n,
+      totalDurationSeconds: 60,
+      totalDistanceMeters: 500,
+      authenticated: false,
+      lastSeenAt: '2026-12-04'
+    }
+  ];
+  assert.deepEqual(
+    sortTourUsers(users, 'sessions', 'desc').map(item => item.displayName),
+    ['An', 'Bình']
+  );
+  assert.deepEqual(
+    sortTourUsers(users, 'duration', 'asc').map(item => item.displayName),
+    ['An', 'Bình']
+  );
+  assert.deepEqual(
+    sortTourUsers(users, 'name', 'asc').map(item => item.displayName),
+    ['An', 'Bình']
+  );
+  assert.deepEqual(
+    sortTourUsers(users, 'account', 'desc').map(item => item.displayName),
+    ['Bình', 'An']
   );
 });

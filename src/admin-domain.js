@@ -79,6 +79,32 @@ export function paginateItems(items, page, pageSize = 10) {
   };
 }
 
+export function sortTourUsers(items, key, direction = 'desc') {
+  const factor = direction === 'asc' ? 1 : -1;
+  const collator = new Intl.Collator('vi', { sensitivity: 'base' });
+  const value = item => {
+    if (key === 'name') return item.displayName;
+    if (key === 'sessions') return item.totalSessions;
+    if (key === 'duration') return item.totalDurationSeconds;
+    if (key === 'distance') return item.totalDistanceMeters;
+    return item.authenticated ? 1 : 0;
+  };
+  return [...items].sort((a, b) => {
+    const aValue = value(a);
+    const bValue = value(b);
+    const delta = typeof aValue === 'string'
+      ? collator.compare(aValue, bValue)
+      : aValue === bValue
+        ? 0
+        : aValue < bValue
+          ? -1
+          : 1;
+    return delta * factor
+      || collator.compare(a.displayName, b.displayName)
+      || b.lastSeenAt.localeCompare(a.lastSeenAt);
+  });
+}
+
 export function adminAuthorName(item, emailById = new Map()) {
   const displayName = item.author?.display_name || 'Người dùng Vi Vu';
   const email = emailById.get(item.author_id);
