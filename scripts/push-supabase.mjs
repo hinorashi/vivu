@@ -2,6 +2,7 @@ import { spawnSync } from 'node:child_process';
 import { resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { loadEnv } from 'vite';
+import { chatHistoryMinutes } from '../src/global-chat-domain.js';
 
 const cliPath = fileURLToPath(
   new URL('../node_modules/supabase/dist/supabase.js', import.meta.url)
@@ -47,6 +48,7 @@ export function runMain(args = process.argv.slice(2)) {
   }
 
   const fileEnv = loadEnv(profile, process.cwd(), '');
+  const historyMinutes = chatHistoryMinutes(fileEnv.CHAT_HISTORY_MINUTES);
   const declaredProfile = fileEnv.VITE_SUPABASE_PROFILE?.trim()
     || (profile === 'dev' ? 'dev' : '');
   const schema = fileEnv.VITE_SUPABASE_SCHEMA?.trim() || schemas[profile];
@@ -80,17 +82,27 @@ export function runMain(args = process.argv.slice(2)) {
     poolerHost: fileEnv.SUPABASE_POOLER_HOST?.trim(),
     password: process.env.SUPABASE_DB_PASSWORD
   });
+  const remote = databaseUrl ? `--remote=${databaseUrl}` : '--remote';
+  const pushAndConfigure = () => {
+    const status = run(['db', 'push', remote, ...pushArgs]);
+    if (status !== 0 || pushArgs.includes('--dry-run')) return status;
+    console.log(`Cấu hình lịch sử chat: ${historyMinutes} phút trước khi tham gia.`);
+    return run([
+      'db', 'query', remote, '--yes',
+      `update vivu.global_chat_settings set history_minutes = ${historyMinutes} where id = 1;`
+    ]);
+  };
 
   if (databaseUrl) {
     console.log(`Dùng Session pooler IPv4 cho profile "${profile}" (${schema})...`);
-    return run(['db', 'push', `--remote=${databaseUrl}`, ...pushArgs]);
+    return pushAndConfigure();
   }
 
   console.log(`Liên kết Supabase profile "${profile}" (${schema})...`);
   const linkStatus = run(['link', '--project-ref', projectRef]);
   if (linkStatus !== 0) return linkStatus;
 
-  return run(['db', 'push', '--remote', ...pushArgs]);
+  return pushAndConfigure();
 }
 
 if (process.argv[1] && fileURLToPath(import.meta.url) === resolve(process.argv[1])) {

@@ -15,6 +15,7 @@ import graphData from '../assets/place-graph.json';
 import { createPlaceGraph } from './place-graph.js';
 import { groupReferences, referenceItem } from './reference-links.js';
 import { createFeedbackMap } from './feedback-map.js';
+import { installKeyboardShortcuts, shortcutDefinitions } from './keyboard-shortcuts.js';
 import { toast } from './toast.js';
 import { supabaseErrorMessage } from './supabase-error.js';
 import { setupVisitCounter, trackVisitCounter } from './visitor-counter.js';
@@ -1249,7 +1250,7 @@ async function start() {
     }
     dirty = true;
   }
-  $('#minimap-open').onclick = () => {
+  function showMinimap() {
     feedback.cancelPick();
     stopOverviewAutoRotate();
     stopAutoMove();
@@ -1258,7 +1259,12 @@ async function start() {
     minimapDialog.showModal();
     resizeLargeMinimap();
     requestAnimationFrame(resizeLargeMinimap);
-  };
+  }
+  function toggleMinimap() {
+    if (minimapDialog.open) minimapDialog.close();
+    else showMinimap();
+  }
+  $('#minimap-open').onclick = showMinimap;
   $('#minimap-close').onclick = () => minimapDialog.close();
   minimapDialog.addEventListener('click', event => {
     if (event.target !== minimapDialog) return;
@@ -1404,41 +1410,65 @@ async function start() {
     mouseLook = locked;
     updateHint();
   });
-  const movement = new Set(['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyQ','KeyE','ShiftLeft','ShiftRight']);
   function handleEscape() {
     if (performance.now() - pointerUnlockedAt < 250) return;
     if (mouseLook) exitMouseLook();
     else if (!orbit.enabled) requestTourExit();
   }
-  window.addEventListener('keydown', e => {
-    if (e.target instanceof Element && (e.target.matches('input,textarea,select') || e.target.isContentEditable)) {
-      keys.clear();
-      return;
-    }
-    if (minimapDialog.open) {
-      if (e.code !== 'Escape') keys.clear();
-      return;
-    }
-    if (about.open || e.isComposing || e.altKey || e.ctrlKey || e.metaKey) return;
-    if (e.code === 'Escape') {
-      handleEscape();
-      return;
-    }
-    const changePlace = e.code === 'KeyR' || (mode !== 'fly' && (e.code === 'KeyQ' || e.code === 'KeyE'));
-    if (changePlace) {
-      e.preventDefault();
-      if (e.repeat || stops.length < 2) return;
-      const step = e.code === 'KeyR' ? 1 + Math.floor(Math.random() * (stops.length - 1)) : e.code === 'KeyE' ? 1 : -1;
-      chooseStop((selected + step + stops.length) % stops.length, false);
-      return;
-    }
-    if (movement.has(e.code)) {
-      e.preventDefault();
-      if (e.code !== 'ShiftLeft' && e.code !== 'ShiftRight') stopAutoMove();
-      keys.add(e.code);
+  function changePlaceWithKey(code) {
+    if (stops.length < 2) return;
+    const step = code === 'KeyR'
+      ? 1 + Math.floor(Math.random() * (stops.length - 1))
+      : code === 'KeyE' ? 1 : -1;
+    chooseStop((selected + step + stops.length) % stops.length, false);
+  }
+  installKeyboardShortcuts({
+    heldKeys: keys,
+    canHandle(action) {
+      const openDialogs = [...document.querySelectorAll('dialog[open]')];
+      if (action === 'toggleMinimap') {
+        return openDialogs.every(dialog => dialog === minimapDialog);
+      }
+      return openDialogs.length === 0;
+    },
+    onAction(action, event) {
+      if (action === 'toggleMinimap') {
+        toggleMinimap();
+      } else if (action === 'openFeedback') {
+        if ($('#feedback-panel').hidden) feedback.openFeed();
+      } else if (action === 'openChat') {
+        const toggle = $('#global-chat-toggle');
+        const panel = $('#global-chat-panel');
+        if (toggle.hidden) {
+          toast.info('Trò chuyện chung sẽ mở khi kết nối tài khoản đã sẵn sàng.');
+        } else if (panel.hidden) {
+          toggle.click();
+        }
+      } else if (action === 'escape') {
+        const chatPanel = $('#global-chat-panel');
+        if (!chatPanel.hidden) {
+          $('#global-chat-close').click();
+        } else if ($('#visit-counter').dataset.open === 'true') {
+          $('#visit-counter-toggle').click();
+        } else if (feedback.isPicking()) {
+          feedback.cancelPick();
+          canvas.focus();
+        } else {
+          handleEscape();
+        }
+      } else if (action === 'changeToRandomPlace') {
+        changePlaceWithKey(event.code);
+      } else if (
+        (action === 'moveDownOrPreviousPlace' || action === 'moveUpOrNextPlace')
+        && mode !== 'fly'
+      ) {
+        if (!event.repeat) changePlaceWithKey(event.code);
+        return false;
+      } else if (shortcutDefinitions[event.code]?.hold) {
+        if (!event.repeat && event.code !== 'ShiftLeft' && event.code !== 'ShiftRight') stopAutoMove();
+      }
     }
   });
-  window.addEventListener('keyup', e => keys.delete(e.code));
   document.addEventListener('focusin', event => {
     if (event.target instanceof Element && event.target.matches('input,textarea,select,[contenteditable="true"]')) {
       keys.clear();

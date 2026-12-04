@@ -17,13 +17,14 @@
 
       <section>
         <h2>1. Phạm vi</h2>
-        <p>Chính sách này áp dụng cho chức năng thống kê lượt truy cập và góp ý cộng đồng của Vi Vu, được lưu trên Supabase. Phần bản đồ 3D công khai không yêu cầu đăng nhập và không chạy quảng cáo.</p>
+        <p>Chính sách này áp dụng cho chức năng thống kê lượt truy cập, góp ý cộng đồng và trò chuyện chung của Vi Vu, được lưu trên Supabase. Phần bản đồ 3D công khai không yêu cầu đăng nhập và không chạy quảng cáo.</p>
       </section>
 
       <section>
         <h2>2. Dữ liệu được thu thập</h2>
         <p>Khi đăng nhập qua nhà cung cấp OAuth đang được Vi Vu bật, Vi Vu nhận mã định danh tài khoản, tên hiển thị, địa chỉ email nếu nhà cung cấp cấp phép, và URL ảnh đại diện. Khi gửi góp ý hoặc bình luận, Vi Vu lưu nội dung, thời gian gửi, loại hiển thị, phạm vi góp ý, vị trí địa điểm/tọa độ nếu bạn chủ động chọn, trạng thái kiểm duyệt và bí danh nếu bạn bật chế độ ẩn danh. Bí danh được lưu trong hồ sơ để dùng lại và lưu cùng từng nội dung để không đổi lịch sử khi bạn đổi bí danh.</p>
         <p>Vi Vu không lấy danh sách bạn bè, mật khẩu Facebook, tin nhắn hoặc bài đăng của người dùng.</p>
+        <p>Khi tài khoản đã đăng nhập mở trang bản đồ, bạn tự tham gia trò chuyện chung. Vi Vu lưu nội dung bạn gửi trong kênh, thời gian, mã tài khoản, sự kiện tham gia/rời và mã phiên để quản lý kết nối. Đóng khung chat chỉ ẩn giao diện, không rời kênh; đăng xuất hoặc đóng trang sẽ kết thúc lượt tham gia.</p>
         <p>Khi bạn mở bản đồ, Vi Vu tạo hai mã UUID ngẫu nhiên: mã người dùng lưu trong <code>localStorage</code> để ước tính người dùng qua các lần quay lại, và mã phiên lưu trong <code>sessionStorage</code> để tránh refresh tab hiện tại bị đếm nhiều lần. Các mã này không chứa tên, email, tọa độ, địa chỉ IP hoặc nội dung trình duyệt. Dữ liệu cá nhân không được gắn với tài khoản OAuth của bạn.</p>
       </section>
 
@@ -33,6 +34,7 @@
           <li>Xác thực tài khoản và ngăn spam.</li>
           <li>Hiển thị tên tác giả và nhận diện chủ sở hữu bình luận.</li>
           <li>Lưu, kiểm duyệt và hiển thị góp ý trên bản đồ.</li>
+          <li>Cho các thành viên đã đăng nhập trò chuyện trực tiếp, hiển thị tên hồ sơ và sự kiện vào/rời kênh.</li>
           <li>Thống kê lượt truy cập hôm nay, tổng lượt truy cập và người dùng ước tính; dữ liệu theo ngày chỉ được hiển thị cho quản trị viên.</li>
           <li>Liên hệ xử lý sai phạm chỉ khi nhà cung cấp trả email và nội dung cần phản hồi.</li>
         </ul>
@@ -43,6 +45,7 @@
         <h2>4. Dữ liệu công khai và ẩn danh</h2>
         <p>Góp ý công khai chỉ xuất hiện sau khi quản trị viên duyệt. Nội dung không bật ẩn danh hiển thị tên và địa chỉ email theo dạng “Tên (email)”. Nếu bật <strong>Ẩn danh công khai</strong>, giao diện và bản ghi công khai chỉ sử dụng bí danh theo dạng “Bí danh (ẩn danh)”, không nhận snapshot tên hoặc email thật; tài khoản gốc vẫn được lưu trong Supabase để phục vụ kiểm duyệt, chống lạm dụng và xử lý yêu cầu xóa dữ liệu.</p>
         <p>Góp ý riêng không được gửi qua API công khai và chỉ người gửi hoặc quản trị viên được phép đọc.</p>
+        <p>Trò chuyện chung chỉ dành cho tài khoản đã đăng nhập, hiển thị tên hồ sơ hiện tại và không hiển thị email. Tùy chọn Vi Vu ẩn danh không áp dụng cho chat. Mặc định thành viên được xem tin trong 30 phút trước lúc tham gia, cộng tin mới trong lượt hiện tại; khoảng này do quản trị cấu hình và được thông báo khi vào kênh.</p>
       </section>
 
       <section>
@@ -55,6 +58,7 @@
         <h2>6. Lưu giữ và xóa dữ liệu</h2>
         <p>Dữ liệu tài khoản và góp ý được giữ để vận hành chức năng cộng đồng cho đến khi người dùng yêu cầu xóa hoặc quản trị viên cần xóa nội dung vi phạm. Khi tác giả hoặc quản trị viên bấm Xóa, nội dung được đánh dấu xóa và rút khỏi giao diện công khai nhưng vẫn được lưu trong nhật ký quản trị. Bạn có thể xóa hoàn toàn tài khoản cùng toàn bộ góp ý và bình luận thuộc tài khoản qua <a href="./data-deletion.html">trang xóa dữ liệu người dùng</a>.</p>
         <p>Mã người dùng ngẫu nhiên được giữ để tránh một trình duyệt quay lại bị tính là người dùng mới; bộ đếm vì vậy chỉ là ước lượng và sẽ thay đổi nếu bạn xóa dữ liệu trang, đổi trình duyệt hoặc dùng chế độ riêng tư. Tổng hợp lượt truy cập được lưu riêng trong Supabase và không cho phép truy ngược về danh tính người dùng.</p>
+        <p>Tin nhắn và sự kiện chat được giữ trong DB để vận hành cộng đồng; giới hạn xem lịch sử không phải thời hạn tự xóa. Khi bạn xóa tài khoản tại trang xóa dữ liệu, toàn bộ tin nhắn, sự kiện và phiên chat gắn với tài khoản cũng được xóa.</p>
         <p>Rút quyền truy cập tại nhà cung cấp chỉ ngăn đăng nhập tiếp theo; để xóa dữ liệu đã lưu trong Vi Vu, hãy hoàn tất quy trình trên trang xóa dữ liệu. Khi provider đã bị tắt, hãy liên hệ quản trị viên nếu bạn không thể xác minh quyền sở hữu tài khoản.</p>
       </section>
 

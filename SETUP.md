@@ -112,10 +112,11 @@ Thực hiện riêng cho từng project:
    - xử lý finding `ERROR` trước deploy;
    - review thủ công mọi `SECURITY DEFINER`, RLS và GRANT.
 7. **Database → Publications**
-   - chỉ bật Realtime cho bảng thật sự cần.
+   - chỉ bật Realtime cho bảng thật sự cần; migration chat tự thêm `vivu.global_chat_messages` vào `supabase_realtime`;
+   - không thêm `global_chat_sessions` hoặc `global_chat_settings`.
 8. **Realtime → Settings**
    - bật public channels vì lobby Vi Vu dùng `Presence` và `Broadcast` cho cả khách chưa nhập vai và khách chưa đăng nhập;
-   - chỉ cho phép Broadcast/Presence, không thêm `tour_sessions` vào publication: bảng này chỉ nhận dữ liệu khi người dùng rời phiên;
+   - lobby dùng Broadcast/Presence; chat dùng Postgres Changes có RLS, không thêm `tour_sessions` vào publication: bảng này chỉ nhận dữ liệu khi người dùng rời phiên;
    - nếu chính sách project chỉ cho private channels, phải thiết kế Realtime Authorization riêng trước khi bật chức năng nhiều người.
 9. Cấp quyền admin:
 
@@ -143,6 +144,23 @@ Migration môi trường phải cấp `USAGE` trên `vivu` và quyền quản l�
 7. Smoke test hai dialog: khách được gợi ý đăng nhập nhưng vẫn vào bằng tên tự chọn/tên ngẫu nhiên; khi rời được gợi ý nhận hành trình hoặc tiếp tục lưu dưới khách.
 8. Tắt public channels trong môi trường không hỗ trợ thì giao diện phải báo Realtime lỗi; thống kê insert và luồng bản đồ đơn vẫn hoạt động độc lập.
 9. Mở một tài khoản đã đăng nhập, đổi ba tùy chọn nhãn rồi tải lại trang: lựa chọn phải được đọc lại từ `profiles.label_preferences`. Đăng xuất và kiểm tra trình duyệt khách: tùy chọn riêng dùng localStorage và không ghi đè hồ sơ tài khoản.
+
+### Trò chuyện chung
+
+- Cấu hình `CHAT_HISTORY_MINUTES=30` trong `.env.dev`/`.env.prod`; chấp nhận số nguyên `0..1440`. `0` chỉ cho xem tin từ lúc tham gia. Đây không phải secret và không dùng tiền tố `VITE_`.
+- Chạy `npm run db:push:dev -- --yes` hoặc `npm run db:push:prod -- --yes` sau khi đổi. Script áp migration rồi cập nhật `global_chat_settings`; `--dry-run` chỉ kiểm tra, không ghi cấu hình. CI dùng cùng script; nếu pipeline bỏ qua bước DB với thay đổi chỉ ở `.env`, phải chạy lệnh cấu hình thủ công. Chỉ build lại frontend chưa đủ.
+- Khoảng lịch sử mới áp dụng cho lượt tham gia mới. Tin trước mốc bị chặn bởi cả RPC và RLS, không bị xóa khỏi DB. Lượt đang mở vẫn được đọc tin kể từ mốc đã cấp.
+- Không expose schema `private`. Client chỉ được gọi RPC trong `vivu`; không grant trực tiếp quyền sửa bảng chat cho `anon/authenticated`. Chỉ tài khoản thật được tham gia; Supabase anonymous sign-in không được tính là đăng nhập chat.
+- Chat hiển thị tên hồ sơ, không email hoặc bí danh Vi Vu. Tin nhắn và sự kiện lưu đến khi xóa tài khoản hoặc quản trị viên xử lý dữ liệu; không tự hết hạn sau 30 phút.
+- Tab giữ phiên bằng heartbeat 30 giây, lease 120 giây. Khi đóng trang/đăng xuất, frontend gửi leave; nếu mất mạng hoặc trình duyệt bị dừng, thao tác chat tiếp theo sau khi hết lease chốt sự kiện rời. Khi không còn ai online, sự kiện có thể chỉ xuất hiện lúc người kế tiếp tham gia. Nhiều tab cùng tài khoản chỉ sinh một sự kiện tham gia đầu tiên/rời cuối cùng.
+
+Kiểm chứng sau migration:
+
+1. Chạy [supabase/scripts/test-global-chat.sql](./supabase/scripts/test-global-chat.sql) bằng `supabase db query --remote=<project-ref> --file <đường-dẫn> --yes` cho đúng môi trường. Script kiểm tra quyền, ranh giới lịch sử, gửi lại idempotent, nhiều tab và mất kết nối trong transaction luôn rollback.
+2. Hai tài khoản trên hai trình duyệt: mở chat bên phải, gửi tiếng Việt/emoji, xác nhận tin xuất hiện trực tiếp; HTML trong tin phải là chữ, không thực thi.
+3. Đóng khung vẫn tham gia, tin mới tăng badge; mở lại xóa badge. Đăng xuất xóa ngay nội dung trên giao diện; khách không đọc được API lịch sử.
+4. Kiểm tra PC, mobile dọc/ngang và bàn phím: khung không tràn, vùng nhập luôn bấm được, nhập chữ không điều khiển camera. Xác nhận toast tham gia nêu đúng khoảng lịch sử từ DB.
+5. Đóng tab cuối/đăng xuất và xác nhận tài khoản khác nhận sự kiện rời; nếu cố tình mất mạng, đợi hết lease và một lượt heartbeat. Tải lại trang vẫn đọc được tin trong cửa sổ cho phép.
 
 ## 3. Google OAuth
 
@@ -202,13 +220,13 @@ Frontend production đọc cấu hình công khai từ `.env.prod`. Trong GitHub
 - `VITE_AUTH_GOOGLE_ENABLED`
 - `VITE_AUTH_FACEBOOK_ENABLED`
 
-Mỗi lần push `main`, workflow kiểm tra graph/build trước, `dry-run` migration Supabase production, áp migration rồi mới deploy GitHub Pages. Lỗi ở bất kỳ bước nào sẽ dừng deploy frontend; `concurrency` giữ một luồng production tại một thời điểm và không hủy migration đang chạy.
+Mỗi lần push `main`, workflow kiểm tra graph/build trước và đối chiếu diff commit với `supabase/migrations/`. Job migration chỉ chạy khi thư mục này có thay đổi: nó dry-run rồi áp migration Supabase production trước khi deploy GitHub Pages. Push không đổi migration bỏ qua job này nhưng vẫn deploy bình thường. Lỗi phát hiện thay đổi, build hoặc migration sẽ dừng deploy frontend; `concurrency` giữ một luồng production tại một thời điểm và không hủy migration đang chạy.
 
 Trong **GitHub repository → Settings → Secrets and variables → Actions**, tạo Actions secret:
 
 - `PRODUCTION_DB_PASSWORD`: mật khẩu database của đúng project production.
 
-Workflow đặt `ENABLE_SUPABASE_MIGRATIONS=true` trực tiếp trong `.github/workflows/deploy.yml`; không cần tạo repository variable. Vì vậy mỗi deploy `main` luôn chạy migration production và lỗi migration sẽ chặn Pages.
+Workflow đặt `ENABLE_SUPABASE_MIGRATIONS=true` trực tiếp trong `.github/workflows/deploy.yml`; không cần tạo repository variable. Khi diff có thay đổi trong `supabase/migrations/`, lỗi migration sẽ chặn Pages. Khi diff không chạm thư mục này, job migration được bỏ qua và job deploy được tiếp tục.
 
 Project ref và Session pooler host được đọc từ `VITE_SUPABASE_URL` và `SUPABASE_POOLER_HOST` trong `.env.prod`. Khi có `PRODUCTION_DB_PASSWORD`, script ghép URL Session pooler IPv4 rồi chạy CLI v3 với `--remote=<url> --yes`; không phụ thuộc trạng thái `supabase link` hoặc PAT. GitHub Actions runner không hỗ trợ endpoint database direct IPv6. Mật khẩu chỉ nằm trong secret và URL kết nối chỉ tồn tại trong process của CLI, không được ghi vào `.env.prod`, GitHub Variables hoặc log.
 
@@ -236,7 +254,7 @@ Không dùng `supabase migration repair` để che lịch sử lệch, sửa sch
 - [ ] GitHub Actions đã có `PRODUCTION_DB_PASSWORD` của đúng production project.
 - [ ] `.env.prod` có Session pooler host IPv4 lấy từ Dashboard → Connect; workflow không dùng endpoint direct IPv6.
 - [ ] `ENABLE_SUPABASE_MIGRATIONS=true` đã được giữ trong `.github/workflows/deploy.yml`.
-- [ ] Deploy Pages chỉ chạy sau job migration production thành công.
+- [ ] Khi có migration mới, deploy Pages chỉ chạy sau job migration production thành công; khi không có migration, job migration được bỏ qua mà deploy vẫn tiếp tục.
 - [ ] RLS/GRANT/profile policy đã smoke test bằng `anon` và `authenticated`.
 - [ ] Realtime cho public Presence/Broadcast và `tour_sessions` insert-only đã smoke test ở hai trình duyệt.
 - [ ] Security Advisor không còn finding `ERROR`.

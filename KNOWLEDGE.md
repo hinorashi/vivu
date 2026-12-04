@@ -71,7 +71,7 @@ ID hoặc vị trí OSM không tự xác nhận công năng, hình dáng hoặc 
 - Schema tùy biến không tự bảo đảm quyền truy cập cho `service_role`: migration phải cấp `USAGE` trên schema và quyền tối thiểu trên `admins` để script `admin:grant:*` dùng secret key qua Data API.
 - `profiles` lưu tên hiển thị và bí danh tái sử dụng; chỉ tài khoản hiện tại hoặc admin được đọc. Luồng public không join `profiles` để tránh lộ tên thật của nội dung ẩn danh.
 - Không đưa `service_role`/`SUPABASE_SECRET_KEY`, OAuth secret, database password hoặc secret backend vào `VITE_*`, bundle hoặc GitHub Variables. `SUPABASE_SECRET_KEY` chỉ dùng với Data API, không thay thế database password khi Supabase CLI áp migration.
-- Cập nhật schema bằng migration trong `supabase/migrations/` và `npm run db:push:dev` / `npm run db:push:prod`; không sửa schema hosted riêng qua SQL Editor. Workflow đặt `ENABLE_SUPABASE_MIGRATIONS=true` trong file deploy: push `main` luôn chạy dry-run rồi áp migration production qua Session pooler IPv4 trước khi deploy GitHub Pages; database password chỉ nằm trong GitHub Actions secrets.
+- Cập nhật schema bằng migration trong `supabase/migrations/` và `npm run db:push:dev` / `npm run db:push:prod`; không sửa schema hosted riêng qua SQL Editor. Workflow đặt `ENABLE_SUPABASE_MIGRATIONS=true` trong file deploy và chỉ dry-run rồi áp migration production qua Session pooler IPv4 khi diff push chạm `supabase/migrations/`; nếu không có thay đổi migration thì job được bỏ qua nhưng GitHub Pages vẫn deploy sau build. Database password chỉ nằm trong GitHub Actions secrets.
 
 ### Mô hình dữ liệu và ý nghĩa trạng thái
 
@@ -179,6 +179,21 @@ Quy ước tương tác:
 3. Với thay đổi schema/RLS, kiểm tra migration chỉ trong schema `vivu`; chạy dry-run/push đúng project dev/prod trước khi test live.
 4. Với chế độ tự duyệt, kiểm tra cả hai chiều trên dev/prod: tắt → feedback/comment mới vào `pending`; bật → nội dung bình thường vào `approved`, nội dung bị gắn cờ vào `pending`; xác nhận bản ghi cũ không đổi và user không thể insert trực tiếp `approved`.
 5. Với thay đổi bản đồ/panel, kiểm tra browser ở desktop và mobile: login, pending riêng, approved, resolved, anonymous, click ngoài, camera focus, typing không làm map di chuyển, marker/camera, Realtime.
+
+## Phím tắt bản đồ
+
+- Phím tắt toàn cục của bản đồ, gồm `M` bật/tắt sơ đồ, `F` mở góp ý, `C` mở chat và các phím di chuyển `WASD`/mũi tên/`Q`/`E`/`Shift`, được khai báo và gắn sự kiện tập trung trong [src/keyboard-shortcuts.js](./src/keyboard-shortcuts.js).
+- Thành phần giao diện vẫn sở hữu hành động tương ứng; registry chỉ điều phối phím, tránh trùng lắng nghe `window.keydown`. Phím nhanh bị bỏ qua khi đang nhập trong `input`, `textarea`, `select` hoặc `contenteditable`; `Escape` vẫn được xử lý để đóng lớp giao diện đang mở.
+- `M/F/C` cũng khai báo `aria-keyshortcuts` và tooltip tại nút tương ứng để người dùng bàn phím nhận biết cách mở nhanh.
+
+## Trò chuyện chung
+
+- Chat tái sử dụng Supabase client/Auth của lớp góp ý nhưng có vòng đời riêng, không phụ thuộc phiên Đi bộ/Bay hay public lobby. Đăng nhập và mở trang là tham gia; đóng khung không rời. Nếu tắt mọi provider thì lớp này cũng không khởi tạo.
+- Bảng tin chỉ lưu `user_id`, nội dung và loại `message/join/leave`, không lưu snapshot tên/email. RPC lịch sử chỉ trả tên hiển thị hiện tại của hồ sơ, không email/bí danh; chế độ Vi Vu ẩn danh không áp dụng cho chat. Xóa tài khoản cascade cả tin và phiên chat.
+- Mốc đọc là thời điểm tham gia trừ khoảng lịch sử do DB cấu hình; trong lượt hiện tại tiếp tục đọc tin mới. RPC và RLS cùng chặn dữ liệu trước mốc; không dựa vào filter client. Các tab đang hoạt động cùng tài khoản/phiên Auth chia sẻ mốc sớm nhất. Khoảng lịch sử là quyền xem, không phải TTL xóa dữ liệu.
+- `.env.*` dùng `CHAT_HISTORY_MINUTES`; lệnh `db:push:dev/prod` kiểm tra giá trị và cập nhật singleton server sau migration thành công, không cập nhật khi dry-run. Frontend lấy thông báo từ kết quả tham gia thay vì tự tin cấu hình client.
+- Mỗi tab có membership riêng gắn với tài khoản và JWT `session_id`. Server tuần tự hóa thay đổi membership, chỉ ghi tham gia đầu tiên/rời cuối cùng của mỗi tài khoản. Heartbeat giữ lease; `pagehide` gửi leave bằng keepalive. Phiên mất mạng/đóng đột ngột được chốt sau khi lease hết hạn khi có thao tác chat tiếp theo (heartbeat hoặc tham gia mới), không cần tin vào Presence do client tự khai.
+- Chỉ bảng tin nằm trong publication Realtime; session/settings không đọc trực tiếp qua Data API. Hàm đặc quyền nằm trong schema `private` không expose, kiểm tra tài khoản thật; các RPC trong `vivu` là `SECURITY INVOKER`. Tin ghi qua RPC có mã idempotency, sự kiện hệ thống chỉ do server tạo.
 
 ## Vi vu online và thống kê di chuyển
 

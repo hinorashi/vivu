@@ -77,7 +77,7 @@ async function init() {
       return;
     }
     await client.auth.signOut({ scope: 'local' });
-    status('Đã xóa tài khoản cùng toàn bộ góp ý và bình luận liên quan.', false);
+    status('Đã xóa tài khoản cùng góp ý, bình luận và dữ liệu trò chuyện liên quan.', false);
     $('#deletion-confirm').hidden = true;
     $('#deletion-login').hidden = false;
   };

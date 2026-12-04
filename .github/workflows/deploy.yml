@@ -16,6 +16,7 @@ concurrency:
   cancel-in-progress: false
 
 jobs:
+  # Phát hiện migration riêng để workflow vẫn build/deploy khi chỉ đổi frontend.
   detect-migrations:
     runs-on: ubuntu-latest
     outputs:
@@ -23,6 +24,7 @@ jobs:
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
+          # Cần lịch sử đầy đủ để so sánh commit trước và sau của cả push nhiều commit.
           fetch-depth: 0
       - name: Phát hiện thay đổi migration
         id: paths
@@ -34,6 +36,7 @@ jobs:
           set -euo pipefail
 
           base_sha=''
+          # Push dùng SHA trước của GitHub để xét toàn bộ dải commit vừa đẩy lên.
           if [[ "$GITHUB_EVENT_NAME" == 'push' ]]; then
             if [[ -n "$BEFORE_SHA" && ! "$BEFORE_SHA" =~ ^0+$ ]]; then
               base_sha="$BEFORE_SHA"
@@ -42,12 +45,15 @@ jobs:
             base_sha="$(git rev-parse "${HEAD_SHA}^")"
           fi
 
+          # Chỉ lấy file thay đổi dưới thư mục migration.
           if [[ -n "$base_sha" ]]; then
             migration_changes="$(git diff --name-only "$base_sha" "$HEAD_SHA" -- supabase/migrations)"
           else
+            # Nhánh mới hoặc commit đầu tiên không có SHA cha để diff.
             migration_changes="$(git ls-tree -r --name-only "$HEAD_SHA" -- supabase/migrations)"
           fi
 
+          # Xuất cờ changed để job migrate quyết định có chạy hay bị bỏ qua.
           if [[ -n "$migration_changes" ]]; then
             echo 'changed=true' >> "$GITHUB_OUTPUT"
           else
@@ -80,6 +86,7 @@ jobs:
           path: dist
 
   migrate:
+    # Không chạy Supabase khi push không chạm supabase/migrations/.
     if: github.ref == 'refs/heads/main' && needs.detect-migrations.outputs.changed == 'true'
     needs: [detect-migrations, build]
     runs-on: ubuntu-latest
@@ -112,6 +119,7 @@ jobs:
         run: npm run db:push:prod -- --yes
 
   deploy:
+    # Migration bị bỏ qua vẫn được deploy; chỉ lỗi thật sự mới chặn Pages.
     if: |
       always() &&
       github.ref == 'refs/heads/main' &&

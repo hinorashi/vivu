@@ -117,6 +117,12 @@ export function createFeedbackMap({
     state.session = sessionResult.data.session;
     await loadProfile();
     onIdentityChange?.(identity());
+    import('./global-chat.js')
+      .then(({ createGlobalChat }) => createGlobalChat({ client: state.client, session: state.session }))
+      .catch(error => {
+        console.error('Không mở được trò chuyện chung.', error);
+        toast.error('Chưa mở được trò chuyện chung. Thử tải lại trang nhé.');
+      });
     state.client.auth.onAuthStateChange((_event, session) => {
       state.session = session;
       Promise.all([loadProfile(), loadFeedback()]).then(() => {
@@ -1170,12 +1176,6 @@ export function createFeedbackMap({
   });
   canvas.addEventListener('pointerup', pickPoint);
   canvas.addEventListener('pointercancel', () => { state.pointerStart = null; });
-  window.addEventListener('keydown', event => {
-    if (event.code === 'Escape' && state.picking) {
-      stopPicking();
-      canvas.focus();
-    }
-  });
   window.addEventListener('pointerdown', event => {
     if (panel.hidden || state.picking || event.button !== 0) return;
     const target = event.target;

@@ -71,11 +71,6 @@ export function setupVisitCounter(root, toggle, mobileQuery, autoCloseDelay) {
     if (event.target === toggle || toggle.contains(event.target) || root.contains(event.target)) return;
     close();
   });
-  document.addEventListener('keydown', event => {
-    if (event.key !== 'Escape' || root.dataset.open !== 'true') return;
-    close();
-    toggle.focus();
-  });
   mobileQuery.addEventListener('change', close);
   close();
 }
