@@ -34,6 +34,10 @@
       <symbol id="eye-icon" viewBox="0 0 24 24"><path d="M2.5 12s3.5-6 9.5-6 9.5 6 9.5 6-3.5 6-9.5 6-9.5-6-9.5-6Z"/><circle cx="12" cy="12" r="2.5"/></symbol>
       <symbol id="eye-off-icon" viewBox="0 0 24 24"><path d="m3 3 18 18M10.6 6.2A10.5 10.5 0 0 1 12 6c6 0 9.5 6 9.5 6a15 15 0 0 1-2.3 2.9M6.2 7.7A16.8 16.8 0 0 0 2.5 12s3.5 6 9.5 6a9.8 9.8 0 0 0 4.1-.9M9.9 9.9a3 3 0 0 0 4.2 4.2"/></symbol>
       <symbol id="close-icon" viewBox="0 0 24 24"><path d="m6 6 12 12M18 6 6 18"/></symbol>
+      <symbol id="compass-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 5.5-2 7-5 6 2-7 5-6Z"/><circle cx="12" cy="12" r="1"/></symbol>
+      <symbol id="zoom-in-icon" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M10.5 7.5v6m-3-3h6"/></symbol>
+      <symbol id="zoom-out-icon" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m15.5 15.5 5 5M7.5 10.5h6"/></symbol>
+      <symbol id="recenter-icon" viewBox="0 0 24 24"><circle cx="12" cy="12" r="3"/><path d="M12 2v4m0 12v4M2 12h4m12 0h4"/></symbol>
       <symbol id="chat-icon" viewBox="0 0 24 24"><path d="M5 4h14a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2H9l-5 3v-3a2 2 0 0 1-1-2V6a2 2 0 0 1 2-2Z"/><path d="M7 9h10M7 13h6"/></symbol>
       <symbol id="send-icon" viewBox="0 0 24 24"><path d="m3 3 19 9-19 9 4-9-4-9Zm4 9h15"/></symbol>
     </svg>
@@ -141,7 +145,7 @@
           </div>
         </div>
       </section>
-      <div class="compass" aria-label="La bàn"><b>B</b><svg id="needle" viewBox="0 0 36 42"><path fill="#935534" d="m18 2 6 20-6-3Z"/><path fill="#bf7c52" d="m18 2-6 20 6-3Z"/><path fill="#8a9686" d="m18 40-6-18 6-3Z"/><path fill="#526452" d="m18 40 6-18-6-3Z"/></svg></div>
+      <div class="compass" aria-label="La bàn"><b>B</b><svg id="needle" aria-hidden="true"><use href="#compass-icon"/></svg></div>
       <div id="markers" aria-label="Điểm tham quan"></div>
       <div id="feedback-markers" aria-label="Góp ý công khai trên bản đồ" hidden></div>
       <div id="feedback-cursor-pin" class="feedback-cursor-pin" aria-hidden="true" hidden><span></span></div>
@@ -216,15 +220,22 @@
         </header>
         <div class="minimap-dialog-canvas">
           <canvas id="mini-large" width="960" height="620" tabindex="0" aria-label="Sơ đồ toàn khu di tích. Bấm chuột trái để tự vi vu tới điểm đã chọn."></canvas>
-          <div class="minimap-north" aria-hidden="true"><b>B</b><span>↑</span></div>
+          <div class="minimap-toolbar" role="group" aria-label="Điều khiển thu phóng sơ đồ">
+            <button id="minimap-zoom-in" class="ui-button ui-button--secondary ui-button--icon" type="button" aria-label="Phóng to sơ đồ"><svg aria-hidden="true"><use href="#zoom-in-icon"/></svg></button>
+            <output id="minimap-zoom-label" aria-live="polite">100%</output>
+            <button id="minimap-zoom-out" class="ui-button ui-button--secondary ui-button--icon" type="button" aria-label="Thu nhỏ sơ đồ" disabled><svg aria-hidden="true"><use href="#zoom-out-icon"/></svg></button>
+            <button id="minimap-recenter" class="ui-button ui-button--secondary ui-button--icon" type="button" aria-label="Về toàn bộ sơ đồ" title="Về toàn bộ sơ đồ"><svg aria-hidden="true"><use href="#recenter-icon"/></svg></button>
+          </div>
+          <div class="minimap-north" aria-label="Hướng bắc"><b>B</b><svg aria-hidden="true"><use href="#compass-icon"/></svg></div>
         </div>
         <footer class="minimap-dialog-footer">
           <div class="minimap-legend" aria-label="Chú giải sơ đồ">
             <span><i class="minimap-dot minimap-dot--self"></i>Bạn / điểm đang xem</span>
             <span><i class="minimap-dot minimap-dot--walk"></i>Đi bộ</span>
             <span><i class="minimap-dot minimap-dot--fly"></i>Bay</span>
+            <span><i class="minimap-dot minimap-dot--edge"></i>Ngoài khung</span>
           </div>
-          <p>Bấm chuột trái lên sơ đồ để <strong>Tự vi vu</strong> tới đó. Bấm ngoài khung, nút Đóng hoặc phím Esc để thu gọn.</p>
+          <p>Cuộn hoặc dùng hai ngón để phóng to/thu nhỏ, kéo để di chuyển sơ đồ. Bấm điểm trống để <strong>Tự vi vu</strong> tới đó; bấm ngoài, nút Đóng hoặc phím Esc để thu gọn.</p>
         </footer>
       </dialog>
     </main>

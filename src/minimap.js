@@ -2,6 +2,23 @@ function finite(value) {
   return Number.isFinite(Number(value));
 }
 
+export function minimapFitSpan(bounds, width, height, { padding = 0 } = {}) {
+  const innerWidth = width - padding * 2;
+  const innerHeight = height - padding * 2;
+  if (
+    !bounds || !finite(innerWidth) || !finite(innerHeight)
+    || innerWidth <= 0 || innerHeight <= 0
+  ) {
+    throw new RangeError('Kích thước sơ đồ phải hợp lệ.');
+  }
+  const worldWidth = bounds.right - bounds.left;
+  const worldHeight = bounds.bottom - bounds.top;
+  if (!finite(worldWidth) || !finite(worldHeight) || worldWidth <= 0 || worldHeight <= 0) {
+    throw new RangeError('Giới hạn sơ đồ phải có diện tích.');
+  }
+  return Math.max(worldWidth, worldHeight * innerWidth / innerHeight);
+}
+
 export function createMinimapView(bounds, width, height, {
   center = null,
   span = null,
@@ -96,22 +113,58 @@ export function minimapPointContains(view, point) {
   return point.x >= left && point.x <= right && point.y >= top && point.y <= bottom;
 }
 
+export function projectMinimapMarker(view, position, { inset = 0 } = {}) {
+  const point = worldToMinimap(view, position);
+  const left = view.left * view.scale + view.offsetX;
+  const top = view.top * view.scale + view.offsetY;
+  const right = view.right * view.scale + view.offsetX;
+  const bottom = view.bottom * view.scale + view.offsetY;
+  const edge = point.x < left || point.x > right || point.y < top || point.y > bottom;
+  if (!edge) return { point, edge: false, angle: 0 };
+  const projected = {
+    x: Math.min(right - inset, Math.max(left + inset, point.x)),
+    y: Math.min(bottom - inset, Math.max(top + inset, point.y))
+  };
+  return {
+    point: projected,
+    edge: true,
+    angle: Math.atan2(point.y - (top + bottom) / 2, point.x - (left + right) / 2)
+  };
+}
+
 function drawPersonMarker(context, point, participant, options) {
-  const { density, showName } = options;
-  const radius = (participant.self ? 5.5 : 4.5) * density;
+  const { density, showName, edge = false, angle = 0, theme } = options;
+  const radius = 4.5 * density;
   context.save();
   context.translate(point.x, point.y);
+  if (edge) {
+    context.rotate(angle);
+    context.fillStyle = theme.edge;
+    context.beginPath();
+    context.moveTo(7 * density, 0);
+    context.lineTo(-2 * density, -4 * density);
+    context.lineTo(-1 * density, 0);
+    context.lineTo(-2 * density, 4 * density);
+    context.closePath();
+    context.fill();
+    context.strokeStyle = theme.paper;
+    context.lineWidth = 1.5 * density;
+    context.stroke();
+    context.rotate(-angle);
+  }
   if (participant.mode === 'fly') {
     context.rotate(Math.PI / 4);
+    context.fillStyle = theme.fly;
     context.fillRect(-radius, -radius, radius * 2, radius * 2);
   } else {
+    context.fillStyle = theme.walk;
     context.beginPath();
     context.arc(0, 0, radius, 0, Math.PI * 2);
     context.fill();
   }
   context.restore();
 
-  context.strokeStyle = '#fffdf5';
+  context.strokeStyle = theme.paper;
   context.lineWidth = 2 * density;
   context.save();
   context.translate(point.x, point.y);
@@ -125,20 +178,20 @@ function drawPersonMarker(context, point, participant, options) {
   }
   context.restore();
 
-  if (!showName || !participant.name) return;
-  const name = participant.self ? 'Bạn' : participant.name;
+  if (edge || !showName || !participant.name) return;
+  const name = participant.name;
   const text = name.length > 22 ? `${name.slice(0, 21)}…` : name;
   context.font = `700 ${11 * density}px system-ui, sans-serif`;
   context.textAlign = 'center';
   context.textBaseline = 'top';
   context.lineWidth = 4 * density;
-  context.strokeStyle = '#fffdf5';
-  context.fillStyle = '#263f31';
+  context.strokeStyle = theme.paper;
+  context.fillStyle = theme.ink;
   context.strokeText(text, point.x, point.y + radius + 3 * density);
   context.fillText(text, point.x, point.y + radius + 3 * density);
 }
 
-function drawHeading(context, point, heading, density) {
+function drawHeading(context, point, heading, density, theme) {
   context.save();
   context.translate(point.x, point.y);
   context.rotate(heading);
@@ -148,9 +201,9 @@ function drawHeading(context, point, heading, density) {
   context.lineTo(0, 4 * density);
   context.lineTo(-7 * density, 7 * density);
   context.closePath();
-  context.fillStyle = '#294636';
+  context.fillStyle = theme.self;
   context.fill();
-  context.strokeStyle = '#fffdf5';
+  context.strokeStyle = theme.paper;
   context.lineWidth = 1.8 * density;
   context.stroke();
   context.restore();
@@ -167,8 +220,18 @@ export function drawMinimap(context, {
   span = null,
   padding = 8,
   density = 1,
-  showNames = false
+  showNames = false,
+  theme = {}
 }) {
+  const palette = {
+    self: '#294636',
+    walk: '#c66b37',
+    fly: '#397a99',
+    edge: '#8a9686',
+    paper: '#fffdf5',
+    ink: '#263f31',
+    ...theme
+  };
   const view = createMinimapView(bounds, width, height, { center, span, padding });
   context.save();
   context.clearRect(0, 0, width, height);
@@ -191,22 +254,28 @@ export function drawMinimap(context, {
   context.beginPath();
   context.rect(padding, padding, width - padding * 2, height - padding * 2);
   context.clip();
-  const ownParticipant = participants.find(participant => participant.self);
   for (const participant of participants) {
-    if (!participant?.position || !minimapContains(view, participant.position)) continue;
-    context.fillStyle = participant.self
-      ? '#294636'
-      : participant.mode === 'fly' ? '#397a99' : '#c66b37';
+  if (!participant?.position || participant.self) continue;
+  const marker = projectMinimapMarker(view, participant.position, {
+    inset: 8 * density
+  });
     drawPersonMarker(
       context,
-      worldToMinimap(view, participant.position),
+    marker.point,
       participant,
-      { density, showName: showNames }
+    {
+      density,
+      showName: showNames,
+      edge: marker.edge,
+      angle: marker.angle,
+      theme: palette
+    }
     );
   }
+  const ownParticipant = participants.find(participant => participant.self);
   const headingPosition = ownParticipant?.position ?? center;
   if (headingPosition && minimapContains(view, headingPosition)) {
-    drawHeading(context, worldToMinimap(view, headingPosition), heading, density);
+  drawHeading(context, worldToMinimap(view, headingPosition), heading, density, palette);
   }
   context.restore();
   return view;

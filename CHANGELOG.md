@@ -14,6 +14,7 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 
 ### Changed
 
+- Nâng cấp sơ đồ vị trí: phóng to/thu nhỏ và kéo trên PC/mobile, marker khác ngoài khung hiện sát mép kèm hướng; người đang Vi Vu dùng icon riêng biệt, la bàn và nút đóng được đồng bộ theo icon/theme của ứng dụng.
 - Dashboard quản trị chuyển thống kê hành trình theo người sang trọn đời, đồng thời bổ sung sort từng cột và phân trang 10 người.
 - Luồng deploy GitHub Pages chỉ dry-run và áp migration Supabase production khi `supabase/migrations/` có thay đổi; lỗi migration sẽ chặn deploy, còn deploy không liên quan schema vẫn tiếp tục bình thường.
 

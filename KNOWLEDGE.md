@@ -186,6 +186,12 @@ Quy ước tương tác:
 - Thành phần giao diện vẫn sở hữu hành động tương ứng; registry chỉ điều phối phím, tránh trùng lắng nghe `window.keydown`. Phím nhanh bị bỏ qua khi đang nhập trong `input`, `textarea`, `select` hoặc `contenteditable`; `Escape` vẫn được xử lý để đóng lớp giao diện đang mở.
 - `M/F/C` cũng khai báo `aria-keyshortcuts` và tooltip tại nút tương ứng để người dùng bàn phím nhận biết cách mở nhanh.
 
+## Sơ đồ vị trí
+
+- Sơ đồ nhỏ và dialog phóng to dùng chung phép chiếu, màu và marker trong [src/minimap.js](./src/minimap.js). Marker “Bạn/điểm xem” là mũi hướng; người khác dùng tròn đỏ khi Đi bộ và hình thoi xanh khi Bay, vì vậy không vẽ hai lớp marker trùng nhau tại vị trí của chính mình.
+- Với người ngoài viewport đang quan sát, marker được kẹp vào cạnh trong của sơ đồ và kèm mũi chỉ hướng thay vì biến mất. Dialog hỗ trợ wheel, nút +/−, kéo một ngón/chuột và pinch hai ngón; mức 100% giữ view fit toàn khu trước khi chuyển sang crop khi zoom.
+- Màu marker sơ đồ (`--minimap-self/walk/fly/edge`) và icon điều khiển được quản lý cùng token/theme giao diện chung; không hardcode màu riêng trong CSS widget.
+
 ## Trò chuyện chung
 
 - Chat tái sử dụng Supabase client/Auth của lớp góp ý nhưng có vòng đời riêng, không phụ thuộc phiên Đi bộ/Bay hay public lobby. Đăng nhập và mở trang là tham gia; đóng khung không rời. Nếu tắt mọi provider thì lớp này cũng không khởi tạo.

@@ -23,6 +23,7 @@ import { visitCounterAutoCloseDelay } from './visitor-domain.js';
 import {
   createMinimapView,
   drawMinimap,
+  minimapFitSpan,
   minimapPointContains,
   minimapToWorld
 } from './minimap.js';
@@ -293,6 +294,15 @@ async function start() {
   const mini = $('#mini'), mc = mini.getContext('2d');
   const miniLarge = $('#mini-large'), miniLargeContext = miniLarge.getContext('2d');
   const minimapDialog = $('#minimap-dialog');
+  const minimapStyle = getComputedStyle(document.documentElement);
+  const minimapTheme = {
+    self: minimapStyle.getPropertyValue('--minimap-self').trim(),
+    walk: minimapStyle.getPropertyValue('--minimap-walk').trim(),
+    fly: minimapStyle.getPropertyValue('--minimap-fly').trim(),
+    edge: minimapStyle.getPropertyValue('--minimap-edge').trim(),
+    paper: minimapStyle.getPropertyValue('--paper').trim(),
+    ink: minimapStyle.getPropertyValue('--ink').trim()
+  };
   const buttons = [], anchors = [];
   const keys = new Set(), touch = matchMedia('(pointer:coarse)').matches;
   const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -320,6 +330,13 @@ async function start() {
   let mode = 'overview', selected = initialStop, drag = null, dirty = true;
   let sprint = false, autoTarget = null, mouseLook = false;
   let pendingMinimapTarget = null;
+  let largeMinimapCenter = {
+    x: (map.left + map.right) / 2,
+    z: (map.top + map.bottom) / 2
+  };
+  let largeMinimapZoom = 1;
+  let minimapGestureMoved = false;
+  const minimapPointers = new Map();
   let tourParticipants = [];
   let cameraPerspective = 'third', onlineTour = null, onlineTourModule = null;
   let requestModeSafely = null;
@@ -1248,7 +1265,88 @@ async function start() {
       miniLarge.width = width;
       miniLarge.height = height;
     }
+    largeMinimapCenter = clampLargeMinimapCenter(largeMinimapCenter);
     dirty = true;
+  }
+  function largeMinimapMetrics() {
+    const rect = miniLarge.getBoundingClientRect();
+    const density = miniLarge.width / Math.max(1, rect.width);
+    const padding = 18 * density;
+    return {
+      padding,
+      baseSpan: minimapFitSpan(map, miniLarge.width, miniLarge.height, { padding })
+    };
+  }
+  function clampLargeMinimapCenter(center) {
+    if (!miniLarge.clientWidth || !miniLarge.clientHeight) return center;
+    const { padding, baseSpan } = largeMinimapMetrics();
+    const span = baseSpan / largeMinimapZoom;
+    const visibleHeight = span * (miniLarge.height - padding * 2)
+      / (miniLarge.width - padding * 2);
+    const worldCenterX = (map.left + map.right) / 2;
+    const worldCenterZ = (map.top + map.bottom) / 2;
+    return {
+      x: span >= map.right - map.left
+        ? worldCenterX
+        : Math.max(map.left + span / 2, Math.min(map.right - span / 2, center.x)),
+      z: visibleHeight >= map.bottom - map.top
+        ? worldCenterZ
+        : Math.max(map.top + visibleHeight / 2, Math.min(map.bottom - visibleHeight / 2, center.z))
+    };
+  }
+  function largeMinimapView() {
+    const { padding, baseSpan } = largeMinimapMetrics();
+    largeMinimapCenter = clampLargeMinimapCenter(largeMinimapCenter);
+    if (largeMinimapZoom === 1) {
+      return createMinimapView(map, miniLarge.width, miniLarge.height, { padding });
+    }
+    return createMinimapView(map, miniLarge.width, miniLarge.height, {
+      center: largeMinimapCenter,
+      span: baseSpan / largeMinimapZoom,
+      padding
+    });
+  }
+  function syncMinimapZoomLabel() {
+    $('#minimap-zoom-label').textContent = `${Math.round(largeMinimapZoom * 100)}%`;
+    $('#minimap-zoom-out').disabled = largeMinimapZoom <= 1;
+    $('#minimap-zoom-in').disabled = largeMinimapZoom >= 8;
+  }
+  function setLargeMinimapZoom(nextZoom, anchorPoint = null, anchorWorld = null) {
+    const previousView = minimapDialog.open ? largeMinimapView() : null;
+    const next = Math.max(1, Math.min(8, nextZoom));
+    const worldAnchor = anchorWorld ?? (anchorPoint && previousView
+      ? minimapToWorld(previousView, anchorPoint)
+      : null);
+    largeMinimapZoom = next;
+    if (anchorPoint && worldAnchor) {
+      const nextView = largeMinimapView();
+      const movedAnchor = minimapToWorld(nextView, anchorPoint);
+      largeMinimapCenter = clampLargeMinimapCenter({
+        x: largeMinimapCenter.x + worldAnchor.x - movedAnchor.x,
+        z: largeMinimapCenter.z + worldAnchor.z - movedAnchor.z
+      });
+    }
+    syncMinimapZoomLabel();
+    dirty = true;
+  }
+  function resetLargeMinimap() {
+    largeMinimapZoom = 1;
+    largeMinimapCenter = {
+      x: (map.left + map.right) / 2,
+      z: (map.top + map.bottom) / 2
+    };
+    minimapPointers.clear();
+    minimapGestureMoved = false;
+    syncMinimapZoomLabel();
+    dirty = true;
+  }
+  function minimapCanvasPoint(event) {
+    const rect = miniLarge.getBoundingClientRect();
+    const density = miniLarge.width / Math.max(1, rect.width);
+    return {
+      x: (event.clientX - rect.left) * density,
+      y: (event.clientY - rect.top) * density
+    };
   }
   function showMinimap() {
     feedback.cancelPick();
@@ -1256,6 +1354,7 @@ async function start() {
     stopAutoMove();
     exitMouseLook();
     keys.clear();
+    resetLargeMinimap();
     minimapDialog.showModal();
     resizeLargeMinimap();
     requestAnimationFrame(resizeLargeMinimap);
@@ -1276,16 +1375,12 @@ async function start() {
     minimapDialog.close();
   });
   miniLarge.addEventListener('click', event => {
-    if (event.button !== 0) return;
-    const rect = miniLarge.getBoundingClientRect();
-    const density = miniLarge.width / rect.width;
-    const view = createMinimapView(map, miniLarge.width, miniLarge.height, {
-      padding: 18 * density
-    });
-    const canvasPoint = {
-      x: (event.clientX - rect.left) * density,
-      y: (event.clientY - rect.top) * density
-    };
+    if (event.button !== 0 || minimapGestureMoved) {
+      minimapGestureMoved = false;
+      return;
+    }
+    const view = largeMinimapView();
+    const canvasPoint = minimapCanvasPoint(event);
     if (!minimapPointContains(view, canvasPoint)) return;
     const point = minimapToWorld(view, canvasPoint);
     if (
@@ -1305,20 +1400,81 @@ async function start() {
     if (setAutoTarget(point)) minimapDialog.close();
   });
   miniLarge.addEventListener('pointermove', event => {
-    const rect = miniLarge.getBoundingClientRect();
-    const density = miniLarge.width / rect.width;
-    const view = createMinimapView(map, miniLarge.width, miniLarge.height, {
-      padding: 18 * density
-    });
+    const view = largeMinimapView();
+    const canvasPoint = minimapCanvasPoint(event);
+    if (minimapPointers.has(event.pointerId)) {
+      const previous = minimapPointers.get(event.pointerId);
+      minimapPointers.set(event.pointerId, {
+        x: event.clientX,
+        y: event.clientY
+      });
+      const points = [...minimapPointers.values()];
+      if (points.length === 1) {
+        if (largeMinimapZoom === 1) return;
+        const deltaX = event.clientX - previous.x;
+        const deltaY = event.clientY - previous.y;
+        const density = miniLarge.width / Math.max(1, miniLarge.clientWidth);
+        minimapGestureMoved ||= Math.hypot(deltaX, deltaY) > 2;
+        largeMinimapCenter = clampLargeMinimapCenter({
+          x: largeMinimapCenter.x - deltaX * density / view.scale,
+          z: largeMinimapCenter.z - deltaY * density / view.scale
+        });
+      } else if (points.length === 2) {
+        const distance = Math.hypot(points[1].x - points[0].x, points[1].y - points[0].y);
+        const previousDistance = Number(miniLarge.dataset.pinchDistance);
+        if (previousDistance > 0) {
+          minimapGestureMoved = true;
+          const midpoint = minimapCanvasPoint({
+            clientX: (points[0].x + points[1].x) / 2,
+            clientY: (points[0].y + points[1].y) / 2
+          });
+          setLargeMinimapZoom(largeMinimapZoom * distance / previousDistance, midpoint);
+        }
+        miniLarge.dataset.pinchDistance = String(distance);
+      }
+      miniLarge.dataset.dragging = 'true';
+      dirty = true;
+      return;
+    }
     const overMap = minimapPointContains(view, {
-      x: (event.clientX - rect.left) * density,
-      y: (event.clientY - rect.top) * density
+      x: canvasPoint.x,
+      y: canvasPoint.y
     });
     miniLarge.dataset.mapHover = String(overMap);
   });
   miniLarge.addEventListener('pointerleave', () => {
     delete miniLarge.dataset.mapHover;
   });
+  miniLarge.addEventListener('pointerdown', event => {
+    if (event.button !== 0) return;
+    miniLarge.setPointerCapture(event.pointerId);
+    minimapPointers.set(event.pointerId, { x: event.clientX, y: event.clientY });
+    minimapGestureMoved = false;
+    const points = [...minimapPointers.values()];
+    if (points.length === 2) {
+      miniLarge.dataset.pinchDistance = String(Math.hypot(
+        points[1].x - points[0].x,
+        points[1].y - points[0].y
+      ));
+    }
+  });
+  for (const type of ['pointerup', 'pointercancel']) {
+    miniLarge.addEventListener(type, event => {
+      minimapPointers.delete(event.pointerId);
+      if (!minimapPointers.size) delete miniLarge.dataset.pinchDistance;
+      delete miniLarge.dataset.dragging;
+    });
+  }
+  miniLarge.addEventListener('wheel', event => {
+    event.preventDefault();
+    setLargeMinimapZoom(
+      largeMinimapZoom * Math.exp(-event.deltaY * .0015),
+      minimapCanvasPoint(event)
+    );
+  }, { passive: false });
+  $('#minimap-zoom-in').onclick = () => setLargeMinimapZoom(largeMinimapZoom * 1.5);
+  $('#minimap-zoom-out').onclick = () => setLargeMinimapZoom(largeMinimapZoom / 1.5);
+  $('#minimap-recenter').onclick = resetLargeMinimap;
   new ResizeObserver(resizeLargeMinimap).observe(miniLarge);
   void resumeTourAuthReturn();
   perspectiveButton.onclick = () => {
@@ -1542,7 +1698,7 @@ async function start() {
     camera.getWorldDirection(dir);
     const heading = Math.atan2(dir.x, -dir.z);
     $('.compass').style.transform = `rotate(${-heading}rad)`;
-    $('.compass b').style.transform = `rotate(${heading}rad)`;
+    $('#needle').style.transform = `rotate(${heading}rad)`;
     const [lon, lat] = unproject([p.x, p.z]);
     const coordinateQuery = `${lat.toFixed(7)}, ${lon.toFixed(7)}`;
     const altitude = mode === 'walk' ? traveler.y + 1.65 : traveler.y;
@@ -1603,7 +1759,8 @@ async function start() {
       participants: mapParticipants,
       span: wide ? 2800 : orbit.enabled ? 440 : 140,
       padding: 3,
-      density: mini.width / Math.max(1, mini.clientWidth)
+      density: mini.width / Math.max(1, mini.clientWidth),
+      theme: minimapTheme
     });
     if (minimapDialog.open) {
       const density = miniLarge.width / Math.max(1, miniLarge.clientWidth);
@@ -1612,12 +1769,16 @@ async function start() {
         bounds: map,
         width: miniLarge.width,
         height: miniLarge.height,
-        center: p,
         heading,
         participants: mapParticipants,
+        center: largeMinimapCenter,
+        span: largeMinimapZoom === 1
+          ? null
+          : largeMinimapMetrics().baseSpan / largeMinimapZoom,
         padding: 18 * density,
         density,
-        showNames: true
+        showNames: true,
+        theme: minimapTheme
       });
     }
   }
