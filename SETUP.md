@@ -207,7 +207,11 @@ Trong **GitHub repository → Settings → Secrets and variables → Actions**, 
 - `SUPABASE_ACCESS_TOKEN`: Personal Access Token scoped riêng cho production project. Token chỉ cần quyền đọc **Project Settings**, **API Keys** và **API Key Secrets** để `supabase link`.
 - `PRODUCTION_DB_PASSWORD`: mật khẩu database của đúng project production.
 
+Workflow đặt `ENABLE_SUPABASE_MIGRATIONS=true` trực tiếp trong `.github/workflows/deploy.yml`; không cần tạo repository variable. Vì vậy mỗi deploy `main` luôn chạy migration production và lỗi migration sẽ chặn Pages.
+
 Project ref được đọc từ `VITE_SUPABASE_URL` trong `.env.prod`, sau đó script `db:push:prod` liên kết đúng project và chạy CLI v3 với `--remote --yes`. Mật khẩu database không được ghi trong URL, `.env.prod`, GitHub Variables hoặc log.
+
+`SUPABASE_SECRET_KEY` chỉ xác thực Data API với `service_role`; nó không phải Supabase Personal Access Token và không thay thế được database password. Không đặt key này vào workflow migration và không tạo endpoint “chạy SQL tùy ý” bằng key service role chỉ để CI áp migration.
 
 Publishable key và Project URL là dữ liệu công khai nhưng vẫn phụ thuộc RLS/GRANT. Không đặt trong repository, GitHub Variables hoặc secret không cần thiết:
 
@@ -229,6 +233,7 @@ Không dùng `supabase migration repair` để che lịch sử lệch, sửa sch
 - [ ] JWT expiry, refresh token rotation và rate limit đã review.
 - [ ] Migration đã áp dụng qua CLI, không sửa schema hosted thủ công ngoài migration.
 - [ ] GitHub Actions đã có token Supabase scoped cho đúng production project và `PRODUCTION_DB_PASSWORD`.
+- [ ] `ENABLE_SUPABASE_MIGRATIONS=true` đã được giữ trong `.github/workflows/deploy.yml`.
 - [ ] Deploy Pages chỉ chạy sau job migration production thành công.
 - [ ] RLS/GRANT/profile policy đã smoke test bằng `anon` và `authenticated`.
 - [ ] Realtime cho public Presence/Broadcast và `tour_sessions` insert-only đã smoke test ở hai trình duyệt.

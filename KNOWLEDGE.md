@@ -69,8 +69,8 @@ ID hoặc vị trí OSM không tự xác nhận công năng, hình dáng hoặc 
 - `admins` là allowlist quyền quản trị, không dùng `profiles.is_admin` và không ghi cờ quyền vào OAuth metadata.
 - Schema tùy biến không tự bảo đảm quyền truy cập cho `service_role`: migration phải cấp `USAGE` trên schema và quyền tối thiểu trên `admins` để script `admin:grant:*` dùng secret key qua Data API.
 - `profiles` lưu tên hiển thị và bí danh tái sử dụng; chỉ tài khoản hiện tại hoặc admin được đọc. Luồng public không join `profiles` để tránh lộ tên thật của nội dung ẩn danh.
-- Không đưa `service_role`/`SUPABASE_SECRET_KEY`, OAuth secret, database password hoặc secret backend vào `VITE_*`, bundle hoặc GitHub Variables.
-- Cập nhật schema bằng migration trong `supabase/migrations/` và `npm run db:push:dev` / `npm run db:push:prod`; không sửa schema hosted riêng qua SQL Editor. Push `main` chạy dry-run rồi áp migration trên production trước khi deploy GitHub Pages; token Supabase scoped và database password chỉ nằm trong GitHub Actions secrets.
+- Không đưa `service_role`/`SUPABASE_SECRET_KEY`, OAuth secret, database password hoặc secret backend vào `VITE_*`, bundle hoặc GitHub Variables. `SUPABASE_SECRET_KEY` chỉ dùng với Data API, không thay thế Personal Access Token hoặc database password khi Supabase CLI áp migration.
+- Cập nhật schema bằng migration trong `supabase/migrations/` và `npm run db:push:dev` / `npm run db:push:prod`; không sửa schema hosted riêng qua SQL Editor. Workflow đặt `ENABLE_SUPABASE_MIGRATIONS=true` trong file deploy: push `main` luôn chạy dry-run rồi áp migration production trước khi deploy GitHub Pages; token Supabase scoped và database password chỉ nằm trong GitHub Actions secrets.
 
 ### Mô hình dữ liệu và ý nghĩa trạng thái
 

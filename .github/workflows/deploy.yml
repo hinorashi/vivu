@@ -8,6 +8,9 @@ on:
 permissions:
   contents: read
 
+env:
+  ENABLE_SUPABASE_MIGRATIONS: 'true'
+
 concurrency:
   group: pages
   cancel-in-progress: false
@@ -39,8 +42,7 @@ jobs:
           path: dist
 
   migrate:
-    if: false
-    # if: github.ref == 'refs/heads/main'
+    if: github.ref == 'refs/heads/main'
     needs: build
     runs-on: ubuntu-latest
     steps:
@@ -55,6 +57,10 @@ jobs:
           SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
           SUPABASE_DB_PASSWORD: ${{ secrets.PRODUCTION_DB_PASSWORD }}
         run: |
+          test "$ENABLE_SUPABASE_MIGRATIONS" = "true" || {
+            echo "::error::ENABLE_SUPABASE_MIGRATIONS phải bật trong deploy.yml"
+            exit 1
+          }
           test -n "$SUPABASE_ACCESS_TOKEN" || {
             echo "::error::Thiếu GitHub Actions secret SUPABASE_ACCESS_TOKEN"
             exit 1
