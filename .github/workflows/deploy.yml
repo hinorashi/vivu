@@ -29,7 +29,6 @@ jobs:
           VITE_AUTH_GOOGLE_ENABLED: ${{ vars.VITE_AUTH_GOOGLE_ENABLED || 'true' }}
           VITE_AUTH_FACEBOOK_ENABLED: ${{ vars.VITE_AUTH_FACEBOOK_ENABLED || 'false' }}
         # ko cần bảo mật nên dùng .env.prod luôn
-        # env:
           # VITE_SUPABASE_PROFILE: prod
           # VITE_SUPABASE_SCHEMA: vivu
           # VITE_SUPABASE_URL: ${{ vars.VITE_SUPABASE_URL }}
@@ -38,9 +37,44 @@ jobs:
         with:
           path: dist
 
-  deploy:
+  migrate:
     if: github.ref == 'refs/heads/main'
     needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+      - uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+        with:
+          node-version: '22'
+          cache: npm
+      - run: npm ci
+      - name: Kiểm tra Supabase CI secrets
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.PRODUCTION_DB_PASSWORD }}
+        run: |
+          test -n "$SUPABASE_ACCESS_TOKEN" || {
+            echo "::error::Thiếu GitHub Actions secret SUPABASE_ACCESS_TOKEN"
+            exit 1
+          }
+          test -n "$SUPABASE_DB_PASSWORD" || {
+            echo "::error::Thiếu GitHub Actions secret PRODUCTION_DB_PASSWORD"
+            exit 1
+          }
+      - name: Kiểm tra migration production
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.PRODUCTION_DB_PASSWORD }}
+        run: npm run db:push:prod -- --dry-run --yes
+      - name: Áp dụng migration production
+        env:
+          SUPABASE_ACCESS_TOKEN: ${{ secrets.SUPABASE_ACCESS_TOKEN }}
+          SUPABASE_DB_PASSWORD: ${{ secrets.PRODUCTION_DB_PASSWORD }}
+        run: npm run db:push:prod -- --yes
+
+  deploy:
+    if: github.ref == 'refs/heads/main'
+    needs: [build, migrate]
     runs-on: ubuntu-latest
     permissions:
       pages: write
