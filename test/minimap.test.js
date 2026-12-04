@@ -1,5 +1,6 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
+import { readFileSync } from 'node:fs';
 import {
   createMinimapView,
   drawMinimap,
@@ -10,6 +11,14 @@ import {
 } from '../src/minimap.js';
 
 const bounds = { left: -100, right: 300, top: -50, bottom: 250 };
+const styles = readFileSync(new URL('../src/style.css', import.meta.url), 'utf8');
+
+test('touch walk and fly modes keep the minimap visible', () => {
+  assert.doesNotMatch(
+    styles,
+    /(?:body:not\(\[data-mode="overview"\]\)\s+)?\.inset\s*\{\s*display\s*:\s*none/
+  );
+});
 
 test('full minimap view preserves world aspect ratio', () => {
   const view = createMinimapView(bounds, 800, 400, { padding: 20 });
