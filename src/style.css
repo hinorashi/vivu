@@ -173,16 +173,11 @@ footer{gap:16px;padding-bottom:env(safe-area-inset-bottom);padding-right:max(cla
 .coordinate-tools{display:flex;align-items:center;min-width:0;position:relative}
 #coords-map{display:inline-grid;place-items:center;min-width:0;max-width:100%;width:100%}
 .coords-face{grid-area:1/1;display:inline-flex;align-items:center;gap:5px;min-width:0;max-width:100%;overflow:hidden}
-.coords-face--action{visibility:hidden}
 #coords{min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font:10px ui-monospace,monospace}
 #coords-map svg{stroke-width:1.8}
 #coords-map:focus-visible,#coords-map:active{--button-bg:#294636;--button-color:#fff;--button-border:#294636}
-#coords-map:focus-visible .coords-face--value{visibility:hidden}
-#coords-map:focus-visible .coords-face--action{visibility:visible}
 @media(hover:hover){
   #coords-map:hover{--button-bg:#294636;--button-color:#fff;--button-border:#294636;box-shadow:0 2px 7px #29463633}
-  #coords-map:hover .coords-face--value{visibility:hidden}
-  #coords-map:hover .coords-face--action{visibility:visible}
 }
 #coords-map:active{--button-bg:#1f382b;--button-border:#1f382b}
 footer a{color:inherit;margin-left:auto}
