@@ -196,7 +196,7 @@
     </main>
     <footer>
       <a class="ui-button ui-button--secondary ui-button--small version-link" href="./changelog.html" aria-label="Xem nhật ký thay đổi của phiên bản hiện tại">
-        <svg aria-hidden="true"><use href="#info-icon"/></svg><span>Phiên bản hiện tại: <b data-app-version>0.3.0</b></span>
+        <svg aria-hidden="true"><use href="#info-icon"/></svg><span>Phiên bản hiện tại: <b data-app-version>0.4.0</b></span>
       </a>
       <div class="coordinate-tools">
         <a id="coords-map" class="ui-button ui-button--secondary ui-button--small" target="_blank" rel="noopener noreferrer" aria-label="Mở tọa độ hiện tại trên Google Maps">
@@ -223,47 +223,47 @@
     <dialog id="tour-start-dialog" class="tour-auth-dialog" aria-labelledby="tour-start-title">
       <form id="tour-guest-form">
         <div class="eyebrow"><i></i> BẮT ĐẦU VI VU</div>
-        <h2 id="tour-start-title">Đi cùng tên dễ gọi nhé!</h2>
-        <p>Muốn cất hành trình vào tài khoản thì đăng nhập nhé. Thích đi nhẹ nhàng hơn? Chọn tên khách rồi lên đường, không cần đăng nhập đâu.</p>
+        <h2 id="tour-start-title">Mọi người sẽ nhìn thấy tên bạn</h2>
+        <p>Đăng nhập để lưu lại hành trình. Hoặc bạn cũng có thể chọn tên khách rồi lên đường mà không cần đăng nhập.</p>
         <div id="tour-start-login" class="tour-auth-providers">
-          <span>Tiện tay đăng nhập</span>
+          <span>Hiện mới chỉ hỗ trợ Google</span>
           <div>
             <button type="button" data-tour-auth="start" data-provider="google" hidden>Google</button>
             <button type="button" data-tour-auth="start" data-provider="facebook" hidden>Facebook</button>
           </div>
         </div>
-        <label>Tên gọi khi Vi Vu<input id="tour-guest-name" type="text" maxlength="36" autocomplete="nickname" placeholder="Ví dụ: Cò Sen"></label>
-        <p class="tour-auth-note">Để trống cũng ổn, Vi Vu sẽ chọn hộ một tên khách dễ thương.</p>
+        <label>Tên gọi khi Vi Vu<input id="tour-guest-name" type="text" maxlength="36" autocomplete="nickname" placeholder="Ví dụ: Khách đường xa"></label>
+        <p class="tour-auth-note">Nếu để trống, Vi Vu sẽ chọn hộ một tên khách dễ thương.</p>
         <div class="tour-auth-actions">
-          <button id="tour-start-cancel" class="ui-button ui-button--ghost" type="button">Lát nữa đã</button>
-          <button id="tour-random-name" class="ui-button ui-button--secondary" type="button">Bốc tên ngẫu nhiên</button>
+          <button id="tour-start-cancel" class="ui-button ui-button--ghost" type="button">Tôi cần chuẩn bị đã</button>
+          <button id="tour-random-name" class="ui-button ui-button--secondary" type="button">Lấy tên ngẫu nhiên</button>
           <button class="ui-button ui-button--primary" type="submit">Lên đường thôi!</button>
         </div>
       </form>
     </dialog>
     <dialog id="tour-finish-dialog" class="tour-auth-dialog" aria-labelledby="tour-finish-title">
-      <div class="eyebrow"><i></i> LƯU HÀNH TRÌNH</div>
-      <h2 id="tour-finish-title">Cất chuyến đi vào hành trang?</h2>
-      <p>Đăng nhập để thời gian và quãng đường đi cùng bạn trên tài khoản. Không muốn đăng nhập? Chúng vẫn được ghi dưới tên khách, chẳng bay mất đâu!</p>
+      <div class="eyebrow"><i></i> LƯU LẠI HÀNH TRÌNH</div>
+      <h2 id="tour-finish-title">Lưu lại kỉ niệm về thăm quê Bác</h2>
+      <p>Đăng nhập để ghi lại thời gian và hành trình của bạn. Nếu không đăng nhập, chúng vẫn sẽ được ghi lại dưới tên du khách.</p>
       <div id="tour-finish-login" class="tour-auth-providers">
-        <span>Lưu vào tài khoản</span>
+        <span>Lưu vào tài khoản của mình</span>
         <div>
           <button type="button" data-tour-auth="finish" data-provider="google" hidden>Google</button>
           <button type="button" data-tour-auth="finish" data-provider="facebook" hidden>Facebook</button>
         </div>
       </div>
       <div class="tour-auth-actions">
-        <button id="tour-finish-stay" class="ui-button ui-button--ghost" type="button">Vi vu thêm chút</button>
-        <button id="tour-finish-guest" class="ui-button ui-button--primary" type="button">Rời đi như khách</button>
+        <button id="tour-finish-stay" class="ui-button ui-button--ghost" type="button">Tiếp tục vi vu</button>
+        <button id="tour-finish-guest" class="ui-button ui-button--primary" type="button">Xin hẹn ngày gặp lại</button>
       </div>
     </dialog>
     <dialog id="profile-dialog" class="profile-dialog" aria-labelledby="profile-dialog-title">
       <form id="profile-dialog-form">
         <div class="eyebrow"><i></i> HỒ SƠ VI VU</div>
         <h2 id="profile-dialog-title">Tên gọi của bạn</h2>
-        <p>Tên sẽ cập nhật trên toàn bộ góp ý, bình luận và lần vi vu sau. Lần đầu dùng tên nhà cung cấp đăng nhập.</p>
+        <p>Tên sẽ cập nhật trên toàn bộ góp ý, bình luận và các lần vi vu sau. Lần đầu dùng tên trên tài khoản đăng nhập.</p>
         <label>Tên hiển thị<input id="profile-display-name" name="display_name" type="text" minlength="1" maxlength="120" autocomplete="name" required></label>
-        <label>Bí danh ẩn danh<input id="profile-anonymous-name" name="anonymous_name" type="text" maxlength="60" autocomplete="nickname" placeholder="Ví dụ: Lan Sen"></label>
+        <label>Bí danh ẩn danh<input id="profile-anonymous-name" name="anonymous_name" type="text" maxlength="60" autocomplete="nickname" placeholder="Ví dụ: Ngó Sen"></label>
         <label class="profile-online-anonymous"><input id="profile-online-anonymous" type="checkbox"><span>Mặc định vi vu ẩn danh</span></label>
         <p id="profile-dialog-status" class="profile-dialog-status" role="status"></p>
         <div class="profile-dialog-actions">
