@@ -9,10 +9,12 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 ### Changed
 
 - Dashboard quản trị chuyển thống kê hành trình theo người sang trọn đời, đồng thời bổ sung sort từng cột và phân trang 10 người.
+- Luồng deploy GitHub Pages nay dry-run và áp migration Supabase production trước khi xuất bản frontend; lỗi migration sẽ chặn deploy.
 
 ### Fixed
 
 - Dashboard quản trị tải lại được danh sách khách Vi Vu thay vì lỗi không khớp kiểu dữ liệu email của RPC.
+- Nhạc nền không còn bị lỗi trên GitHub Pages khi trình duyệt tải từng đoạn MP3.
 
 ## [0.4.0] — 04/12/2026
 

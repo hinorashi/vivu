@@ -1,5 +1,5 @@
 const CACHE_PREFIX='vivu-assets-';
-const CACHE_VERSION='v2';
+const CACHE_VERSION='v3';
 const CACHE_NAME=`${CACHE_PREFIX}${CACHE_VERSION}`;
 const DOCUMENTS=new Set(['/', '/index.html']);
 
@@ -33,7 +33,7 @@ async function networkFirst(request){
   const cache=await caches.open(CACHE_NAME);
   try{
     const response=await fetch(request);
-    if(response.ok)await cache.put(request,response.clone());
+    if(response.status===200)await cache.put(request,response.clone());
     return response;
   }catch(error){
     const cached=await cache.match(request);
@@ -46,6 +46,6 @@ async function cacheFirst(request){
   const cache=await caches.open(CACHE_NAME),cached=await cache.match(request);
   if(cached)return cached;
   const response=await fetch(request);
-  if(response.ok)await cache.put(request,response.clone());
+  if(response.status===200)await cache.put(request,response.clone());
   return response;
 }

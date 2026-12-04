@@ -14,7 +14,7 @@ Tài liệu này lưu các kiến thức bền vững, đã kiểm chứng của
 - Danh sách và trạng thái phát nhạc nằm trong [src/background-music.js](./src/background-music.js). [src/main.js](./src/main.js) dùng `import.meta.glob` quét đệ quy thư mục `music/`, nên thêm/xóa/đổi tên file audio không cần sửa source code; build cần chạy lại để cập nhật asset phát hành.
 - Nhạc nền bật mặc định và lưu lựa chọn bật/tắt trong `localStorage`. Khi Toàn cảnh bắt đầu tự xoay sau `VITE_OVERVIEW_AUTO_ROTATE_IDLE_SECONDS`, `playAutomatically()` cũng được gọi để dùng cùng khoảng chờ; `Pause` chủ động không bị lần tự xoay sau ghi đè.
 - Audio được import bằng `?url` để Vite phát hành thành asset có hash. Nhãn bài hát giữ nguyên tên file trên disk, gồm cả phần mở rộng; thư mục trống vẫn để app chạy bình thường và chỉ vô hiệu nút Nhạc nền.
-- Service Worker cache-first gồm các định dạng audio đang quét. Khi đổi tập asset hoặc chiến lược cache phải tăng `CACHE_VERSION` trong [public/sw.js](./public/sw.js).
+- Service Worker cache-first gồm các định dạng audio đang quét. Trình duyệt có thể tải audio bằng request `Range` và nhận `206 Partial Content`; response loại này không được ghi vào Cache API vì chỉ response đầy đủ `200` mới được cache. Khi đổi tập asset hoặc chiến lược cache phải tăng `CACHE_VERSION` trong [public/sw.js](./public/sw.js).
 
 ## OpenStreetMap và graph nguồn tham chiếu
 
@@ -70,7 +70,7 @@ ID hoặc vị trí OSM không tự xác nhận công năng, hình dáng hoặc 
 - Schema tùy biến không tự bảo đảm quyền truy cập cho `service_role`: migration phải cấp `USAGE` trên schema và quyền tối thiểu trên `admins` để script `admin:grant:*` dùng secret key qua Data API.
 - `profiles` lưu tên hiển thị và bí danh tái sử dụng; chỉ tài khoản hiện tại hoặc admin được đọc. Luồng public không join `profiles` để tránh lộ tên thật của nội dung ẩn danh.
 - Không đưa `service_role`/`SUPABASE_SECRET_KEY`, OAuth secret, database password hoặc secret backend vào `VITE_*`, bundle hoặc GitHub Variables.
-- Cập nhật schema bằng migration trong `supabase/migrations/` và `npm run db:push:dev` / `npm run db:push:prod`; không sửa schema hosted riêng qua SQL Editor.
+- Cập nhật schema bằng migration trong `supabase/migrations/` và `npm run db:push:dev` / `npm run db:push:prod`; không sửa schema hosted riêng qua SQL Editor. Push `main` chạy dry-run rồi áp migration trên production trước khi deploy GitHub Pages; token Supabase scoped và database password chỉ nằm trong GitHub Actions secrets.
 
 ### Mô hình dữ liệu và ý nghĩa trạng thái
 

@@ -81,7 +81,7 @@ Nên dùng **hai Supabase project riêng**, mỗi project chỉ được fronten
    npm run db:push:prod
    ```
 
-   `db:push:dev` và `db:push:prod` đọc Project URL từ `.env.dev`/`.env.prod`, tự liên kết đúng project rồi chạy `db push --remote`. Hai lệnh không ghi đè cấu hình môi trường của nhau; lệnh sau thay project liên kết cục bộ. Có thể truyền cờ CLI như `npm run db:push:dev -- --dry-run`. Lệnh `npm run db:push` vẫn dùng project đang liên kết gần nhất. Nếu cố ý dùng local stack, chạy `npx supabase start` rồi `npx supabase db push`. Migration vẫn nằm trong `supabase/migrations/` và có lịch sử áp dụng trong database.
+   `db:push:dev` và `db:push:prod` đọc Project URL từ `.env.dev`/`.env.prod`, tự liên kết đúng project rồi chạy `db push --remote`. Hai lệnh không ghi đè cấu hình môi trường của nhau; lệnh sau thay project liên kết cục bộ. Có thể truyền cờ CLI như `npm run db:push:dev -- --dry-run`; CI còn truyền `--yes` vì Supabase CLI v3 bắt buộc xác nhận thay đổi hosted. Lệnh `npm run db:push` vẫn dùng project đang liên kết gần nhất. Nếu cố ý dùng local stack, chạy `npx supabase start` rồi `npx supabase db push`. Migration vẫn nằm trong `supabase/migrations/` và có lịch sử áp dụng trong database.
 5. Tách dev và production thành hai Supabase project riêng. Project production chỉ allowlist các URL HTTPS thực của GitHub Pages, gồm trang chủ, `admin.html`, `data-deletion.html` và `admin/graph.html`; không thêm `localhost`, `127.0.0.1`, IP LAN hoặc wildcard. Các URL phát triển chỉ đặt trong Redirect URLs của project dev/local. Site URL production là URL trang chủ chính thức.
 6. Chỉ bật các OAuth provider đang sẵn sàng trong **Authentication → Providers**, lưu Client Secret chỉ trong Supabase Dashboard. Bật **Leaked password protection**, giữ độ dài mật khẩu tối thiểu 8 ký tự và kiểm tra **Authentication → Rate Limits**. Trạng thái nút frontend được điều khiển độc lập bằng `VITE_AUTH_GOOGLE_ENABLED` và `VITE_AUTH_FACEBOOK_ENABLED`; mặc định Google bật, Facebook tắt.
 7. Đăng nhập tài khoản quản trị một lần qua [trang admin](./admin.html). Nếu chưa có quyền, trang sẽ hiện email + UUID của phiên hiện tại, nút copy lệnh cấp quyền đúng profile và email liên hệ lấy từ các tài khoản trong bảng `admins`. Migration `admin_contact_emails` chỉ trả email liên hệ cho người dùng đã xác thực.
@@ -129,7 +129,7 @@ Lệnh sẽ chỉ cập nhật theo khóa chính; hạn chế này giúp dữ li
 
 Tài khoản dev giả lập dùng email dạng `vivu-copy-<uuid>@vivu.invalid`, nhận mật khẩu ngẫu nhiên không được in ra và chỉ phục vụ các quan hệ dữ liệu. Nếu trùng email, script map sang tài khoản dev hiện có. Script yêu cầu source và target là hai project/database khác nhau vì cả hai đều dùng schema `vivu`.
 
-9. Khi deploy GitHub Pages, tạo repository variables `VITE_SUPABASE_URL` và `VITE_SUPABASE_PUBLISHABLE_KEY` cho project production. Tùy chọn tạo `VITE_AUTH_GOOGLE_ENABLED` hoặc `VITE_AUTH_FACEBOOK_ENABLED` (`true`/`false`) để đổi provider được hiển thị; nếu không đặt, workflow dùng Google bật và Facebook tắt. Profile/schema production được đọc từ `.env.prod`.
+9. Khi deploy GitHub Pages, giữ URL, publishable key, profile và schema production trong `.env.prod`. Tùy chọn tạo repository variables `VITE_AUTH_GOOGLE_ENABLED` hoặc `VITE_AUTH_FACEBOOK_ENABLED` (`true`/`false`) để đổi provider được hiển thị; nếu không đặt, workflow dùng Google bật và Facebook tắt. Thêm Actions secrets `SUPABASE_ACCESS_TOKEN` và `PRODUCTION_DB_PASSWORD` để workflow áp migration production. Chi tiết phạm vi token và ranh giới rollback nằm trong [SETUP.md](./SETUP.md).
 
 Khi cả hai biến auth provider đều là `false`, frontend ẩn toàn bộ nút, marker, panel góp ý và không kết nối lớp feedback của Supabase. Vi Vu không tự chuyển sang anonymous sign-in: Supabase hiện tắt anonymous sign-ins, còn RLS/schema yêu cầu người dùng đã xác thực và `author_id` thuộc `profiles`; bật ghi anonymous sẽ cần thiết kế quota, chính sách dữ liệu và luồng xóa tài khoản riêng.
 
@@ -431,9 +431,9 @@ copy(JSON.stringify({
 
 ## Deploy GitHub Pages
 
-[Workflow](./.github/workflows/deploy.yml) chạy khi push `main` hoặc bấm **Run workflow**: `npm ci` → test → kiểm tra graph → build → upload `dist` → deploy bằng OIDC, không cần PAT. Quyền ghi Pages chỉ cấp cho job deploy; chỉ deploy nhánh `main`.
+[Workflow](./.github/workflows/deploy.yml) chạy khi push `main` hoặc bấm **Run workflow**: `npm ci` → test → kiểm tra graph → build → upload `dist` → dry-run migration production → áp migration → deploy bằng OIDC. Quyền ghi Pages chỉ cấp cho job deploy; job migration dùng hai secret riêng `SUPABASE_ACCESS_TOKEN` và `PRODUCTION_DB_PASSWORD`. Chỉ deploy nhánh `main`, và frontend không deploy nếu migration thất bại.
 
-Repo đích: [hinorashi/vivu](https://github.com/hinorashi/vivu). Trong **Settings → Pages → Build and deployment**, chọn **Source: GitHub Actions**, rồi push thay đổi khi sẵn sàng. Địa chỉ dự kiến sau lần deploy thành công: **https://hinorashi.github.io/vivu/**. Việc thêm workflow không tự xuất bản trang.
+Repo đích: [hinorashi/vivu](https://github.com/hinorashi/vivu). Trong **Settings → Pages → Build and deployment**, chọn **Source: GitHub Actions**. Cấu hình token Supabase và mật khẩu production theo [SETUP.md](./SETUP.md), rồi push thay đổi khi sẵn sàng. Địa chỉ dự kiến sau lần deploy thành công: **https://hinorashi.github.io/vivu/**. Việc thêm workflow không tự xuất bản trang.
 
 [Cấu hình Vite](./vite.config.js) build bản đồ, graph và [trang quản trị](./admin.html), dùng base tương đối để tài nguyên hoạt động ở `/vivu/` lẫn máy chủ cục bộ.
 
