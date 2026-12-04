@@ -105,8 +105,8 @@
                 <div class="map-popover">
                   <p id="place-note"></p>
                   <div class="place-links">
-                    <a id="maps-link" class="ui-button ui-button--secondary" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#external-map-icon"/></svg><span>Google Maps</span></a>
-                    <a id="tour-link" class="ui-button ui-button--secondary" target="vivu-vr360" rel="noreferrer" title="Trong tab 360°, bấm “Bắt đầu tham quan” rồi bấm lại link này để tới đúng điểm" hidden><svg aria-hidden="true"><use href="#fly-icon"/></svg><span>Xem 360°</span></a>
+                    <a id="maps-link" class="ui-button ui-button--secondary ui-button--minimized" target="_blank" rel="noopener noreferrer"><svg aria-hidden="true"><use href="#external-map-icon"/></svg><span>Google Maps</span></a>
+                    <a id="tour-link" class="ui-button ui-button--secondary ui-button--minimized" target="vivu-vr360" rel="noreferrer" title="Trong tab 360°, bấm “Bắt đầu tham quan” rồi bấm lại link này để tới đúng điểm" hidden><svg aria-hidden="true"><use href="#fly-icon"/></svg><span>Xem 360°</span></a>
                   </div>
                   <details id="place-references">
                     <summary id="reference-summary">Nguồn đối chiếu</summary>
@@ -120,24 +120,24 @@
                 <div class="map-popover">
                   <label class="layer-control">Nền bản đồ <select id="layer" aria-label="Lớp nền" disabled><option value="satellite">Vệ tinh</option><option value="plan">Sơ đồ</option></select></label>
                   <div class="arrival-tools">
-                    <button id="arrival-view" class="ui-button ui-button--secondary" type="button" disabled aria-pressed="false"><svg aria-hidden="true"><use href="#fly-icon"/></svg><span>Tuyến từ QL46</span></button>
-                    <button id="auto-rotate" class="ui-button ui-button--secondary" type="button" disabled aria-pressed="true"><svg aria-hidden="true"><use href="#rotate-icon"/></svg><span>Dừng tự xoay</span></button>
-                    <button id="background-music-toggle" class="ui-button ui-button--secondary" type="button" aria-pressed="true"><svg aria-hidden="true"><use href="#music-icon"/></svg><span>Tắt nhạc nền</span></button>
-                    <button id="traffic" class="ui-button ui-button--secondary" type="button" disabled aria-pressed="true"><svg aria-hidden="true"><use href="#pause-icon"/></svg><span>Cảnh vật tĩnh</span></button>
-                    <button id="place-labels-toggle" class="ui-button ui-button--secondary" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#map-icon"/></svg><span>Hiện nhãn địa điểm</span></button>
-                    <button id="feedback-labels-toggle" class="ui-button ui-button--secondary" type="button" aria-pressed="true"><svg aria-hidden="true"><use href="#location-tag-icon"/></svg><span>Ẩn nhãn ghim góp ý</span></button>
-                    <button id="visitor-labels-toggle" class="ui-button ui-button--secondary" type="button" aria-pressed="true"><svg aria-hidden="true"><use href="#walk-icon"/></svg><span>Ẩn tên du khách</span></button>
+                    <button id="arrival-view" class="ui-button ui-button--secondary ui-button--minimized" type="button" disabled aria-pressed="false"><svg aria-hidden="true"><use href="#fly-icon"/></svg><span>Tuyến từ QL46</span></button>
+                    <button id="auto-rotate" class="ui-button ui-button--secondary ui-button--minimized" type="button" disabled aria-pressed="true"><svg aria-hidden="true"><use href="#rotate-icon"/></svg><span>Dừng tự xoay</span></button>
+                    <button id="background-music-toggle" class="ui-button ui-button--secondary ui-button--minimized" type="button" aria-pressed="true"><svg aria-hidden="true"><use href="#music-icon"/></svg><span>Tắt nhạc nền</span></button>
+                    <button id="traffic" class="ui-button ui-button--secondary ui-button--minimized" type="button" disabled aria-pressed="true"><svg aria-hidden="true"><use href="#pause-icon"/></svg><span>Cảnh vật tĩnh</span></button>
+                    <button id="place-labels-toggle" class="ui-button ui-button--secondary ui-button--minimized" type="button" aria-pressed="false"><svg aria-hidden="true"><use href="#map-icon"/></svg><span>Hiện nhãn địa điểm</span></button>
+                    <button id="feedback-labels-toggle" class="ui-button ui-button--secondary ui-button--minimized" type="button" aria-pressed="true"><svg aria-hidden="true"><use href="#location-tag-icon"/></svg><span>Ẩn nhãn ghim góp ý</span></button>
+                    <button id="visitor-labels-toggle" class="ui-button ui-button--secondary ui-button--minimized" type="button" aria-pressed="true"><svg aria-hidden="true"><use href="#walk-icon"/></svg><span>Ẩn tên du khách</span></button>
                   </div>
                 </div>
               </details>
               <div id="music-controls" class="music-controls" role="group" aria-label="Điều khiển nhạc nền" hidden>
-                <button id="music-previous" class="ui-button ui-button--secondary ui-button--icon" type="button" aria-label="Bài trước" title="Bài trước"><svg aria-hidden="true"><use href="#previous-icon"/></svg></button>
-                <button id="music-play" class="ui-button ui-button--secondary ui-button--icon" type="button" aria-label="Phát nhạc nền" title="Phát nhạc nền" aria-pressed="false"><svg aria-hidden="true"><use href="#play-icon"/></svg></button>
-                <button id="music-next" class="ui-button ui-button--secondary ui-button--icon" type="button" aria-label="Bài sau" title="Bài sau"><svg aria-hidden="true"><use href="#next-icon"/></svg></button>
-                <a id="music-download" class="ui-button ui-button--secondary ui-button--icon" aria-label="Tải bài đang nghe" title="Tải bài đang nghe"><svg aria-hidden="true"><use href="#download-icon"/></svg></a>
+                <button id="music-previous" class="ui-button ui-button--secondary ui-button--icon ui-button--minimized" type="button" aria-label="Bài trước" title="Bài trước"><svg aria-hidden="true"><use href="#previous-icon"/></svg></button>
+                <button id="music-play" class="ui-button ui-button--secondary ui-button--icon ui-button--minimized" type="button" aria-label="Phát nhạc nền" title="Phát nhạc nền" aria-pressed="false"><svg aria-hidden="true"><use href="#play-icon"/></svg></button>
+                <button id="music-next" class="ui-button ui-button--secondary ui-button--icon ui-button--minimized" type="button" aria-label="Bài sau" title="Bài sau"><svg aria-hidden="true"><use href="#next-icon"/></svg></button>
+                <a id="music-download" class="ui-button ui-button--secondary ui-button--icon ui-button--minimized" aria-label="Tải bài đang nghe" title="Tải bài đang nghe"><svg aria-hidden="true"><use href="#download-icon"/></svg></a>
               </div>
             </div>
-            <button id="place-feedback-link" class="ui-button ui-button--secondary" type="button" hidden><svg aria-hidden="true"><use href="#location-tag-icon"/></svg><span>Góp ý địa điểm này</span></button>
+            <button id="place-feedback-link" class="ui-button ui-button--secondary ui-button--minimized" type="button" hidden><svg aria-hidden="true"><use href="#location-tag-icon"/></svg><span>Góp ý địa điểm này</span></button>
           </div>
         </div>
       </section>

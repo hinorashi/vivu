@@ -19,7 +19,7 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 
 ### Fixed
 
-- Pane Chi tiết/Tùy chọn và khung trò chuyện chung gọn hơn trên điện thoại; chat chuyển thành sheet toàn màn hình dưới top bar, để lại nhiều chỗ hơn cho nội dung và bàn phím.
+- Pane Chi tiết/Tùy chọn dùng bộ nút minimized 30px trên điện thoại; khung trò chuyện chung chuyển thành sheet toàn màn hình dưới top bar, để lại nhiều chỗ hơn cho nội dung và bàn phím.
 - Màn hình điện thoại lại hiện và cập nhật sơ đồ vị trí trong cả chế độ Đi bộ/Bay, kể cả khi xoay ngang thiết bị; sơ đồ thu gọn để không đè cụm điều khiển.
 - Giao diện bản đồ điện thoại không còn tràn ngang: top bar và thanh trạng thái tự co theo màn hình, ổn định theo safe area và không hiện thanh cuộn ngoài ý muốn.
 - Dashboard quản trị tải lại được danh sách khách Vi Vu thay vì lỗi không khớp kiểu dữ liệu email của RPC.

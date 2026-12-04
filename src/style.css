@@ -17,8 +17,11 @@ button:focus-visible,a:focus-visible{outline:3px solid #bf713f;outline-offset:3p
 .ui-button--ghost:hover{background:#e6eadc}
 .ui-button--small{min-height:24px;border-radius:5px;padding:4px 7px;font-size:10px;gap:5px}
 .ui-button--small svg{width:13px;height:13px}
+.ui-button--minimized{min-height:28px;border-radius:5px;padding:3px 6px;font-size:10px;gap:4px;line-height:1.15}
+.ui-button--minimized svg{width:12px;height:12px}
 .ui-button--icon{width:34px;padding:0}
 .ui-button--small.ui-button--icon{width:24px}
+.ui-button--minimized.ui-button--icon{width:28px}
 header,footer{display:flex;align-items:center;width:100%;min-width:0;max-width:100%;padding:0 clamp(16px,3vw,46px);gap:22px;border-color:var(--line);border-style:solid;border-width:0 0 1px}
 header{position:relative;z-index:40;padding-top:env(safe-area-inset-top);padding-right:max(clamp(16px,3vw,46px),env(safe-area-inset-right));padding-left:max(clamp(16px,3vw,46px),env(safe-area-inset-left));background:#f6f5ee}
 header>*,footer>*{min-width:0}
@@ -284,12 +287,14 @@ body.tour-arrival main::after{content:"";position:absolute;z-index:25;inset:0;po
   .inset{bottom:158px}
   .map-popover{width:100%;max-width:100%;max-height:var(--map-panel-height);padding:4px 5px;font-size:11px}
   .map-popover .place-links{gap:3px}
-  .map-popover .ui-button{padding:4px 7px;font-size:11px}
+  .map-info-pane .ui-button--minimized{min-height:30px;min-width:0;padding:3px 6px;font-size:10px;gap:4px;line-height:1.15}
+  .map-info-pane .ui-button--minimized svg{width:12px;height:12px}
+  .map-info-pane .ui-button--minimized.ui-button--icon{width:28px;min-width:28px;padding:0}
   .map-disclosures:has(#place-references[open]) :is(#place-note,#place-feedback-link,.place-links){display:none}
   main:has(.map-disclosure-toolbar>details[open]) #hint{display:none}
   .title #place-note{margin-bottom:4px;font-size:11px;line-height:1.4}
   .arrival-tools{gap:3px;margin-top:3px}
-  #place-feedback-link{margin-top:0;min-height:40px;padding:3px 7px;font-size:11px}
+  #place-feedback-link{margin-top:0;min-height:30px;padding:3px 6px;font-size:10px}
   .minimap-dialog{width:94vw;max-width:94vw;height:90vh;max-height:90vh;border-radius:14px}
   .minimap-dialog-header{gap:10px;padding:12px 13px 9px}
   .minimap-dialog-header .eyebrow{display:none}
@@ -324,5 +329,8 @@ body.tour-arrival main::after{content:"";position:absolute;z-index:25;inset:0;po
   .info-pane-toggle{width:44px;min-width:44px;min-height:44px;border-radius:22px}
   .map-tools select,.map-disclosure-toolbar>details>summary,.layer-control select,.map-popover .ui-button,#place-references summary,#place-feedback-link,#reference-list .reference-chips a{min-height:44px}
   #reference-list .reference-chips a{min-width:44px}
+  .map-info-pane .ui-button--minimized{min-height:30px;min-width:0;padding:3px 6px;font-size:10px;gap:4px}
+  .map-info-pane .ui-button--minimized svg{width:12px;height:12px}
+  .map-info-pane .ui-button--minimized.ui-button--icon{width:28px;min-width:28px;padding:0}
 }
 @media(prefers-reduced-motion:reduce){.feedback-marker,.feedback-cursor-pin,#reticle{animation:none}body.tour-arrival main::after{animation:none;opacity:.35}}
