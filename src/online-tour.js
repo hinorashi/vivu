@@ -14,6 +14,7 @@ import {
 import { supabaseClientOptions, supabaseConfig } from './supabase-config.js';
 import { supabaseErrorMessage } from './supabase-error.js';
 import { toast } from './toast.js';
+import { isLegacyRandomVisitorName, randomVisitorName } from './visitor-name-config.js';
 
 const channelTopic = `vivu-online-${supabaseConfig.profile || 'local'}`;
 const anonymousKey = 'vivu-online-name';
@@ -83,8 +84,8 @@ function actorFor(mode, name, variantSeed, requestedVariant) {
 
 function anonymousName() {
   const cached = localStorage.getItem(anonymousKey);
-  if (cached && normalizeTravelerName(cached).startsWith('Du khách ')) return cached;
-  const name = `Du khách ${crypto.randomUUID().slice(0, 4).toUpperCase()}`;
+  if (cached && !isLegacyRandomVisitorName(cached)) return normalizeTravelerName(cached);
+  const name = randomVisitorName(cached);
   localStorage.setItem(anonymousKey, name);
   return name;
 }

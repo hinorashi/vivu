@@ -21,6 +21,7 @@ import {
 } from './supabase-config.js';
 import { supabaseErrorMessage } from './supabase-error.js';
 import { toast } from './toast.js';
+import { randomVisitorName } from './visitor-name-config.js';
 
 const $ = selector => document.querySelector(selector);
 const categoryLabels = Object.fromEntries(feedbackCategories.map(item => [item.id, item.label]));
@@ -553,7 +554,7 @@ export function createFeedbackMap({
             </span>
             <span class="feedback-excerpt">${escapeHtml(item.body)}</span>
             <span class="feedback-card-byline">
-              <span>${escapeHtml(publicName(item))}</span>
+              <span class="feedback-author">${escapeHtml(publicName(item))}</span>
               <time datetime="${escapeHtml(item.created_at)}">${escapeHtml(formatDate(item.created_at))}</time>
               <span class="feedback-comment-count">${commentCount} bình luận</span>
             </span>
@@ -590,7 +591,7 @@ export function createFeedbackMap({
     const list = comments.map(comment => `
       <article class="feedback-comment ${comment.status === 'pending' ? 'pending' : ''}">
         <div>
-          <b>${escapeHtml(publicName(comment))}</b>
+          <b class="feedback-author">${escapeHtml(publicName(comment))}</b>
           <small>${comment.status === 'pending' ? 'Chờ kiểm duyệt · ' : ''}${escapeHtml(formatDate(comment.created_at))}</small>
         </div>
         <p>${escapeHtml(comment.body)}</p>
@@ -617,7 +618,7 @@ export function createFeedbackMap({
           </div>
           <p class="feedback-thread-body">${escapeHtml(item.body)}</p>
           <div class="feedback-card-byline">
-            <span>${escapeHtml(publicName(item))}</span>
+            <span class="feedback-author">${escapeHtml(publicName(item))}</span>
             <time datetime="${escapeHtml(item.created_at)}">${escapeHtml(formatDate(item.created_at))}</time>
             <span class="feedback-comment-count">${comments.length} bình luận</span>
           </div>
@@ -1204,10 +1205,20 @@ export function createFeedbackMap({
   $('#header-profile')?.addEventListener('click', () => {
     if (!state.session) return;
     $('#profile-display-name').value = state.displayName || sessionDisplayName(state.session);
-    $('#profile-anonymous-name').value = state.anonymousName;
+    const anonymousNameInput = $('#profile-anonymous-name');
+    anonymousNameInput.value = state.anonymousName;
+    anonymousNameInput.classList.remove('is-random');
     $('#profile-online-anonymous').checked = state.onlineAnonymous;
     $('#profile-dialog-status').textContent = '';
     $('#profile-dialog').showModal();
+  });
+  $('#profile-random-name')?.addEventListener('click', () => {
+    const input = $('#profile-anonymous-name');
+    input.value = randomVisitorName(input.value);
+    input.classList.add('is-random');
+  });
+  $('#profile-anonymous-name')?.addEventListener('input', event => {
+    event.currentTarget.classList.remove('is-random');
   });
   $('#profile-dialog-cancel')?.addEventListener('click', () => $('#profile-dialog').close());
   $('#profile-dialog-logout')?.addEventListener('click', async () => {

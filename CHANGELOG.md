@@ -15,9 +15,11 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 
 ### Changed
 
+- Tên ngẫu nhiên của khách Vi Vu đổi từ chuỗi ký hiệu khó đọc sang 50 biệt danh thân quen về du khách, đường xa, hành trình và hoa sen; danh sách dùng chung khi bắt đầu Vi Vu và chọn bí danh trong Hồ sơ. Tên cũ dạng `Du khách C946` được tự đổi, còn tên khách tự chọn vẫn giữ nguyên.
 - Nâng cấp sơ đồ vị trí: phóng to/thu nhỏ và kéo trên PC/mobile, marker khác ngoài khung hiện sát mép kèm hướng; người đang Vi Vu dùng icon riêng biệt, la bàn và nút đóng được đồng bộ theo icon/theme của ứng dụng.
 - Nút Đăng xuất chuyển vào Hồ sơ Vi Vu; trên điện thoại có thể bấm trực tiếp mà không cần trạng thái hover, đồng thời xác nhận trước khi đăng xuất.
 - Dashboard quản trị chuyển thống kê hành trình theo người sang trọn đời, đồng thời bổ sung sort từng cột và phân trang 10 người.
+- Tên tác giả góp ý và bình luận được bôi đậm để dễ phân biệt trong thread.
 - Luồng deploy GitHub Pages chỉ dry-run và áp migration Supabase production khi `supabase/migrations/` có thay đổi; lỗi migration sẽ chặn deploy, còn deploy không liên quan schema vẫn tiếp tục bình thường.
 
 ### Fixed

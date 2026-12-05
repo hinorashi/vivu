@@ -20,6 +20,7 @@ import { toast } from './toast.js';
 import { supabaseErrorMessage } from './supabase-error.js';
 import { setupVisitCounter, trackVisitCounter } from './visitor-counter.js';
 import { visitCounterAutoCloseDelay } from './visitor-domain.js';
+import { isLegacyRandomVisitorName, randomVisitorName } from './visitor-name-config.js';
 import {
   createMinimapView,
   drawMinimap,
@@ -342,6 +343,10 @@ async function start() {
   let requestModeSafely = null;
   let pendingTourMode = null;
   let guestTourName = localStorage.getItem(tourGuestNameKey) || '';
+  if (isLegacyRandomVisitorName(guestTourName)) {
+    guestTourName = randomVisitorName(guestTourName);
+    localStorage.setItem(tourGuestNameKey, guestTourName);
+  }
   let tourVisitorId = localStorage.getItem(tourVisitorKey) || '';
   if (!/^[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}$/iu.test(tourVisitorId)) {
     tourVisitorId = crypto.randomUUID();
@@ -1113,8 +1118,8 @@ async function start() {
   function saveTourAuthReturn(value) {
     sessionStorage.setItem(tourAuthReturnKey, JSON.stringify(value));
   }
-  function randomGuestName() {
-    return `Du khách ${crypto.randomUUID().slice(0, 4).toUpperCase()}`;
+  function randomGuestName(previous = tourGuestNameInput.value || guestTourName) {
+    return randomVisitorName(previous);
   }
   function applyGuestName(value) {
     guestTourName = normalizeTravelerName(value, randomGuestName());
@@ -1236,9 +1241,11 @@ async function start() {
   };
   $('#tour-random-name').onclick = () => {
     tourGuestNameInput.value = randomGuestName();
-    tourGuestNameInput.focus();
-    tourGuestNameInput.select();
+    tourGuestNameInput.classList.add('is-random');
   };
+  tourGuestNameInput.addEventListener('input', () => {
+    tourGuestNameInput.classList.remove('is-random');
+  });
   $('#tour-guest-form').onsubmit = event => {
     event.preventDefault();
     if (!pendingTourMode) return;

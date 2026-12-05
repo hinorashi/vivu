@@ -274,7 +274,7 @@
             <button type="button" data-tour-auth="start" data-provider="facebook" hidden>Facebook</button>
           </div>
         </div>
-        <label>Tên gọi khi Vi Vu<input id="tour-guest-name" type="text" maxlength="36" autocomplete="nickname" placeholder="Ví dụ: Khách đường xa"></label>
+        <label>Tên gọi khi Vi Vu<input id="tour-guest-name" type="text" maxlength="36" autocomplete="nickname" placeholder="Ví dụ: Khách Ghé Làng Sen"></label>
         <p class="tour-auth-note">Nếu để trống, Vi Vu sẽ chọn hộ một tên khách dễ thương.</p>
         <div class="tour-auth-actions">
           <button id="tour-start-cancel" class="ui-button ui-button--ghost" type="button">Tôi cần chuẩn bị đã</button>
@@ -305,7 +305,15 @@
         <h2 id="profile-dialog-title">Tên gọi của bạn</h2>
         <p>Tên sẽ cập nhật trên toàn bộ góp ý, bình luận và các lần vi vu sau. Lần đầu dùng tên trên tài khoản đăng nhập.</p>
         <label>Tên hiển thị<input id="profile-display-name" name="display_name" type="text" minlength="1" maxlength="120" autocomplete="name" required></label>
-        <label>Bí danh ẩn danh<input id="profile-anonymous-name" name="anonymous_name" type="text" maxlength="60" autocomplete="nickname" placeholder="Ví dụ: Ngó Sen"></label>
+        <div class="profile-alias-field">
+          <label for="profile-anonymous-name">Bí danh ẩn danh</label>
+          <div>
+            <input id="profile-anonymous-name" name="anonymous_name" type="text" maxlength="60" autocomplete="nickname" placeholder="Ví dụ: Ngó Sen">
+            <button id="profile-random-name" class="ui-button ui-button--secondary ui-button--small" type="button" aria-label="Lấy bí danh ngẫu nhiên">
+              <svg aria-hidden="true"><use href="#rotate-icon"/></svg><span>Tên ngẫu nhiên</span>
+            </button>
+          </div>
+        </div>
         <label class="profile-online-anonymous"><input id="profile-online-anonymous" type="checkbox"><span>Mặc định vi vu ẩn danh</span></label>
         <p id="profile-dialog-status" class="profile-dialog-status" role="status"></p>
         <div class="profile-dialog-actions">
