@@ -1,5 +1,5 @@
 import * as T from 'three';
-import { createPerson, personVariants, posePerson, vendorVariants } from './models/people.js';
+import { createPerson, posePerson } from './models/people.js';
 import { createToyPlane, planeVariants } from './models/toy-plane.js';
 import {
   chooseTourModelVariant,
@@ -14,15 +14,18 @@ import {
 import { supabaseClientOptions, supabaseConfig } from './supabase-config.js';
 import { supabaseErrorMessage } from './supabase-error.js';
 import { toast } from './toast.js';
+import {
+  normalizeTourActorVariant,
+  tourModelVariants
+} from './tour-model-options.js';
 import { isLegacyRandomVisitorName, randomVisitorName } from './visitor-name-config.js';
+import { collisionBody } from './collision.js';
 
 const channelTopic = `vivu-online-${supabaseConfig.profile || 'local'}`;
 const anonymousKey = 'vivu-online-name';
 const pendingSessionPrefix = 'vivu-online-pending-session:';
 const remoteLimit = 24;
-const onlinePersonVariants = personVariants.filter(variant =>
-  variant !== 'security' && !vendorVariants.includes(variant)
-);
+const onlinePersonVariants = Object.freeze(tourModelVariants('walk'));
 
 function roundedLabel(text) {
   const label = document.createElement('canvas');
@@ -58,6 +61,7 @@ function disposeObject(root) {
   root.removeFromParent();
   root.traverse(object => {
     if (!object.isMesh && !object.isSprite) return;
+    if (object.userData.sharedImportedAsset) return;
     object.geometry?.dispose();
     const materials = Array.isArray(object.material) ? object.material : [object.material];
     for (const material of materials) {
@@ -67,18 +71,36 @@ function disposeObject(root) {
   });
 }
 
-function actorFor(mode, name, variantSeed, requestedVariant) {
+async function actorFor(mode, name, variantSeed, requestedVariant) {
   const root = new T.Group();
   const variants = mode === 'fly' ? planeVariants : onlinePersonVariants;
   const actorVariant = chooseTourModelVariant(variantSeed, variants, requestedVariant);
-  const actor = mode === 'fly'
-    ? createToyPlane(actorVariant)
-    : createPerson('walker', actorVariant);
+  let actor;
+  let mixer = null;
+  let action = null;
+  if (mode === 'walk' && actorVariant.startsWith('poly-')) {
+    const [{ loadHeritagePersonVariant }, { createImportedPerson }] = await Promise.all([
+      import('./heritage-assets.js'),
+      import('./models/imported-assets.js')
+    ]);
+    const source = await loadHeritagePersonVariant(actorVariant);
+    const imported = createImportedPerson(source.scene, source.animations, source.height);
+    actor = imported.root;
+    actor.traverse(object => {
+      if (object.isMesh) object.userData.sharedImportedAsset = true;
+    });
+    mixer = imported.mixer;
+    action = imported.action;
+  } else {
+    actor = mode === 'fly'
+      ? createToyPlane(actorVariant)
+      : createPerson('walker', actorVariant);
+  }
   root.add(actor);
   const label = roundedLabel(name);
   label.position.y = mode === 'fly' ? 2 : 2.35;
   root.add(label);
-  root.userData = { actor, actorVariant, label, bornAt: performance.now(), mode };
+  root.userData = { actor, actorVariant, label, bornAt: performance.now(), mode, mixer, action };
   return root;
 }
 
@@ -96,6 +118,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
   const metrics = createTourMetrics(0);
   const runTourOperation = createTourOperationQueue();
   const actors = new Map();
+  const pendingActors = new Set();
   const observed = new Map();
   const lobbyId = `lobby-${crypto.randomUUID()}`;
   let client = null;
@@ -108,6 +131,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
   let lastUpdate = 0;
   let realtimeReady = false;
   let realtimeErrorShown = false;
+  let remoteActorErrorShown = false;
   let lobbyPromise = null;
   let lastSentPose = '';
   let disposed = false;
@@ -197,6 +221,20 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     }
   }
 
+  function observedPayload(sessionId, state) {
+    return {
+      sessionId,
+      name: state.name,
+      mode: state.mode,
+      moving: state.moving,
+      actorVariant: state.actorVariant,
+      x: state.position.x,
+      y: state.position.y,
+      z: state.position.z,
+      yaw: state.yaw
+    };
+  }
+
   function currentPresenceCount() {
     if (!channel) return 0;
     const ids = new Set();
@@ -272,7 +310,8 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
       mode: state.mode,
       moving: state.moving,
       actorVariant: state.actorVariant,
-      position
+      position,
+      yaw: state.yaw
     });
     if (!existing) emitRoster(true);
     if (!session) {
@@ -280,20 +319,8 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
       return;
     }
     if (!actors.has(state.sessionId) && actors.size >= remoteLimit) return;
-    let root = actors.get(state.sessionId);
-    if (!root) {
-      root = actorFor(state.mode, state.name, `${state.sessionId}:${state.mode}`, state.actorVariant);
-      showActorLabel(root, labelsVisible);
-      root.position.set(state.x, state.y, state.z);
-      root.userData.target = new T.Vector3(state.x, state.y, state.z);
-      root.userData.targetYaw = state.yaw;
-      scene.add(root);
-      actors.set(state.sessionId, root);
-      root.userData.name = state.name;
-      root.userData.moving = state.moving;
-      spawnEffect(root);
-      emitRoster(true);
-    } else if (
+    const root = actors.get(state.sessionId);
+    if (!root || (
       root.userData.mode !== state.mode
       || root.userData.name !== state.name
       || (
@@ -301,16 +328,72 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
         && root.userData.actorVariant !== state.actorVariant
         && (state.mode === 'fly' ? planeVariants : onlinePersonVariants).includes(state.actorVariant)
       )
-    ) {
-      const previous = root.position.clone();
-      disposeObject(root);
-      root = actorFor(state.mode, state.name, `${state.sessionId}:${state.mode}`, state.actorVariant);
-      showActorLabel(root, labelsVisible);
-      root.position.copy(previous);
-      root.userData.target = new T.Vector3(state.x, state.y, state.z);
-      root.userData.targetYaw = state.yaw;
-      scene.add(root);
-      actors.set(state.sessionId, root);
+    )) {
+      if (root) {
+        disposeObject(root);
+        actors.delete(state.sessionId);
+      }
+      if (!pendingActors.has(state.sessionId)) {
+        pendingActors.add(state.sessionId);
+        let retry = false;
+        void actorFor(
+          state.mode,
+          state.name,
+          `${state.sessionId}:${state.mode}`,
+          state.actorVariant
+        ).then(nextRoot => {
+          const latest = observed.get(state.sessionId);
+          if (
+            !session || disposed || !latest
+            || latest.mode !== state.mode
+            || latest.name !== state.name
+            || (
+              latest.actorVariant
+              && latest.actorVariant !== nextRoot.userData.actorVariant
+            )
+          ) {
+            disposeObject(nextRoot);
+            retry = Boolean(session && !disposed && latest);
+            return;
+          }
+          const stale = actors.get(state.sessionId);
+          if (stale) disposeObject(stale);
+          showActorLabel(nextRoot, labelsVisible);
+          nextRoot.position.copy(latest.position);
+          nextRoot.userData.target = latest.position.clone();
+          nextRoot.userData.targetYaw = latest.yaw;
+          nextRoot.userData.name = latest.name;
+          nextRoot.userData.moving = latest.moving;
+          scene.add(nextRoot);
+          actors.set(state.sessionId, nextRoot);
+          spawnEffect(nextRoot);
+          if (announce && !announced.has(state.sessionId)) {
+            announced.add(state.sessionId);
+            showSystemNotice({
+              eventId: `presence-join:${state.sessionId}`,
+              sessionId: state.sessionId,
+              name: latest.name,
+              type: 'join'
+            });
+          }
+          emitRoster(true);
+          onFrame();
+        }).catch(error => {
+          console.error('Không dựng được actor Vi Vu từ xa.', error);
+          if (!remoteActorErrorShown) {
+            remoteActorErrorShown = true;
+            toast.warning('Một mẫu người Vi Vu chưa tải được. Các khách khác vẫn tiếp tục trong phòng.');
+          }
+        }).finally(() => {
+          pendingActors.delete(state.sessionId);
+          const latest = observed.get(state.sessionId);
+          if (retry && latest) {
+            const payload = observedPayload(state.sessionId, latest);
+            queueMicrotask(() => upsertRemote(payload, announce));
+          }
+        });
+      }
+      return;
     }
     root.userData.name = state.name;
     root.userData.mode = state.mode;
@@ -638,7 +721,8 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     refreshToken,
     mode,
     position,
-    yaw
+    yaw,
+    actorVariants = {}
   }) {
     if (session) await leaveInternal({ persist: true, announce: false });
     await connectLobby();
@@ -650,7 +734,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
       if (error) throw error;
     }
     const id = crypto.randomUUID();
-    session = {
+    const joining = {
       id,
       name: normalizeTravelerName(name, anonymousName()),
       anonymous: Boolean(anonymous),
@@ -660,12 +744,22 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
       mode,
       position: position.clone(),
       yaw,
+      actorVariants: {
+        walk: normalizeTourActorVariant('walk', actorVariants.walk),
+        fly: normalizeTourActorVariant('fly', actorVariants.fly)
+      },
       startedAt: new Date().toISOString()
     };
+    localActor = await actorFor(
+      mode,
+      joining.name,
+      crypto.randomUUID(),
+      joining.actorVariants[mode]
+    );
+    session = joining;
     activeSeconds = 0;
     lastUpdate = 0;
     metrics.reset(session.position, 0);
-    localActor = actorFor(mode, session.name, crypto.randomUUID());
     session.actorVariant = localActor.userData.actorVariant;
     showActorLabel(localActor, labelsVisible);
     localActor.position.copy(position);
@@ -717,13 +811,24 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     }
   }
 
-  async function setMode(mode, position, yaw) {
+  async function setMode(mode, position, yaw, requestedVariant) {
     if (!session || !['walk', 'fly'].includes(mode)) return;
+    const nextVariants = {
+      ...session.actorVariants,
+      [mode]: normalizeTourActorVariant(mode, requestedVariant)
+    };
+    const nextActor = await actorFor(
+      mode,
+      session.name,
+      crypto.randomUUID(),
+      nextVariants[mode]
+    );
+    session.actorVariants = nextVariants;
     session.mode = mode;
     session.position.copy(position);
     session.yaw = yaw;
     if (localActor) disposeObject(localActor);
-    localActor = actorFor(mode, session.name, crypto.randomUUID());
+    localActor = nextActor;
     session.actorVariant = localActor.userData.actorVariant;
     showActorLabel(localActor, labelsVisible);
     localActor.position.copy(position);
@@ -740,12 +845,30 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     onFrame();
   }
 
-  async function setIdentity(name, anonymous) {
+  async function setIdentity(name, anonymous, actorVariants = session?.actorVariants ?? {}) {
     if (!session) return;
-    session.name = normalizeTravelerName(name, anonymousName());
+    const nextName = normalizeTravelerName(name, anonymousName());
     session.anonymous = Boolean(anonymous);
+    const nextActorVariants = {
+      walk: normalizeTourActorVariant('walk', actorVariants.walk),
+      fly: normalizeTourActorVariant('fly', actorVariants.fly)
+    };
+    const variantChanged = nextActorVariants[session.mode] !== session.actorVariants[session.mode];
+    const nameChanged = nextName !== session.name;
+    if (!nameChanged && !variantChanged) return;
+    const nextActor = await actorFor(
+      session.mode,
+      nextName,
+      variantChanged ? crypto.randomUUID() : `${session.id}:${session.mode}`,
+      variantChanged
+        ? nextActorVariants[session.mode]
+        : session.actorVariant
+    );
+    session.name = nextName;
+    session.actorVariants = nextActorVariants;
     if (localActor) disposeObject(localActor);
-    localActor = actorFor(session.mode, session.name, `${session.id}:${session.mode}`, session.actorVariant);
+    localActor = nextActor;
+    session.actorVariant = localActor.userData.actorVariant;
     showActorLabel(localActor, labelsVisible);
     localActor.position.copy(session.position);
     localActor.rotation.y = session.yaw + Math.PI;
@@ -767,7 +890,12 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     if (localActor) {
       localActor.position.copy(position);
       localActor.rotation.y = yaw + Math.PI;
-      if (session.mode === 'walk') posePerson(localActor.userData.actor, 'walker', moving ? activeSeconds * 8 : 0);
+      if (session.mode === 'walk') {
+        if (localActor.userData.action) {
+          localActor.userData.action.paused = !moving;
+          localActor.userData.mixer.update(dt);
+        } else posePerson(localActor.userData.actor, 'walker', moving ? activeSeconds * 8 : 0);
+      }
       else localActor.userData.actor.getObjectByName('propeller').rotation.z += dt * 26;
     }
     const now = performance.now();
@@ -780,7 +908,10 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
       );
       if (!reducedMotion) {
         if (root.userData.mode === 'fly') root.userData.actor.getObjectByName('propeller').rotation.z += dt * 26;
-        else posePerson(root.userData.actor, 'walker', root.userData.moving ? now * .008 : 0);
+        else if (root.userData.action) {
+          root.userData.action.paused = !root.userData.moving;
+          root.userData.mixer.update(dt);
+        } else posePerson(root.userData.actor, 'walker', root.userData.moving ? now * .008 : 0);
         const life = (now - root.userData.bornAt) / 1000;
         if (life < .65) root.scale.setScalar(T.MathUtils.smoothstep(life / .65, 0, 1));
       }
@@ -841,8 +972,10 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     join: input => runTourOperation(() => join(input)),
     leave: options => runTourOperation(() => leaveInternal(options)),
     update,
-    setMode: (mode, position, yaw) => runTourOperation(() => setMode(mode, position, yaw)),
-    setIdentity: (name, anonymous) => runTourOperation(() => setIdentity(name, anonymous)),
+    setMode: (mode, position, yaw, requestedVariant) =>
+      runTourOperation(() => setMode(mode, position, yaw, requestedVariant)),
+    setIdentity: (name, anonymous, actorVariants) =>
+      runTourOperation(() => setIdentity(name, anonymous, actorVariants)),
     setPerspective,
     setLabelsVisible,
     connectLobby,
@@ -864,6 +997,12 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     },
     get onlineCount() {
       return observed.size + Number(Boolean(session));
+    },
+    collisionActors() {
+      return [...actors.entries()].map(([id, root]) => ({
+        ...collisionBody(root.userData.mode, root.position),
+        id
+      }));
     },
     async dispose() {
       disposed = true;

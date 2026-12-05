@@ -11,6 +11,7 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 - Thêm bốn nhân vật GLB CC0/CC-BY và năm mẫu xe CC0/CC-BY cho xe đỗ và xe chạy; tất cả được chuẩn hóa tỷ lệ và nạp tăng dần. Nhân vật di chuyển chỉ dùng clip `Walk` in-place và hệ thống chặn asset root-motion gây giật lùi.
 - Thêm project skill `poly-pizza-import` cùng lệnh `asset:walk` để tái sử dụng quy trình kiểm tra giấy phép, prune animation, tối ưu GLB, ghi credit và kiểm chứng model Poly Pizza.
 - Thêm một `CAR Model` chạy vòng quanh khu di tích trên tuyến đường bộ hiện có, thay một instance xe trước đó thay vì tăng số actor.
+- Hồ sơ Vi Vu giờ hiện ảnh xem trước trực quan và cho phép chọn riêng mẫu người ở Đi bộ, máy bay ở Bay hoặc giữ “Bất ngờ mỗi chuyến”. Bốn nhân vật Poly Pizza đã nhập cũng vào chung catalog và danh sách ngẫu nhiên; lựa chọn được lưu theo tài khoản và thay ngay trên phiên hiện tại mà không bắt đầu lại hành trình.
 - La bàn trên bản đồ trở thành nút có giải thích: kim quay đúng hướng bắc, label cố định hiển thị độ lệch so với phương bắc; bấm để quay camera về bắc mà vẫn giữ vị trí/độ cao.
 - Thêm phím tắt `M` để bật/tắt sơ đồ vị trí, `F` để mở góp ý và `C` để mở trò chuyện chung; toàn bộ phím tắt bản đồ được quản lý tập trung.
 - Thêm chat global: khách xem được cửa sổ tin gần đây nhưng chỉ tài khoản đã đăng nhập mới gửi tin; nút bên phải thích ứng mobile/PC, Enter gửi, Shift + Enter xuống dòng, badge và ba nhịp rung hoặc sáng viền khi thiết bị giảm chuyển động, cùng sự kiện vào/rời. Chủ tin và quản trị viên có thể xóa tin mà vẫn ở lại khung chat; quyền xem/xóa đều được kiểm soát ở DB qua `CHAT_HISTORY_MINUTES` và allowlist quản trị.
@@ -19,6 +20,7 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 
 ### Changed
 
+- Đi bộ và Bay có collision 3D liên tục cho actor: người chơi không xuyên nhà, nước, cây, người, xe hay người Vi Vu khác; máy bay đủ cao vẫn bay qua vật cản. Camera góc nhìn thứ ba không tham gia hitbox và giữ khoảng nhìn tự do.
 - Thay Hooded Adventurer mang kiếm bằng Business Man không mang vũ khí, tiếp tục đi trên cùng tuyến và giữ cả hai bản GLB của Hooded Adventurer trong kho để có thể dùng lại sau.
 - Bỏ khung sọc chữ U dưới xe đỗ để không giống khung hiển thị hitbox; footprint va chạm vẫn giữ nguyên theo layout.
 - Lựa chọn lớp nền, tự xoay, nhạc, chuyển động cảnh vật và ba loại nhãn giờ tự lưu vào hồ sơ Supabase của thành viên, rồi được áp lại sau khi đăng nhập mà không cần bấm Lưu hồ sơ. Người chưa đăng nhập vẫn dùng Tùy chọn tại bản đồ và chỉ lưu nhạc cùng ba loại nhãn trên thiết bị như cũ.

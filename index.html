@@ -302,8 +302,8 @@
     <dialog id="profile-dialog" class="profile-dialog" aria-labelledby="profile-dialog-title">
       <form id="profile-dialog-form">
         <div class="eyebrow"><i></i> HỒ SƠ VI VU</div>
-        <h2 id="profile-dialog-title">Tên gọi của bạn</h2>
-        <p>Tên sẽ cập nhật trên toàn bộ góp ý, bình luận và các lần vi vu sau. Lần đầu dùng tên trên tài khoản đăng nhập.</p>
+        <h2 id="profile-dialog-title">Hồ sơ của bạn</h2>
+        <p>Tên sẽ cập nhật trên toàn bộ góp ý, bình luận và các lần vi vu sau. Mẫu người và máy bay sẽ theo tài khoản này.</p>
         <label>Tên hiển thị<input id="profile-display-name" name="display_name" type="text" minlength="1" maxlength="120" autocomplete="name" required></label>
         <div class="profile-alias-field">
           <label for="profile-anonymous-name">Bí danh ẩn danh</label>
@@ -315,6 +315,28 @@
           </div>
         </div>
         <label class="profile-online-anonymous"><input id="profile-online-anonymous" type="checkbox"><span>Mặc định vi vu ẩn danh</span></label>
+        <section class="profile-models" aria-labelledby="profile-models-title">
+          <div class="profile-models-heading">
+            <div>
+              <h3 id="profile-models-title">Chọn diện mạo Vi Vu</h3>
+              <p>Đổi ngay khi đang chơi, hoặc áp dụng cho chuyến kế tiếp.</p>
+            </div>
+            <div class="profile-model-tabs" role="tablist" aria-label="Chế độ chọn diện mạo">
+              <button id="profile-model-tab-walk" type="button" role="tab" aria-selected="true" aria-controls="profile-model-panel-walk" data-profile-model-mode="walk">
+                <svg aria-hidden="true"><use href="#walk-icon"/></svg><span>Đi bộ</span>
+              </button>
+              <button id="profile-model-tab-fly" type="button" role="tab" aria-selected="false" aria-controls="profile-model-panel-fly" tabindex="-1" data-profile-model-mode="fly">
+                <svg aria-hidden="true"><use href="#fly-icon"/></svg><span>Bay</span>
+              </button>
+            </div>
+          </div>
+          <div id="profile-model-panel-walk" class="profile-model-panel" role="tabpanel" aria-labelledby="profile-model-tab-walk">
+            <div id="profile-walk-models" class="profile-model-grid"></div>
+          </div>
+          <div id="profile-model-panel-fly" class="profile-model-panel" role="tabpanel" aria-labelledby="profile-model-tab-fly" hidden>
+            <div id="profile-fly-models" class="profile-model-grid"></div>
+          </div>
+        </section>
         <p id="profile-dialog-status" class="profile-dialog-status" role="status"></p>
         <div class="profile-dialog-actions">
           <button id="profile-dialog-logout" class="ui-button ui-button--secondary profile-dialog-logout" type="button">

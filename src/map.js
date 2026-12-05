@@ -66,15 +66,18 @@ export function readMap(data) {
     ].map(([x,z])=>housePoint(h,x,z))];
   }
   for(const tree of readTreeSites(features)) {
-    features.push({id:`model/tree-trunk/${tree.id}`,kind:'barrier',points:[rect(tree.position,0,.44,.44)]});
+    features.push({id:`model/tree-trunk/${tree.id}`,kind:'barrier',
+      collisionHeight:tree.height,points:[rect(tree.position,0,.44,.44)]});
   }
   for(const [i,plant] of gardenPlants.entries()) {
     const diameter=plant.kind==='bamboo'?1.2:.44;
-    features.push({id:`model/garden-trunk/${i}`,kind:'barrier',points:[rect(plant.position,0,diameter,diameter)]});
+    features.push({id:`model/garden-trunk/${i}`,kind:'barrier',
+      collisionHeight:plant.height,points:[rect(plant.position,0,diameter,diameter)]});
   }
   for (const tree of fountainSite.trees.concat(entranceGarden.trees,memorialGarden.trees,lotusSite.trees)) {
     const diameter=.9*tree.height/8;
-    features.push({id:tree.id,kind:'barrier',points:[rect(tree.position,0,diameter,diameter)]});
+    features.push({id:tree.id,kind:'barrier',collisionHeight:tree.height,
+      points:[rect(tree.position,0,diameter,diameter)]});
   }
   for (const prop of entranceGarden.props) {
     const [width,depth]=entrancePropSizes[prop.kind];
@@ -91,7 +94,8 @@ export function readMap(data) {
         points:[rect(vehicle.center,vehicle.yaw,width+.8,depth+.4)]});
     }
     for(const tree of site.trees) {
-      features.push({id:tree.id,kind:'barrier',points:[rect(tree.position,0,.9,.9)]});
+      features.push({id:tree.id,kind:'barrier',collisionHeight:tree.height,
+        points:[rect(tree.position,0,.9,.9)]});
     }
   }
   for(const prop of lotusSite.props){
@@ -111,7 +115,7 @@ export function readMap(data) {
     }
     for(const tree of garden.trees){
       const diameter=tree.kind==='bamboo'?1.25:.9*tree.height/8;
-      features.push({id:tree.id,kind:'barrier',points:[
+      features.push({id:tree.id,kind:'barrier',collisionHeight:tree.height,points:[
         rect(tree.position,0,diameter,diameter)
       ]});
     }
@@ -159,7 +163,7 @@ export function readMap(data) {
     return [stadiumSite.banyan[0]+Math.cos(a)*stadiumSite.banyanRadius,
       stadiumSite.banyan[1]+Math.sin(a)*stadiumSite.banyanRadius];
   });
-  features.push({id:'model/cay-da/trunk',kind:'barrier',points:[banyanRing]});
+  features.push({id:'model/cay-da/trunk',kind:'barrier',collisionHeight:16,points:[banyanRing]});
   const {gate,flowerBed}=centerSite;
   memorialGateBlocks.forEach(([x,z,w,d],i)=>features.push({id:`${gate.id}/block-${i}`,kind:'barrier',points:[rect(gate.center,gate.yaw,w,d,[x,z])]}));
   features.push({id:flowerBed.id,kind:'barrier',points:[rect(flowerBed.center,flowerBed.yaw,flowerBed.width,flowerBed.depth)]});
@@ -169,12 +173,38 @@ export function readMap(data) {
   });
   features.push({id:wellSite.id,kind:'water',excavation:true,points:[wellRing]});
   const obstacles = features.filter(f => ['building', 'water', 'barrier'].includes(f.kind));
+  const collisionTop=f=>Number.isFinite(f.collisionHeight)?f.collisionHeight
+    :Number.isFinite(f.height)?f.height
+    :f.kind==='building'?10:f.kind==='water'?.2:2.8;
+  function circleHitsRing(x,z,radius,ring) {
+    if(radius<=0)return inside([x,z],ring);
+    if(inside([x,z],ring))return true;
+    for(let i=1;i<ring.length;i++){
+      const [ax,az]=ring[i-1],[bx,bz]=ring[i],dx=bx-ax,dz=bz-az;
+      const lengthSquared=dx*dx+dz*dz;
+      const t=lengthSquared?Math.max(0,Math.min(1,((x-ax)*dx+(z-az)*dz)/lengthSquared)):0;
+      const nearX=ax+t*dx,nearZ=az+t*dz;
+      if(Math.hypot(x-nearX,z-nearZ)<radius)return true;
+    }
+    return false;
+  }
   function canWalk(x, z) {
     return x >= left + 1 && x <= right - 1 && z >= top + 1 && z <= bottom - 1
       && !obstacles.some(f => inside([x, z], (f.blocking??f.points)[0]));
   }
+  function canOccupy(body) {
+    if(!body||![body.x,body.z,body.radius,body.bottom,body.top].every(Number.isFinite)
+      ||body.radius<0||body.bottom>=body.top)throw new TypeError('Thể collision phải có vị trí, bán kính và chiều cao hợp lệ.');
+    if(body.x<left+1+body.radius||body.x>right-1-body.radius
+      ||body.z<top+1+body.radius||body.z>bottom-1-body.radius)return false;
+    return !obstacles.some(feature=>{
+      const top=collisionTop(feature);
+      if(body.bottom>=top||body.top<=0)return false;
+      return circleHitsRing(body.x,body.z,body.radius,(feature.blocking??feature.points)[0]);
+    });
+  }
   const heightAt=(x,z)=>Math.max(0,...houseEntrances.map(h=>houseHeightAt(h,x,z)));
-  return { bbox: data.bbox, left, right, top, bottom, features, canWalk, heightAt };
+  return { bbox: data.bbox, left, right, top, bottom, features, canWalk, canOccupy, heightAt };
 }
 
 // Keep OSM trees; do not place a second inferred trunk there or in a mapped obstacle.

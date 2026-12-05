@@ -21,12 +21,21 @@ import {
 } from './supabase-config.js';
 import { supabaseErrorMessage } from './supabase-error.js';
 import { toast } from './toast.js';
+import modelCatalogUrl from '../assets/model-thumbnails/tour-model-catalog.webp?url';
+import {
+  normalizeTourActorVariant,
+  tourModelOptions
+} from './tour-model-options.js';
 import { randomVisitorName } from './visitor-name-config.js';
 
 const $ = selector => document.querySelector(selector);
 const categoryLabels = Object.fromEntries(feedbackCategories.map(item => [item.id, item.label]));
 const authReturnKey = 'vivu-feedback-auth-return';
 const sendIcon = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 4 16 8-16 8 3-8-3-8Zm3 8h13" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8"/></svg>';
+const modelCatalogOrder = [
+  ...tourModelOptions.walk.map(option => ({ mode: 'walk', id: option.id })),
+  ...tourModelOptions.fly.map(option => ({ mode: 'fly', id: option.id }))
+];
 
 const escapeHtml = value => String(value ?? '')
   .replaceAll('&', '&amp;')
@@ -79,6 +88,8 @@ export function createFeedbackMap({
     displayName: '',
     anonymousName: '',
     onlineAnonymous: false,
+    walkActorVariant: null,
+    flyActorVariant: null,
     userPreferences: null
   };
   const raycaster = new Raycaster();
@@ -153,7 +164,11 @@ export function createFeedbackMap({
         event: 'update',
         schema: config.schema,
         table: 'profiles'
-      }, loadFeedback)
+      }, () => {
+        Promise.all([loadProfile(), loadFeedback()]).then(() => {
+          onIdentityChange?.(identity());
+        });
+      })
       .subscribe();
   }
 
@@ -162,12 +177,14 @@ export function createFeedbackMap({
       state.displayName = '';
       state.anonymousName = '';
       state.onlineAnonymous = true;
+      state.walkActorVariant = null;
+      state.flyActorVariant = null;
       state.userPreferences = null;
       return;
     }
     const { data, error } = await state.client
       .from('profiles')
-      .select('display_name,anonymous_name,online_anonymous,user_preferences,label_preferences')
+      .select('display_name,anonymous_name,online_anonymous,walk_actor_variant,fly_actor_variant,user_preferences,label_preferences')
       .eq('id', state.session.user.id)
       .maybeSingle();
     if (error) {
@@ -178,6 +195,8 @@ export function createFeedbackMap({
     state.displayName = data?.display_name?.trim() || sessionDisplayName(state.session);
     state.anonymousName = data?.anonymous_name ?? '';
     state.onlineAnonymous = Boolean(data?.online_anonymous);
+    state.walkActorVariant = normalizeTourActorVariant('walk', data?.walk_actor_variant);
+    state.flyActorVariant = normalizeTourActorVariant('fly', data?.fly_actor_variant);
     state.userPreferences = data?.user_preferences ?? data?.label_preferences ?? null;
   }
 
@@ -930,12 +949,20 @@ export function createFeedbackMap({
         : '',
       anonymousName: state.anonymousName,
       onlineAnonymous: !state.session || state.onlineAnonymous,
+      walkActorVariant: state.walkActorVariant,
+      flyActorVariant: state.flyActorVariant,
       preferences: state.userPreferences,
       providers: [...authProviders]
     };
   }
 
-  async function saveProfile({ displayName, anonymousName, onlineAnonymous }) {
+  async function saveProfile({
+    displayName,
+    anonymousName,
+    onlineAnonymous,
+    walkActorVariant,
+    flyActorVariant
+  }) {
     if (!state.client || !state.session) throw new Error('Hãy đăng nhập trước khi sửa hồ sơ.');
     const cleanDisplayName = String(displayName ?? '').trim().replace(/\s+/g, ' ');
     const cleanAlias = String(anonymousName ?? '').trim().replace(/\s+/g, ' ');
@@ -945,18 +972,24 @@ export function createFeedbackMap({
     if (cleanAlias.length > 60) {
       throw new FeedbackValidationError('anonymous_name', 'Bí danh không được quá 60 ký tự.');
     }
+    const cleanWalkActorVariant = normalizeTourActorVariant('walk', walkActorVariant);
+    const cleanFlyActorVariant = normalizeTourActorVariant('fly', flyActorVariant);
     const { error } = await state.client
       .from('profiles')
       .update({
         display_name: cleanDisplayName,
         anonymous_name: cleanAlias || null,
-        online_anonymous: Boolean(onlineAnonymous)
+        online_anonymous: Boolean(onlineAnonymous),
+        walk_actor_variant: cleanWalkActorVariant,
+        fly_actor_variant: cleanFlyActorVariant
       })
       .eq('id', state.session.user.id);
     if (error) throw error;
     state.displayName = cleanDisplayName;
     state.anonymousName = cleanAlias;
     state.onlineAnonymous = Boolean(onlineAnonymous);
+    state.walkActorVariant = cleanWalkActorVariant;
+    state.flyActorVariant = cleanFlyActorVariant;
     await Promise.all([loadFeedback(), loadCurrentThreadProfiles()]);
     renderPanel();
     onIdentityChange?.(identity());
@@ -1208,11 +1241,25 @@ export function createFeedbackMap({
   let profileBaseline = null;
   const profileForm = $('#profile-dialog-form');
   const profileSubmit = profileForm?.querySelector('button[type="submit"]');
+  const modelPanels = {
+    walk: $('#profile-model-panel-walk'),
+    fly: $('#profile-model-panel-fly')
+  };
+  const modelContainers = {
+    walk: $('#profile-walk-models'),
+    fly: $('#profile-fly-models')
+  };
+  function selectedProfileModel(mode) {
+    const selected = profileForm?.querySelector(`input[name="profile-${mode}-model"]:checked`);
+    return normalizeTourActorVariant(mode, selected?.value);
+  }
   function normalizedProfileValues() {
     return {
       displayName: $('#profile-display-name').value.trim().replace(/\s+/g, ' '),
       anonymousName: $('#profile-anonymous-name').value.trim().replace(/\s+/g, ' '),
-      onlineAnonymous: $('#profile-online-anonymous').checked
+      onlineAnonymous: $('#profile-online-anonymous').checked,
+      walkActorVariant: selectedProfileModel('walk'),
+      flyActorVariant: selectedProfileModel('fly')
     };
   }
   function syncProfileSubmitState() {
@@ -1220,15 +1267,80 @@ export function createFeedbackMap({
     const current = normalizedProfileValues();
     profileSubmit.disabled = current.displayName === profileBaseline.displayName
       && current.anonymousName === profileBaseline.anonymousName
-      && current.onlineAnonymous === profileBaseline.onlineAnonymous;
+      && current.onlineAnonymous === profileBaseline.onlineAnonymous
+      && current.walkActorVariant === profileBaseline.walkActorVariant
+      && current.flyActorVariant === profileBaseline.flyActorVariant;
   }
   function resetProfileBaseline(value = normalizedProfileValues()) {
     profileBaseline = {
       displayName: value.displayName.trim().replace(/\s+/g, ' '),
       anonymousName: value.anonymousName.trim().replace(/\s+/g, ' '),
-      onlineAnonymous: Boolean(value.onlineAnonymous)
+      onlineAnonymous: Boolean(value.onlineAnonymous),
+      walkActorVariant: normalizeTourActorVariant('walk', value.walkActorVariant),
+      flyActorVariant: normalizeTourActorVariant('fly', value.flyActorVariant)
     };
     syncProfileSubmitState();
+  }
+  function renderProfileModels(mode, selectedVariant) {
+    const container = modelContainers[mode];
+    if (!container) return;
+    const normalized = normalizeTourActorVariant(mode, selectedVariant);
+    container.replaceChildren();
+    for (const option of tourModelOptions[mode]) {
+      const label = document.createElement('label');
+      label.className = 'profile-model-choice';
+      label.style.setProperty('--model-color', option.color);
+      const input = document.createElement('input');
+      input.type = 'radio';
+      input.name = `profile-${mode}-model`;
+      input.value = option.id ?? '';
+      input.checked = option.id === normalized;
+      const preview = document.createElement('span');
+      preview.className = 'profile-model-preview';
+      preview.setAttribute('aria-hidden', 'true');
+      const thumbnailIndex = modelCatalogOrder.findIndex(item =>
+        item.mode === mode && item.id === option.id
+      );
+      const column = thumbnailIndex % 4;
+      const row = Math.floor(thumbnailIndex / 4);
+      preview.style.backgroundImage = `url("${modelCatalogUrl}")`;
+      preview.style.backgroundPosition = `${column * 100 / 3}% ${row * 100 / 5}%`;
+      preview.dataset.random = String(option.id === null);
+      const copy = document.createElement('span');
+      copy.className = 'profile-model-copy';
+      const title = document.createElement('strong');
+      title.textContent = option.label;
+      const description = document.createElement('span');
+      description.textContent = option.description;
+      copy.append(title, description);
+      label.append(input, preview, copy);
+      container.append(label);
+    }
+  }
+  function selectProfileModelMode(mode, focus = false) {
+    for (const tab of document.querySelectorAll('[data-profile-model-mode]')) {
+      const selected = tab.dataset.profileModelMode === mode;
+      tab.setAttribute('aria-selected', String(selected));
+      tab.tabIndex = selected ? 0 : -1;
+      if (selected && focus) tab.focus();
+    }
+    for (const [panelMode, panel] of Object.entries(modelPanels)) {
+      if (panel) panel.hidden = panelMode !== mode;
+    }
+  }
+  renderProfileModels('walk', state.walkActorVariant);
+  renderProfileModels('fly', state.flyActorVariant);
+  selectProfileModelMode('walk');
+  for (const tab of document.querySelectorAll('[data-profile-model-mode]')) {
+    tab.addEventListener('click', () => selectProfileModelMode(tab.dataset.profileModelMode));
+    tab.addEventListener('keydown', event => {
+      if (!['ArrowLeft', 'ArrowRight'].includes(event.key)) return;
+      event.preventDefault();
+      selectProfileModelMode(
+        tab.dataset.profileModelMode === 'walk' ? 'fly' : 'walk',
+        true
+      );
+    });
   }
   $('#header-profile')?.addEventListener('click', () => {
     if (!state.session) return;
@@ -1236,6 +1348,9 @@ export function createFeedbackMap({
     const anonymousNameInput = $('#profile-anonymous-name');
     anonymousNameInput.value = state.anonymousName;
     $('#profile-online-anonymous').checked = state.onlineAnonymous;
+    renderProfileModels('walk', state.walkActorVariant);
+    renderProfileModels('fly', state.flyActorVariant);
+    selectProfileModelMode('walk');
     $('#profile-dialog-status').textContent = '';
     resetProfileBaseline();
     $('#profile-dialog').showModal();
@@ -1248,7 +1363,9 @@ export function createFeedbackMap({
   for (const input of [
     $('#profile-display-name'),
     $('#profile-anonymous-name'),
-    $('#profile-online-anonymous')
+    $('#profile-online-anonymous'),
+    modelContainers.walk,
+    modelContainers.fly
   ]) {
     input?.addEventListener('input', syncProfileSubmitState);
     input?.addEventListener('change', syncProfileSubmitState);
@@ -1280,10 +1397,12 @@ export function createFeedbackMap({
       await saveProfile({
         displayName: values.displayName,
         anonymousName: values.anonymousName,
-        onlineAnonymous: values.onlineAnonymous
+        onlineAnonymous: values.onlineAnonymous,
+        walkActorVariant: values.walkActorVariant,
+        flyActorVariant: values.flyActorVariant
       });
       resetProfileBaseline(values);
-      $('#profile-dialog-status').textContent = 'Đã cập nhật tên trên toàn Vi Vu.';
+      $('#profile-dialog-status').textContent = 'Đã cập nhật hồ sơ Vi Vu.';
       toast.success('Đã cập nhật hồ sơ.');
       $('#profile-dialog').close();
     } catch (error) {

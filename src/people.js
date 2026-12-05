@@ -31,16 +31,19 @@ export function createPeople(scene,map,{traffic=[],assets={}}={}) {
       yaw:personPosition(person,0).yaw,
       pose(time,lane){
         const p=personPosition(person,time);
-        if(!lane)return {...p,radius};
+        const vertical={bottom:p.y,top:p.y+1.85*person.scale};
+        if(!lane)return {...p,...vertical,radius};
         const x=p.x-Math.cos(p.yaw)*lane,z=p.z+Math.sin(p.yaw)*lane;
-        return {...p,x,z,y:person.entrance?houseHeightAt(person.entrance,x,z):p.y,radius};
+        const y=person.entrance?houseHeightAt(person.entrance,x,z):p.y;
+        return {...p,x,z,y,bottom:y,top:y+1.85*person.scale,radius};
       },
       forward:(time,meters)=>((time+meters/person.speed)%cycle+cycle)%cycle
     };
   });
   const standing=people.filter(person=>!person.route).map(person=>{
     const p=personPosition(person,0);
-    return {x:p.x,z:p.z,yaw:p.yaw,radius:.3*person.scale};
+    return {x:p.x,y:p.y,z:p.z,yaw:p.yaw,bottom:p.y,top:p.y+1.85*person.scale,
+      radius:.3*person.scale};
   });
   const avoidance=createAvoidance(actors,{
     obstacles:standing,clearance:.04,
@@ -142,5 +145,6 @@ export function createPeople(scene,map,{traffic=[],assets={}}={}) {
     }
     for(const {actor} of imported)actor.mixer?.update(dt);
     draw();
-  },walkers:actors};
+  },walkers:actors,avoidance,
+    collisionActors:()=>[...actors.map(actor=>actor.current),...standing]};
 }

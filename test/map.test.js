@@ -10,8 +10,10 @@ import { vehicleSizes } from '../src/models/vehicles.js';
 import { Box3, BoxGeometry, Group, Mesh, MeshLambertMaterial, Scene, Matrix4, PerspectiveCamera, Vector3 } from 'three';
 import { readPlaces } from '../src/places.js';
 import { drawHeritage } from '../src/heritage.js';
-import { advanceToTarget, movementSpeed, northUpOffset, overviewAutoRotateDelay, panOverview, targetMarkerKind } from '../src/navigation.js';
+import { advanceToTarget, movementSpeed, northUpOffset, overviewAutoRotateDelay, panOverview, targetMarkerKind, travelerCameraPosition } from '../src/navigation.js';
 import { centerSite, langSenParkingSite, onAxis, westParkingSite } from '../src/village-layout.js';
+import { bodyClearOfActors, collisionBody } from '../src/collision.js';
+import { advanceBody } from '../src/navigation.js';
 
 const map = readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json', import.meta.url))));
 const stops = readPlaces(map);
@@ -69,6 +71,16 @@ test('overview panning scales with zoom and shift, and clamps camera and target 
   assert.equal(edge.camera.position.x, 19);
 });
 
+test('third-person camera keeps a fixed view offset independent of collision obstacles', () => {
+  const actor = { x: 10, y: 0, z: 20 };
+  const walking = travelerCameraPosition(actor, 'walk', 'third', 0);
+  const flying = travelerCameraPosition(actor, 'fly', 'third', Math.PI / 2);
+  assert.deepEqual(walking, { x: 10, y: 3.75, z: 25.4 });
+  assert.ok(Math.abs(flying.x - 18) < 1e-9);
+  assert.equal(flying.y, 2.8);
+  assert.ok(Math.abs(flying.z - 20) < 1e-9);
+});
+
 test('click-to-move advances at mode speed and normalizes diagonal travel', () => {
   assert.equal(movementSpeed('walk', false), 3.3);
   assert.equal(movementSpeed('walk', true), 6.6);
@@ -84,12 +96,50 @@ test('click-to-move stops at an obstacle and can still slide along an open axis'
   const position = { x: 0, z: 0 };
   const canOccupy = x => x < 1;
   const first = advanceToTarget(position, { x: 2, z: 2 }, 1.5, canOccupy);
-  assert.equal(position.x, 0);
+  assert.ok(position.x >= 0 && position.x < 1);
   assert.ok(position.z > 0);
   assert.equal(first.arrived, false);
   assert.ok(first.moved > 0);
   const blocked = { x: 0, z: 0 };
   assert.equal(advanceToTarget(blocked, { x: 2, z: 0 }, 1, () => false).moved, 0);
+  assert.ok(position.x < 1, `Slide stepped through the obstacle at ${position.x}`);
+});
+
+test('collision sweeps long movement steps and stops before the blocked strip', () => {
+  const position = { x: 0, y: 0, z: 0 };
+  const moved = advanceBody(position, { x: 5, y: 0, z: 0 },
+    (x) => x < 1.1, { maxStep: .2 });
+  assert.ok(Math.abs(position.x - 1) < 1e-9, `stopped at ${position.x}`);
+  assert.ok(Math.abs(moved - 1) < 1e-9);
+});
+
+test('map collision uses body clearance and lets fly mode clear a building roof', () => {
+  const building = map.features.find(feature =>
+    feature.kind === 'building' && feature.points?.[0]?.length >= 4);
+  const [x, z] = building.points[0].slice(0, -1)
+    .reduce(([sx, sz], point) => [sx + point[0], sz + point[1]], [0, 0])
+    .map(value => value / (building.points[0].length - 1));
+  const walking = collisionBody('walk', { x, y: 0, z });
+  const flyingLow = collisionBody('fly', { x, y: 8, z });
+  const flyingHigh = collisionBody('fly', { x, y: 12, z });
+  assert.equal(map.canOccupy(walking), false);
+  assert.equal(map.canOccupy(flyingLow), false);
+  assert.equal(map.canOccupy(flyingHigh), true);
+});
+
+test('traveler collision follows vertical height and permits separating from an overlap', () => {
+  const walker = collisionBody('walk', { x: 0, y: 0, z: 0 });
+  const nearby = collisionBody('walk', { x: .45, y: 0, z: 0 });
+  const overhead = collisionBody('fly', { x: .45, y: 3, z: 0 });
+  const npc = { x: 0, y: 0, z: 0, radius: .22, bottom: 0, top: 1.85 };
+  assert.equal(bodyClearOfActors(nearby, [npc]), false);
+  assert.equal(bodyClearOfActors(overhead, [npc]), true);
+  assert.equal(bodyClearOfActors(walker, [npc]), false);
+  assert.equal(bodyClearOfActors(
+    collisionBody('walk', { x: .4, y: 0, z: 0 }),
+    [npc],
+    walker
+  ), true);
 });
 
 test('walking changes from the floating anchor to the ground anchor at 30 metres', () => {

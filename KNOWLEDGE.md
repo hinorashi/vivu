@@ -371,7 +371,7 @@ flowchart TD
 
 - Bấm Đi bộ hoặc Bay tải [src/online-tour.js](./src/online-tour.js) động. Tài khoản đã đăng nhập vào ngay bằng `profiles.display_name` hoặc bí danh nếu hồ sơ bật “Mặc định vi vu ẩn danh”; khách chưa đăng nhập được gợi ý đăng nhập nhưng có thể tiếp tục bằng tên tự nhập hoặc tên ngẫu nhiên. Góc nhìn thứ ba là mặc định và có thể chuyển về thứ nhất ngay trong phiên.
 - [src/main.js](./src/main.js) tải Realtime online thành một lobby sau frame đầu; tab đang ở Toàn cảnh là khách vãng lai, chỉ nhận thông báo tổng `N người đang vi vu` và không tự sinh avatar. Khi tab có phiên Vi Vu thì nhận thông báo chào/biệt theo tên. Avatar chỉ xuất hiện sau khi người dùng nhập vai.
-- Hồ sơ trong header cho phép sửa tên hiển thị, bí danh và mặc định ẩn danh. Đổi hồ sơ trong lúc đang vi vu sẽ cập nhật actor/Presence hiện tại.
+- Hồ sơ trong header cho phép sửa tên hiển thị, bí danh, mặc định ẩn danh và một mẫu actor riêng cho Đi bộ/Bay. Catalog giao diện trong `src/tour-model-options.js` chỉ chứa metadata nhẹ; ảnh xem trước dùng một sprite WebP 4×6 render trực tiếp từ đúng các model runtime và chỉ được tải khi dialog hiện, không kéo Three.js model vào frame đầu. Giá trị `null` là “Bất ngờ mỗi chuyến”; lựa chọn cố định nằm trong hai cột `profiles.walk_actor_variant`/`fly_actor_variant`, không trộn vào `profiles.user_preferences`.
 - `profiles.user_preferences` là JSONB có shape cố định cho lớp nền, tự xoay, nhạc, chuyển động cảnh vật và ba cờ nhãn lồng trong `labels`. Mỗi thay đổi ở pane Tùy chọn được tự động lưu vào hồ sơ của người đã đăng nhập và áp lại sau khi đăng nhập. Khách chưa đăng nhập giữ hành vi cũ: chỉ nhạc và ba cờ nhãn được lưu qua localStorage, các lựa chọn góc nhìn/scene khác chỉ tồn tại trong lần xem hiện tại. `label_preferences` vẫn đồng bộ ba cờ nhãn trong lúc frontend cũ/mới cùng tồn tại để deploy tương thích. “Tuyến từ QL46” là hành động góc nhìn tạm thời, không phải preference nên không được lưu hoặc tự áp lại.
 - Supabase Realtime dùng một public channel theo profile (`vivu-online-dev` hoặc `vivu-online-prod`):
   - Presence chỉ giữ danh tính, chế độ và tọa độ khởi đầu;
@@ -390,7 +390,7 @@ flowchart TD
 - `start→overview`, nút Rời đi và `pagehide` đều kết thúc phiên. Số liệu chỉ cộng thời gian khi tab đang tham gia; teleport/chọn điểm cũ không cộng thành quãng đường.
 - Trong lúc vi vu, frontend checkpoint tạm theo từng `session_id` trong localStorage, không chứa tọa độ: chỉ có danh tính phân loại, chế độ, cờ ẩn danh, thời gian, quãng đường, thời điểm bắt đầu và khóa nhận phiên. Khi đóng trang bất thường hoặc rời phiên, lobby gửi checkpoint đã kết thúc lên `tour_sessions` bằng insert bỏ bản ghi trùng; checkpoint của tab khác đang chạy không bị đồng bộ sớm, và lỗi mạng được giữ cho lần thử sau mà không mở quyền đọc bảng insert-only.
 - Góc nhìn thứ nhất dùng điểm điều khiển làm vị trí người dùng; góc nhìn thứ ba camera chỉ đi theo phía sau actor. Model local và remote dùng cùng actor/nhãn, nhân vật không tham gia avoidance của NPC tĩnh.
-- Mỗi lần bắt đầu phiên hoặc chuyển Đi bộ/Bay sẽ chọn actor ngẫu nhiên mới: Đi bộ lấy mẫu trong `personVariants` (trừ vai bán hàng và bảo vệ), Bay lấy mẫu trong `planeVariants`. Presence/Broadcast mang `actorVariant` để tab khác dựng đúng cùng mẫu; payload cũ thiếu trường này vẫn được suy ra ổn định từ ID phiên và chế độ.
+- Khi chưa có lựa chọn cố định, mỗi lần bắt đầu phiên hoặc chuyển Đi bộ/Bay chọn actor ngẫu nhiên mới: Đi bộ lấy toàn bộ mẫu người cho khách cộng bốn mẫu Poly Pizza (`poly-adventurer`, `poly-swat`, `poly-business-man`, `poly-witch`), Bay lấy mẫu trong `planeVariants`. GLB Poly Pizza chỉ tải theo variant đang được chọn, cache chung với loader asset cảnh và clone riêng skeleton/`AnimationMixer`; actor cục bộ/remote cập nhật đúng khi Presence đổi mẫu. Lựa chọn cố định của hồ sơ được ưu tiên và vẫn được normalize lại theo catalog trước khi dựng actor. Presence/Broadcast mang `actorVariant` để tab khác dựng đúng cùng mẫu; payload cũ thiếu trường này vẫn được suy ra ổn định từ ID phiên và chế độ. Đổi mẫu hồ sơ giữa phiên chỉ thay actor thuộc chế độ hiện tại, giữ nguyên vị trí, tên, hướng, thời gian và quãng đường; lựa chọn chế độ còn lại được áp dụng khi chuyển sang chế độ đó.
 - Pose đi bộ chỉ chạy khi payload `moving` thật sự thay đổi; đứng yên giữ khung nghỉ. Thông báo hệ thống dùng vùng toast riêng ở giữa cạnh trên: người vừa vào thấy lời chào riêng, người khác đang Vi Vu thấy thông báo đã đặt chân, còn khách vãng lai chỉ thấy tổng số người đang Vi Vu; khi rời, người đang tham gia thấy cùng lời tạm biệt.
 - Ghim góp ý và thread địa điểm/vị trí vẫn hoạt động trong Đi bộ/Bay: chọn ghim dừng tạm thời Tự vi vu/điều khiển chuột, chấm tọa độ rồi mở composer; mở chi tiết hoặc bình luận không chuyển phiên đang chạy về Toàn cảnh.
 - Tùy chọn nhãn dùng ba trạng thái độc lập trong Toàn cảnh, Đi bộ và Bay: nhãn địa điểm (gồm nhãn tuyến trong chế độ xem rộng), nhãn ghim góp ý và tên du khách đang online. Pin tạm khi đang chọn tọa độ góp ý không thuộc các lớp nhãn này và vẫn hiện để hoàn thành thao tác.
@@ -400,6 +400,9 @@ flowchart TD
 ### Phạm vi
 
 - Người đi bộ, xe trên đường và xe trong bãi đều đi theo **tuyến dựng sẵn**. Không có navmesh và không tự tìm đường.
+- Người Vi Vu điều khiển bằng bàn phím hoặc Tự vi vu đi qua [navigation.js](./src/navigation.js); mỗi bước chia thành lát ≤ 0,25 m để không xuyên vật cản khi `dt` lớn. [map.js](./src/map.js) kiểm tra capsule người/máy bay theo footprint, `bottom`, `top` và vùng biên, còn [collision.js](./src/collision.js) kiểm tra chạm các actor động.
+- `avoidance` không tìm đường cho người điều khiển. Mỗi hệ tuyến nhận người Vi Vu và actor online làm vật cản động ngoài qua `setExternalObstacles`, nên người, xe và người Vi Vu thấy nhau mà không nhập nhánh điều khiển trực tiếp vào tuyến định sẵn.
+- Camera ở góc nhìn thứ ba chỉ là phép chiếu nhìn theo actor: giữ nguyên offset 5,4 m (đi bộ) hoặc 8 m (bay), không gọi `canOccupy` và không được rút ngắn bởi vật cản. Collision chỉ áp dụng lên body model của người chơi.
 - Tránh va chạm chỉ thay đổi hai biến của actor:
   - `progress`: tiến hoặc lùi dọc tuyến.
   - `lane`: lệch ngang so với tuyến (mét).
@@ -452,6 +455,9 @@ Actor do controller tạo:
 4. **Ghost bỏ qua va chạm.** Actor ở vùng mờ dần không chặn ai và cũng không bị ai chặn. Ghost chỉ được rời vùng đó vào chỗ trống.
 5. **Đoạn một làn.** Mỗi `section {from, to}` (theo `progress`, có thể wrap qua điểm 0) chỉ chứa một actor. Cổng được kiểm tra trong cả bước đi, đường né và đoạn dò phanh.
 6. **`update(0)` không làm gì.** Không bước, không ghi lại matrix.
+7. **Không xuyên qua giữa hai endpoint.** Sau khi endpoint hợp lệ, actor tuyến còn lấy mẫu quãng ≤ 0,2 m giữa pose cũ và mới; người điều khiển dùng bước ≤ 0,25 m. Kiểm tra endpoint đơn thuần không đủ khi hai thể đổi chỗ trong một frame.
+8. **Chiều cao tham gia va chạm.** Các pose động có `bottom`/`top`; footprint chỉ chặn nhau khi hai khoảng chiều cao giao nhau. Vì vậy người đi bộ chạm xe/người, còn máy bay đủ cao có thể bay qua vật cản thấp hoặc mái nhà.
+9. **Collision tĩnh theo footprint nguồn.** [map.js](./src/map.js) là nguồn nhà, nước, rào, cây và vật cản; `canWalk` giữ API điểm 2D cũ cho layout, còn `canOccupy(body)` là API mới có bán kính và chiều cao cho runtime.
 
 ### Máy trạng thái có hẹn giờ
 

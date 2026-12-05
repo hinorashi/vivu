@@ -81,9 +81,9 @@ export function createParkingTraffic(scene,map,site=westParkingSite,assets) {
     const p=onPath(path,wrap(distance)),[width,depth]=vehicleSizes[vehicle.variant];
     return {
       id:vehicle.id,variant:vehicle.variant,width,depth,
-      x:p.x-p.dz*(vehicle.lane+laneOffset),
+      x:p.x-p.dz*(vehicle.lane+laneOffset),y:.045,
       z:p.z+p.dx*(vehicle.lane+laneOffset),
-      yaw:Math.atan2(p.dx,p.dz)
+      yaw:Math.atan2(p.dx,p.dz),bottom:.045,top:2.75
     };
   };
   const clearOfScenery=candidate=>!scenery.some(other=>
@@ -137,6 +137,8 @@ export function createAllParkingTraffic(scene,map,assets) {
   const controllers=parkingSites.map(site=>createParkingTraffic(scene,map,site,assets));
   return {
     update(dt){controllers.forEach(controller=>controller.update(dt));},
-    avoidances:controllers.map(controller=>controller.avoidance)
+    avoidances:controllers.map(controller=>controller.avoidance),
+    collisionActors:()=>controllers.flatMap(controller=>
+      controller.fleet.map(vehicle=>vehicle.current))
   };
 }

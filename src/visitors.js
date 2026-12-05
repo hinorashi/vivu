@@ -99,8 +99,8 @@ export function createVisitors(scene,{route,loop},assets={}) {
           let dx=b.x-a.x,dz=b.z-a.z;
           const length=Math.hypot(dx,dz);
           if(length<1e-6)({dx,dz}=p);else{dx/=length;dz/=length;}
-          return {x:p.x-dz*(offset+lane),z:p.z+dx*(offset+lane),yaw:Math.atan2(dx,dz),
-            width:carWidth,depth:carDepth};
+          return {x:p.x-dz*(offset+lane),y:.05,z:p.z+dx*(offset+lane),yaw:Math.atan2(dx,dz),
+            width:carWidth,depth:carDepth,bottom:.05,top:2.05};
         },
         ghost:path===route?distance=>distance<visitorFade||distance>path.length-visitorFade:undefined
       };
@@ -137,5 +137,6 @@ export function createVisitors(scene,{route,loop},assets={}) {
     draw();
   }
   draw();
-  return {update,trips:avoidance.agents,avoidance};
+  return {update,trips:avoidance.agents,avoidance,
+    collisionActors:()=>avoidance.agents.map(actor=>actor.current)};
 }

@@ -13,6 +13,10 @@ const axes=p=>{
 };
 
 export function footprintsOverlap(a,b,clearance=0) {
+  if (
+    Number.isFinite(a?.top) && Number.isFinite(b?.bottom) && a.top <= b.bottom
+    || Number.isFinite(b?.top) && Number.isFinite(a?.bottom) && b.top <= a.bottom
+  ) return false;
   // Per-axis clearance grows the separating box up to √2·clearance at its corners.
   const dx=b.x-a.x,dz=b.z-a.z,reach=footprintReach(a)+footprintReach(b)+clearance*Math.SQRT2;
   if(dx*dx+dz*dz>=reach*reach)return false;
@@ -43,6 +47,8 @@ export function createAvoidance(agents,{
     follow:0,blocked:0,moved:0,evade:null,current:agent.pose(agent.progress,agent.lane??0)
   }));
   const fixed=obstacles.map(pose=>({fixed:true,current:pose}));
+  let externalObstacles=()=>[];
+  let externalFixed=[];
   const ordered=[...agents].sort((a,b)=>b.rank-a.rank||a.order-b.order);
   // Linked systems (e.g. vehicles and pedestrians) see each other's actors as moving actors.
   const neighbors=new Map();
@@ -63,6 +69,7 @@ export function createAvoidance(agents,{
   }
   function blocker(agent,pose) {
     for(const other of everyone)if(blocks(agent,pose,other))return other;
+    for(const other of externalFixed)if(blocks(agent,pose,other))return other;
     if(!grid) {
       for(const neighbor of neighbors.values())
         for(const other of neighbor.agents)if(blocks(agent,pose,other))return other;
@@ -108,6 +115,21 @@ export function createAvoidance(agents,{
     // A lane offset swings far around sharp route vertices; slide back towards the lane instead.
     if(lane!==0&&step>(Math.max(agent.speed,evadeSpeed)+laneSpeed)*frame*1.25+.01)return false;
     if(gateClosed(agent,progress)||!standable(agent,pose,lane)||blocker(agent,pose))return false;
+    const samples=Math.max(1,Math.ceil(step/.2));
+    for(let sample=1;sample<samples;sample++){
+      const ratio=sample/samples;
+      const intermediate={
+        ...pose,
+        x:agent.current.x+(pose.x-agent.current.x)*ratio,
+        y:(agent.current.y??0)+((pose.y??0)-(agent.current.y??0))*ratio,
+        z:agent.current.z+(pose.z-agent.current.z)*ratio
+      };
+      if(Number.isFinite(agent.current.bottom)&&Number.isFinite(pose.bottom))
+        intermediate.bottom=agent.current.bottom+(pose.bottom-agent.current.bottom)*ratio;
+      if(Number.isFinite(agent.current.top)&&Number.isFinite(pose.top))
+        intermediate.top=agent.current.top+(pose.top-agent.current.top)*ratio;
+      if(blocker(agent,intermediate))return false;
+    }
     agent.moved+=step;
     Object.assign(agent,{progress,lane,current:pose});
     return true;
@@ -296,6 +318,7 @@ export function createAvoidance(agents,{
   }
   function step(dt) {
     frame=dt;
+    externalFixed=externalObstacles().filter(Boolean).map(current=>({fixed:true,current}));
     grid=indexNeighbors();
     for(const agent of ordered) {
       agent.moved=0;
@@ -320,7 +343,11 @@ export function createAvoidance(agents,{
     }
     grid=null;
   }
-  return {agents,system,step,blocker,meet,overlaps:footprintsOverlap};
+  function setExternalObstacles(read) {
+    if(typeof read!=='function')throw new TypeError('Nguồn vật cản collision phải là hàm.');
+    externalObstacles=read;
+  }
+  return {agents,system,step,blocker,meet,setExternalObstacles,overlaps:footprintsOverlap};
 }
 
 // Both systems check the same clearance; the yielding side backs off or waits in a standoff.

@@ -16,6 +16,52 @@ import thatchUrl from '../assets/thatch-roof.webp';
 import bambooUrl from '../assets/bamboo-weave.webp';
 import tileUrl from '../assets/clay-roof.webp';
 
+const tourPersonSources = Object.freeze({
+  'poly-adventurer': {
+    url: adventurerUrl,
+    label: 'mẫu nhân vật khám phá',
+    height: 1.75
+  },
+  'poly-swat': {
+    url: swatUrl,
+    label: 'mẫu nhân vật an ninh',
+    height: 1.8
+  },
+  'poly-business-man': {
+    url: businessManUrl,
+    label: 'mẫu doanh nhân',
+    height: 1.8
+  },
+  'poly-witch': {
+    url: witchUrl,
+    label: 'mẫu phù thủy',
+    height: 1.8
+  }
+});
+const personLoader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+const personLoads = new Map();
+
+export function loadHeritagePersonVariant(variant) {
+  const source = tourPersonSources[variant];
+  if (!source) return Promise.reject(new Error(`Mẫu nhân vật nhập khẩu không hợp lệ: ${variant}.`));
+  if (!personLoads.has(variant)) {
+    personLoads.set(
+      variant,
+      personLoader.loadAsync(source.url)
+        .then(gltf => Object.freeze({
+          scene: gltf.scene,
+          animations: gltf.animations,
+          height: source.height
+        }))
+        .catch(error => {
+          personLoads.delete(variant);
+          throw new Error(`Không tải được ${source.label}.`, { cause: error });
+        })
+    );
+  }
+  return personLoads.get(variant);
+}
+
 export async function loadHeritageAssets(renderer,onProgress=()=>{}) {
   const gltf = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder), images = new T.TextureLoader();
   const load = (loader, url, label) => loader.loadAsync(url).catch(error => {
@@ -41,10 +87,10 @@ export async function loadHeritageAssets(renderer,onProgress=()=>{}) {
   ]);
   onProgress('Đang tải mẫu nhân vật');
   const [adventurer,swat,businessMan,witch] = await Promise.all([
-    load(gltf, adventurerUrl, 'mẫu nhân vật khám phá'),
-    load(gltf, swatUrl, 'mẫu nhân vật an ninh'),
-    load(gltf, businessManUrl, 'mẫu doanh nhân'),
-    load(gltf, witchUrl, 'mẫu phù thủy')
+    loadHeritagePersonVariant('poly-adventurer'),
+    loadHeritagePersonVariant('poly-swat'),
+    loadHeritagePersonVariant('poly-business-man'),
+    loadHeritagePersonVariant('poly-witch')
   ]);
   for (const texture of [thatch, bamboo, tile]) {
     texture.colorSpace = T.SRGBColorSpace;
@@ -74,10 +120,10 @@ export async function loadHeritageAssets(renderer,onProgress=()=>{}) {
       'car-taxi': taxi.scene
     },
     people: [
-      {id:'people/entrance/0',scene:adventurer.scene,animations:adventurer.animations,height:1.75},
-      {id:'people/patrol/0',scene:swat.scene,animations:swat.animations,height:1.8},
-      {id:'people/entrance/1',scene:businessMan.scene,animations:businessMan.animations,height:1.8},
-      {id:'people/forecourt/0',scene:witch.scene,animations:witch.animations,height:1.8}
+      {id:'people/entrance/0',scene:adventurer.scene,animations:adventurer.animations,height:adventurer.height},
+      {id:'people/patrol/0',scene:swat.scene,animations:swat.animations,height:swat.height},
+      {id:'people/entrance/1',scene:businessMan.scene,animations:businessMan.animations,height:businessMan.height},
+      {id:'people/forecourt/0',scene:witch.scene,animations:witch.animations,height:witch.height}
     ],
     thatch: new T.MeshLambertMaterial({ map: thatch, side: T.DoubleSide }),
     bamboo: new T.MeshLambertMaterial({ map: bamboo, side: T.DoubleSide }),

@@ -228,6 +228,7 @@ Dùng `--update-existing` khi muốn đồng bộ trạng thái/thiết lập c�
 7. Smoke test hai dialog: khách được gợi ý đăng nhập nhưng vẫn vào bằng tên tự chọn/tên ngẫu nhiên; khi rời được gợi ý nhận hành trình hoặc tiếp tục lưu dưới khách.
 8. Tắt public channels trong môi trường không hỗ trợ thì giao diện phải báo Realtime lỗi; thống kê insert và luồng bản đồ đơn vẫn hoạt động độc lập.
 9. Mở một tài khoản đã đăng nhập, đổi lớp nền, tự xoay, nhạc, chuyển động cảnh vật và ba tùy chọn nhãn rồi tải lại trang: lựa chọn phải được đọc lại từ `profiles.user_preferences` mà không cần bấm Lưu hồ sơ. `label_preferences` vẫn phải khớp ba cờ nhãn để tương thích trong lúc deploy. “Tuyến từ QL46” không được lưu. Đăng xuất và kiểm tra trình duyệt khách: chỉ nhạc cùng ba cờ nhãn dùng localStorage như cũ; lớp nền, tự xoay và chuyển động cảnh không được khôi phục qua reload và không ghi đè hồ sơ tài khoản.
+10. Mở Hồ sơ Vi Vu, chọn một mẫu Đi bộ và một mẫu Bay rồi tải lại trang để xác nhận hai lựa chọn được đọc từ `profiles.walk_actor_variant`/`fly_actor_variant`. Khi đang Vi Vu, đổi đúng mẫu của chế độ hiện tại phải thay actor, không tạo phiên mới hoặc tăng thời gian/quãng đường giả; chế độ còn lại dùng mẫu mới khi chuyển tab Đi bộ/Bay. Chọn “Bất ngờ mỗi chuyến” phải lưu `null` và lần vào/chuyển chế độ tiếp theo vẫn chọn ngẫu nhiên trong catalog hợp lệ. Kiểm tra riêng bốn mẫu Poly Pizza: card dùng ảnh đúng model, lựa chọn được ghi, GLB tải đúng clip `Walk` và hai tab nhìn thấy cùng `actorVariant`.
 
 ### Trò chuyện chung
 

@@ -67,3 +67,17 @@ test('a bicycle in another linked system gives way to a pedestrian crossing its 
   assert.ok(bicycleAtCrossing<-1,'bicycle took the crossing before the pedestrian');
   assert.ok(pedestrian.current.z>10&&bicycle.current.x>10,'traffic did not clear the crossing');
 });
+
+test('route actors treat the external traveler as a collision obstacle', () => {
+  const walker = { id:'walker', rank:1, speed:2, progress:0,
+    pose:(progress)=>({x:0,y:0,z:progress,yaw:0,radius:.3,bottom:0,top:1.85}),
+    forward:(progress,meters)=>progress+meters };
+  const avoidance = createAvoidance([walker]);
+  avoidance.setExternalObstacles(() => [{
+    x:0,y:0,z:3,radius:.3,bottom:0,top:1.85
+  }]);
+  for(let time=0;time<4;time+=.04) {
+    avoidance.step(.04);
+    assert.ok(walker.current.z < 2.4, `walker reached traveler at ${time.toFixed(2)}s`);
+  }
+});

@@ -8,7 +8,8 @@ import { fountainSite } from './village-layout.js';
 import { createLandscapeSkeleton } from './landscape-skeleton.js';
 import { createSceneGrowth } from './scene-growth.js';
 import { readArrival } from './arrival.js';
-import { advanceToTarget, movementSpeed, northUpOffset, overviewAutoRotateDelay, panOverview, targetMarkerKind } from './navigation.js';
+import { advanceBody, advanceToTarget, movementSpeed, northUpOffset, overviewAutoRotateDelay, panOverview, targetMarkerKind, travelerCameraPosition } from './navigation.js';
+import { bodyClearOfActors, collisionBody } from './collision.js';
 import { wind } from './models/scenery.js';
 import { openTour } from './tour-link.js';
 import graphData from '../assets/place-graph.json';
@@ -388,6 +389,8 @@ async function start() {
     displayName: '',
     anonymousName: '',
     onlineAnonymous: true,
+    walkActorVariant: null,
+    flyActorVariant: null,
     preferences: activeUserPreferences,
     providers: []
   };
@@ -796,7 +799,10 @@ async function start() {
     if (preferenceControlsReady) applyUserPreferences(pendingUserPreferences);
     const current = currentTourIdentity();
     if (onlineTour?.active) {
-      void onlineTour.setIdentity(current.name, current.anonymous).catch(error => {
+      void onlineTour.setIdentity(current.name, current.anonymous, {
+        walk: current.walkActorVariant,
+        fly: current.flyActorVariant
+      }).catch(error => {
         console.warn('Không cập nhật được danh tính trong phòng vi vu.', error);
       });
     }
@@ -814,13 +820,12 @@ async function start() {
   }
   function syncTravelerCamera() {
     if (mode === 'overview') return;
-    const distance = cameraPerspective === 'third' ? (mode === 'walk' ? 5.4 : 8) : 0;
-    const lift = mode === 'walk' ? 1.65 : 0;
-    camera.position.set(
-      traveler.x + Math.sin(camera.rotation.y) * distance,
-      traveler.y + lift + (cameraPerspective === 'third' ? (mode === 'walk' ? 2.1 : 2.8) : 0),
-      traveler.z + Math.cos(camera.rotation.y) * distance
-    );
+    camera.position.copy(travelerCameraPosition(
+      traveler,
+      mode,
+      cameraPerspective,
+      camera.rotation.y
+    ));
   }
   function tourActorPosition() {
     return traveler;
@@ -870,6 +875,28 @@ async function start() {
     }
     dirty = true;
   }
+  function travelerCollisionBody(x=traveler.x,y=traveler.y,z=traveler.z) {
+    return collisionBody(mode,{x,y,z});
+  }
+  function sceneCollisionActors() {
+    return [
+      ...(people.collisionActors?.()??[]),
+      ...(visitors.collisionActors?.()??[]),
+      ...(parkingTraffic.collisionActors?.()??[]),
+      ...(onlineTour?.collisionActors?.()??[])
+    ];
+  }
+  function externalCollisionActors() {
+    return mode==='overview'
+      ? []
+      : [travelerCollisionBody(),...(onlineTour?.collisionActors?.()??[])];
+  }
+  function canTravelerOccupy(x,z,y) {
+    const candidate=travelerCollisionBody(x,y,z);
+    const current=travelerCollisionBody();
+    return map.canOccupy(candidate)
+      && bodyClearOfActors(candidate,sceneCollisionActors(),current);
+  }
   async function ensureOnlineTour() {
     onlineTourModule ??= await import('./online-tour.js');
     if (!onlineTour) {
@@ -897,7 +924,9 @@ async function start() {
         userId: null,
         visitorId: tourVisitorId,
         accessToken: null,
-        refreshToken: null
+        refreshToken: null,
+        walkActorVariant: null,
+        flyActorVariant: null
       };
     }
     const anonymous = !tourIdentity.signedIn || tourIdentity.onlineAnonymous;
@@ -912,7 +941,9 @@ async function start() {
       userId: tourIdentity.userId,
       visitorId: tourVisitorId,
       accessToken: tourIdentity.accessToken,
-      refreshToken: tourIdentity.refreshToken
+      refreshToken: tourIdentity.refreshToken,
+      walkActorVariant: tourIdentity.walkActorVariant,
+      flyActorVariant: tourIdentity.flyActorVariant
     };
   }
   function lookAtStop() {
@@ -1020,7 +1051,10 @@ async function start() {
       toast.info('Hãy chọn một điểm trên bề mặt bản đồ nhé.');
       return false;
     }
-    if (mode === 'walk' && !map.canWalk(point.x, point.z)) {
+    if (
+      mode === 'walk'
+      && !canTravelerOccupy(point.x, point.z, map.heightAt(point.x, point.z))
+    ) {
       toast.info('Chỗ đó bị nhà hoặc mặt nước che; chọn điểm trên lối trống nhé.');
       return false;
     }
@@ -1052,10 +1086,14 @@ async function start() {
   }
   function land() {
     const { x, z } = traveler;
-    if (map.canWalk(x, z)) { traveler.y = map.heightAt(x,z); return; }
+    if (canTravelerOccupy(x,z,map.heightAt(x,z))) {
+      traveler.y = map.heightAt(x,z);
+      return;
+    }
     for (let r = 1; r <= 80; r++) for (let j = 0; j < 16; j++) {
       const a = j * Math.PI / 8, px = x + r * Math.cos(a), pz = z + r * Math.sin(a);
-      if (map.canWalk(px, pz)) { traveler.set(px, map.heightAt(px,pz), pz); return; }
+      const y=map.heightAt(px,pz);
+      if (canTravelerOccupy(px,pz,y)) { traveler.set(px,y,pz); return; }
     }
     lookAtStop();
   }
@@ -1072,7 +1110,7 @@ async function start() {
     if (mode === 'overview') setOverview(false);
     else if (prev === 'overview') lookAtStop();
     else if (mode === 'walk') { land(); camera.rotation.x = 0; }
-    else if (mode === 'fly' && prev === 'walk') traveler.y = 8;
+    else if (mode === 'fly' && prev !== 'fly') traveler.y = Math.max(8, traveler.y + 8);
     if (mode !== 'overview') {
       if (cameraPerspective === 'third') camera.rotation.x = -.28;
       syncTravelerCamera();
@@ -1102,12 +1140,23 @@ async function start() {
         ...identity,
         mode: nextMode,
         position: tourActorPosition(),
-        yaw: camera.rotation.y
+        yaw: camera.rotation.y,
+        actorVariants: {
+          walk: identity.walkActorVariant,
+          fly: identity.flyActorVariant
+        }
       });
       tourStatus.hidden = false;
     } else {
       setMode(nextMode);
-      await onlineTour.setMode(nextMode, tourActorPosition(), camera.rotation.y);
+      await onlineTour.setMode(
+        nextMode,
+        tourActorPosition(),
+        camera.rotation.y,
+        nextMode === 'fly'
+          ? tourIdentity.flyActorVariant
+          : tourIdentity.walkActorVariant
+      );
     }
     const mapTarget = pendingMinimapTarget;
     pendingMinimapTarget = null;
@@ -1712,12 +1761,13 @@ async function start() {
     const speed = movementSpeed(mode, sprint || held('ShiftLeft','ShiftRight'));
     const d = speed * dt / Math.max(1, Math.hypot(f, s, u)), yaw = camera.rotation.y;
     const p = traveler, previousX = p.x, previousY = p.y, previousZ = p.z;
-    const x = clamp(p.x + d * (s * Math.cos(yaw) - f * Math.sin(yaw)), map.left + 1, map.right - 1);
-    const z = clamp(p.z + d * (-s * Math.sin(yaw) - f * Math.cos(yaw)), map.top + 1, map.bottom - 1);
-    if (mode === 'fly' || map.canWalk(x, p.z)) p.x = x;
-    if (mode === 'fly' || map.canWalk(p.x, z)) p.z = z;
-    if (mode === 'fly') p.y = clamp(p.y + d * u, 1.65, 220);
-    else p.y = map.heightAt(p.x,p.z);
+    advanceBody(p,{
+      x:d * (s * Math.cos(yaw) - f * Math.sin(yaw)),
+      y:mode==='fly'?clamp(p.y+d*u,1.65,220)-p.y:0,
+      z:d * (-s * Math.sin(yaw) - f * Math.cos(yaw))
+    },canTravelerOccupy,{
+      resolveY:mode==='walk'?(x,z)=>map.heightAt(x,z):(x,z,y)=>y
+    });
     syncTravelerCamera();
     return Math.hypot(p.x - previousX, p.y - previousY, p.z - previousZ) > .0001;
   }
@@ -1729,9 +1779,9 @@ async function start() {
       traveler,
       autoTarget,
       speed * dt,
-      mode === 'fly' ? undefined : (x, z) => map.canWalk(x, z)
+      canTravelerOccupy,
+      {resolveY:mode==='walk'?(x,z)=>map.heightAt(x,z):(x,z,y)=>y}
     );
-    traveler.y = mode === 'walk' ? map.heightAt(traveler.x, traveler.z) : traveler.y;
     syncTravelerCamera();
     syncTargetMarker();
     if (result.arrived) stopAutoMove();
@@ -1940,6 +1990,9 @@ async function start() {
     traffic:[visitors.avoidance,...parkingTraffic.avoidances],
     assets:heritageAssets
   });
+  for(const avoidance of [visitors.avoidance,...parkingTraffic.avoidances,people.avoidance]){
+    avoidance.setExternalObstacles(externalCollisionActors);
+  }
   growth.add(scene.children.slice(addedFrom),performance.now());
   dirty=true;
   const {completeLandscape}=await import('./landscape.js');

@@ -20,6 +20,23 @@ export function movementSpeed(mode, fast) {
   return (mode === 'fly' ? 27 : 3.3) * (fast ? 2 : 1);
 }
 
+export function travelerCameraPosition(position, mode, perspective, yaw) {
+  if (
+    !['walk', 'fly'].includes(mode)
+    || !['first', 'third'].includes(perspective)
+    || ![position?.x, position?.y, position?.z, yaw].every(Number.isFinite)
+  ) {
+    throw new TypeError('Vị trí, chế độ, góc nhìn hoặc hướng camera không hợp lệ.');
+  }
+  const distance = perspective === 'third' ? (mode === 'walk' ? 5.4 : 8) : 0;
+  const lift = mode === 'walk' ? 1.65 : 0;
+  return {
+    x: position.x + Math.sin(yaw) * distance,
+    y: position.y + lift + (perspective === 'third' ? (mode === 'walk' ? 2.1 : 2.8) : 0),
+    z: position.z + Math.cos(yaw) * distance
+  };
+}
+
 export function targetMarkerKind(mode, distance) {
   if (!['walk', 'fly'].includes(mode) || !Number.isFinite(distance) || distance < 0) {
     throw new Error('Chế độ hoặc khoảng cách tới đích không hợp lệ.');
@@ -27,7 +44,41 @@ export function targetMarkerKind(mode, distance) {
   return mode === 'fly' || distance > 30 ? 'floating' : 'ground';
 }
 
-export function advanceToTarget(position, target, distance, canOccupy = () => true) {
+export function advanceBody(position, delta, canOccupy = () => true, {
+  maxStep = .25,
+  resolveY = (x, z, y = 0) => y
+} = {}) {
+  const values = [
+    position.x, position.y ?? 0, position.z,
+    delta.x, delta.y ?? 0, delta.z,
+    maxStep
+  ];
+  if (!values.every(Number.isFinite) || maxStep <= 0) {
+    throw new TypeError('Vị trí, vector chuyển động và bước collision phải hợp lệ.');
+  }
+  const previous = { x: position.x, y: position.y, z: position.z };
+  for (const axis of ['x', 'z', 'y']) {
+    const amount = delta[axis] ?? 0;
+    if (amount === 0) continue;
+    const steps = Math.max(1, Math.ceil(Math.abs(amount) / maxStep));
+    for (let index = 0; index < steps; index++) {
+      const candidate = { ...position };
+      candidate[axis] += amount / steps;
+      candidate.y = axis === 'y'
+        ? candidate.y
+        : resolveY(candidate.x, candidate.z, candidate.y);
+      if (!canOccupy(candidate.x, candidate.z, candidate.y, candidate)) break;
+      Object.assign(position, candidate);
+    }
+  }
+  return Math.hypot(
+    position.x - previous.x,
+    (position.y ?? 0) - (previous.y ?? 0),
+    position.z - previous.z
+  );
+}
+
+export function advanceToTarget(position, target, distance, canOccupy = () => true, options = {}) {
   if (![distance, target.x, target.z, position.x, position.z].every(Number.isFinite) || distance < 0) {
     throw new Error('Điểm đến và quãng đường phải là số hữu hạn.');
   }
@@ -35,13 +86,15 @@ export function advanceToTarget(position, target, distance, canOccupy = () => tr
   const remaining = Math.hypot(dx, dz);
   if (remaining === 0) return { arrived: true, moved: 0 };
   const ratio = Math.min(1, distance / remaining);
-  const x = position.x + dx * ratio, z = position.z + dz * ratio;
-  const previousX = position.x, previousZ = position.z;
-  if (canOccupy(x, position.z)) position.x = x;
-  if (canOccupy(position.x, z)) position.z = z;
+  const moved = advanceBody(
+    position,
+    { x: dx * ratio, y: 0, z: dz * ratio },
+    canOccupy,
+    options
+  );
   return {
     arrived: Math.hypot(target.x - position.x, target.z - position.z) < .08,
-    moved: Math.hypot(position.x - previousX, position.z - previousZ)
+    moved
   };
 }
 
