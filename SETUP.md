@@ -2,6 +2,26 @@
 
 Tài liệu này hướng dẫn dựng lại các dịch vụ bên thứ ba mà Vi Vu phụ thuộc. Mọi secret chỉ lưu trong Dashboard, môi trường CI hoặc file `.local` bị Git bỏ qua; không commit secret và không dùng biến `VITE_*` cho giá trị phải giữ kín.
 
+## Mục lục
+
+- [Kiến trúc nên dùng](#kiến-trúc-nên-dùng)
+- [1. Chọn cách tạo project Supabase](#1-chọn-cách-tạo-project-supabase)
+  - [Nhánh A — Tạo project mới, khuyến nghị cho Vi Vu](#nhánh-a-tạo-project-mới-khuyến-nghị-cho-vi-vu)
+  - [Nhánh B — Supabase Branch](#nhánh-b-supabase-branch-dùng-cho-preview-hoặc-staging-ngắn-hạn)
+  - [Nhánh C — Restore/clone toàn project](#nhánh-c-restoreclone-toàn-project-chỉ-khi-thật-sự-cần-bản-sao)
+- [2. Cấu hình Supabase project](#2-cấu-hình-supabase-project)
+  - [Biến môi trường và secret](#biến-môi-trường-và-secret)
+  - [Wizard thiết lập](#wizard-thiết-lập)
+  - [Copy dữ liệu production sang dev](#copy-dữ-liệu-production-sang-dev)
+  - [Kiểm tra Vi vu online sau migration](#kiểm-tra-vi-vu-online-sau-migration)
+  - [Trò chuyện chung](#trò-chuyện-chung)
+- [3. Google OAuth](#3-google-oauth)
+- [4. Facebook Login](#4-facebook-login)
+- [5. GitHub Pages và CI](#5-github-pages-và-ci)
+- [6. Checklist trước khi bật production](#6-checklist-trước-khi-bật-production)
+- [Sự cố thường gặp](#sự-cố-thường-gặp)
+- [Nguồn Supabase nên kiểm tra khi cấu hình thay đổi](#nguồn-supabase-nên-kiểm-tra-khi-cấu-hình-thay-đổi)
+
 ## Kiến trúc nên dùng
 
 Production và development dùng hai Supabase project độc lập:
@@ -37,7 +57,7 @@ Dùng khi tạo cặp dev/prod chuẩn, đặc biệt khi production đã có d�
    npm run db:push:prod
    ```
 
-7. Nếu cần dữ liệu nghiệp vụ để test, ưu tiên dữ liệu seed giả. Có thể dùng `npm run db:copy:prod-to-dev` theo hướng dẫn trong [README.md](./README.md), nhưng không copy password/token/session OAuth từ production.
+7. Nếu cần dữ liệu nghiệp vụ để test, ưu tiên dữ liệu seed giả. Có thể dùng `npm run db:copy:prod-to-dev` theo [hướng dẫn copy dữ liệu](#copy-dữ-liệu-production-sang-dev), nhưng không copy password/token/session OAuth từ production.
 8. Xác nhận dev và production đăng nhập được với người dùng riêng, không dùng chung `auth.users`.
 
 **Hoàn tất khi:** schema đúng được expose; migration history khớp; login dev không xuất hiện trong production và ngược lại; frontend đọc/ghi đúng schema; Advisors không còn lỗi nghiêm trọng.
@@ -121,13 +141,77 @@ Thực hiện riêng cho từng project:
 9. Cấp quyền admin:
 
    ```powershell
-   $env:SUPABASE_SECRET_KEY = "sb_secret_..."
+   $env:SUPABASE_SECRET_KEY = "<SUPABASE_SECRET_KEY>"
    npm run admin:grant:dev -- --email "user@example.com"
    npm run admin:grant:prod -- --email "user@example.com"
    ```
 
 Secret chỉ tồn tại trong terminal hiện tại. `admin:grant:*` yêu cầu đúng profile/schema và không nên dùng production secret cho tác vụ dev.
 Migration môi trường phải cấp `USAGE` trên `vivu` và quyền quản lý tối thiểu trên bảng `admins` cho `service_role`. Nếu lệnh trả `42501 permission denied for schema`, áp migration mới nhất đúng profile trước khi chạy lại.
+
+### Biến môi trường và secret
+
+| Biến | Vị trí | Phạm vi | Ghi chú |
+|---|---|---|---|
+| `VITE_SUPABASE_URL` | `.env.dev` / `.env.prod` | Công khai | Project URL đúng môi trường |
+| `VITE_SUPABASE_PUBLISHABLE_KEY` | `.env.dev` / `.env.prod` | Công khai | Publishable key đúng project; an toàn chỉ khi GRANT/RLS đúng |
+| `VITE_SUPABASE_PROFILE` | `.env.dev` / `.env.prod` | Công khai | Phải là `dev` trong mode dev và `prod` trong mode prod |
+| `VITE_SUPABASE_SCHEMA` | `.env.dev` / `.env.prod` | Công khai | Luôn là `vivu` |
+| `VITE_AUTH_GOOGLE_ENABLED` | env/GitHub Variables | Công khai | Bật/tắt nút frontend; không thay việc bật provider trong Supabase |
+| `VITE_AUTH_FACEBOOK_ENABLED` | env/GitHub Variables | Công khai | Bật chỉ sau khi provider/callback đã smoke test |
+| `VITE_ONLINE_ROSTER_LIMIT` | env | Công khai | Số người hiện trong popup roster; mặc định `10` |
+| `VITE_OVERVIEW_AUTO_ROTATE_IDLE_SECONDS` | env | Công khai | Thời gian chờ tự xoay Toàn cảnh; mặc định `10` |
+| `VITE_FEEDBACK_PIN_BOUNCE_SECONDS` | env | Công khai | Hiệu ứng pin góp ý; mặc định `2`, `0` để tắt |
+| `CHAT_HISTORY_MINUTES` | `.env.dev` / `.env.prod` | Công khai, cấu hình server | Số phút lịch sử chat; sau khi đổi phải chạy script DB tương ứng |
+| `SUPABASE_DB_PASSWORD` / `PRODUCTION_DB_PASSWORD` | terminal / GitHub Secret | Secret | Áp migration qua PostgreSQL/Session pooler; không đặt trong `VITE_*` |
+| `SUPABASE_POOLER_HOST` | `.env.prod` / terminal | Kết nối server | Host Session pooler IPv4 cho CI/migration |
+| `SUPABASE_SECRET_KEY` | terminal khi cấp quyền admin | Secret | Chỉ dùng Data API service role; không thay database password hoặc PAT |
+| `SUPABASE_PROD_DB_URL` / `SUPABASE_DEV_DB_URL` | `.env.*.local` / terminal | Secret | Chỉ dùng cho copy dữ liệu |
+| `SUPABASE_DEV_SECRET_KEY` | `.env.dev.local` / terminal | Secret | Tạo tài khoản giả lập cho FK khi copy sang dev |
+
+`SUPABASE_JWKS_URL` không cần cấu hình trong Vi Vu hiện tại: Supabase client/REST/Auth xử lý xác minh JWT. Không thêm service role, database password, OAuth Client Secret/App Secret vào biến `VITE_*`, GitHub Variables, bundle hoặc log.
+
+Quota, chế độ pause và cách tính phí Supabase theo gói có thể thay đổi. Không hardcode con số từ gói hiện tại vào runbook: kiểm tra Dashboard/Usage trước thay đổi kiến trúc, và xem yêu cầu “luôn nóng” để quyết định nâng gói.
+
+`.env.local` legacy chỉ được dùng khi đã kiểm chứng rõ Vite mode dev. Production phải đọc `.env.prod` hoặc biến CI rõ ràng; không dùng `.env.local` để cấu hình production.
+
+### Wizard thiết lập
+
+Script [scripts/setup-facebook-supabase.ps1](./scripts/setup-facebook-supabase.ps1) có thể hướng dẫn phần Supabase/Facebook/GitHub:
+
+```powershell
+powershell -ExecutionPolicy Bypass -File .\scripts\setup-facebook-supabase.ps1
+```
+
+Mặc định chạy profile production, mở Dashboard đúng vị trí, áp migration, cập nhật `.env.prod` và dùng `gh variable` nếu GitHub CLI đã đăng nhập. Dùng `-Environment dev` để tạo/cấu hình `.env.dev`; tác vụ này không ghi đè GitHub Variables production. App Secret vẫn được dán trực tiếp trong Supabase Dashboard, không đi qua script, terminal history hoặc repo.
+
+Wizard là trợ giúp thao tác, không phải nguồn chân lý. Kiểm tra lại diff `.env.*`, Dashboard, migration dry-run và checklist production trước khi xác nhận.
+
+### Copy dữ liệu production sang dev
+
+Chỉ chạy khi cần dùng dữ liệu production để kiểm thử dev; cả source và target phải là hai database/project khác nhau. Script đọc schema `vivu`, sắp bảng theo khóa ngoại, dùng transaction và kiểm tra lại FK trước khi commit. Mặc định giữ dữ liệu đã có ở dev; `--update-existing` chỉ cập nhật theo khóa chính.
+
+Tạo hai file local đã được Git bỏ qua:
+
+```dotenv
+# .env.prod.local
+SUPABASE_PROD_DB_URL=postgresql://postgres:...@...:5432/postgres
+
+# .env.dev.local
+SUPABASE_DEV_DB_URL=postgresql://postgres:...@...:5432/postgres
+SUPABASE_DEV_SECRET_KEY=<SUPABASE_DEV_SECRET_KEY>
+```
+
+Lấy URL trong Supabase Dashboard → **Connect** và ưu tiên Session pooler trên mạng chỉ có IPv4. Secret dev chỉ dùng để tạo tài khoản giả cho khóa ngoại `auth.users` chưa tồn tại; script không copy password, token OAuth hay session. Tài khoản giả dùng email `vivu-copy-<uuid>@vivu.invalid` và không in mật khẩu ngẫu nhiên ra terminal.
+
+Luôn kiểm tra trước rồi mới xác nhận:
+
+```powershell
+npm run db:copy:prod-to-dev -- --dry-run
+npm run db:copy:prod-to-dev -- --yes
+```
+
+Dùng `--update-existing` khi muốn đồng bộ trạng thái/thiết lập của bản ghi đã tồn tại. Dry run hiển thị số lượng theo trạng thái để phân biệt dữ liệu không được copy với dữ liệu bị RLS hoặc giao diện lọc.
 
 ### Kiểm tra Vi vu online sau migration
 
@@ -262,6 +346,22 @@ Không dùng `supabase migration repair` để che lịch sử lệch, sửa sch
 - [ ] Google login đã test ở map/admin.
 - [ ] Facebook chỉ bật sau khi hoàn tất phần provider hiện tại.
 - [ ] Không có secret trong `dist/`, repo, log hoặc GitHub Variables.
+
+## Sự cố thường gặp
+
+### Supabase báo `Invalid schema: vivu`
+
+Dashboard **Project Settings → Data API → Exposed schemas** phải expose `vivu` đúng project. `supabase/config.jsonc` chỉ cấu hình Supabase local, không đổi project hosted. Sau khi lưu, đợi Data API tải lại schema rồi kiểm tra bằng `anon/authenticated`.
+
+### OAuth local quay về production
+
+Nếu mở `http://192.168.1.124:5173/` nhưng OAuth quay về GitHub Pages, Supabase đang bỏ `redirect_to` do URL LAN không có trong Redirect URLs của project dev. Thêm đúng URL cần dùng vào **Authentication → URL Configuration → Redirect URLs** của project dev:
+
+- `http://192.168.1.124:5173/`
+- `http://192.168.1.124:5173/admin.html`
+- `http://192.168.1.124:5173/data-deletion.html`
+
+Chỉ dùng URL LAN khi project đó là dev; ưu tiên hostname cố định hoặc loopback `localhost`/`127.0.0.1`. Không đưa URL local/LAN vào Meta App Domains, Facebook Valid OAuth Redirect URI hoặc allowlist production. Google/Facebook chỉ gọi callback Supabase.
 
 ## Nguồn Supabase nên kiểm tra khi cấu hình thay đổi
 

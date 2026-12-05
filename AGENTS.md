@@ -39,7 +39,7 @@
 - Khi sửa đường đi, va chạm, cửa nhà, camera hoặc hoạt cảnh: đọc [walking-motion.instructions.md](.github/instructions/walking-motion.instructions.md).
 - Khi thêm địa điểm, khai thác tour, sửa metadata hoặc graph: đọc [reference-data.instructions.md](.github/instructions/reference-data.instructions.md).
 - Khi thêm/sửa nút, link hành động hoặc icon điều khiển: đọc [ui-buttons.instructions.md](.github/instructions/ui-buttons.instructions.md).
-- Khi sửa [README.md](README.md) hoặc [KNOWLEDGE.md](KNOWLEDGE.md): đọc [documentation.instructions.md](.github/instructions/documentation.instructions.md), đặc biệt mục lục ở đầu mỗi tài liệu trước khi chọn vị trí bổ sung.
+- Khi sửa [README.md](README.md), [KNOWLEDGE.md](KNOWLEDGE.md) hoặc [SETUP.md](SETUP.md): đọc [documentation.instructions.md](.github/instructions/documentation.instructions.md), đặc biệt mục lục ở đầu tài liệu trước khi chọn vị trí bổ sung.
 - Khi sửa feedback, admin moderation, OAuth/Supabase, status hoặc RLS: đọc [feedback.instructions.md](.github/instructions/feedback.instructions.md) và phần “Góp ý cộng đồng” trong [KNOWLEDGE.md](KNOWLEDGE.md).
 - Khi chuẩn bị/tái thiết lập Supabase, Google OAuth, Facebook Login, CI secret hoặc môi trường dev/production: đọc [SETUP.md](SETUP.md). Cập nhật đây là nguồn chuẩn cho các bước hệ thống bên thứ ba thay vì chỉ ghi chú trong README.
 - Khi phục dựng từ ảnh/bản đồ hoặc chọn procedural/Blender/AI: dùng skill [web-3d-reconstruction](.agents/skills/web-3d-reconstruction/SKILL.md). Chỉ đọc skill con trong [.agents/skills/](.agents/skills/) liên quan tới công việc.

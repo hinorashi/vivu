@@ -6,10 +6,14 @@ Tài liệu này lưu các kiến thức bền vững, đã kiểm chứng của
 
 - [Cấu trúc trang Vite và trang tài liệu](#cấu-trúc-trang-vite-và-trang-tài-liệu)
 - [Nhạc nền bản đồ](#nhạc-nền-bản-đồ)
+- [Mô hình 3D và asset](#mô-hình-3d-và-asset)
+  - [Hợp đồng module mô hình](#hợp-đồng-module-mô-hình)
+  - [Blender và pipeline asset](#blender-và-pipeline-asset)
 - [OpenStreetMap và graph nguồn tham chiếu](#openstreetmap-và-graph-nguồn-tham-chiếu)
   - [Phạm vi của hai nguồn dữ liệu](#phạm-vi-của-hai-nguồn-dữ-liệu)
   - [Tra cứu trực tiếp trên OpenStreetMap](#tra-cứu-trực-tiếp-trên-openstreetmap)
   - [Đưa OSM feature vào graph](#đưa-osm-feature-vào-graph)
+- [Dữ liệu vệ tinh và tán cây](#dữ-liệu-vệ-tinh-và-tán-cây)
 - [Lối đi cụm ba nếp nhà, hồ sen và Giếng Cốc](#lối-đi-cụm-ba-nếp-nhà-hồ-sen-và-giếng-cốc)
 - [Góp ý cộng đồng trên bản đồ 3D](#góp-ý-cộng-đồng-trên-bản-đồ-3d)
   - [Kiến trúc và ranh giới](#kiến-trúc-và-ranh-giới)
@@ -56,6 +60,32 @@ Tài liệu này lưu các kiến thức bền vững, đã kiểm chứng của
 - Audio được import bằng `?url` để Vite phát hành thành asset có hash. Nhãn bài hát giữ nguyên tên file trên disk, gồm cả phần mở rộng; thư mục trống vẫn để app chạy bình thường và chỉ vô hiệu nút Nhạc nền.
 - Service Worker cache-first gồm các định dạng audio đang quét. Trình duyệt có thể tải audio bằng request `Range` và nhận `206 Partial Content`; response loại này không được ghi vào Cache API vì chỉ response đầy đủ `200` mới được cache. Khi đổi tập asset hoặc chiến lược cache phải tăng `CACHE_VERSION` trong [public/sw.js](./public/sw.js).
 
+## Mô hình 3D và asset
+
+### Hợp đồng module mô hình
+
+- Factory trong `src/models/` không chứa tọa độ Làng Sen. Chúng nhận tham số hình học rồi trả `THREE.Group` theo mét: nền ở `Y=0`, mặt trước hướng `+Z`, có thể đặt, xoay, scale hoặc `clone(true)` để tái sử dụng.
+- `src/heritage.js` và `src/village-layout.js` sở hữu tọa độ, hướng, biến thể và cách sắp cảnh; `src/models/` chỉ sở hữu hình học. Va chạm được khai báo riêng trong `src/map.js`, `src/house-access.js` hoặc layout tương ứng; thêm mesh vào scene không tự sinh vật cản.
+- Builder trong `src/models/builder.js` gộp hình học theo màu/material để giảm draw call. Khi clone, chỉ `dispose()` geometry/material ở nơi sở hữu tài nguyên gốc; không dispose tài nguyên vẫn được nhiều bản sao dùng chung.
+- Khi sửa mẫu đã dùng trong cảnh, ưu tiên thêm biến thể mới thay vì thay hình dạng hoặc xóa mẫu cũ không có migration rõ ràng. [test/models.test.js](./test/models.test.js) là hợp đồng smoke test chung cho factory, đảo ao, miệng giếng, UV và luồng dựng cảnh.
+
+| Nhóm | Module chính | Ranh giới trách nhiệm |
+|---|---|---|
+| Nhà và cửa | `src/models/buildings.js`, `src/house-access.js` | Hình học công trình và hành lang/cửa có thể đi qua |
+| Người | `src/models/people.js`, `src/people-layout.js`, `src/people.js` | Hình người, pose, tuyến, instancing và hoạt cảnh |
+| Xe | `src/models/vehicles.js`, `src/parking.js` | Geometry xe, mặt bằng bãi, tuyến và hoạt cảnh hai bãi |
+| Nước/cây/cảnh quan | `src/models/water.js`, `src/models/lotus.js`, `src/models/scenery.js`, `src/models/*-garden.js` | Hình học thủ tục, asset dùng chung và footprint cảnh quan |
+| Tích hợp | `src/heritage.js`, `src/village-layout.js`, `src/map.js` | Biến thể, vị trí thực, hướng nhìn, collision và dữ liệu tham quan |
+
+### Blender và pipeline asset
+
+- Chạy `npm run blender -- --check` trước khi dựng/export. Lệnh tìm executable qua `BLENDER`, đường dẫn Blender trên Windows rồi `PATH`.
+- Blender dùng mét: 1 unit = 1 m, đáy ở `Z=0`, mặt tiền hướng `-Y` để sau khi exporter đổi trục thành `+Z` trong Three.js. Áp dụng scale/rotation trước export.
+- `npm run blender -- model.blend assets/ten-mau-v1.glb` gọi [scripts/blender-export.py](./scripts/blender-export.py), áp modifier và bỏ camera/đèn. File GLB đã tồn tại không bị ghi đè; biến đổi thiết kế dùng tên phiên bản mới.
+- Asset runtime ưu tiên GLB đã tối ưu và texture WebP. Asset meshopt bắt buộc qua `MeshoptDecoder`; kiểm tra với `inspect`, `validate` và smoke test browser trước khi thay bản đang phục vụ. Giữ bản gốc cạnh bản tối ưu để tái tạo và bảo toàn giấy phép.
+- Bước skeleton-first của [src/landscape-skeleton.js](./src/landscape-skeleton.js) phải dựng nền, cây và footprint ngay frame đầu. Chi tiết trong [src/landscape.js](./src/landscape.js) được import động và dựng tăng dần, không đưa factory asset lớn về import khởi động.
+- Ảnh tham khảo không cung cấp chiều sâu hoặc tỷ lệ đầy đủ. Khi phục dựng từ nhiều ảnh, chỉ dùng nguồn được phép, giữ các góc chồng lấn đủ để khớp, đo ít nhất một kích thước độc lập và kiểm tra phần khuất trong Blender. Mặt nước/lá chuyển động khó khớp ảnh; ưu tiên đo đường bờ và dùng ảnh để đối chiếu thực vật.
+
 ## OpenStreetMap và graph nguồn tham chiếu
 
 ### Phạm vi của hai nguồn dữ liệu
@@ -89,6 +119,38 @@ Ví dụ đã kiểm chứng: `way/428165577` có trong snapshot OSM với kiể
 
 ID hoặc vị trí OSM không tự xác nhận công năng, hình dáng hoặc đường đi thực địa. Nếu thông tin chưa được đối chiếu, ghi rõ trong bằng chứng và mức chắc chắn.
 
+Để tái tạo snapshot OSM, lưu response của Map API vào một file JSON rồi chạy `node scripts/import-osm.mjs <đường-dẫn-tệp>`. Import giữ hình học, tên, số hiệu, chiều đường và thuộc tính hiển thị, bỏ thông tin tài khoản người đóng góp. Kiểm tra diff `lang-sen.geo.json` và chạy test import/graph liên quan.
+
+Graph trong `assets/place-graph.json` là dữ liệu sinh, không phải nguồn biên tập. `place-links.json` giữ ánh xạ có bằng chứng; mỗi edge phân biệt `depicts`, `nearby`, `appearance_reference` và `part_of`. Chỉ quan hệ `depicts` thể hiện điểm nguồn mô tả địa điểm; `nearby` không chứng minh cùng công trình, `appearance_reference` chỉ tham khảo hình dáng và `part_of` chỉ cho biết scene thuộc tour.
+
+Module graph xác minh ID, đầu quan hệ, GPS và deep-link. Khi chỉnh catalog/metadata/ánh xạ, chạy `npm run graph:build`, `npm run graph:check` và test graph. Với dữ liệu tour:
+
+- VR360 được cập nhật qua importer metadata, không tải ảnh/tile vào repo;
+- StarGlobal lấy catalog scene đang hoạt động từ client tour, không dùng XML thô có scene đã gỡ;
+- GPS panorama là điểm chụp, không tự động thành tâm công trình hoặc photo pin;
+- commit cùng lúc nguồn biên tập và `place-graph.json` đã sinh.
+
+VR360 dùng `node scripts/import-panoramas.mjs` để đọc `pano.xml` và sinh `assets/panoramas.json`; ảnh drone có `aerial` dùng tọa độ máy bay, không phải tâm công trình. Khi làm mới StarGlobal, đợi client tour tải xong, đọc trực tiếp `scene.count` và `scene[i].{name,title,lat,lng}` từ krpano trong tab tour, chỉ lấy scene đang hoạt động, rồi lưu JSON metadata vào `assets/starglobal-scenes.json`. Không copy ảnh/tile; kiểm tra diff trước khi chạy `npm run graph:build`.
+
+Graph dùng JSON thay SQLite/WAL vì ứng dụng được phục vụ tĩnh, catalog nhỏ và cần diff/review trong Git; không thêm database runtime hoặc dependency chỉ để truy vấn. `assets/place-graph.json` có `version`, `nodes`, `edges` và thứ tự sinh ổn định. Node dùng ID ổn định `vivu:*`, `vr360:*`, `starglobal:*`, `tour:*`; edge giữ `sourceFile`, `sourceLocator`, `evidence` để truy vết.
+
+| Khái niệm | Ý nghĩa |
+|---|---|
+| `confirmed` / `approximate` / `unverified` | Mức chắc chắn của ánh xạ |
+| `EXTRACTED` / `INFERRED` | Cách tạo quan hệ, độc lập với mức chắc chắn |
+| `depicts` | Nguồn mô tả địa điểm |
+| `nearby` | Nguồn cùng khu vực, không chứng minh cùng công trình |
+| `appearance_reference` | Chỉ tham khảo hình dáng |
+| `part_of` | Scene/điểm chụp thuộc tour |
+| `photo_pin` | Ghim nguồn ảnh, không phải tâm công trình |
+
+## Dữ liệu vệ tinh và tán cây
+
+- Ảnh nền lấy từ Sentinel-2C L2A, cảnh/ô `S2C_T48QWF_20260407T034116_L2A`, crop cục bộ `189 × 178` pixel ở độ phân giải gốc 10 m. Lớp SCL 20 m trong vùng chỉ gặp lớp 4, 5 và 6; không có lớp mây/bóng mây. Ảnh được chiếu về WGS84, bắc ở trên, khớp bốn mép GeoJSON và không tăng nét bằng AI.
+- Canopy Height Map từ Meta/WRI 2024 dùng ô `132210310`, khoảng 1,1 m/pixel tại Kim Liên. Bản trích giữ tọa độ và chiều cao đỉnh tán; chỉ nhận điểm từ 3 m, lọc khoảng cách và `NDVI >= 0,32` từ B04/B08 của cùng cảnh Sentinel.
+- Khi dựng cảnh, bỏ thân/tán rơi vào nhà, ao, sân lát, bãi xe, đường hoặc quá gần cây OSM. Hai nguồn không cùng thời điểm nên dữ liệu là ước tính, không phải kiểm kê hiện trạng.
+- [scripts/import-satellite.py](./scripts/import-satellite.py) tải GeoTIFF công khai, kiểm tra mây/độ phủ và xuất `assets/sentinel.png` cùng `assets/canopy.json`. Bước tái tạo cần Python và mạng; runtime không gọi nguồn bên ngoài.
+
 ## Lối đi cụm ba nếp nhà, hồ sen và Giếng Cốc
 
 - Thứ tự theo trục bắc–nam đã đối chiếu bằng GPS panorama: Hồ sen (`node57`) → nhà ông Vương Hoàng Mỹ (`node32`) → nhà ông Nguyễn Danh Khai (`node23`) → nhà cụ Nguyễn Sinh Sắc (`node24–27`); Giếng Cốc nằm ở phía đông của đoạn giữa cụm, gần `node4–5`.
@@ -96,6 +158,9 @@ ID hoặc vị trí OSM không tự xác nhận công năng, hình dáng hoặc 
 - Ảnh trên cao do người dùng cung cấp xác nhận nhóm nhà không quay theo trục 0°: sân và nhà Nguyễn Danh Khai/Vương Hoàng Mỹ xoay theo hướng từ nhà tới điểm chụp sân, lần lượt gần 24,5° và 28,1°; nhà cụ Nguyễn Sinh Sắc gần 56,4° theo `node26`. Các đoạn rào, cây bếp và biển phải xoay cùng khối, không chỉ xoay mái nhà.
 - Mặt nước hồ và footprint nhà/giếng vẫn là nguồn hình học chính; GPS panorama là vị trí đứng và điểm định hướng sân, không phải tâm công trình.
 - Chi tiết đoạn rào, loài cây, biển và bề rộng ngõ là minh họa; layout tập trung tại `src/village-layout.js`, collision tại `src/map.js`, bề mặt lối tại `src/walkways.js`.
+- [src/walkways.js](./src/walkways.js) cung cấp mặt bằng có `contains(x, z)` để phân biệt vùng đứng được; [src/models/paving.js](./src/models/paving.js) dựng hình học vật liệu từ cùng dữ liệu. Test flood-fill lấy lưới 0,5 m, kiểm tra bán kính 0,3 m ở tâm và tám hướng từ bãi xe tới điểm đứng/ghế bằng `node --test test/walkways.test.js`.
+- Lối camera/nhân vật hiện dùng tuyến dựng sẵn, không có navmesh hay tìm đường động. [src/people-layout.js](./src/people-layout.js) phải kiểm tra lượt đi, lượt về và vòng quay đầu; người điều khiển vẫn được đi trên đất/cỏ trống, không bị ép chỉ trên mặt lát.
+- Import OSM giữ thêm `surface`, `width`, `sidewalk`, `access`, `foot`; feature cấm đi bộ hoặc quyền truy cập riêng không tự được thêm vào mạng tham quan. Cảnh dùng chung mặt lát thay vì chồng nhiều `createPavedPath` cũ.
 
 ## Góp ý cộng đồng trên bản đồ 3D
 
