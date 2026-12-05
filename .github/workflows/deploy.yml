@@ -76,6 +76,7 @@ jobs:
         env:
           VITE_AUTH_GOOGLE_ENABLED: ${{ vars.VITE_AUTH_GOOGLE_ENABLED || 'true' }}
           VITE_AUTH_FACEBOOK_ENABLED: ${{ vars.VITE_AUTH_FACEBOOK_ENABLED || 'false' }}
+          VITE_SITE_URL: ${{ vars.VITE_SITE_URL || 'https://hinorashi.github.io/vivu/' }}
         # ko cần bảo mật nên dùng .env.prod luôn
           # VITE_SUPABASE_PROFILE: prod
           # VITE_SUPABASE_SCHEMA: vivu

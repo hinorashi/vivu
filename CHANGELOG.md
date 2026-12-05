@@ -12,15 +12,18 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 - Thêm phím tắt `M` để bật/tắt sơ đồ vị trí, `F` để mở góp ý và `C` để mở trò chuyện chung; toàn bộ phím tắt bản đồ được quản lý tập trung.
 - Thêm chat global: khách xem được cửa sổ tin gần đây nhưng chỉ tài khoản đã đăng nhập mới gửi tin; nút bên phải thích ứng mobile/PC, Enter gửi, Shift + Enter xuống dòng, badge và ba nhịp rung hoặc sáng viền khi thiết bị giảm chuyển động, cùng sự kiện vào/rời. Chủ tin và quản trị viên có thể xóa tin mà vẫn ở lại khung chat; quyền xem/xóa đều được kiểm soát ở DB qua `CHAT_HISTORY_MINUTES` và allowlist quản trị.
 - Thành viên đã đăng nhập có thể bấm vào chỉ số thời gian/quãng đường đang Vi Vu để mở ngay popup phía trên nút, xem tổng hành trình trọn đời của chính tài khoản.
+- Thêm bộ nhận diện tìm kiếm cho từng trang công khai: mô tả, canonical, Open Graph, Twitter Card, JSON-LD, sitemap và robots; khi chuyển sang domain `namdan.net`, chỉ cần đổi URL production tập trung.
 
 ### Changed
 
+- Lựa chọn lớp nền, tự xoay, nhạc, chuyển động cảnh vật và ba loại nhãn giờ tự lưu vào hồ sơ Supabase của thành viên, rồi được áp lại sau khi đăng nhập mà không cần bấm Lưu hồ sơ. Người chưa đăng nhập vẫn dùng Tùy chọn tại bản đồ và chỉ lưu nhạc cùng ba loại nhãn trên thiết bị như cũ.
 - Tên ngẫu nhiên của khách Vi Vu đổi từ chuỗi ký hiệu khó đọc sang 50 biệt danh thân quen về du khách, đường xa, hành trình và hoa sen; danh sách dùng chung khi bắt đầu Vi Vu và chọn bí danh trong Hồ sơ. Tên cũ dạng `Du khách C946` được tự đổi, còn tên khách tự chọn vẫn giữ nguyên.
 - Nâng cấp sơ đồ vị trí: phóng to/thu nhỏ và kéo trên PC/mobile, marker khác ngoài khung hiện sát mép kèm hướng; người đang Vi Vu dùng icon riêng biệt, la bàn và nút đóng được đồng bộ theo icon/theme của ứng dụng.
 - Nút Đăng xuất chuyển vào Hồ sơ Vi Vu; trên điện thoại có thể bấm trực tiếp mà không cần trạng thái hover, đồng thời xác nhận trước khi đăng xuất.
 - Dashboard quản trị chuyển thống kê hành trình theo người sang trọn đời, đồng thời bổ sung sort từng cột và phân trang 10 người.
 - Tên tác giả góp ý và bình luận được bôi đậm để dễ phân biệt trong thread.
 - Luồng deploy GitHub Pages chỉ dry-run và áp migration Supabase production khi `supabase/migrations/` có thay đổi; lỗi migration sẽ chặn deploy, còn deploy không liên quan schema vẫn tiếp tục bình thường.
+- Trang quản trị và graph nguồn quản trị được `noindex` rõ ràng để không xuất hiện trong kết quả tìm kiếm; sitemap chỉ chứa các trang công khai.
 
 ### Fixed
 

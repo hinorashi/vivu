@@ -227,7 +227,7 @@ Dùng `--update-existing` khi muốn đồng bộ trạng thái/thiết lập c�
 6. Trong lúc Vi Vu bằng tài khoản đã đăng nhập, bấm bộ chỉ số phiên và xác nhận popup chỉ hiện tổng số chuyến, thời gian, quãng đường và số lần Đi bộ/Bay của chính tài khoản; nút tương ứng bị khóa với khách chưa đăng nhập.
 7. Smoke test hai dialog: khách được gợi ý đăng nhập nhưng vẫn vào bằng tên tự chọn/tên ngẫu nhiên; khi rời được gợi ý nhận hành trình hoặc tiếp tục lưu dưới khách.
 8. Tắt public channels trong môi trường không hỗ trợ thì giao diện phải báo Realtime lỗi; thống kê insert và luồng bản đồ đơn vẫn hoạt động độc lập.
-9. Mở một tài khoản đã đăng nhập, đổi ba tùy chọn nhãn rồi tải lại trang: lựa chọn phải được đọc lại từ `profiles.label_preferences`. Đăng xuất và kiểm tra trình duyệt khách: tùy chọn riêng dùng localStorage và không ghi đè hồ sơ tài khoản.
+9. Mở một tài khoản đã đăng nhập, đổi lớp nền, tự xoay, nhạc, chuyển động cảnh vật và ba tùy chọn nhãn rồi tải lại trang: lựa chọn phải được đọc lại từ `profiles.user_preferences` mà không cần bấm Lưu hồ sơ. `label_preferences` vẫn phải khớp ba cờ nhãn để tương thích trong lúc deploy. “Tuyến từ QL46” không được lưu. Đăng xuất và kiểm tra trình duyệt khách: chỉ nhạc cùng ba cờ nhãn dùng localStorage như cũ; lớp nền, tự xoay và chuyển động cảnh không được khôi phục qua reload và không ghi đè hồ sơ tài khoản.
 
 ### Trò chuyện chung
 
@@ -299,10 +299,11 @@ Không thêm URL localhost/LAN vào Meta App Domains hoặc Facebook callback; F
 
 ## 5. GitHub Pages và CI
 
-Frontend production đọc cấu hình công khai từ `.env.prod`. Trong GitHub repository variables, chỉ hai cờ tùy chọn được workflow đọc trực tiếp:
+Frontend production đọc cấu hình công khai từ `.env.prod`. Trong GitHub repository variables, các cờ tùy chọn được workflow đọc trực tiếp gồm:
 
 - `VITE_AUTH_GOOGLE_ENABLED`
 - `VITE_AUTH_FACEBOOK_ENABLED`
+- `VITE_SITE_URL` (mặc định `https://hinorashi.github.io/vivu/`)
 
 Mỗi lần push `main`, workflow kiểm tra graph/build trước và đối chiếu diff commit với `supabase/migrations/`. Job migration chỉ chạy khi thư mục này có thay đổi: nó dry-run rồi áp migration Supabase production trước khi deploy GitHub Pages. Push không đổi migration bỏ qua job này nhưng vẫn deploy bình thường. Lỗi phát hiện thay đổi, build hoặc migration sẽ dừng deploy frontend; `concurrency` giữ một luồng production tại một thời điểm và không hủy migration đang chạy.
 
@@ -322,6 +323,19 @@ Publishable key và Project URL là dữ liệu công khai nhưng vẫn phụ th
 - Google Client Secret
 - Facebook App Secret
 
+### Chuyển SEO sang custom domain `namdan.net`
+
+Không đổi canonical sang domain mới trước khi DNS và GitHub Pages đã phục vụ được domain đó. Khi domain đã sẵn sàng:
+
+1. Thêm `namdan.net` vào **Repository → Settings → Pages → Custom domain** và cấu hình DNS theo bản ghi mà GitHub yêu cầu.
+2. Thêm `public/CNAME` chứa đúng `namdan.net`, sau đó bật **Enforce HTTPS** khi chứng thư đã cấp.
+3. Đặt Actions variable `VITE_SITE_URL=https://namdan.net/`. Build sẽ tự đổi canonical, Open Graph, JSON-LD, sitemap và URL trong robots.
+4. Cập nhật Site URL/Redirect URLs trong Supabase, đồng thời cập nhật OAuth domain và link chính sách/điều khoản của Google/Facebook sang `https://namdan.net/`.
+5. Trong Google Search Console, xác minh Domain property `namdan.net`, giữ property cũ đủ thời gian chuyển tiếp và gửi `https://namdan.net/sitemap.xml`.
+6. Smoke test cả `/`, `/privacy.html`, `/terms.html`, `/data-deletion.html`, `/robots.txt` và `/sitemap.xml` bằng HTTPS; xác nhận canonical không còn `hinorashi.github.io`.
+
+Khi vẫn dùng GitHub Pages project site, `robots.txt` nằm dưới `/vivu/robots.txt` nhưng crawler chỉ tra robots ở origin `https://hinorashi.github.io/robots.txt`. Vì vậy sitemap phải được gửi trực tiếp qua Search Console và trang quản trị phụ thuộc vào `noindex`, không phụ thuộc vào quy tắc `Disallow`.
+
 Không dùng `supabase migration repair` để che lịch sử lệch, sửa schema hosted qua SQL Editor hoặc chạy hai migration production song song. Migration phải tương thích với frontend cũ đang phục vụ trong khoảng từ lúc database đổi đến lúc GitHub Pages deploy xong. Nếu áp migration thành công nhưng deploy Pages lỗi, sửa/chạy lại workflow; `db push` sẽ bỏ qua migration đã áp dụng. Rollback giao diện không tự rollback database: schema cần migration đảo ngược riêng, được review và kiểm chứng trước khi đưa về production.
 
 **Hoàn tất khi:** graph check/build xanh; dry-run không báo lệch migration; CI áp đúng migration production; GitHub Pages chỉ deploy sau migration; OAuth quay về đúng trang và bundle không chứa secret backend.
@@ -336,6 +350,7 @@ Không dùng `supabase migration repair` để che lịch sử lệch, sửa sch
 - [ ] JWT expiry, refresh token rotation và rate limit đã review.
 - [ ] Migration đã áp dụng qua CLI, không sửa schema hosted thủ công ngoài migration.
 - [ ] GitHub Actions đã có `PRODUCTION_DB_PASSWORD` của đúng production project.
+- [ ] `VITE_SITE_URL` khớp domain public đang phục vụ và kết thúc bằng `/`.
 - [ ] `.env.prod` có Session pooler host IPv4 lấy từ Dashboard → Connect; workflow không dùng endpoint direct IPv6.
 - [ ] `ENABLE_SUPABASE_MIGRATIONS=true` đã được giữ trong `.github/workflows/deploy.yml`.
 - [ ] Khi có migration mới, deploy Pages chỉ chạy sau job migration production thành công; khi không có migration, job migration được bỏ qua mà deploy vẫn tiếp tục.

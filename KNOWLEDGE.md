@@ -5,6 +5,7 @@ Tài liệu này lưu các kiến thức bền vững, đã kiểm chứng của
 ## Mục lục
 
 - [Cấu trúc trang Vite và trang tài liệu](#cấu-trúc-trang-vite-và-trang-tài-liệu)
+- [SEO và URL triển khai](#seo-và-url-triển-khai)
 - [Nhạc nền bản đồ](#nhạc-nền-bản-đồ)
 - [Mô hình 3D và asset](#mô-hình-3d-và-asset)
   - [Hợp đồng module mô hình](#hợp-đồng-module-mô-hình)
@@ -52,6 +53,14 @@ Tài liệu này lưu các kiến thức bền vững, đã kiểm chứng của
 - Các HTML tài liệu giữ hai marker `vivu:page-header` và `vivu:page-footer`. Khi thêm một trang vào shell, phải khai báo đường dẫn trong helper, giữ marker, gắn class `document-page` và thêm trang vào Vite build input.
 - Topbar dùng `position: sticky`; [src/legal.css](./src/legal.css) cũng đặt `scroll-padding-top` và chiều cao bù trên mobile để nội dung/anchor không bị topbar che.
 - Trang bản đồ là canvas toàn viewport: [index.html](./index.html) dùng `viewport-fit=cover`, còn [src/style.css](./src/style.css) khóa grid `body` vào `100dvh`, chặn tràn/scroll ngang và bù `env(safe-area-inset-*)` cho header/footer. Không đổi chiều rộng bằng `position: fixed` hay khóa pinch zoom vì sẽ làm hỏng khả năng phóng to và tính lại camera.
+
+## SEO và URL triển khai
+
+- [scripts/vite-seo.mjs](./scripts/vite-seo.mjs) là nguồn chuẩn cho title, description, canonical, Open Graph, Twitter Card, JSON-LD, `robots.txt` và `sitemap.xml`. Plugin chạy trong build nên URL không bị hardcode riêng trong từng HTML.
+- `VITE_SITE_URL` xác định origin/path production và phải kết thúc bằng `/`. Giá trị mặc định hiện tại là `https://hinorashi.github.io/vivu/`; khi bật custom domain thì workflow dùng `https://namdan.net/` thay cho prefix GitHub Pages.
+- Trang bản đồ và các trang tài liệu công khai có canonical và metadata riêng. Trang quản trị, graph nguồn quản trị và redirect graph luôn `noindex, nofollow, noarchive` và bị loại khỏi sitemap.
+- `robots.txt` và `sitemap.xml` được sinh ở root của artifact Pages. Khi deploy dạng project site, crawler chỉ tra `robots.txt` ở origin `hinorashi.github.io`, không phải `/vivu/`; vì vậy trang riêng tư không được dựa vào robots và phải giữ thẻ `noindex`. Khi chuyển `namdan.net` thành custom domain, file root mới kiểm soát được origin đúng cách.
+- Ảnh Open Graph dùng bản `assets/app-icon-1024.png` được plugin phát hành thành `app-icon-1024.png`; không đưa lại binary vào `public/` hoặc hardcode đường dẫn domain.
 
 ## Nhạc nền bản đồ
 
@@ -360,7 +369,7 @@ flowchart TD
 - Bấm Đi bộ hoặc Bay tải [src/online-tour.js](./src/online-tour.js) động. Tài khoản đã đăng nhập vào ngay bằng `profiles.display_name` hoặc bí danh nếu hồ sơ bật “Mặc định vi vu ẩn danh”; khách chưa đăng nhập được gợi ý đăng nhập nhưng có thể tiếp tục bằng tên tự nhập hoặc tên ngẫu nhiên. Góc nhìn thứ ba là mặc định và có thể chuyển về thứ nhất ngay trong phiên.
 - [src/main.js](./src/main.js) tải Realtime online thành một lobby sau frame đầu; tab đang ở Toàn cảnh là khách vãng lai, chỉ nhận thông báo tổng `N người đang vi vu` và không tự sinh avatar. Khi tab có phiên Vi Vu thì nhận thông báo chào/biệt theo tên. Avatar chỉ xuất hiện sau khi người dùng nhập vai.
 - Hồ sơ trong header cho phép sửa tên hiển thị, bí danh và mặc định ẩn danh. Đổi hồ sơ trong lúc đang vi vu sẽ cập nhật actor/Presence hiện tại.
-- `profiles.label_preferences` là JSONB gồm đúng ba cờ boolean `places`, `feedback`, `visitors`. Người đã đăng nhập lấy thiết lập từ hồ sơ; khách chưa đăng nhập lưu cùng lựa chọn trong localStorage. Mặc định là ẩn nhãn địa điểm, hiện ghim góp ý và hiện tên du khách.
+- `profiles.user_preferences` là JSONB có shape cố định cho lớp nền, tự xoay, nhạc, chuyển động cảnh vật và ba cờ nhãn lồng trong `labels`. Mỗi thay đổi ở pane Tùy chọn được tự động lưu vào hồ sơ của người đã đăng nhập và áp lại sau khi đăng nhập. Khách chưa đăng nhập giữ hành vi cũ: chỉ nhạc và ba cờ nhãn được lưu qua localStorage, các lựa chọn góc nhìn/scene khác chỉ tồn tại trong lần xem hiện tại. `label_preferences` vẫn đồng bộ ba cờ nhãn trong lúc frontend cũ/mới cùng tồn tại để deploy tương thích. “Tuyến từ QL46” là hành động góc nhìn tạm thời, không phải preference nên không được lưu hoặc tự áp lại.
 - Supabase Realtime dùng một public channel theo profile (`vivu-online-dev` hoặc `vivu-online-prod`):
   - Presence chỉ giữ danh tính, chế độ và tọa độ khởi đầu;
     - Broadcast gửi vị trí tối đa 5 lần/giây và chỉ khi pose đổi, không phát qua REST trong lúc channel đang nối;

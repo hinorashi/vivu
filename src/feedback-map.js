@@ -79,7 +79,7 @@ export function createFeedbackMap({
     displayName: '',
     anonymousName: '',
     onlineAnonymous: false,
-    labelPreferences: null
+    userPreferences: null
   };
   const raycaster = new Raycaster();
   const pointer = new Vector2();
@@ -162,12 +162,12 @@ export function createFeedbackMap({
       state.displayName = '';
       state.anonymousName = '';
       state.onlineAnonymous = true;
-      state.labelPreferences = null;
+      state.userPreferences = null;
       return;
     }
     const { data, error } = await state.client
       .from('profiles')
-      .select('display_name,anonymous_name,online_anonymous,label_preferences')
+      .select('display_name,anonymous_name,online_anonymous,user_preferences,label_preferences')
       .eq('id', state.session.user.id)
       .maybeSingle();
     if (error) {
@@ -178,7 +178,7 @@ export function createFeedbackMap({
     state.displayName = data?.display_name?.trim() || sessionDisplayName(state.session);
     state.anonymousName = data?.anonymous_name ?? '';
     state.onlineAnonymous = Boolean(data?.online_anonymous);
-    state.labelPreferences = data?.label_preferences ?? null;
+    state.userPreferences = data?.user_preferences ?? data?.label_preferences ?? null;
   }
 
   async function attachCurrentProfiles(items) {
@@ -930,7 +930,7 @@ export function createFeedbackMap({
         : '',
       anonymousName: state.anonymousName,
       onlineAnonymous: !state.session || state.onlineAnonymous,
-      labelPreferences: state.labelPreferences,
+      preferences: state.userPreferences,
       providers: [...authProviders]
     };
   }
@@ -962,14 +962,17 @@ export function createFeedbackMap({
     onIdentityChange?.(identity());
   }
 
-  async function saveLabelPreferences(preferences) {
+  async function saveUserPreferences(preferences) {
     if (!state.client || !state.session) return false;
     const { error } = await state.client
       .from('profiles')
-      .update({ label_preferences: preferences })
+      .update({
+        user_preferences: preferences,
+        label_preferences: preferences.labels
+      })
       .eq('id', state.session.user.id);
     if (error) throw error;
-    state.labelPreferences = preferences;
+    state.userPreferences = preferences;
     return true;
   }
 
@@ -1288,6 +1291,6 @@ export function createFeedbackMap({
     loadMyTourMetrics,
     saveAnonymousAlias,
     saveProfile,
-    saveLabelPreferences
+    saveUserPreferences
   };
 }

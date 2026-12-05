@@ -2,6 +2,7 @@ import { defineConfig, loadEnv } from 'vite';
 import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { pageShellPlugin } from './scripts/vite-page-shell.mjs';
+import { DEFAULT_SITE_URL, seoPlugin } from './scripts/vite-seo.mjs';
 
 export default defineConfig(({ mode }) => {
   const packageMetadata = JSON.parse(
@@ -20,6 +21,9 @@ export default defineConfig(({ mode }) => {
   const key = process.env.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
     || fileEnv.VITE_SUPABASE_PUBLISHABLE_KEY?.trim()
     || '';
+  const siteUrl = process.env.VITE_SITE_URL?.trim()
+    || fileEnv.VITE_SITE_URL?.trim()
+    || DEFAULT_SITE_URL;
   const expectedSchema = ['dev', 'prod'].includes(mode) ? 'vivu' : undefined;
   const resolvedProfile = profile || (mode === 'dev' ? 'dev' : '');
   const resolvedSchema = schema || expectedSchema;
@@ -43,7 +47,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     base:'./',
-    plugins:[pageShellPlugin(packageMetadata.version)],
+    plugins:[pageShellPlugin(packageMetadata.version),seoPlugin(siteUrl)],
     define:{
       'import.meta.env.VITE_SUPABASE_PROFILE':JSON.stringify(resolvedProfile),
       'import.meta.env.VITE_SUPABASE_SCHEMA':JSON.stringify(resolvedSchema),

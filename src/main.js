@@ -31,16 +31,17 @@ import {
 import {
   backgroundMusicPreferenceKey,
   createBackgroundMusic,
-  musicEnabledFromStorage,
   musicTracksFromAssets
 } from './background-music.js';
 import {
-  defaultLabelPreferences,
   labelPreferencesKey,
-  normalizeLabelPreferences,
-  parseLabelPreferences,
   placeLabelsVisible as arePlaceLabelsVisible
 } from './overlay-labels.js';
+import {
+  defaultUserPreferences,
+  normalizeUserPreferences,
+  userPreferencesFromStorage
+} from './user-preferences.js';
 import {
   createLatestOperation,
   distanceBetweenPositions,
@@ -122,24 +123,52 @@ const backgroundMusic = createBackgroundMusic({
   }
 });
 
-let musicEnabled = true;
+let localUserPreferences = { ...defaultUserPreferences };
 try {
-  musicEnabled = musicEnabledFromStorage(localStorage.getItem(backgroundMusicPreferenceKey));
+  const saved = userPreferencesFromStorage({
+    labelPreferencesRaw: localStorage.getItem(labelPreferencesKey),
+    musicRaw: localStorage.getItem(backgroundMusicPreferenceKey)
+  });
+  localUserPreferences = saved.preferences;
+  if (saved.error) {
+    console.warn('Không đọc được tùy chọn đã lưu.', saved.error);
+    toast.warning('Tùy chọn đã lưu không hợp lệ. Vi Vu sẽ dùng thiết lập mặc định cho phần bị lỗi.');
+  }
 } catch (error) {
-  console.warn('Không đọc được tùy chọn nhạc nền đã lưu.', error);
-  toast.warning('Không đọc được tùy chọn nhạc nền đã lưu. Vi Vu sẽ bật nhạc theo mặc định.');
+  console.warn('Không đọc được tùy chọn đã lưu.', error);
+  toast.warning('Không đọc được tùy chọn trên thiết bị. Vi Vu sẽ dùng thiết lập mặc định.');
+}
+let activeUserPreferences = normalizeUserPreferences(localUserPreferences);
+let musicEnabled = activeUserPreferences.music;
+function persistLocalUserPreferences(preferences) {
+  const normalized = normalizeUserPreferences(preferences);
+  localUserPreferences = normalizeUserPreferences({
+    music: normalized.music,
+    labels: normalized.labels
+  });
+  try {
+    localStorage.setItem(labelPreferencesKey, JSON.stringify(localUserPreferences.labels));
+    localStorage.setItem(backgroundMusicPreferenceKey, String(localUserPreferences.music));
+  } catch (error) {
+    console.warn('Không lưu được tùy chọn trên thiết bị.', error);
+    toast.error('Không lưu được tùy chọn trên thiết bị.');
+  }
+}
+let persistActiveUserPreferences = persistLocalUserPreferences;
+function updateActiveUserPreferences(patch) {
+  activeUserPreferences = normalizeUserPreferences({
+    ...activeUserPreferences,
+    ...patch,
+    labels: patch.labels ?? activeUserPreferences.labels
+  });
+  void persistActiveUserPreferences(activeUserPreferences);
 }
 backgroundMusic.setEnabled(musicEnabled);
 
 musicToggle.onclick = () => {
   musicEnabled = !musicEnabled;
   backgroundMusic.setEnabled(musicEnabled);
-  try {
-    localStorage.setItem(backgroundMusicPreferenceKey, String(musicEnabled));
-  } catch (error) {
-    console.warn('Không lưu được tùy chọn nhạc nền trên thiết bị.', error);
-    toast.error('Không lưu được tùy chọn nhạc nền trên thiết bị.');
-  }
+  updateActiveUserPreferences({ music: musicEnabled });
 };
 musicPlayButton.onclick = () => { void backgroundMusic.togglePlayback(); };
 $('#music-previous').onclick = () => { void backgroundMusic.previous(); };
@@ -320,7 +349,6 @@ async function start() {
   const tourStartDialog = $('#tour-start-dialog');
   const tourFinishDialog = $('#tour-finish-dialog');
   const tourGuestNameInput = $('#tour-guest-name');
-  let labelControlsReady = false;
   let tourMetricsLoading = false;
   const tourRosterLimit = onlineRosterLimit(import.meta.env.VITE_ONLINE_ROSTER_LIMIT);
   const hints = {
@@ -360,10 +388,14 @@ async function start() {
     displayName: '',
     anonymousName: '',
     onlineAnonymous: true,
+    preferences: activeUserPreferences,
     providers: []
   };
+  let preferenceControlsReady = false;
+  let pendingUserPreferences = activeUserPreferences;
   const traveler = new T.Vector3();
-  let autoRotateEnabled = true, autoRotating = false, lastOverviewInteraction = performance.now();
+  let autoRotateEnabled = activeUserPreferences.autoRotate;
+  let autoRotating = false, lastOverviewInteraction = performance.now();
   let pointerWasLocked = false, pointerUnlockedAt = 0;
   let recoveringTour = false;
   const raycaster = new T.Raycaster(), pointer = new T.Vector2();
@@ -488,22 +520,11 @@ async function start() {
   const localFog=scene.fog, routeButton=$('#arrival-view'), autoRotateButton=$('#auto-rotate'),
     motionButton=$('#traffic'), placeLabelsButton=$('#place-labels-toggle'),
     feedbackLabelsButton=$('#feedback-labels-toggle'), visitorLabelsButton=$('#visitor-labels-toggle');
-  let localLabelPreferences = { ...defaultLabelPreferences };
-  try {
-    const saved = parseLabelPreferences(localStorage.getItem(labelPreferencesKey));
-    localLabelPreferences = { ...saved.preferences };
-    if (saved.error) {
-      console.warn('Không đọc được tùy chọn nhãn đã lưu.', saved.error);
-      toast.warning('Tùy chọn nhãn đã lưu không hợp lệ. Vi Vu sẽ dùng thiết lập mặc định.');
-    }
-  } catch (error) {
-    console.warn('Không đọc được tùy chọn nhãn đã lưu.', error);
-    toast.warning('Không đọc được tùy chọn nhãn đã lưu. Vi Vu sẽ dùng thiết lập mặc định.');
-  }
-  let wide=false, moving=true, placeLabelsVisible=localLabelPreferences.places,
-    feedbackLabelsVisible=localLabelPreferences.feedback,
-    visitorLabelsVisible=localLabelPreferences.visitors;
-  let labelPreferenceSaveQueue = Promise.resolve();
+  let wide=false, moving=activeUserPreferences.sceneMotion,
+    placeLabelsVisible=activeUserPreferences.labels.places,
+    feedbackLabelsVisible=activeUserPreferences.labels.feedback,
+    visitorLabelsVisible=activeUserPreferences.labels.visitors;
+  let userPreferenceSaveQueue = Promise.resolve();
   const roadLabels=[...arrival.labels,{text:'Khu di tích Kim Liên · cụm Làng Sen',point:[-100,-92]}].map(({text,point})=>{
     const b=document.createElement('span');b.className='road-label';b.textContent=text;
     $('#road-labels').append(b);return {b,anchor:new T.Vector3(point[0],3,point[1])};
@@ -537,6 +558,7 @@ async function start() {
     showAutoRotateState();
     updateHint();
     dirty = true;
+    updateActiveUserPreferences({ autoRotate: autoRotateEnabled });
   };
   function showMotionState(){
     motionButton.setAttribute('aria-pressed',String(moving));
@@ -545,7 +567,12 @@ async function start() {
     motionButton.title=moving?'Dừng người, xe, cờ, mặt nước và vòi phun':'Bật chuyển động cho người và cảnh vật';
   }
   showMotionState();
-  motionButton.onclick=()=>{moving=!moving;showMotionState();dirty=true;};
+  motionButton.onclick=()=>{
+    moving=!moving;
+    showMotionState();
+    dirty=true;
+    updateActiveUserPreferences({ sceneMotion: moving });
+  };
   function syncLabelButton(button, visible, hideText, showText) {
     button.setAttribute('aria-pressed', String(visible));
     button.querySelector('span').textContent = visible ? hideText : showText;
@@ -561,37 +588,12 @@ async function start() {
     syncLabelButton(visitorLabelsButton, visitorLabelsVisible, 'Ẩn tên du khách', 'Hiện tên du khách');
   }
   function applyLabelPreferences(value) {
-    const preferences = normalizeLabelPreferences(value);
+    const preferences = normalizeUserPreferences({ labels: value }).labels;
     placeLabelsVisible = preferences.places;
     feedbackLabelsVisible = preferences.feedback;
     visitorLabelsVisible = preferences.visitors;
     syncOverlayLabels();
     dirty = true;
-  }
-  async function persistLabelPreferences() {
-    const preferences = normalizeLabelPreferences({
-      places: placeLabelsVisible,
-      feedback: feedbackLabelsVisible,
-      visitors: visitorLabelsVisible
-    });
-    if (tourIdentity.signedIn) {
-      labelPreferenceSaveQueue = labelPreferenceSaveQueue
-        .catch(() => {})
-        .then(() => feedback.saveLabelPreferences(preferences))
-        .catch(error => {
-          console.warn('Không lưu được tùy chọn nhãn vào hồ sơ.', error);
-          toast.error('Không lưu được tùy chọn nhãn vào hồ sơ. Vui lòng thử lại.');
-        });
-      await labelPreferenceSaveQueue;
-      return;
-    }
-    localLabelPreferences = { ...preferences };
-    try {
-      localStorage.setItem(labelPreferencesKey, JSON.stringify(preferences));
-    } catch (error) {
-      console.warn('Không lưu được tùy chọn nhãn trên thiết bị.', error);
-      toast.error('Không lưu được tùy chọn nhãn trên thiết bị.');
-    }
   }
   function changeLabelPreference(key, visible) {
     if (key === 'places') placeLabelsVisible = visible;
@@ -599,9 +601,14 @@ async function start() {
     if (key === 'visitors') visitorLabelsVisible = visible;
     syncOverlayLabels();
     dirty = true;
-    void persistLabelPreferences();
+    updateActiveUserPreferences({
+      labels: {
+        places: placeLabelsVisible,
+        feedback: feedbackLabelsVisible,
+        visitors: visitorLabelsVisible
+      }
+    });
   }
-  labelControlsReady = true;
   syncOverlayLabels();
   placeLabelsButton.onclick=()=>{changeLabelPreference('places', !placeLabelsVisible);};
   feedbackLabelsButton.onclick=()=>{changeLabelPreference('feedback', !feedbackLabelsVisible);};
@@ -642,7 +649,43 @@ async function start() {
   orbit.addEventListener('change', () => { dirty = true; });
   const layer = $('#layer'), placeSelect = $('#place'), photoLink = $('#photo-link'), sourceLink = $('#source-link'), tourLink = $('#tour-link');
   layer.disabled = placeSelect.disabled = false;
-  layer.onchange = () => { landscape.setSatellite(layer.value === 'satellite'); dirty = true; };
+  layer.onchange = () => {
+    landscape.setSatellite(layer.value === 'satellite');
+    dirty = true;
+    updateActiveUserPreferences({ layer: layer.value });
+  };
+  function applyUserPreferences(value) {
+    const preferences = normalizeUserPreferences(value);
+    activeUserPreferences = preferences;
+    autoRotateEnabled = preferences.autoRotate;
+    if (!autoRotateEnabled) stopOverviewAutoRotate();
+    moving = preferences.sceneMotion;
+    musicEnabled = preferences.music;
+    layer.value = preferences.layer;
+    landscape.setSatellite(preferences.layer === 'satellite');
+    backgroundMusic.setEnabled(musicEnabled);
+    applyLabelPreferences(preferences.labels);
+    showAutoRotateState();
+    showMotionState();
+    dirty = true;
+  }
+  persistActiveUserPreferences = preferences => {
+    const snapshot = normalizeUserPreferences(preferences);
+    if (!tourIdentity.signedIn) {
+      persistLocalUserPreferences(snapshot);
+      return Promise.resolve();
+    }
+    userPreferenceSaveQueue = userPreferenceSaveQueue
+      .catch(() => {})
+      .then(() => feedback.saveUserPreferences(snapshot))
+      .catch(error => {
+        console.warn('Không lưu được tùy chọn vào hồ sơ.', error);
+        toast.error('Không lưu được tùy chọn vào hồ sơ. Vui lòng thử lại.');
+      });
+    return userPreferenceSaveQueue;
+  };
+  preferenceControlsReady = true;
+  applyUserPreferences(pendingUserPreferences);
   placeSelect.onchange = () => chooseStop(placeSelect.selectedIndex, true);
   tourLink.onclick = event => {
     if (!openTour(tourLink.href)) return;
@@ -747,13 +790,10 @@ async function start() {
     tourIdentity = identity;
     syncTourMetricsButton();
     if (!identity.signedIn) tourMetrics.open = false;
-    if (labelControlsReady) {
-      applyLabelPreferences(
-        identity.signedIn
-          ? identity.labelPreferences ?? defaultLabelPreferences
-          : localLabelPreferences
-      );
-    }
+    pendingUserPreferences = normalizeUserPreferences(
+      identity.signedIn ? identity.preferences : localUserPreferences
+    );
+    if (preferenceControlsReady) applyUserPreferences(pendingUserPreferences);
     const current = currentTourIdentity();
     if (onlineTour?.active) {
       void onlineTour.setIdentity(current.name, current.anonymous).catch(error => {
