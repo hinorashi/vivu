@@ -374,7 +374,7 @@ test('memorial footprints match VR360 and the gate axis stays open outside the m
 });
 
 test('licensed 3D models include their resources for offline use', () => {
-  for (const name of ['bamboo-panel', 'clay-pot']) {
+  for (const name of ['bamboo-panel', 'clay-pot', 'quaternius-business-man']) {
     const bytes = readFileSync(new URL(`../assets/${name}.glb`, import.meta.url));
     assert.equal(bytes.toString('ascii', 0, 4), 'glTF');
     assert.equal(bytes.readUInt32LE(8), bytes.length);

@@ -17,6 +17,17 @@ import { houseEntrances, houseHeightAt, housePoint } from '../src/house-access.j
 const map=readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json',import.meta.url))));
 const layout=readPeople(map),walkways=readWalkways(map);
 
+test('Business Man replaces the retired Hooded Adventurer on a walking route',()=>{
+  const businessMan=layout.find(person=>person.id==='people/entrance/1');
+  assert.ok(businessMan);
+  assert.ok(businessMan.route);
+  assert.ok(businessMan.speed>0);
+  const before=personPosition(businessMan,0),after=personPosition(businessMan,1);
+  assert.ok(Math.hypot(after.x-before.x,after.z-before.z)>.5);
+  assert.equal(before.walking,true);
+  assert.equal(after.walking,true);
+});
+
 test('visitors stay on paved, obstacle-free ground through complete outward, return and turning cycles',()=>{
   const routes=new Set();
   for(const person of layout.filter(p=>!['seated','vendor'].includes(p.role))) {

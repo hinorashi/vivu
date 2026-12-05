@@ -27,20 +27,27 @@ description: Download, inspect, optimize, integrate, credit and verify Poly Pizz
    - Không nén skinned GLB nếu Meshopt/quantize làm sai local transform hoặc bbox; ưu tiên hierarchy đúng hơn dung lượng.
    - Done khi chỉ còn một clip `Walk`, root-motion bị loại/chặn và actor đứng trên `Y=0`.
 
-4. **Xe hoặc cảnh vật tĩnh**
+4. **Nhân vật tĩnh**
+   - Không gọi `createImportedPerson()` hoặc `npm run asset:walk` khi GLB không có animation.
+   - Tối ưu hình học như asset tĩnh và đăng ký qua `createImportedStaticPerson()`.
+   - Actor phải có tọa độ đứng cố định, không có `route`; giữ nguyên asset nguồn trong `assets/` nếu chỉ ẩn một nhân vật khỏi cảnh.
+   - Kiểm tra thumbnail và browser để xác nhận phụ kiện/vũ khí phù hợp bối cảnh.
+   - Done khi nhân vật đúng tỷ lệ, không “trượt” trên tuyến và file bị ẩn không bị xóa.
+
+5. **Xe hoặc cảnh vật tĩnh**
    - Chạy `npx @gltf-transform/cli optimize source.glb output.glb --compress meshopt --texture-compress webp --texture-size 1024`.
    - Nếu texture lớn, kiểm tra lại `inspect`; giảm kích thước texture có kiểm chứng.
    - Scale theo footprint variant ở `src/models/vehicles.js`, không đổi `vehicleSizes` chỉ để làm hình vừa.
    - Done khi runtime dùng Meshopt, bbox hợp lý theo mét và file đủ nhẹ.
 
-5. **Tích hợp**
+6. **Tích hợp**
    - Nạp asset tăng dần qua `src/heritage-assets.js`.
    - Chuẩn hóa/clone qua `src/models/imported-assets.js`.
    - Nhân vật gắn actor ID trong `src/people-layout.js`; xe gắn variant trong `src/village-layout.js`.
    - Xe chạy vẫn đi qua `src/parking.js` và hệ avoidance; chỉ đổi geometry model.
    - Done khi không đặt tọa độ thế giới trong factory và không bỏ qua collision/footprint.
 
-6. **Kiểm chứng và công bố**
+7. **Kiểm chứng và công bố**
    - Chạy test nhỏ nhất, tối thiểu `node --test test/models.test.js test/people.test.js test/map.test.js`.
    - Chạy `npm run build`.
    - Mở browser từ điểm nhìn gần, kiểm tra hướng mặt, animation, xe đỗ/xe chạy, network 200 và console sạch.

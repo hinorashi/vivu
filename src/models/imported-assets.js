@@ -54,6 +54,20 @@ export function createImportedVehicle(template, target) {
   return root;
 }
 
+export function createImportedStaticPerson(template, height = 1.75) {
+  const { root, model } = fitOnGround(
+    template,
+    { width: .72, height, depth: .72 },
+    source => source.clone(true)
+  );
+  model.traverse(object => {
+    if (!object.isMesh) return;
+    object.castShadow = false;
+    object.receiveShadow = true;
+  });
+  return { root, mixer: null, action: null };
+}
+
 export function createImportedPerson(template, animations, height = 1.75) {
   const { root, model } = fitOnGround(
     template,

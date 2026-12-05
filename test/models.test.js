@@ -29,7 +29,7 @@ import { drawLandscapeBuilding } from '../src/landscape-buildings.js';
 import { createVehicle, vehicleSizes, vehicleVariants } from '../src/models/vehicles.js';
 import { createParkingBay } from '../src/models/parking-bay.js';
 import { createToyPlane, planeVariants } from '../src/models/toy-plane.js';
-import { createImportedPerson, createImportedVehicle, selectWalkingAnimation } from '../src/models/imported-assets.js';
+import { createImportedPerson, createImportedStaticPerson, createImportedVehicle, selectWalkingAnimation } from '../src/models/imported-assets.js';
 
 const map=readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json',import.meta.url))));
 test('online toy planes have distinct compact silhouettes and a spinning propeller',()=>{
@@ -75,6 +75,12 @@ test('imported GLB wrappers fit grounded local dimensions',()=>{
   assert.ok(personBounds.max.y>1.74&&personBounds.max.y<=1.750001);
   assert.equal(person.action.getClip(),clip);
   assert.equal(person.action.paused,true);
+  const staticPerson=createImportedStaticPerson(personSource,1.75);
+  const staticPersonBounds=new T.Box3().setFromObject(staticPerson.root);
+  assert.ok(Math.abs(staticPersonBounds.min.y)<1e-6);
+  assert.ok(staticPersonBounds.max.y>1.74&&staticPersonBounds.max.y<=1.750001);
+  assert.equal(staticPerson.mixer,null);
+  assert.equal(staticPerson.action,null);
   personGeometry.dispose();
 });
 test('imported people choose an in-place Walk clip and reject root-motion clips',()=>{

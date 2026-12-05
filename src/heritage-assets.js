@@ -6,7 +6,7 @@ import potUrl from '../assets/clay-pot.glb?url';
 import carUrl from '../assets/quaternius-car-opt.glb?url';
 import adventurerUrl from '../assets/quaternius-adventurer-opt.glb?url';
 import swatUrl from '../assets/quaternius-swat-opt.glb?url';
-import hoodedAdventurerUrl from '../assets/quaternius-hooded-adventurer-opt.glb?url';
+import businessManUrl from '../assets/quaternius-business-man-opt.glb?url';
 import witchUrl from '../assets/quaternius-witch-opt.glb?url';
 import suvUrl from '../assets/quaternius-suv-opt.glb?url';
 import sportsCarUrl from '../assets/quaternius-sports-car-opt.glb?url';
@@ -40,10 +40,10 @@ export async function loadHeritageAssets(renderer,onProgress=()=>{}) {
     load(gltf, taxiUrl, 'mẫu taxi')
   ]);
   onProgress('Đang tải mẫu nhân vật');
-  const [adventurer,swat,hoodedAdventurer,witch] = await Promise.all([
+  const [adventurer,swat,businessMan,witch] = await Promise.all([
     load(gltf, adventurerUrl, 'mẫu nhân vật khám phá'),
     load(gltf, swatUrl, 'mẫu nhân vật an ninh'),
-    load(gltf, hoodedAdventurerUrl, 'mẫu nhân vật trùm mũ'),
+    load(gltf, businessManUrl, 'mẫu doanh nhân'),
     load(gltf, witchUrl, 'mẫu phù thủy')
   ]);
   for (const texture of [thatch, bamboo, tile]) {
@@ -76,7 +76,7 @@ export async function loadHeritageAssets(renderer,onProgress=()=>{}) {
     people: [
       {id:'people/entrance/0',scene:adventurer.scene,animations:adventurer.animations,height:1.75},
       {id:'people/patrol/0',scene:swat.scene,animations:swat.animations,height:1.8},
-      {id:'people/entrance/1',scene:hoodedAdventurer.scene,animations:hoodedAdventurer.animations,height:1.75},
+      {id:'people/entrance/1',scene:businessMan.scene,animations:businessMan.animations,height:1.8},
       {id:'people/forecourt/0',scene:witch.scene,animations:witch.animations,height:1.8}
     ],
     thatch: new T.MeshLambertMaterial({ map: thatch, side: T.DoubleSide }),

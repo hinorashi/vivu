@@ -1,7 +1,7 @@
 import * as T from 'three';
 import { avoidanceTiming, createAvoidance, linkAvoidance } from './avoidance.js';
 import { houseHeightAt } from './house-access.js';
-import { createImportedPerson } from './models/imported-assets.js';
+import { createImportedPerson, createImportedStaticPerson } from './models/imported-assets.js';
 import { createPerson, mergePersonGeometry, posePerson } from './models/people.js';
 import { readPeople, personCycle, personPosition } from './people-layout.js';
 import { readWalkways } from './walkways.js';
@@ -56,7 +56,9 @@ export function createPeople(scene,map,{traffic=[],assets={}}={}) {
   const imported= (assets.people??[]).flatMap(asset=>{
     const person=people.find(candidate=>candidate.id===asset.id);
     if(!person)return [];
-    const actor=createImportedPerson(asset.scene,asset.animations,asset.height);
+    const actor=asset.static
+      ? createImportedStaticPerson(asset.scene,asset.height)
+      : createImportedPerson(asset.scene,asset.animations,asset.height);
     actor.root.name=`${person.id}/imported`;
     root.add(actor.root);
     return [{asset,person,actor}];
@@ -111,7 +113,7 @@ export function createPeople(scene,map,{traffic=[],assets={}}={}) {
       const {actor,person}=entry,moving=motion.get(person),p=moving?.current??personPosition(person,0);
       actor.root.position.set(p.x,p.y,p.z);
       actor.root.rotation.y=moving?.yaw??p.yaw;
-      actor.action.paused=(moving?.moved??0)<=1e-4;
+      if(actor.action)actor.action.paused=(moving?.moved??0)<=1e-4;
     }
   }
   draw();
@@ -138,7 +140,7 @@ export function createPeople(scene,map,{traffic=[],assets={}}={}) {
         actor.yaw=angle(actor.yaw+Math.sign(turn)*Math.min(Math.abs(turn),turnRate*dt));
       });
     }
-    for(const {actor} of imported)actor.mixer.update(dt);
+    for(const {actor} of imported)actor.mixer?.update(dt);
     draw();
   },walkers:actors};
 }
