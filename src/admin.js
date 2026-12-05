@@ -44,7 +44,6 @@ const state = {
   tourUsers: [],
   tourUserError: '',
   tourError: '',
-  emails: new Map(),
   autoApprove: null,
   autoApproveSaving: false,
   collapsed: new Map(),
@@ -274,18 +273,6 @@ async function load() {
   state.tourSeries = tourSeries.error ? [] : normalizeTourSeries(tourSeries.data);
   state.tourUsers = tourUsers.error ? [] : normalizeTourUsers(tourUsers.data);
   renderAutoApprove();
-  const userIds = [...new Set([
-    ...state.feedback.map(item => item.author_id),
-    ...state.comments.map(item => item.author_id)
-  ].filter(Boolean))];
-  if (userIds.length) {
-    const identities = await state.client.rpc('admin_user_emails', { user_ids: userIds });
-    if (identities.error) {
-      $('#admin-status').textContent = `Không tải được thông tin tác giả: ${identities.error.message}`;
-      return;
-    }
-    state.emails = new Map((identities.data ?? []).map(item => [item.id, item.email]));
-  }
   $('#feedback-count').textContent = [
     ...state.feedback,
     ...state.comments
@@ -455,7 +442,7 @@ function renderFeedback() {
           </div>
           <div id="${bodyId}" class="review-card-body" ${collapsed ? 'hidden' : ''}>
             <p>${escapeHtml(item.body)}</p>
-            <div class="review-target"><b>${escapeHtml(target(item))}</b><span>${item.visibility === 'private' ? 'Riêng tư' : 'Công khai'} · ${escapeHtml(adminAuthorName(item, state.emails))}</span></div>
+            <div class="review-target"><b>${escapeHtml(target(item))}</b><span>${item.visibility === 'private' ? 'Riêng tư' : 'Công khai'} · ${escapeHtml(adminAuthorName(item))}</span></div>
             ${item.scope === 'place' ? `<a href="./?place=${encodeURIComponent(item.place_id)}" target="_blank" rel="noreferrer">Mở điểm trong Vi Vu ↗</a>` : ''}
             ${renderThreadComments(comments)}
           </div>
@@ -591,7 +578,7 @@ function renderThreadComments(comments) {
               </div>
               ${moderationReasonsMarkup(item)}
               <p>${escapeHtml(item.body)}</p>
-              <div class="review-target"><span>${escapeHtml(adminAuthorName(item, state.emails))}</span></div>
+              <div class="review-target"><span>${escapeHtml(adminAuthorName(item))}</span></div>
               ${item.deleted_at ? '<span class="audit-note">Đã ẩn khỏi giao diện và giữ lại trong nhật ký.</span>' : ''}
             </div>
           </article>

@@ -25,8 +25,13 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 - Pane Chi tiết/Tùy chọn dùng bộ nút minimized 30px trên điện thoại; khung trò chuyện chung chuyển thành sheet toàn màn hình dưới top bar, để lại nhiều chỗ hơn cho nội dung và bàn phím.
 - Màn hình điện thoại lại hiện và cập nhật sơ đồ vị trí trong cả chế độ Đi bộ/Bay, kể cả khi xoay ngang thiết bị; sơ đồ thu gọn để không đè cụm điều khiển.
 - Giao diện bản đồ điện thoại không còn tràn ngang: top bar và thanh trạng thái tự co theo màn hình, ổn định theo safe area và không hiện thanh cuộn ngoài ý muốn.
+- Gửi bình luận không còn lỗi khi trình duyệt kết thúc vòng đời sự kiện submit trong lúc đợi Supabase và không hiện thông báo thành công dư thừa.
 - Dashboard quản trị tải lại được danh sách khách Vi Vu thay vì lỗi không khớp kiểu dữ liệu email của RPC.
 - Nhạc nền không còn bị lỗi trên GitHub Pages khi trình duyệt tải từng đoạn MP3.
+
+### Security
+
+- Góp ý và bình luận không còn trả hoặc hiển thị email tài khoản; nhãn tác giả chỉ dùng tên hiển thị hoặc bí danh đã cấu hình.
 
 ## [0.4.0] — 04/12/2026
 

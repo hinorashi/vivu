@@ -161,10 +161,7 @@ export function publicAuthorName(item) {
     const alias = item.author?.anonymous_name?.trim();
     return alias ? `${alias} (ẩn danh)` : 'Người dùng ẩn danh';
   }
-  const name = item.author?.display_name?.trim()
-    || 'Người dùng Vi Vu';
-  const email = item.author?.email?.trim();
-  return email ? `${name} (${email})` : name;
+  return item.author?.display_name?.trim() || 'Người dùng Vi Vu';
 }
 
 export function providerDisplayName(metadata = {}, email = '') {
@@ -211,7 +208,5 @@ export function feedbackSubmissionMessage(status, visibility) {
 }
 
 export function commentSubmissionMessage(status) {
-  return status === 'approved'
-    ? 'Đã đăng bình luận.'
-    : 'Đã gửi bình luận và đang chờ duyệt.';
+  return status === 'approved' ? '' : 'Đã gửi bình luận và đang chờ duyệt.';
 }

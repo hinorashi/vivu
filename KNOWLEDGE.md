@@ -215,12 +215,12 @@ Tự duyệt được cấu hình riêng theo schema trong bảng singleton `fee
 
 ### Danh tính và ẩn danh
 
-- Nội dung không ẩn danh dùng `profiles.display_name` và email hiện tại; bảng `feedback`/`feedback_comments` chỉ lưu `author_id`.
+- Nội dung không ẩn danh chỉ hiện `profiles.display_name`; bảng `feedback`/`feedback_comments` chỉ lưu `author_id`, không lộ email trong UI góp ý/bình luận.
 - Tên mặc định của profile lấy từ provider theo thứ tự Việt Nam: ưu tiên `family_name/last_name + given_name/first_name`, sau đó `full_name/name`, cuối cùng mới dùng phần trước `@` của email.
 - User đổi tên hoặc bí danh trong Hồ sơ Vi Vu thì toàn bộ feedback/comment đã có dùng giá trị profile mới. Không lưu snapshot tên, email hoặc bí danh trong bảng nội dung.
 - Nếu có bí danh, nhãn public là `<bí danh> (ẩn danh)`. Nếu profile hiện tại bỏ bí danh, nhãn quay về `Người dùng ẩn danh`.
-- Admin được phép tra email/danh tính thật qua RPC allowlist để kiểm duyệt, nhưng giao diện user không truy cập trực tiếp bảng `profiles`.
-- `public_profile_names(uuid[])` là SECURITY DEFINER giới hạn, trả `id/display_name/anonymous_name/email` và chỉ nhận tối đa 500 UUID mỗi lần. Email chỉ được trả cho chính user/admin hoặc tác giả đã có nội dung public, không ẩn danh; frontend không join trực tiếp `profiles`.
+- Dashboard kiểm duyệt feedback dùng cùng nhãn tên/bí danh như giao diện public; email tài khoản không đi kèm nhãn góp ý hoặc bình luận.
+- `public_profile_names(uuid[])` là SECURITY DEFINER giới hạn, chỉ trả `id/display_name/anonymous_name` và tối đa 500 UUID mỗi lần. Hàm không đọc `auth.users.email`; luồng public dùng RPC, dashboard admin chỉ join trực tiếp `profiles` dưới RLS quản trị.
 - Trigger auth user chỉ ghi `display_name` khi profile mới được tạo. OAuth update không được ghi đè tên tùy chỉnh.
 
 ### Phạm vi feedback và UI bản đồ

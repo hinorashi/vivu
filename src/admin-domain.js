@@ -1,3 +1,5 @@
+import { publicAuthorName } from './feedback-domain.js';
+
 export const visibleStatuses = new Set(['approved', 'resolved']);
 
 export function toggleVisibleStatus(status) {
@@ -105,11 +107,6 @@ export function sortTourUsers(items, key, direction = 'desc') {
   });
 }
 
-export function adminAuthorName(item, emailById = new Map()) {
-  const displayName = item.author?.display_name || 'Người dùng Vi Vu';
-  const email = emailById.get(item.author_id);
-  if (!item.is_anonymous) return email ? `${displayName} (${email})` : displayName;
-  const alias = item.author?.anonymous_name?.trim();
-  const identity = alias ? `Ẩn danh · ${alias}` : 'Ẩn danh';
-  return email ? `${identity} (${email})` : identity;
+export function adminAuthorName(item) {
+  return publicAuthorName(item);
 }

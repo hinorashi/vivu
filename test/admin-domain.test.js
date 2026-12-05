@@ -85,15 +85,25 @@ test('moderation filters sort trending and paginate stable pages', () => {
   );
 });
 
-test('admin author label reveals identity behind an anonymous alias', () => {
-  const emailById = new Map([['user-1', 'reader@example.com']]);
+test('admin author labels show names without exposing email', () => {
+  assert.equal(
+    adminAuthorName({
+      is_anonymous: false,
+      author: { display_name: 'Reader', email: 'reader@example.com' }
+    }),
+    'Reader'
+  );
   assert.equal(
     adminAuthorName({
       author_id: 'user-1',
       is_anonymous: true,
-      author: { display_name: 'Reader', anonymous_name: 'Người qua đường' }
-    }, emailById),
-    'Ẩn danh · Người qua đường (reader@example.com)'
+      author: {
+        display_name: 'Reader',
+        anonymous_name: 'Người qua đường',
+        email: 'reader@example.com'
+      }
+    }),
+    'Người qua đường (ẩn danh)'
   );
 });
 

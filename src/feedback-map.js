@@ -192,8 +192,7 @@ export function createFeedbackMap({
     }
     const profiles = new Map((data ?? []).map(item => [item.id, {
       display_name: item.display_name,
-      anonymous_name: item.anonymous_name,
-      email: item.email
+      anonymous_name: item.anonymous_name
     }]));
     for (const item of items) {
       const profile = profiles.get(item.author_id);
@@ -1103,7 +1102,9 @@ export function createFeedbackMap({
   async function submitComment(event) {
     event.preventDefault();
     if (!state.session || !state.client || !state.selected) return;
-    const form = new FormData(event.currentTarget);
+    const feedbackId = state.selected.id;
+    const formElement = event.currentTarget;
+    const form = new FormData(formElement);
     const body = String(form.get('body') ?? '').trim();
     if (body.length < 2 || body.length > 2000) {
       showNotice('Bình luận phải có từ 2 đến 2000 ký tự.', true);
@@ -1116,7 +1117,7 @@ export function createFeedbackMap({
       return;
     }
     const { data: created, error } = await state.client.from('feedback_comments').insert({
-      feedback_id: state.selected.id,
+      feedback_id: feedbackId,
       body,
       author_id: state.session.user.id,
       is_anonymous: form.has('anonymous'),
@@ -1135,12 +1136,16 @@ export function createFeedbackMap({
     if (receipt.error) {
       console.error(receipt.error);
       showNotice('Bình luận đã được gửi, nhưng chưa xác nhận được trạng thái hiển thị.', true);
-      await loadComments(state.selected.id);
+      await loadComments(feedbackId);
       return;
     }
-    event.currentTarget.reset();
-    showNotice(commentSubmissionMessage(receipt.data.status));
-    await loadComments(state.selected.id);
+    const activeForm = state.selected?.id === feedbackId
+      ? panel.querySelector('#feedback-comment-form')
+      : null;
+    (activeForm ?? formElement).reset();
+    const submissionMessage = commentSubmissionMessage(receipt.data.status);
+    if (submissionMessage) showNotice(submissionMessage);
+    await loadComments(feedbackId);
   }
 
   function categoryClass(category) {

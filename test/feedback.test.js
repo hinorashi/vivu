@@ -83,14 +83,14 @@ test('flags local spam and gibberish signals without blocking normal Vietnamese'
   assert.equal(moderateFeedback('Hay quá!').flagged, false);
 });
 
-test('public author labels show email but keep anonymous identity private', () => {
+test('public author labels hide email and keep anonymous identity private', () => {
   assert.equal(publicAuthorName({
     is_anonymous: false,
     author: {
       display_name: 'Tên hiện tại',
       email: 'reader@example.com'
     }
-  }), 'Tên hiện tại (reader@example.com)');
+  }), 'Tên hiện tại');
   assert.equal(publicAuthorName({
     is_anonymous: true,
     author: {
@@ -182,6 +182,6 @@ test('submission receipts distinguish auto-approved and pending content', () => 
     'Đã gửi và đang chờ duyệt. Cảm ơn bạn đã góp ý.'
   );
   assert.equal(feedbackSubmissionMessage('approved', 'private'), 'Đã gửi riêng cho quản trị viên.');
-  assert.equal(commentSubmissionMessage('approved'), 'Đã đăng bình luận.');
+  assert.equal(commentSubmissionMessage('approved'), '');
   assert.equal(commentSubmissionMessage('pending'), 'Đã gửi bình luận và đang chờ duyệt.');
 });
