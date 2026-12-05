@@ -1,9 +1,14 @@
 import './global-chat.css';
 import {
+  canDeleteChatMessage,
+  chatGuestNotice,
+  chatIdentityChanged,
   chatHistoryNotice,
+  shouldCloseChatOnOutsidePointer,
   shouldSendChatOnEnter,
   validateChatMessage
 } from './global-chat-domain.js';
+import { resolveAdminAccess } from './admin-access.js';
 import { supabaseConfig } from './supabase-config.js';
 import { supabaseErrorMessage } from './supabase-error.js';
 import { toast } from './toast.js';
@@ -15,10 +20,14 @@ export function createGlobalChat({ client, session }) {
   const messages = $('messages');
   const input = $('input');
   const entries = new Map();
+  const entryElements = new Map();
   let desiredSession = session;
   let active = null;
+  let viewer = null;
+  let isAdmin = false;
   let channel = null;
   let timer = null;
+  let nudgeTimer = null;
   let queue = Promise.resolve();
   let loading = null;
   let refreshNeeded = false;
@@ -38,18 +47,69 @@ export function createGlobalChat({ client, session }) {
     }
   }
 
+  function clearEntries() {
+    entries.clear();
+    entryElements.clear();
+    messages.replaceChildren();
+  }
+
+  function stopNudge() {
+    clearTimeout(nudgeTimer);
+    toggle.classList.remove('is-nudging');
+  }
+
   function setOpen(open, { restoreFocus = true } = {}) {
     panel.hidden = !open;
     document.body.classList.toggle('global-chat-open', open);
     toggle.setAttribute('aria-expanded', String(open));
     toggle.setAttribute('aria-label', `${open ? 'Đóng' : 'Mở'} trò chuyện chung`);
     if (open) {
+      stopNudge();
       unread = 0;
       $('unread').hidden = true;
       messages.scrollTop = messages.scrollHeight;
       if (!input.disabled && !$('form').hidden) input.focus({ preventScroll: true });
     } else if (restoreFocus) {
       toggle.focus({ preventScroll: true });
+    }
+  }
+
+  function nudgeForNewMessages(count) {
+    unread += count;
+    $('unread').textContent = unread > 99 ? '99+' : String(unread);
+    $('unread').hidden = false;
+    stopNudge();
+    void toggle.offsetWidth;
+    toggle.classList.add('is-nudging');
+    nudgeTimer = window.setTimeout(stopNudge, 2400);
+  }
+
+  function removeEntry(id) {
+    const key = String(id);
+    entries.delete(Number(key));
+    entryElements.get(key)?.remove();
+    entryElements.delete(key);
+  }
+
+  async function deleteEntry(row, button) {
+    if (!active || !canDeleteChatMessage(
+      { kind: row.kind, userId: row.user_id },
+      { currentUserId: active.userId, isAdmin }
+    )) return;
+    if (!await toast.confirmDelete('tin nhắn này')) return;
+    button.disabled = true;
+    const membership = active;
+    try {
+      const { error } = await client.rpc('global_chat_delete', {
+        session_id: membership.id,
+        target_message_id: row.id
+      });
+      if (error) throw error;
+      removeEntry(row.id);
+      toast.success('Đã xóa tin nhắn.');
+    } catch (error) {
+      button.disabled = false;
+      report(error);
     }
   }
 
@@ -71,6 +131,8 @@ export function createGlobalChat({ client, session }) {
         item.textContent = `${row.display_name} ${row.kind === 'join' ? 'đã tham gia' : 'đã rời'} chuyện trò · ${clock}`;
       } else {
         item.className = `global-chat-message${own ? ' is-own' : ''}`;
+        const meta = document.createElement('div');
+        meta.className = 'global-chat-message-meta';
         const name = document.createElement('strong');
         name.textContent = own ? `${row.display_name} (bạn)` : row.display_name;
         const timestamp = document.createElement('time');
@@ -79,9 +141,24 @@ export function createGlobalChat({ client, session }) {
         timestamp.textContent = clock;
         const body = document.createElement('p');
         body.textContent = row.body;
-        item.append(name, timestamp, body);
-        if (!own) newMessages += 1;
+        meta.append(name, timestamp);
+        if (canDeleteChatMessage(
+          { kind: row.kind, userId: row.user_id },
+          { currentUserId: active?.userId, isAdmin }
+        )) {
+          const button = document.createElement('button');
+          button.type = 'button';
+          button.className = 'ui-button ui-button--danger ui-button--icon ui-button--small global-chat-delete';
+          button.setAttribute('aria-label', own ? 'Xóa tin nhắn của bạn' : 'Xóa tin nhắn này');
+          button.title = own ? 'Xóa tin nhắn của bạn' : 'Xóa tin nhắn này';
+          button.innerHTML = '<svg aria-hidden="true"><use href="#trash-icon"/></svg>';
+          button.addEventListener('click', () => { void deleteEntry(row, button); });
+          meta.append(button);
+        }
+        item.append(meta, body);
+        newMessages += 1;
       }
+      entryElements.set(String(row.id), item);
       fragment.append(item);
     }
     if (older) {
@@ -93,21 +170,19 @@ export function createGlobalChat({ client, session }) {
     }
     if (initial || older) $('older').hidden = rows.length < 100;
     if (!initial && !older && panel.hidden && newMessages) {
-      unread += newMessages;
-      $('unread').textContent = unread > 99 ? '99+' : String(unread);
-      $('unread').hidden = false;
+      nudgeForNewMessages(newMessages);
     }
   }
 
   async function load({ older = false, initial = false } = {}) {
-    if (!active) return;
-    const membership = active;
+    if (!viewer) return;
+    const currentViewer = viewer;
     if (loading) {
       refreshNeeded = true;
       await loading;
       if (!older && !initial) return;
     }
-    if (active !== membership) return;
+    if (viewer !== currentViewer) return;
     const ids = [...entries.keys()];
     let parameters = older
       ? { before_id: Math.min(...ids) }
@@ -119,7 +194,7 @@ export function createGlobalChat({ client, session }) {
         refreshNeeded = false;
         const { data, error } = await client.rpc('global_chat_history', parameters);
         if (error) throw error;
-        if (active !== membership || desiredSession?.user.id !== membership.userId || suspended) return;
+        if (viewer !== currentViewer || suspended) return;
         render(data, { older, initial: firstPage && initial });
         more = !older && (refreshNeeded || (!(firstPage && initial) && data.length === 100));
         parameters = { after_id: Math.max(...entries.keys()) };
@@ -162,6 +237,8 @@ export function createGlobalChat({ client, session }) {
     timer = null;
     const previous = active;
     active = null;
+    viewer = null;
+    isAdmin = false;
     if (channel) {
       const previousChannel = channel;
       channel = null;
@@ -170,8 +247,52 @@ export function createGlobalChat({ client, session }) {
     if (previous) await leave(previous);
   }
 
-  async function connect() {
-    if (suspended || !desiredSession || desiredSession.user.is_anonymous) return;
+  function subscribe(view) {
+    channel = client.channel(`vivu-chat-${view.id}`)
+      .on('postgres_changes', {
+        event: 'INSERT', schema: supabaseConfig.schema, table: 'global_chat_messages'
+      }, payload => {
+        const row = payload.new;
+        if (!row?.id || entries.has(row.id)) {
+          void load().catch(report);
+          return;
+        }
+        void client.rpc('public_profile_names', { user_ids: [row.user_id] })
+          .then(({ data, error }) => {
+            if (error) throw error;
+            render([{ ...row, display_name: data?.[0]?.display_name || 'Thành viên Vi Vu' }]);
+          })
+          .catch(error => {
+            report(error);
+            render([{ ...row, display_name: 'Thành viên Vi Vu' }]);
+          });
+      })
+      .on('postgres_changes', {
+        event: 'DELETE', schema: supabaseConfig.schema, table: 'global_chat_messages'
+      }, payload => {
+        if (payload.old?.id == null) {
+          clearEntries();
+          void load({ initial: true }).catch(report);
+        } else {
+          removeEntry(payload.old.id);
+        }
+      })
+      .subscribe(status => {
+        if (viewer !== view) return;
+        if (status === 'SUBSCRIBED') {
+          $('status').textContent = active
+            ? 'Cả nhà cùng chuyện trò, vui vẻ và tôn trọng nhau nhé!'
+            : 'Đang xem chuyện trò trực tiếp.';
+          $('retry').hidden = true;
+          failureShown = false;
+          void load().catch(report);
+        } else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status)) {
+          report(new Error('Kết nối chat trực tiếp bị gián đoạn.'));
+        }
+      });
+  }
+
+  async function connectMember() {
     const payload = desiredSession.access_token.split('.')[1].replaceAll('-', '+').replaceAll('_', '/');
     const authSessionId = JSON.parse(atob(payload)).session_id;
     if (!authSessionId) throw new Error('Phiên đăng nhập thiếu mã phiên chat.');
@@ -180,6 +301,8 @@ export function createGlobalChat({ client, session }) {
       return;
     }
     await disconnect();
+    const access = await resolveAdminAccess(client, desiredSession);
+    if (access.status === 'error') throw access.error;
     const membership = {
       id: crypto.randomUUID(),
       userId: desiredSession.user.id,
@@ -192,8 +315,9 @@ export function createGlobalChat({ client, session }) {
       return;
     }
     active = membership;
-    entries.clear();
-    messages.replaceChildren();
+    viewer = membership;
+    isAdmin = access.status === 'granted';
+    clearEntries();
     pendingMessage = null;
     $('policy').textContent = chatHistoryNotice(policy.history_minutes);
     toast.info(policy.history_minutes === 0
@@ -206,21 +330,7 @@ export function createGlobalChat({ client, session }) {
     $('send').disabled = false;
     $('status').textContent = 'Đang kết nối tin mới…';
     await load({ initial: true });
-    channel = client.channel(`vivu-chat-${membership.id}`)
-      .on('postgres_changes', {
-        event: 'INSERT', schema: supabaseConfig.schema, table: 'global_chat_messages'
-      }, () => { void load().catch(report); })
-      .subscribe(status => {
-        if (active !== membership) return;
-        if (status === 'SUBSCRIBED') {
-          $('status').textContent = 'Cả nhà cùng chuyện trò, vui vẻ và tôn trọng nhau nhé!';
-          $('retry').hidden = true;
-          failureShown = false;
-          void load().catch(report);
-        } else if (['CHANNEL_ERROR', 'TIMED_OUT', 'CLOSED'].includes(status)) {
-          report(new Error('Kết nối chat trực tiếp bị gián đoạn.'));
-        }
-      });
+    subscribe(membership);
     timer = setInterval(() => {
       enqueue(async () => {
         if (active !== membership) return;
@@ -236,40 +346,78 @@ export function createGlobalChat({ client, session }) {
     }, 30000);
   }
 
+  async function connectGuest() {
+    if (viewer && !active) return;
+    await disconnect();
+    const guest = { id: crypto.randomUUID(), public: true };
+    const { data: policy, error } = await client.rpc('global_chat_policy');
+    if (error) throw error;
+    if (suspended || (desiredSession && !desiredSession.user.is_anonymous)) return;
+    viewer = guest;
+    clearEntries();
+    pendingMessage = null;
+    $('login').hidden = false;
+    $('form').hidden = true;
+    input.disabled = true;
+    $('policy').textContent = chatGuestNotice(policy.history_minutes);
+    $('status').textContent = 'Đang kết nối tin mới…';
+    await load({ initial: true });
+    subscribe(guest);
+    timer = setInterval(() => {
+      enqueue(async () => {
+        if (viewer !== guest) return;
+        await load();
+      });
+    }, 30000);
+  }
+
+  async function connect() {
+    if (suspended) return;
+    const signedIn = Boolean(desiredSession && !desiredSession.user.is_anonymous);
+    if (signedIn) await connectMember();
+    else await connectGuest();
+  }
+
   function enqueue(operation) {
     queue = queue.then(operation).catch(report);
     return queue;
   }
 
   function updateSession(nextSession) {
+    const identityChanged = chatIdentityChanged(desiredSession, nextSession);
     desiredSession = nextSession;
     toggle.hidden = false;
     const signedIn = Boolean(nextSession && !nextSession.user.is_anonymous);
-    if (!signedIn || (active && active.userId !== nextSession.user.id)) {
+    if (identityChanged) {
       input.value = '';
       input.disabled = true;
       $('form').hidden = true;
       $('older').hidden = true;
-      entries.clear();
-      messages.replaceChildren();
+      clearEntries();
       unread = 0;
       $('unread').hidden = true;
+      stopNudge();
     }
     if (!signedIn) {
       $('login').hidden = false;
-      $('policy').textContent = 'Đăng nhập để gặp gỡ du khách. Khách chưa đăng nhập không thể tham gia trò chuyện.';
-      $('status').textContent = '';
+      $('policy').textContent = 'Bạn có thể xem chuyện trò chung. Đăng nhập để gửi lời chào nhé!';
+      $('status').textContent = 'Đang tải tin nhắn…';
     }
-    enqueue(async () => {
-      if (!signedIn) await disconnect();
-      else await connect();
-    });
+    enqueue(connect);
   }
 
   toggle.addEventListener('click', () => setOpen(panel.hidden));
   $('close').addEventListener('click', () => setOpen(false));
   document.addEventListener('pointerdown', event => {
-    if (!panel.hidden && !panel.contains(event.target) && !toggle.contains(event.target)) {
+    const target = event.target;
+    if (shouldCloseChatOnOutsidePointer({
+      panelHidden: panel.hidden,
+      inPanel: panel.contains(target),
+      inToggle: toggle.contains(target),
+      inConfirmation: target instanceof Element && Boolean(
+        target.closest('.toast-confirm-overlay')
+      )
+    })) {
       setOpen(false, { restoreFocus: false });
     }
   });

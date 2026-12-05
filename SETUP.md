@@ -147,20 +147,20 @@ Migration môi trường phải cấp `USAGE` trên `vivu` và quyền quản l�
 
 ### Trò chuyện chung
 
-- Cấu hình `CHAT_HISTORY_MINUTES=30` trong `.env.dev`/`.env.prod`; chấp nhận số nguyên `0..1440`. `0` chỉ cho xem tin từ lúc tham gia. Đây không phải secret và không dùng tiền tố `VITE_`.
+- Cấu hình `CHAT_HISTORY_MINUTES=30` trong `.env.dev`/`.env.prod`; chấp nhận số nguyên `0..1440`. Với thành viên, `0` chỉ cho xem tin từ lúc tham gia; với khách chưa đăng nhập, `0` chỉ nhận tin mới sau khi mở trang. Đây không phải secret và không dùng tiền tố `VITE_`.
 - Chạy `npm run db:push:dev -- --yes` hoặc `npm run db:push:prod -- --yes` sau khi đổi. Script áp migration rồi cập nhật `global_chat_settings`; `--dry-run` chỉ kiểm tra, không ghi cấu hình. CI dùng cùng script; nếu pipeline bỏ qua bước DB với thay đổi chỉ ở `.env`, phải chạy lệnh cấu hình thủ công. Chỉ build lại frontend chưa đủ.
 - Khoảng lịch sử mới áp dụng cho lượt tham gia mới. Tin trước mốc bị chặn bởi cả RPC và RLS, không bị xóa khỏi DB. Lượt đang mở vẫn được đọc tin kể từ mốc đã cấp.
-- Không expose schema `private`. Client chỉ được gọi RPC trong `vivu`; không grant trực tiếp quyền sửa bảng chat cho `anon/authenticated`. Chỉ tài khoản thật được tham gia; Supabase anonymous sign-in không được tính là đăng nhập chat.
-- Chat hiển thị tên hồ sơ, không email hoặc bí danh Vi Vu. Tin nhắn và sự kiện lưu đến khi xóa tài khoản hoặc quản trị viên xử lý dữ liệu; không tự hết hạn sau 30 phút.
+- Không expose schema `private`. Client chỉ gọi RPC trong `vivu`. `anon` chỉ được SELECT tin trong cửa sổ lùi gần đây qua RLS để xem và nhận Realtime; không được insert/update/delete. Chỉ tài khoản thật được tham gia; Supabase anonymous sign-in vẫn là khách xem.
+- Chat hiển thị tên hồ sơ, không email hoặc bí danh Vi Vu. Tin nhắn và sự kiện lưu đến khi xóa tài khoản hoặc quản trị viên xử lý dữ liệu; không tự hết hạn sau 30 phút. Chủ tin và quản trị viên trong `vivu.admins` xóa tin qua RPC có kiểm tra membership, chủ sở hữu và allowlist ngay tại DB.
 - Tab giữ phiên bằng heartbeat 30 giây, lease 120 giây. Khi đóng trang/đăng xuất, frontend gửi leave; nếu mất mạng hoặc trình duyệt bị dừng, thao tác chat tiếp theo sau khi hết lease chốt sự kiện rời. Khi không còn ai online, sự kiện có thể chỉ xuất hiện lúc người kế tiếp tham gia. Nhiều tab cùng tài khoản chỉ sinh một sự kiện tham gia đầu tiên/rời cuối cùng.
 
 Kiểm chứng sau migration:
 
-1. Chạy [supabase/scripts/test-global-chat.sql](./supabase/scripts/test-global-chat.sql) bằng `supabase db query --remote=<project-ref> --file <đường-dẫn> --yes` cho đúng môi trường. Script kiểm tra quyền, ranh giới lịch sử, gửi lại idempotent, nhiều tab và mất kết nối trong transaction luôn rollback.
-2. Hai tài khoản trên hai trình duyệt: mở chat bên phải, gửi tiếng Việt/emoji, xác nhận tin xuất hiện trực tiếp; HTML trong tin phải là chữ, không thực thi.
-3. Đóng khung vẫn tham gia, tin mới tăng badge; mở lại xóa badge. Đăng xuất xóa ngay nội dung trên giao diện; khách không đọc được API lịch sử.
+1. Chạy [supabase/scripts/test-global-chat.sql](./supabase/scripts/test-global-chat.sql) bằng `supabase db query --remote=<project-ref> --file <đường-dẫn> --yes` cho đúng môi trường. Script kiểm tra quyền đọc công khai, ranh giới lịch sử, xóa chủ/admin, gửi lại idempotent, nhiều tab và mất kết nối trong transaction luôn rollback.
+2. Hai tài khoản trên hai trình duyệt: mở chat bên phải, gửi tiếng Việt/emoji, xác nhận tin xuất hiện trực tiếp; HTML trong tin phải là chữ, không thực thi. Mỗi người xóa được tin của mình, không xóa được tin người khác; tài khoản trong `admins` xóa được mọi tin.
+3. Đóng khung vẫn tham gia, tin mới tăng badge và nút chat rung nhẹ; mở lại xóa badge. Khi đăng xuất, khách chỉ còn chế độ xem cửa sổ gần đây, không còn ô gửi và nút đăng nhập mời tham gia.
 4. Kiểm tra PC, mobile dọc/ngang và bàn phím: khung không tràn, vùng nhập luôn bấm được, nhập chữ không điều khiển camera. Xác nhận toast tham gia nêu đúng khoảng lịch sử từ DB.
-5. Đóng tab cuối/đăng xuất và xác nhận tài khoản khác nhận sự kiện rời; nếu cố tình mất mạng, đợi hết lease và một lượt heartbeat. Tải lại trang vẫn đọc được tin trong cửa sổ cho phép.
+5. Đóng tab cuối/đăng xuất và xác nhận tài khoản khác nhận sự kiện rời; nếu cố ý mất mạng, đợi hết lease và một lượt heartbeat. Tải lại trang vẫn đọc được tin trong cửa sổ cho phép.
 
 ## 3. Google OAuth
 

@@ -1209,7 +1209,7 @@ export function createFeedbackMap({
     if (!state.client || !state.session) return;
     $('#profile-dialog').close();
     const confirmed = await toast.confirm('Ở lại vi vu thêm đã?', {
-      confirmLabel: 'Mai quay lại',
+      confirmLabel: 'Mai quay lại nhé',
       cancelLabel: 'Vi vu tiếp',
       tone: 'warning'
     });

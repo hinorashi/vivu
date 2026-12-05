@@ -1,8 +1,12 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  canDeleteChatMessage,
+  chatGuestNotice,
+  chatIdentityChanged,
   chatHistoryMinutes,
   chatHistoryNotice,
+  shouldCloseChatOnOutsidePointer,
   shouldSendChatOnEnter,
   validateChatMessage
 } from '../src/global-chat-domain.js';
@@ -37,4 +41,66 @@ test('arrival notice explains history visibility, including no-history mode', ()
   assert.match(chatHistoryNotice(45), /45 phút trước khi tham gia/);
   assert.match(chatHistoryNotice(0), /chỉ thấy được tin nhắn từ lúc tham gia/);
   assert.doesNotMatch(chatHistoryNotice(0), /0 phút/);
+});
+
+test('guest notice encourages sign-in without promising participation', () => {
+  assert.match(chatGuestNotice(30), /30 phút gần đây/);
+  assert.match(chatGuestNotice(30), /Đăng nhập/);
+  assert.match(chatGuestNotice(0), /tin mới nhất/);
+  assert.doesNotMatch(chatGuestNotice(0), /0 phút/);
+});
+
+test('only message owners and admins can see delete controls', () => {
+  const ownMessage = { kind: 'message', userId: 'user-1' };
+  assert.equal(canDeleteChatMessage(ownMessage, {
+    currentUserId: 'user-1', isAdmin: false
+  }), true);
+  assert.equal(canDeleteChatMessage(ownMessage, {
+    currentUserId: 'user-2', isAdmin: true
+  }), true);
+  assert.equal(canDeleteChatMessage(ownMessage, {
+    currentUserId: 'user-2', isAdmin: false
+  }), false);
+  assert.equal(canDeleteChatMessage(ownMessage, {
+    currentUserId: null, isAdmin: false
+  }), false);
+  assert.equal(canDeleteChatMessage({ kind: 'join', userId: 'user-1' }, {
+    currentUserId: 'user-1', isAdmin: true
+  }), false);
+});
+
+test('chat confirmation actions keep the panel open', () => {
+  assert.equal(shouldCloseChatOnOutsidePointer({
+    panelHidden: false,
+    inPanel: false,
+    inToggle: false,
+    inConfirmation: true
+  }), false);
+  assert.equal(shouldCloseChatOnOutsidePointer({
+    panelHidden: false,
+    inPanel: false,
+    inToggle: false,
+    inConfirmation: false
+  }), true);
+  assert.equal(shouldCloseChatOnOutsidePointer({
+    panelHidden: false,
+    inPanel: true,
+    inToggle: false,
+    inConfirmation: false
+  }), false);
+});
+
+test('chat token refresh does not reset the guest or member view', () => {
+  const member = { user: { id: 'user-1', is_anonymous: false } };
+  assert.equal(chatIdentityChanged(null, null), false);
+  assert.equal(chatIdentityChanged(
+    { user: { id: 'anonymous-1', is_anonymous: true } },
+    null
+  ), false);
+  assert.equal(chatIdentityChanged(member, {
+    ...member,
+    access_token: 'new-token'
+  }), false);
+  assert.equal(chatIdentityChanged(member, null), true);
+  assert.equal(chatIdentityChanged(null, member), true);
 });

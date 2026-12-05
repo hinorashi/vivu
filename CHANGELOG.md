@@ -10,7 +10,7 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 
 - La bàn trên bản đồ trở thành nút có giải thích: kim quay đúng hướng bắc, label cố định hiển thị độ lệch so với phương bắc; bấm để quay camera về bắc mà vẫn giữ vị trí/độ cao.
 - Thêm phím tắt `M` để bật/tắt sơ đồ vị trí, `F` để mở góp ý và `C` để mở trò chuyện chung; toàn bộ phím tắt bản đồ được quản lý tập trung.
-- Thêm chat global cho tài khoản đã đăng nhập: nút/khung bên phải thích ứng mobile và PC, Enter gửi tin, Shift + Enter xuống dòng, badge chưa đọc và lịch sử lưu DB kèm sự kiện vào/rời. Mặc định đọc tối đa 30 phút trước lúc tham gia, cấu hình qua `CHAT_HISTORY_MINUTES` và lệnh `db:push:*`; quyền đọc được kiểm soát ở DB, có thông báo khi vào kênh.
+- Thêm chat global: khách xem được cửa sổ tin gần đây nhưng chỉ tài khoản đã đăng nhập mới gửi tin; nút bên phải thích ứng mobile/PC, Enter gửi, Shift + Enter xuống dòng, badge và ba nhịp rung hoặc sáng viền khi thiết bị giảm chuyển động, cùng sự kiện vào/rời. Chủ tin và quản trị viên có thể xóa tin mà vẫn ở lại khung chat; quyền xem/xóa đều được kiểm soát ở DB qua `CHAT_HISTORY_MINUTES` và allowlist quản trị.
 - Thành viên đã đăng nhập có thể bấm vào chỉ số thời gian/quãng đường đang Vi Vu để mở ngay popup phía trên nút, xem tổng hành trình trọn đời của chính tài khoản.
 
 ### Changed

@@ -2,6 +2,45 @@
 
 Tài liệu này lưu các kiến thức bền vững, đã kiểm chứng của dự án để agent tra cứu và tái sử dụng giữa các phiên làm việc.
 
+## Mục lục
+
+- [Cấu trúc trang Vite và trang tài liệu](#cấu-trúc-trang-vite-và-trang-tài-liệu)
+- [Nhạc nền bản đồ](#nhạc-nền-bản-đồ)
+- [OpenStreetMap và graph nguồn tham chiếu](#openstreetmap-và-graph-nguồn-tham-chiếu)
+  - [Phạm vi của hai nguồn dữ liệu](#phạm-vi-của-hai-nguồn-dữ-liệu)
+  - [Tra cứu trực tiếp trên OpenStreetMap](#tra-cứu-trực-tiếp-trên-openstreetmap)
+  - [Đưa OSM feature vào graph](#đưa-osm-feature-vào-graph)
+- [Lối đi cụm ba nếp nhà, hồ sen và Giếng Cốc](#lối-đi-cụm-ba-nếp-nhà-hồ-sen-và-giếng-cốc)
+- [Góp ý cộng đồng trên bản đồ 3D](#góp-ý-cộng-đồng-trên-bản-đồ-3d)
+  - [Kiến trúc và ranh giới](#kiến-trúc-và-ranh-giới)
+  - [Mô hình dữ liệu và ý nghĩa trạng thái](#mô-hình-dữ-liệu-và-ý-nghĩa-trạng-thái)
+  - [Danh tính và ẩn danh](#danh-tính-và-ẩn-danh)
+  - [Phạm vi feedback và UI bản đồ](#phạm-vi-feedback-và-ui-bản-đồ)
+  - [Admin moderation](#admin-moderation)
+  - [An toàn và validation](#an-toàn-và-validation)
+  - [Kiểm chứng khi sửa feedback](#kiểm-chứng-khi-sửa-feedback)
+- [Phím tắt bản đồ](#phím-tắt-bản-đồ)
+- [Sơ đồ vị trí](#sơ-đồ-vị-trí)
+- [Trò chuyện chung](#trò-chuyện-chung)
+- [Vi vu online và thống kê di chuyển](#vi-vu-online-và-thống-kê-di-chuyển)
+  - [Thống kê truy cập trang](#thống-kê-truy-cập-trang)
+    - [Cách hoạt động](#cách-hoạt-động)
+    - [Ý nghĩa các chỉ số](#ý-nghĩa-các-chỉ-số)
+    - [Hạn chế quan trọng](#hạn-chế-quan-trọng)
+  - [Phiên Vi Vu và thống kê di chuyển](#phiên-vi-vu-và-thống-kê-di-chuyển)
+- [Hoạt cảnh giao thông và tránh va chạm](#hoạt-cảnh-giao-thông-và-tránh-va-chạm)
+  - [Phạm vi](#phạm-vi)
+  - [Mô hình thành phần](#mô-hình-thành-phần)
+  - [Hợp đồng actor](#hợp-đồng-actor)
+  - [Bất biến](#bất-biến)
+  - [Máy trạng thái có hẹn giờ](#máy-trạng-thái-có-hẹn-giờ)
+  - [Phân loại xung đột và ưu tiên](#phân-loại-xung-đột-và-ưu-tiên)
+  - [Chọn đường né](#chọn-đường-né)
+  - [Vượt](#vượt)
+  - [Liên kết nhiều hệ](#liên-kết-nhiều-hệ)
+  - [Cạm bẫy đã kiểm chứng](#cạm-bẫy-đã-kiểm-chứng)
+  - [Kiểm chứng khi sửa chuyển động](#kiểm-chứng-khi-sửa-chuyển-động)
+
 ## Cấu trúc trang Vite và trang tài liệu
 
 - Vite ở chế độ multi-page: mỗi HTML gốc là một entry build, khai báo trong [vite.config.js](./vite.config.js). Không chuyển các trang tài liệu sang SPA vì các URL `privacy.html` và `terms.html` đã được cấu hình ở OAuth/provider.
@@ -195,14 +234,63 @@ Quy ước tương tác:
 
 ## Trò chuyện chung
 
-- Chat tái sử dụng Supabase client/Auth của lớp góp ý nhưng có vòng đời riêng, không phụ thuộc phiên Đi bộ/Bay hay public lobby. Đăng nhập và mở trang là tham gia; đóng khung không rời. Nếu tắt mọi provider thì lớp này cũng không khởi tạo.
+- Chat tái sử dụng Supabase client/Auth của lớp góp ý nhưng có vòng đời riêng, không phụ thuộc phiên Đi bộ/Bay hay public lobby. Đăng nhập và mở trang là tham gia; đóng khung không rời. Khách chưa đăng nhập vẫn kết nối chế độ xem công khai, nhận tin mới và badge nhưng không tạo membership.
 - Bảng tin chỉ lưu `user_id`, nội dung và loại `message/join/leave`, không lưu snapshot tên/email. RPC lịch sử chỉ trả tên hiển thị hiện tại của hồ sơ, không email/bí danh; chế độ Vi Vu ẩn danh không áp dụng cho chat. Xóa tài khoản cascade cả tin và phiên chat.
-- Mốc đọc là thời điểm tham gia trừ khoảng lịch sử do DB cấu hình; trong lượt hiện tại tiếp tục đọc tin mới. RPC và RLS cùng chặn dữ liệu trước mốc; không dựa vào filter client. Các tab đang hoạt động cùng tài khoản/phiên Auth chia sẻ mốc sớm nhất. Khoảng lịch sử là quyền xem, không phải TTL xóa dữ liệu.
+- Mốc đọc thành viên là thời điểm tham gia trừ khoảng lịch sử do DB cấu hình; trong lượt hiện tại tiếp tục đọc tin mới. Khách chỉ được xem cửa sổ lùi liên tục theo cùng số phút qua RPC/RLS `anon`. Các tab đang hoạt động cùng tài khoản/phiên Auth chia sẻ mốc thành viên sớm nhất. Khoảng lịch sử là quyền xem, không phải TTL xóa dữ liệu.
 - `.env.*` dùng `CHAT_HISTORY_MINUTES`; lệnh `db:push:dev/prod` kiểm tra giá trị và cập nhật singleton server sau migration thành công, không cập nhật khi dry-run. Frontend lấy thông báo từ kết quả tham gia thay vì tự tin cấu hình client.
 - Mỗi tab có membership riêng gắn với tài khoản và JWT `session_id`. Server tuần tự hóa thay đổi membership, chỉ ghi tham gia đầu tiên/rời cuối cùng của mỗi tài khoản. Heartbeat giữ lease; `pagehide` gửi leave bằng keepalive. Phiên mất mạng/đóng đột ngột được chốt sau khi lease hết hạn khi có thao tác chat tiếp theo (heartbeat hoặc tham gia mới), không cần tin vào Presence do client tự khai.
-- Chỉ bảng tin nằm trong publication Realtime; session/settings không đọc trực tiếp qua Data API. Hàm đặc quyền nằm trong schema `private` không expose, kiểm tra tài khoản thật; các RPC trong `vivu` là `SECURITY INVOKER`. Tin ghi qua RPC có mã idempotency, sự kiện hệ thống chỉ do server tạo.
+- Chỉ bảng tin nằm trong publication Realtime; session/settings không đọc trực tiếp qua Data API. `anon` được grant SELECT tin qua RLS để nhận Realtime và chỉ thấy cửa sổ công khai gần đây; không được ghi. Hàm đặc quyền nằm trong schema `private` không expose, kiểm tra tài khoản thật; các RPC trong `vivu` là `SECURITY INVOKER`. Tin ghi qua RPC có mã idempotency, sự kiện hệ thống chỉ do server tạo.
+- Chủ tin xóa tin của mình, quản trị viên trong allowlist `vivu.admins` xóa tin bất kỳ qua `global_chat_delete`; DB kiểm tra membership JWT hiện tại, loại tin, chủ sở hữu và quyền admin. Nút xóa frontend chỉ là UX, không phải ranh giới bảo mật. Tin bị xóa vật lý khỏi bảng và sự kiện `DELETE` Realtime gỡ tin khỏi mọi client.
 
 ## Vi vu online và thống kê di chuyển
+
+### Thống kê truy cập trang
+
+#### Cách hoạt động
+
+- [src/visitor-counter.js](./src/visitor-counter.js) ghi lượt truy cập sau khi frame cảnh đầu tiên được render; chỉ mở trang và xem Toàn cảnh cũng đã được tính. Chỉ số này độc lập với phiên Đi bộ/Bay, lobby Realtime và bảng `tour_sessions`.
+- Frontend dùng hai UUID ngẫu nhiên: `visitor_id` dài hạn trong `localStorage` đại diện cho profile trình duyệt; `session_id` trong `sessionStorage` đại diện cho tab/phiên duyệt trang. Không dùng tài khoản `user_id`, IP, tên, email hay dấu vân tay trình duyệt.
+- RPC `record_visit(visitor_key, session_key)` chỉ tăng số liệu khi `session_id` chưa tồn tại trong `visit_sessions`. Cùng tab reload không cộng lại; tab mới có `sessionStorage` riêng nên thường tạo một lượt mới dù dùng chung `visitor_id`.
+- `visitor_id` chưa tồn tại trong `visit_visitors` mới làm `unique_visitors` tăng một. `visit_daily` cộng lượt theo ngày tại múi giờ `Asia/Ho_Chi_Minh`; `visit_totals` giữ `total_visits` và `unique_visitors` trọn đời. Các bảng dữ liệu thô chỉ phục vụ các hàm `SECURITY DEFINER` và không cho browser đọc/ghi trực tiếp.
+- Cấu hình frontend thiếu Supabase chỉ làm bộ đếm chuyển sang `unavailable`; việc ghi thất bại không được giả thành số liệu thành công. RPC `visit_stats()` trả ba chỉ số công khai; `admin_visit_series(day_count)` có guard quản trị và trả chuỗi lượt truy cập, hiện dùng 30 ngày.
+
+```mermaid
+flowchart TD
+    A[Khung cảnh đầu tiên render] --> B[Đọc visitor_id từ localStorage]
+    A --> C[Đọc session_id từ sessionStorage]
+    B --> D[RPC record_visit]
+    C --> D
+    D --> E{session_id đã tồn tại?}
+    E -- Có --> F[Trả thống kê hiện tại]
+    E -- Không --> G[Thêm visit_sessions]
+    G --> H{visitor_id đã tồn tại?}
+    H -- Có --> I[Giữ unique_visitors]
+    H -- Không --> J[Thêm visit_visitors và tăng unique_visitors]
+    I --> K[Tăng lượt trong ngày và tổng lượt]
+    J --> K
+    K --> L[Trả ba chỉ số]
+```
+
+#### Ý nghĩa các chỉ số
+
+| Nhãn giao diện | Cột nguồn | Đơn vị | Phạm vi |
+|---|---|---|---|
+| **Vi vu hôm nay / Truy cập hôm nay** | `visit_daily.visits` theo ngày hiện tại | `session_id` mới | Một ngày, `Asia/Ho_Chi_Minh` |
+| **Truy cập / Tổng lượt truy cập** | `visit_totals.total_visits` | `session_id` mới | Trọn đời |
+| **Lượt khách / Lượng người dùng** | `visit_totals.unique_visitors` | `visitor_id` mới | Trọn đời |
+
+#### Hạn chế quan trọng
+
+- Đây là phép đếm ước tính theo profile trình duyệt, không phải thống kê số tài khoản, người thật hay người đang online.
+- Nhiều tab cùng profile thường dùng chung `visitor_id`: cùng một người dùng nhưng mỗi tab mới là một lượt truy cập.
+- Một người dùng nhiều thiết bị, browser, profile hoặc chế độ ẩn danh có thể được tính thành nhiều người dùng.
+- Nhiều người dùng chung một profile có thể chỉ được tính thành một người dùng.
+- Xóa `localStorage`, đổi profile hoặc hết vòng đời dữ liệu trình duyệt tạo `visitor_id` mới.
+- Đăng nhập sau khi truy cập không gộp `visitor_id` cũ với `user_id`; chỉ số này không dựa vào tài khoản đăng nhập.
+- Mở trang và xem Toàn cảnh đã được tính; người dùng không cần bắt đầu phiên Đi bộ/Bay.
+- `unique_visitors` là số trọn đời, không phải số người dùng duy nhất trong 30 ngày gần nhất.
+
+### Phiên Vi Vu và thống kê di chuyển
 
 - Bấm Đi bộ hoặc Bay tải [src/online-tour.js](./src/online-tour.js) động. Tài khoản đã đăng nhập vào ngay bằng `profiles.display_name` hoặc bí danh nếu hồ sơ bật “Mặc định vi vu ẩn danh”; khách chưa đăng nhập được gợi ý đăng nhập nhưng có thể tiếp tục bằng tên tự nhập hoặc tên ngẫu nhiên. Góc nhìn thứ ba là mặc định và có thể chuyển về thứ nhất ngay trong phiên.
 - [src/main.js](./src/main.js) tải Realtime online thành một lobby sau frame đầu; tab đang ở Toàn cảnh là khách vãng lai, chỉ nhận thông báo tổng `N người đang vi vu` và không tự sinh avatar. Khi tab có phiên Vi Vu thì nhận thông báo chào/biệt theo tên. Avatar chỉ xuất hiện sau khi người dùng nhập vai.

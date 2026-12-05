@@ -63,6 +63,21 @@ begin
     raise exception 'Gửi lại cùng mã phải là cùng tin nhắn.';
   end if;
   begin
+    perform vivu.global_chat_delete(
+      'fc000000-0000-4000-8000-000000000011',
+      (select id from vivu.global_chat_messages where body = 'Tin trong cửa sổ')
+    );
+    raise exception 'Người dùng không được xóa tin của người khác.';
+  exception when insufficient_privilege then null;
+  end;
+  perform vivu.global_chat_delete(
+    'fc000000-0000-4000-8000-000000000011',
+    first_id
+  );
+  if exists (select 1 from vivu.global_chat_messages where id = first_id) then
+    raise exception 'Chủ tin phải xóa được tin của mình.';
+  end if;
+  begin
     perform vivu.global_chat_action('send', 'fc000000-0000-4000-8000-000000000011',
       E' \n ', gen_random_uuid());
     raise exception 'Không được gửi tin trắng.';
@@ -123,6 +138,27 @@ begin
 end;
 $$;
 select vivu.global_chat_action('join', 'fc000000-0000-4000-8000-000000000013');
+select vivu.global_chat_action('send', 'fc000000-0000-4000-8000-000000000013',
+  'Tin quản trị sẽ xóa', 'fc000000-0000-4000-8000-000000000022');
+reset role;
+insert into vivu.admins (user_id)
+values ('fc000000-0000-4000-8000-000000000001');
+set local role authenticated;
+select set_config('request.jwt.claims', '{"sub":"fc000000-0000-4000-8000-000000000001","role":"authenticated","session_id":"chat-test-auth-a"}', true);
+select vivu.global_chat_delete(
+  'fc000000-0000-4000-8000-000000000012',
+  (select id from vivu.global_chat_messages where body = 'Tin quản trị sẽ xóa')
+);
+do $$
+begin
+  if exists (
+    select 1 from vivu.global_chat_messages where body = 'Tin quản trị sẽ xóa'
+  ) then
+    raise exception 'Quản trị viên phải xóa được tin của người khác.';
+  end if;
+end;
+$$;
+select set_config('request.jwt.claims', '{"sub":"fc000000-0000-4000-8000-000000000002","role":"authenticated","session_id":"chat-test-auth-b"}', true);
 reset role;
 update vivu.global_chat_sessions set expires_at = now() - interval '1 second'
 where id = 'fc000000-0000-4000-8000-000000000012';
@@ -166,12 +202,35 @@ begin
   end;
 end;
 $$;
+reset role;
+update vivu.global_chat_settings set history_minutes = 30 where id = 1;
+insert into vivu.global_chat_messages (user_id, kind, body, created_at)
+values
+  ('fc000000-0000-4000-8000-000000000002', 'message', 'Tin mới cho khách', now()),
+  ('fc000000-0000-4000-8000-000000000002', 'message', 'Tin cũ cho khách', now() - interval '30 minutes 1 second');
 set local role anon;
 do $$
 begin
+  if exists (
+    select 1 from vivu.global_chat_history() where body = 'Tin cũ cho khách'
+  ) or exists (
+    select 1 from vivu.global_chat_messages where body = 'Tin cũ cho khách'
+  ) then
+    raise exception 'Khách chưa đăng nhập không được xem tin quá cửa sổ hiện tại.';
+  end if;
+  if not exists (
+    select 1 from vivu.global_chat_history() where body = 'Tin mới cho khách'
+  ) or not exists (
+    select 1 from vivu.global_chat_messages where body = 'Tin mới cho khách'
+  ) then
+    raise exception 'Khách chưa đăng nhập phải xem được tin mới trong cửa sổ.';
+  end if;
   begin
-    perform * from vivu.global_chat_history();
-    raise exception 'Khách chưa đăng nhập không được đọc chat.';
+    perform vivu.global_chat_delete(
+      'fc000000-0000-4000-8000-000000000011',
+      (select id from vivu.global_chat_messages where body = 'Tin mới cho khách')
+    );
+    raise exception 'Khách chưa đăng nhập không được xóa tin.';
   exception when insufficient_privilege then null;
   end;
 end;

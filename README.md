@@ -2,6 +2,37 @@
 
 Bản tham quan Three.js của Làng Sen (xã Kim Liên, Nghệ An). Ghim [Làng Sen Quê Bác](https://maps.app.goo.gl/6HNV7NbQZ4jLYAFt6) xác định gốc tọa độ **18.6747468° B, 105.5554976° Đ**. Bản dựng kết hợp ảnh vệ tinh, bản đồ chiều cao tán cây và mặt bằng OSM trên khoảng **1,89 × 1,78 km**, gồm cả nút rẽ từ Quốc lộ 46; không dùng ảnh nền hoặc mô hình của Google.
 
+## Mục lục
+
+- [Chạy](#chạy)
+  - [Phím tắt tham quan](#phím-tắt-tham-quan)
+- [Trò chuyện chung](#trò-chuyện-chung)
+- [Thống kê lượt truy cập](#thống-kê-lượt-truy-cập)
+  - [Cách hoạt động](#cách-hoạt-động)
+  - [Ý nghĩa các chỉ số](#ý-nghĩa-các-chỉ-số)
+  - [Hạn chế quan trọng](#hạn-chế-quan-trọng)
+- [Góp ý trực tiếp trong cảnh 3D](#góp-ý-trực-tiếp-trong-cảnh-3d)
+  - [Supabase](#supabase)
+    - [Copy dữ liệu production sang dev](#copy-dữ-liệu-production-sang-dev)
+    - [Facebook Login](#facebook-login)
+    - [Google Login](#google-login)
+    - [Các biến Supabase: biến nào thực sự cần?](#các-biến-supabase-biến-nào-thực-sự-cần)
+  - [Kiểm duyệt](#kiểm-duyệt)
+- [FAQ](#faq)
+  - [Vì sao Supabase báo `Invalid schema: vivu`?](#vì-sao-supabase-báo-invalid-schema-vivu)
+  - [Vì sao đăng nhập Google từ IP LAN quay về trang production?](#vì-sao-đăng-nhập-google-từ-ip-lan-quay-về-trang-production)
+- [Tham quan](#tham-quan)
+  - [Phục dựng từ ảnh thực địa](#phục-dựng-từ-ảnh-thực-địa)
+    - [Mặt đường và mạng đi bộ](#mặt-đường-và-mạng-đi-bộ)
+    - [Công trình và cảnh quan](#công-trình-và-cảnh-quan)
+  - [Blender](#blender)
+- [Module mô hình tái sử dụng](#module-mô-hình-tái-sử-dụng)
+- [Knowledge graph nguồn tham chiếu](#knowledge-graph-nguồn-tham-chiếu)
+- [Deploy GitHub Pages](#deploy-github-pages)
+- [Nguồn và độ chính xác](#nguồn-và-độ-chính-xác)
+  - [Tour 360° tham khảo](#tour-360-tham-khảo)
+  - [Ảnh vệ tinh và cây](#ảnh-vệ-tinh-và-cây)
+
 ## Chạy
 
 Cần Node.js 22.12+ và trình duyệt hỗ trợ WebGL 2.
@@ -41,11 +72,40 @@ Script chỉ dừng process đang listen chính xác port đó.
 
 ## Trò chuyện chung
 
-Nút bong bóng nhỏ ở mép phải mở **Chuyện trò Làng Sen**, dùng được trên điện thoại và máy tính. Tài khoản đăng nhập tự tham gia khi vào trang, kể cả ở Toàn cảnh; đóng khung chỉ ẩn giao diện, không rời phòng. Khách chưa đăng nhập không được đọc hoặc gửi tin.
+Nút bong bóng nhỏ ở mép phải mở **Chuyện trò Làng Sen**, dùng được trên điện thoại và máy tính. Tài khoản đăng nhập tự tham gia khi vào trang, kể cả ở Toàn cảnh; đóng khung chỉ ẩn giao diện, không rời phòng. Khách chưa đăng nhập được xem tin trong cửa sổ gần đây và nhận báo hiệu khi có tin mới, nhưng cần đăng nhập để gửi tin.
 
-Khi tham gia, bạn được thông báo về khoảng lịch sử được xem: mặc định tối đa **30 phút trước lúc vào**, cộng tin mới trong lượt hiện tại. Tin nhắn và sự kiện tham gia/rời được lưu trong DB; tên lấy từ hồ sơ hiện tại, không hiển thị email hay áp dụng tùy chọn ẩn danh của phiên Vi Vu. Mỗi tin tối đa 1000 ký tự. Trên cả PC lẫn điện thoại, Enter gửi tin, Shift + Enter xuống dòng; nút mũi tên cũng gửi được tin. Có chỉ báo tin chưa đọc khi khung đóng và nút xem thêm lịch sử trong phạm vi được phép.
+Khi tham gia, bạn được thông báo về khoảng lịch sử được xem: mặc định tối đa **30 phút trước lúc vào**, cộng tin mới trong lượt hiện tại. Khách vãng lai dùng cửa sổ lùi liên tục theo cùng số phút. Tin nhắn và sự kiện tham gia/rời được lưu trong DB; tên lấy từ hồ sơ hiện tại, không hiển thị email hay áp dụng tùy chọn ẩn danh của phiên Vi Vu. Mỗi tin tối đa 1000 ký tự. Trên cả PC lẫn điện thoại, Enter gửi tin, Shift + Enter xuống dòng; nút mũi tên cũng gửi được tin. Có chỉ báo tin chưa đọc và rung nhẹ nút chat khi khung đóng. Chủ tin nhắn được xóa tin của mình, quản trị viên được xóa mọi tin nhắn.
 
 Đổi `CHAT_HISTORY_MINUTES` trong `.env.dev` hoặc `.env.prod` rồi chạy `npm run db:push:dev -- --yes` hoặc `npm run db:push:prod -- --yes` để áp cấu hình phía DB; build frontend riêng không thay đổi quyền đọc. Xem giới hạn và checklist trong [SETUP.md](./SETUP.md#trò-chuyện-chung).
+
+## Thống kê lượt truy cập
+
+### Cách hoạt động
+
+Khi cảnh 3D đầu tiên xuất hiện, Vi Vu nhớ ngẫu nhiên một dấu hiệu cho trình duyệt và một dấu hiệu riêng cho tab đang mở. Tải lại trong cùng tab không làm tăng lượt truy cập; mở tab mới thường được tính là một lượt mới nhưng vẫn thuộc cùng trình duyệt.
+
+Một lượt mới làm tăng chỉ số hôm nay và tổng lượt truy cập. Một trình duyệt chưa từng ghi nhận sẽ làm tăng **Lượng người dùng**. Việc mở trang và xem **Toàn cảnh** đã được tính; không cần bắt đầu phiên **Đi bộ** hoặc **Bay**.
+
+Chi tiết triển khai, bảng dữ liệu và luồng xử lý được lưu trong [KNOWLEDGE.md](./KNOWLEDGE.md#thống-kê-truy-cập-trang).
+
+### Ý nghĩa các chỉ số
+
+| Chỉ số | Ý nghĩa |
+|---|---|
+| **Vi vu hôm nay / Truy cập hôm nay** | Số lượt mở trang được ghi lần đầu trong ngày theo giờ Việt Nam |
+| **Truy cập / Tổng lượt truy cập** | Tổng số lượt mở trang khác nhau từ trước đến nay |
+| **Lượt khách / Lượng người dùng** | Số trình duyệt khác nhau từ trước đến nay, là chỉ số ước tính |
+
+### Hạn chế quan trọng
+
+- **Lượng người dùng** không phải số tài khoản, số người thật hay số người đang online.
+- Nhiều tab cùng trình duyệt vẫn là một người dùng nhưng có thể tạo nhiều lượt truy cập.
+- Cùng một người dùng nhiều thiết bị, browser, profile hoặc chế độ ẩn danh có thể được tính nhiều lần.
+- Nhiều người cùng dùng một profile trình duyệt có thể chỉ được tính thành một người dùng.
+- Xóa dữ liệu trình duyệt hoặc đổi profile có thể tạo một ID người dùng mới.
+- Đăng nhập không gộp ID trình duyệt cũ với tài khoản.
+- **Lượng người dùng** là số trọn đời. Chuỗi 30 ngày trong dashboard chỉ thể hiện lượt truy cập, không phải người dùng duy nhất.
+- Thống kê không lưu IP, tên, email, vị trí hay đường đi tham quan.
 
 ## Góp ý trực tiếp trong cảnh 3D
 
@@ -67,8 +127,6 @@ Pin công khai được project vào cùng camera/tọa độ của bản đồ.
 Các bước dựng/cô lập project Supabase, cấu hình OAuth Google/Facebook và checklist secret/production được duy trì tập trung trong [SETUP.md](./SETUP.md). Khi thay đổi hệ thống bên thứ ba, cập nhật tài liệu đó thay vì chỉ mô tả trong README.
 
 GitHub Pages chỉ phục vụ frontend. Các migration nền tạo bảng `profiles`, `admins`, `feedback`, `feedback_comments`, event, trigger, RPC, Realtime và toàn bộ RLS. [Migration chuẩn hóa schema](./supabase/migrations/20261203195026_normalize_vivu_schema_and_author_profiles.sql) đổi schema ứng dụng thành `vivu` trên cả dev và production, đồng thời bỏ snapshot tác giả khỏi bảng nội dung. [Migration tự duyệt](./supabase/migrations/20261202221500_feedback_auto_approve.sql) thêm cấu hình singleton `feedback_settings`; [migration moderation frontend](./supabase/migrations/20261203010000_feedback_frontend_moderation_followup.sql) cài cột lý do nghi ngờ và chỉ tự duyệt nội dung không bị gắn cờ.
-
-[Migration lượt truy cập](./supabase/migrations/20261203020000_visit_counter.sql) dùng UUID ngẫu nhiên trong `localStorage` để ước tính người dùng và UUID theo tab trong `sessionStorage` để tránh refresh tăng lượt. Frontend chỉ gọi RPC để ghi và đọc ba số tổng; bảng mã khách/phiên bị khóa bằng RLS. Dashboard quản trị có thêm chuỗi 30 ngày, chỉ truy cập được qua kiểm tra admin phía server.
 
 | Profile | File cấu hình | Schema |
 |---|---|---|
