@@ -11,7 +11,10 @@ export const vehicleSizes={
   'car-sedan':[1.8,4.5,1.55],
   'car-hatchback':[1.72,4,1.55],
   'car-suv':[1.88,4.65,1.85],
-  'car-pickup':[1.9,5.05,1.75]
+  'car-pickup':[1.9,5.05,1.75],
+  'car-sports':[1.84,4.45,1.3],
+  'car-racing':[1.78,4.5,1.2],
+  'car-taxi':[1.8,4.35,1.55]
 };
 
 const styles={
@@ -23,7 +26,10 @@ const styles={
   'car-sedan':{body:'#b34d3d',accent:'#ded8c8',glass:'#48666b',kind:'sedan'},
   'car-hatchback':{body:'#3e7792',accent:'#d9d4c6',glass:'#3f5e66',kind:'hatchback'},
   'car-suv':{body:'#d2c5a3',accent:'#5d665d',glass:'#3e5960',kind:'suv'},
-  'car-pickup':{body:'#5f7669',accent:'#d5cbb5',glass:'#405c61',kind:'pickup'}
+  'car-pickup':{body:'#5f7669',accent:'#d5cbb5',glass:'#405c61',kind:'pickup'},
+  'car-sports':{body:'#d2aa3e',accent:'#d9d4c6',glass:'#3f5e66',kind:'sports'},
+  'car-racing':{body:'#bd5b3f',accent:'#d9d4c6',glass:'#3f5e66',kind:'sports'},
+  'car-taxi':{body:'#d8b83d',accent:'#eee6d3',glass:'#405c61',kind:'sedan'}
 };
 
 export const vehicleVariants=Object.freeze(Object.keys(styles));
@@ -31,8 +37,9 @@ export const vehicleVariants=Object.freeze(Object.keys(styles));
 export function createVehicle(variant, assets) {
   const style=styles[variant],size=vehicleSizes[variant];
   if(!style||!size)throw new Error('Mẫu xe không hợp lệ.');
-  if(assets?.car&&variant==='car-sedan'){
-    const root=createImportedVehicle(assets.car,{width:size[0],depth:size[1],height:size[2]});
+  const imported=assets?.vehicles?.[variant]??(variant==='car-sedan'?assets?.car:undefined);
+  if(imported){
+    const root=createImportedVehicle(imported,{width:size[0],depth:size[1],height:size[2]});
     root.name=variant;
     root.userData={vehicleVariant:variant,vehicleKind:style.kind,width:size[0],depth:size[1],height:size[2],confidence:'illustrative'};
     return root;

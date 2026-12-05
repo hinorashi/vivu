@@ -53,13 +53,13 @@ export function vehicleFootprintsOverlap(a,b,clearance=.35) {
   return orientedFootprintsOverlap(a,b,clearance);
 }
 
-export function createParkingTraffic(scene,map,site=westParkingSite) {
+export function createParkingTraffic(scene,map,site=westParkingSite,assets) {
   const path=readParkingPath(map,site);
   const root=new T.Group();
   root.name=site.traffic.rootName??'west-parking-traffic';
   scene.add(root);
   const fleet=site.traffic.vehicles.map(vehicle=>{
-    const model=createVehicle(vehicle.variant);
+    const model=createVehicle(vehicle.variant,assets);
     model.name=vehicle.id;
     root.add(model);
     const [width,depth]=vehicleSizes[vehicle.variant];
@@ -133,8 +133,8 @@ export function createParkingTraffic(scene,map,site=westParkingSite) {
   return {root,update,fleet,avoidance};
 }
 
-export function createAllParkingTraffic(scene,map) {
-  const controllers=parkingSites.map(site=>createParkingTraffic(scene,map,site));
+export function createAllParkingTraffic(scene,map,assets) {
+  const controllers=parkingSites.map(site=>createParkingTraffic(scene,map,site,assets));
   return {
     update(dt){controllers.forEach(controller=>controller.update(dt));},
     avoidances:controllers.map(controller=>controller.avoidance)

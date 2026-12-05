@@ -8,7 +8,9 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 
 ### Added
 
-- Thêm một mẫu ô tô CC0 tại bãi đỗ và hai nhân vật GLB CC0 có clip đi bộ in-place trên tuyến khách tham quan; cả ba được chuẩn hóa tỷ lệ và nạp tăng dần, đồng thời chặn asset có hoạt cảnh root-motion gây giật lùi.
+- Thêm bốn nhân vật GLB CC0/CC-BY và năm mẫu xe CC0/CC-BY cho xe đỗ và xe chạy; tất cả được chuẩn hóa tỷ lệ và nạp tăng dần. Nhân vật chỉ dùng clip `Walk` in-place và hệ thống chặn asset root-motion gây giật lùi.
+- Thêm project skill `poly-pizza-import` cùng lệnh `asset:walk` để tái sử dụng quy trình kiểm tra giấy phép, prune animation, tối ưu GLB, ghi credit và kiểm chứng model Poly Pizza.
+- Thêm một `CAR Model` chạy vòng quanh khu di tích trên tuyến đường bộ hiện có, thay một instance xe trước đó thay vì tăng số actor.
 - La bàn trên bản đồ trở thành nút có giải thích: kim quay đúng hướng bắc, label cố định hiển thị độ lệch so với phương bắc; bấm để quay camera về bắc mà vẫn giữ vị trí/độ cao.
 - Thêm phím tắt `M` để bật/tắt sơ đồ vị trí, `F` để mở góp ý và `C` để mở trò chuyện chung; toàn bộ phím tắt bản đồ được quản lý tập trung.
 - Thêm chat global: khách xem được cửa sổ tin gần đây nhưng chỉ tài khoản đã đăng nhập mới gửi tin; nút bên phải thích ứng mobile/PC, Enter gửi, Shift + Enter xuống dòng, badge và ba nhịp rung hoặc sáng viền khi thiết bị giảm chuyển động, cùng sự kiện vào/rời. Chủ tin và quản trị viên có thể xóa tin mà vẫn ở lại khung chat; quyền xem/xóa đều được kiểm soát ở DB qua `CHAT_HISTORY_MINUTES` và allowlist quản trị.
@@ -17,6 +19,7 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 
 ### Changed
 
+- Bỏ khung sọc chữ U dưới xe đỗ để không giống khung hiển thị hitbox; footprint va chạm vẫn giữ nguyên theo layout.
 - Lựa chọn lớp nền, tự xoay, nhạc, chuyển động cảnh vật và ba loại nhãn giờ tự lưu vào hồ sơ Supabase của thành viên, rồi được áp lại sau khi đăng nhập mà không cần bấm Lưu hồ sơ. Người chưa đăng nhập vẫn dùng Tùy chọn tại bản đồ và chỉ lưu nhạc cùng ba loại nhãn trên thiết bị như cũ.
 - Tên ngẫu nhiên của khách Vi Vu đổi từ chuỗi ký hiệu khó đọc sang 50 biệt danh thân quen về du khách, đường xa, hành trình và hoa sen; danh sách dùng chung khi bắt đầu Vi Vu và chọn bí danh trong Hồ sơ. Tên cũ dạng `Du khách C946` được tự đổi, còn tên khách tự chọn vẫn giữ nguyên.
 - Nâng cấp sơ đồ vị trí: phóng to/thu nhỏ và kéo trên PC/mobile, marker khác ngoài khung hiện sát mép kèm hướng; người đang Vi Vu dùng icon riêng biệt, la bàn và nút đóng được đồng bộ theo icon/theme của ứng dụng.

@@ -356,7 +356,7 @@ export const westParkingSite={
     {id:'model/west-parking/coach-29-b',variant:'coach-29-b',center:[-195,100]},
     {id:'model/west-parking/minibus-9-a',variant:'minibus-9-a',center:[-215,75]},
     {id:'model/west-parking/car-sedan',variant:'car-sedan',center:[-210,45]},
-    {id:'model/west-parking/car-hatchback',variant:'car-hatchback',center:[-170,95]},
+    {id:'model/west-parking/car-sports',variant:'car-sports',center:[-170,95]},
     {id:'model/west-parking/car-suv',variant:'car-suv',center:[-165,115]}
   ].map(vehicle=>({...vehicle,yaw:.98,confidence:'estimated'})),
   lawns:[
@@ -374,7 +374,7 @@ export const westParkingSite={
     vehicles:[
       {id:'model/west-parking/coach-29-c',variant:'coach-29-c',phase:.04,speed:4.8,lane:0},
       {id:'model/west-parking/minibus-9-b',variant:'minibus-9-b',phase:.37,speed:5.5,lane:0},
-      {id:'model/west-parking/car-pickup',variant:'car-pickup',phase:.72,speed:6.4,lane:0}
+      {id:'model/west-parking/car-sports-moving',variant:'car-sports',phase:.72,speed:6.4,lane:0}
     ]
   }
 };
@@ -412,8 +412,8 @@ export const langSenParkingSite={
     {id:'model/lang-sen-parking/vehicle/3',variant:'minibus-9-b',center:[-20,155]},
     {id:'model/lang-sen-parking/vehicle/4',variant:'car-sedan',center:[-50,135]},
     {id:'model/lang-sen-parking/vehicle/5',variant:'car-suv',center:[-40,165]},
-    {id:'model/lang-sen-parking/vehicle/6',variant:'car-hatchback',center:[-10,160]},
-    {id:'model/lang-sen-parking/vehicle/7',variant:'car-sedan',center:[0,175]},
+    {id:'model/lang-sen-parking/vehicle/6',variant:'car-racing',center:[-10,160]},
+    {id:'model/lang-sen-parking/vehicle/7',variant:'car-taxi',center:[0,175]},
     {id:'model/lang-sen-parking/vehicle/8',variant:'car-suv',center:[5,170]}
   ].map(vehicle=>({...vehicle,yaw:Math.atan2(54,38),confidence:'estimated'})),
   lawns:[
@@ -438,7 +438,7 @@ export const langSenParkingSite={
     vehicles:[
       {id:'model/lang-sen-parking/coach-29-c',variant:'coach-29-c',phase:.08,speed:4.5,lane:0},
       {id:'model/lang-sen-parking/minibus-9-moving',variant:'minibus-9-b',phase:.4,speed:5.3,lane:0},
-      {id:'model/lang-sen-parking/car-pickup-moving',variant:'car-pickup',phase:.625,speed:6.2,lane:0}
+      {id:'model/lang-sen-parking/car-taxi-moving',variant:'car-taxi',phase:.625,speed:6.2,lane:0}
     ]
   }
 };

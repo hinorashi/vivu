@@ -21,7 +21,7 @@ import { createCourtLamp, createCourtPlanter, createGardenBorder, createMemorial
 import { wind } from '../src/models/scenery.js';
 import { inside, project, readMap, roadWidth, selectCanopy, unproject } from '../src/map.js';
 import { readPlaces } from '../src/places.js';
-import { drawHeritage, drawVillage } from '../src/heritage.js';
+import { drawHeritage, drawVillage, drawVillageStages } from '../src/heritage.js';
 import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, langSenParkingSite, lotusSite, memorialGarden, neighborhoodGardens, onAxis, parkingSites, sacGarden, sacHouse, shopPlacement, shopSites, stadiumSite, villageHouses, wellSite, westParkingSite } from '../src/village-layout.js';
 import { houseEntrances, housePoint, thatchDoorway } from '../src/house-access.js';
 import { createSceneGrowth } from '../src/scene-growth.js';
@@ -309,12 +309,13 @@ test('footprint model factory validates supported styles and input',()=>{
 test('western parking vehicle families have grounded distinct silhouettes and valid bays',()=>{
   assert.equal(vehicleVariants.filter(v=>v.startsWith('coach-29-')).length,3);
   assert.equal(vehicleVariants.filter(v=>v.startsWith('minibus-9-')).length,2);
-  assert.equal(vehicleVariants.filter(v=>v.startsWith('car-')).length,4);
+  assert.equal(vehicleVariants.filter(v=>v.startsWith('car-')).length,7);
   const silhouettes=new Set();
   for(const variant of vehicleVariants){
     const model=createVehicle(variant),bounds=new T.Box3().setFromObject(model);
     assert.ok(bounds.min.y>=-1e-6,`${variant} grounded`);
-    assert.ok(bounds.max.y>1.4&&bounds.max.y<3.6,variant);
+    assert.ok(bounds.max.y>(['car-sports','car-racing'].includes(variant)?1.1:1.4)
+      &&bounds.max.y<3.6,variant);
     assert.ok(bounds.max.z>vehicleSizes[variant][1]*.49
       &&bounds.max.z-bounds.min.z>vehicleSizes[variant][1]*.98,variant);
     const geometry=model.children.flatMap(mesh=>mesh.isMesh?[...mesh.geometry.attributes.position.array]:[]);
@@ -350,21 +351,13 @@ test('western parking uses the OSM polygon, planted margins and solid parked veh
   assert.ok(map.canWalk(...place.eye));
   assert.match(place.note,/điểm khởi đầu/);
   assert.doesNotMatch(place.note,/hướng dẫn thực địa|OSM|góc cua|khoảng cách tối thiểu|29 chỗ/);
-  const oldDocument=globalThis.document;
-  globalThis.document={createElement:()=>({getContext:()=>({
-    fillRect(){},fillText(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){}
-  })})};
-  try{
-    const scene=new T.Scene();drawVillage(scene,map,assets());
-    for(const vehicle of westParkingSite.parked){
-      assert.ok(scene.getObjectByName(vehicle.id));
-      assert.ok(scene.getObjectByName(`${vehicle.id}/bay`));
-    }
-    for(const item of westParkingSite.lawns.concat(westParkingSite.trees))assert.ok(scene.getObjectByName(item.id));
-  }finally{
-    if(oldDocument===undefined)delete globalThis.document;
-    else globalThis.document=oldDocument;
+  const scene=new T.Scene(),stages=drawVillageStages(scene,map,assets());
+  stages.next();
+  for(const vehicle of westParkingSite.parked){
+    assert.ok(scene.getObjectByName(vehicle.id));
+    assert.equal(scene.getObjectByName(`${vehicle.id}/bay`),undefined);
   }
+  for(const item of westParkingSite.lawns.concat(westParkingSite.trees))assert.ok(scene.getObjectByName(item.id));
 });
 
 test('Lang Sen parking follows the southern footprint, medians and reference viewpoint',()=>{

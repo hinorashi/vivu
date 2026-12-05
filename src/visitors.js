@@ -2,6 +2,7 @@ import * as T from 'three';
 import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { onPath } from './arrival.js';
 import { avoidanceTiming, createAvoidance } from './avoidance.js';
+import { createVehicle, vehicleSizes } from './models/vehicles.js';
 
 function vehicleGeometry(kind) {
   const parts=[];
@@ -62,30 +63,49 @@ const visitorFootprints={car:[1.9,3.9],motorbike:[.6,2.1],bicycle:[.6,2]};
 // Route trips fade in/out at both ends; there they pass through others like a spawn point.
 const visitorFade=6;
 
-export function createVisitors(scene,{route,loop}) {
+export function createVisitors(scene,{route,loop},assets={}) {
   const matrix=new T.Object3D(), material=new T.MeshLambertMaterial({vertexColors:true});
+  const featured=assets.vehicles?.['car-racing']
+    ?createVehicle('car-racing',assets)
+    :undefined;
+  let featuredTrip;
+  if(featured){
+    featured.name='model/road/car-racing';
+    featured.traverse(object=>{
+      if(!object.isMesh)return;
+      object.castShadow=false;
+      object.receiveShadow=true;
+    });
+    scene.add(featured);
+  }
   const fleets=visitorKinds.map((kind,k)=>{
     const mesh=new T.InstancedMesh(vehicleGeometry(kind),material,6);
     mesh.name=`visitors-${kind}`; mesh.frustumCulled=false;scene.add(mesh);
     const [width,depth]=visitorFootprints[kind];
     const trips=Array.from({length:6},(_,i)=>{
+      const featuredCar=kind==='car'&&i===0&&featured;
+      const [carWidth,carDepth]=featuredCar
+        ?vehicleSizes['car-racing']
+        :[width,depth];
       const path=i<4?loop:route,offset=[.85,.94,1.25][k];
       const forward=(distance,meters)=>((distance+meters)%path.length+path.length)%path.length;
       const along=(distance,meters)=>path===loop?forward(distance,meters):Math.min(path.length,Math.max(0,distance+meters));
       return {
         id:`${kind}-${i}`,kind,path,progress:path.length*(([.21,.38,.48,.68,.45,.87][i]+k*.056)%1),
-        speed:[6.5,5.4,2.8][k],rank:width*depth,forward,
+        speed:[6.5,5.4,2.8][k],rank:carWidth*carDepth,forward,
         // A chord tangent keeps the side offset continuous around sharp polyline corners.
         pose(distance,lane){
           const p=onPath(path,distance),a=onPath(path,along(distance,-2)),b=onPath(path,along(distance,2));
           let dx=b.x-a.x,dz=b.z-a.z;
           const length=Math.hypot(dx,dz);
           if(length<1e-6)({dx,dz}=p);else{dx/=length;dz/=length;}
-          return {x:p.x-dz*(offset+lane),z:p.z+dx*(offset+lane),yaw:Math.atan2(dx,dz),width,depth};
+          return {x:p.x-dz*(offset+lane),z:p.z+dx*(offset+lane),yaw:Math.atan2(dx,dz),
+            width:carWidth,depth:carDepth};
         },
         ghost:path===route?distance=>distance<visitorFade||distance>path.length-visitorFade:undefined
       };
     });
+    if(kind==='car'&&featured)featuredTrip=trips[0];
     return {mesh,trips};
   });
   const avoidance=createAvoidance(fleets.flatMap(fleet=>fleet.trips),{
@@ -100,7 +120,13 @@ export function createVisitors(scene,{route,loop}) {
         matrix.position.set(pose.x,.05,pose.z);
         matrix.rotation.y=pose.yaw;
         const scale=v.path===route?Math.max(.001,Math.min(1,v.progress/visitorFade,(route.length-v.progress)/visitorFade)):1;
-        matrix.scale.setScalar(scale);matrix.updateMatrix();mesh.setMatrixAt(i,matrix.matrix);
+        if(v===featuredTrip){
+          featured.position.copy(matrix.position);
+          featured.rotation.y=pose.yaw;
+          featured.updateMatrix();
+          matrix.scale.setScalar(0);
+        }else matrix.scale.setScalar(scale);
+        matrix.updateMatrix();mesh.setMatrixAt(i,matrix.matrix);
       });
       mesh.instanceMatrix.needsUpdate=true;
     }

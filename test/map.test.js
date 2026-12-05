@@ -140,6 +140,20 @@ test('cars, motorcycles and bicycles advance independently and pause at zero ela
   }
 });
 
+test('imported CAR Model replaces one looping road car without adding another trip',()=>{
+  const source=new Group();
+  source.add(new Mesh(new BoxGeometry(2,1,4),new MeshLambertMaterial()));
+  const scene=new Scene(),arrival=readArrival(map);
+  const visitors=createVisitors(scene,arrival,{vehicles:{'car-racing':source}});
+  const model=scene.getObjectByName('model/road/car-racing');
+  assert.ok(model);
+  assert.equal(visitors.trips.length,18);
+  assert.equal(visitors.trips.filter(trip=>trip.kind==='car'&&trip.path===arrival.loop).length,4);
+  const first=model.position.clone();
+  visitors.update(.2);
+  assert.ok(!model.position.equals(first));
+});
+
 test('road visitors never overlap outside the fade zones and nobody stalls for long',()=>{
   const {trips,update}=createVisitors(new Scene(),readArrival(map)),dt=1/25;
   const stopped=new Map(trips.map(trip=>[trip,0])),longest=new Map(trips.map(trip=>[trip,0]));
@@ -173,7 +187,7 @@ test('western parking has mixed moving coach, minibus and pickup traffic with an
   assert.equal(root.children.length,3);
   assert.ok(root.getObjectByName('model/west-parking/coach-29-c'));
   assert.ok(root.getObjectByName('model/west-parking/minibus-9-b'));
-  assert.ok(root.getObjectByName('model/west-parking/car-pickup'));
+  assert.ok(root.getObjectByName('model/west-parking/car-sports-moving'));
   const matrix=()=>root.children.map(model=>model.matrix.clone());
   const before=matrix();traffic.update(.25);const moved=matrix();
   assert.ok(moved.every((item,i)=>!item.equals(before[i])));

@@ -11,8 +11,7 @@ import { createPond } from './models/water.js';
 import { createLitterBin, createPondLawn, createPondRail } from './models/pond-garden.js';
 import { createVillageFence, createVillageSign } from './models/village-garden.js';
 import { createWalkwayPaving } from './models/paving.js';
-import { createParkingBay } from './models/parking-bay.js';
-import { createVehicle, vehicleSizes } from './models/vehicles.js';
+import { createVehicle } from './models/vehicles.js';
 import { readWalkways } from './walkways.js';
 import { inside } from './polygon.js';
 import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, neighborhoodGardens, onAxis, parkingSites, sacHouse, shopPlacement, shopSites, stadiumSite, villageHouses, wellSite } from './village-layout.js';
@@ -95,8 +94,6 @@ export function* drawVillageStages(scene,map,assets) {
       place(createGardenTree(tree.species,tree.height,tree.seed),tree.id,scene,...tree.position,tree.yaw);
     }
     for(const vehicle of site.parked) {
-      const [width,depth]=vehicleSizes[vehicle.variant];
-      place(createParkingBay(width+.7,depth+1),`${vehicle.id}/bay`,scene,...vehicle.center,vehicle.yaw);
       place(createVehicle(vehicle.variant,assets),vehicle.id,scene,...vehicle.center,vehicle.yaw);
     }
     if(siteIndex===0)yield 'Bãi gửi xe phía tây, xe đỗ và thảm cỏ';

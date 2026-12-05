@@ -1929,12 +1929,12 @@ async function start() {
     import('./visitors.js'),import('./people.js'),import('./parking.js')
   ]);
   let addedFrom=scene.children.length;
-  visitors=createVisitors(scene,arrival);
-  parkingTraffic=createAllParkingTraffic(scene,map);
+  const heritageAssets=await heritageAssetsReady;
+  visitors=createVisitors(scene,arrival,heritageAssets);
+  parkingTraffic=createAllParkingTraffic(scene,map,heritageAssets);
   growth.add(scene.children.slice(addedFrom),performance.now());
   dirty=true;
   await yieldFrame();
-  const heritageAssets=await heritageAssetsReady;
   addedFrom=scene.children.length;
   people=createPeople(scene,map,{
     traffic:[visitors.avoidance,...parkingTraffic.avoidances],
