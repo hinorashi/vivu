@@ -8,6 +8,7 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 
 ### Added
 
+- Thêm một mẫu ô tô CC0 tại bãi đỗ và hai nhân vật GLB CC0 có clip đi bộ in-place trên tuyến khách tham quan; cả ba được chuẩn hóa tỷ lệ và nạp tăng dần, đồng thời chặn asset có hoạt cảnh root-motion gây giật lùi.
 - La bàn trên bản đồ trở thành nút có giải thích: kim quay đúng hướng bắc, label cố định hiển thị độ lệch so với phương bắc; bấm để quay camera về bắc mà vẫn giữ vị trí/độ cao.
 - Thêm phím tắt `M` để bật/tắt sơ đồ vị trí, `F` để mở góp ý và `C` để mở trò chuyện chung; toàn bộ phím tắt bản đồ được quản lý tập trung.
 - Thêm chat global: khách xem được cửa sổ tin gần đây nhưng chỉ tài khoản đã đăng nhập mới gửi tin; nút bên phải thích ứng mobile/PC, Enter gửi, Shift + Enter xuống dòng, badge và ba nhịp rung hoặc sáng viền khi thiết bị giảm chuyển động, cùng sự kiện vào/rời. Chủ tin và quản trị viên có thể xóa tin mà vẫn ở lại khung chat; quyền xem/xóa đều được kiểm soát ở DB qua `CHAT_HISTORY_MINUTES` và allowlist quản trị.

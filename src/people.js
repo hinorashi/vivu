@@ -1,6 +1,7 @@
 import * as T from 'three';
 import { avoidanceTiming, createAvoidance, linkAvoidance } from './avoidance.js';
 import { houseHeightAt } from './house-access.js';
+import { createImportedPerson } from './models/imported-assets.js';
 import { createPerson, mergePersonGeometry, posePerson } from './models/people.js';
 import { readPeople, personCycle, personPosition } from './people-layout.js';
 import { readWalkways } from './walkways.js';
@@ -11,7 +12,7 @@ const turnRate=6;
 // Gap kept between pedestrians and vehicles (cars, motorbikes, bicycles) where paths cross.
 export const pedestrianVehicleClearance=.4;
 
-export function createPeople(scene,map,{traffic=[]}={}) {
+export function createPeople(scene,map,{traffic=[],assets={}}={}) {
   const people=readPeople(map),walkways=readWalkways(map);
   const clear=(x,z,r)=>[0,1,2,3,4,5,6,7].every(i=>
     walkways.contains(x+r*Math.cos(i*Math.PI/4),z+r*Math.sin(i*Math.PI/4)));
@@ -52,9 +53,19 @@ export function createPeople(scene,map,{traffic=[]}={}) {
   traffic.forEach(vehicles=>linkAvoidance(vehicles,avoidance,pedestrianVehicleClearance));
   const motion=new Map(actors.map(actor=>[actor.person,actor]));
   const root=new T.Group();root.name='people';scene.add(root);
+  const imported= (assets.people??[]).flatMap(asset=>{
+    const person=people.find(candidate=>candidate.id===asset.id);
+    if(!person)return [];
+    const actor=createImportedPerson(asset.scene,asset.animations,asset.height);
+    actor.root.name=`${person.id}/imported`;
+    root.add(actor.root);
+    return [{asset,person,actor}];
+  });
+  const importedSpecs=new Set(imported.map(entry=>entry.person));
   const transform=new T.Object3D(),world=new T.Matrix4(),color=new T.Color();
   const groups=new Map();
   for(const person of people) {
+    if(importedSpecs.has(person))continue;
     const key=`${person.role}/${person.variant??'classic'}`;
     if(!groups.has(key))groups.set(key,[]);
     groups.get(key).push(person);
@@ -96,6 +107,12 @@ export function createPeople(scene,map,{traffic=[]}={}) {
       }
       for(const part of parts)part.mesh.instanceMatrix.needsUpdate=true;
     }
+    for(const entry of imported){
+      const {actor,person}=entry,moving=motion.get(person),p=moving?.current??personPosition(person,0);
+      actor.root.position.set(p.x,p.y,p.z);
+      actor.root.rotation.y=moving?.yaw??p.yaw;
+      actor.action.paused=(moving?.moved??0)<=1e-4;
+    }
   }
   draw();
   const angle=a=>Math.atan2(Math.sin(a),Math.cos(a));
@@ -121,6 +138,7 @@ export function createPeople(scene,map,{traffic=[]}={}) {
         actor.yaw=angle(actor.yaw+Math.sign(turn)*Math.min(Math.abs(turn),turnRate*dt));
       });
     }
+    for(const {actor} of imported)actor.mixer.update(dt);
     draw();
   },walkers:actors};
 }

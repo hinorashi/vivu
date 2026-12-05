@@ -1,5 +1,6 @@
 import * as T from 'three';
 import { modelBuilder } from './builder.js';
+import { createImportedVehicle } from './imported-assets.js';
 
 export const vehicleSizes={
   'coach-29-a':[2.5,8.6,3.05],
@@ -27,9 +28,15 @@ const styles={
 
 export const vehicleVariants=Object.freeze(Object.keys(styles));
 
-export function createVehicle(variant) {
+export function createVehicle(variant, assets) {
   const style=styles[variant],size=vehicleSizes[variant];
   if(!style||!size)throw new Error('Mẫu xe không hợp lệ.');
+  if(assets?.car&&variant==='car-sedan'){
+    const root=createImportedVehicle(assets.car,{width:size[0],depth:size[1],height:size[2]});
+    root.name=variant;
+    root.userData={vehicleVariant:variant,vehicleKind:style.kind,width:size[0],depth:size[1],height:size[2],confidence:'illustrative'};
+    return root;
+  }
   const [width,depth,height]=size,{part,box,beam,finish}=modelBuilder();
   const wheel=(x,z,radius)=>part('#303735',
     new T.CylinderGeometry(radius,radius,.22,12).rotateZ(Math.PI/2),x,radius,z);

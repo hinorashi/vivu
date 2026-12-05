@@ -1205,24 +1205,54 @@ export function createFeedbackMap({
     if (place) openPlace(place);
   });
   $('#header-login').addEventListener('click', () => signIn(authProviders[0]));
+  let profileBaseline = null;
+  const profileForm = $('#profile-dialog-form');
+  const profileSubmit = profileForm?.querySelector('button[type="submit"]');
+  function normalizedProfileValues() {
+    return {
+      displayName: $('#profile-display-name').value.trim().replace(/\s+/g, ' '),
+      anonymousName: $('#profile-anonymous-name').value.trim().replace(/\s+/g, ' '),
+      onlineAnonymous: $('#profile-online-anonymous').checked
+    };
+  }
+  function syncProfileSubmitState() {
+    if (!profileSubmit || !profileBaseline) return;
+    const current = normalizedProfileValues();
+    profileSubmit.disabled = current.displayName === profileBaseline.displayName
+      && current.anonymousName === profileBaseline.anonymousName
+      && current.onlineAnonymous === profileBaseline.onlineAnonymous;
+  }
+  function resetProfileBaseline(value = normalizedProfileValues()) {
+    profileBaseline = {
+      displayName: value.displayName.trim().replace(/\s+/g, ' '),
+      anonymousName: value.anonymousName.trim().replace(/\s+/g, ' '),
+      onlineAnonymous: Boolean(value.onlineAnonymous)
+    };
+    syncProfileSubmitState();
+  }
   $('#header-profile')?.addEventListener('click', () => {
     if (!state.session) return;
     $('#profile-display-name').value = state.displayName || sessionDisplayName(state.session);
     const anonymousNameInput = $('#profile-anonymous-name');
     anonymousNameInput.value = state.anonymousName;
-    anonymousNameInput.classList.remove('is-random');
     $('#profile-online-anonymous').checked = state.onlineAnonymous;
     $('#profile-dialog-status').textContent = '';
+    resetProfileBaseline();
     $('#profile-dialog').showModal();
   });
   $('#profile-random-name')?.addEventListener('click', () => {
     const input = $('#profile-anonymous-name');
     input.value = randomVisitorName(input.value);
-    input.classList.add('is-random');
+    syncProfileSubmitState();
   });
-  $('#profile-anonymous-name')?.addEventListener('input', event => {
-    event.currentTarget.classList.remove('is-random');
-  });
+  for (const input of [
+    $('#profile-display-name'),
+    $('#profile-anonymous-name'),
+    $('#profile-online-anonymous')
+  ]) {
+    input?.addEventListener('input', syncProfileSubmitState);
+    input?.addEventListener('change', syncProfileSubmitState);
+  }
   $('#profile-dialog-cancel')?.addEventListener('click', () => $('#profile-dialog').close());
   $('#profile-dialog-logout')?.addEventListener('click', async () => {
     if (!state.client || !state.session) return;
@@ -1240,17 +1270,19 @@ export function createFeedbackMap({
     }
     toast.success('Đã đăng xuất. Hẹn gặp lại bạn!');
   });
-  $('#profile-dialog-form')?.addEventListener('submit', async event => {
+  profileForm?.addEventListener('submit', async event => {
     event.preventDefault();
-    const submit = event.currentTarget.querySelector('button[type="submit"]');
-    submit.disabled = true;
+    if (!profileSubmit || profileSubmit.disabled) return;
+    profileSubmit.disabled = true;
     $('#profile-dialog-status').textContent = 'Đang lưu hồ sơ…';
     try {
+      const values = normalizedProfileValues();
       await saveProfile({
-        displayName: $('#profile-display-name').value,
-        anonymousName: $('#profile-anonymous-name').value,
-        onlineAnonymous: $('#profile-online-anonymous').checked
+        displayName: values.displayName,
+        anonymousName: values.anonymousName,
+        onlineAnonymous: values.onlineAnonymous
       });
+      resetProfileBaseline(values);
       $('#profile-dialog-status').textContent = 'Đã cập nhật tên trên toàn Vi Vu.';
       toast.success('Đã cập nhật hồ sơ.');
       $('#profile-dialog').close();
@@ -1258,7 +1290,7 @@ export function createFeedbackMap({
       $('#profile-dialog-status').textContent = error.message;
       toast.error(error.message);
     } finally {
-      submit.disabled = false;
+      syncProfileSubmitState();
     }
   });
 

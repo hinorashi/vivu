@@ -1934,11 +1934,14 @@ async function start() {
   growth.add(scene.children.slice(addedFrom),performance.now());
   dirty=true;
   await yieldFrame();
+  const heritageAssets=await heritageAssetsReady;
   addedFrom=scene.children.length;
-  people=createPeople(scene,map,{traffic:[visitors.avoidance,...parkingTraffic.avoidances]});
+  people=createPeople(scene,map,{
+    traffic:[visitors.avoidance,...parkingTraffic.avoidances],
+    assets:heritageAssets
+  });
   growth.add(scene.children.slice(addedFrom),performance.now());
   dirty=true;
-  const heritageAssets=await heritageAssetsReady;
   const {completeLandscape}=await import('./landscape.js');
   await completeLandscape(scene,map,heritageAssets,landscape,{
     yieldFrame,

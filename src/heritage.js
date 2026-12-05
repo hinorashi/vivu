@@ -97,7 +97,7 @@ export function* drawVillageStages(scene,map,assets) {
     for(const vehicle of site.parked) {
       const [width,depth]=vehicleSizes[vehicle.variant];
       place(createParkingBay(width+.7,depth+1),`${vehicle.id}/bay`,scene,...vehicle.center,vehicle.yaw);
-      place(createVehicle(vehicle.variant),vehicle.id,scene,...vehicle.center,vehicle.yaw);
+      place(createVehicle(vehicle.variant,assets),vehicle.id,scene,...vehicle.center,vehicle.yaw);
     }
     if(siteIndex===0)yield 'Bãi gửi xe phía tây, xe đỗ và thảm cỏ';
     else yield 'Bãi xe Làng Sen, hàng cây và các ô đỗ';

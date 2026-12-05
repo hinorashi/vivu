@@ -29,6 +29,7 @@ import { drawLandscapeBuilding } from '../src/landscape-buildings.js';
 import { createVehicle, vehicleSizes, vehicleVariants } from '../src/models/vehicles.js';
 import { createParkingBay } from '../src/models/parking-bay.js';
 import { createToyPlane, planeVariants } from '../src/models/toy-plane.js';
+import { createImportedPerson, createImportedVehicle, selectWalkingAnimation } from '../src/models/imported-assets.js';
 
 const map=readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json',import.meta.url))));
 test('online toy planes have distinct compact silhouettes and a spinning propeller',()=>{
@@ -45,6 +46,47 @@ test('online toy planes have distinct compact silhouettes and a spinning propell
   }
   assert.equal(silhouettes.size,planeVariants.length);
   assert.throws(()=>createToyPlane('unknown'));
+});
+test('imported GLB wrappers fit grounded local dimensions',()=>{
+  const geometry=new T.BoxGeometry(2,2,4);
+  geometry.translate(0,.8,0);
+  const source=new T.Group();
+  source.add(new T.Mesh(geometry,new T.MeshBasicMaterial()));
+  const vehicle=createImportedVehicle(source,{width:1.8,height:1.55,depth:4.5});
+  const vehicleBounds=new T.Box3().setFromObject(vehicle);
+  assert.ok(Math.abs(vehicleBounds.min.y)<1e-6);
+  assert.ok(vehicleBounds.max.y>1.35&&vehicleBounds.max.y<=1.550001);
+  assert.ok(vehicleBounds.max.x-vehicleBounds.min.x<=1.800001);
+  assert.ok(vehicleBounds.max.z-vehicleBounds.min.z<=4.500001);
+  geometry.dispose();
+  const personGeometry=new T.BoxGeometry(.8,2,.8);
+  personGeometry.translate(0,.8,0);
+  const personSource=new T.Group();
+  const body=new T.Group();
+  body.name='Body';
+  body.add(new T.Mesh(personGeometry,new T.MeshBasicMaterial()));
+  personSource.add(body);
+  const clip=new T.AnimationClip('Walk',1,[
+    new T.VectorKeyframeTrack('Body.position',[0],[0,1,0])
+  ]);
+  const person=createImportedPerson(personSource,[clip],1.75);
+  const personBounds=new T.Box3().setFromObject(person.root);
+  assert.ok(Math.abs(personBounds.min.y)<1e-6);
+  assert.ok(personBounds.max.y>1.74&&personBounds.max.y<=1.750001);
+  assert.equal(person.action.getClip(),clip);
+  assert.equal(person.action.paused,true);
+  personGeometry.dispose();
+});
+test('imported people choose an in-place Walk clip and reject root-motion clips',()=>{
+  const moving=new T.AnimationClip('mixamo.com',1,[
+    new T.VectorKeyframeTrack('mixamorig:Hips.position',[0,.5,1],[0,1,0,0,1,2,0,1,0])
+  ]);
+  assert.throws(()=>selectWalkingAnimation([moving]),/chuyển động gốc/);
+  const idle=new T.AnimationClip('Idle',1,[]);
+  const walk=new T.AnimationClip('CharacterArmature|Walk',1,[
+    new T.VectorKeyframeTrack('Body.position',[0,.5,1],[0,1,0,0,1.01,0,0,1,0])
+  ]);
+  assert.equal(selectWalkingAnimation([idle,walk]),walk);
 });
 test('scene growth eases models from the ground and restores exact transforms',()=>{
   const root=new T.Group();
