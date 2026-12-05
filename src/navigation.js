@@ -20,6 +20,16 @@ export function movementSpeed(mode, fast) {
   return (mode === 'fly' ? 27 : 3.3) * (fast ? 2 : 1);
 }
 
+export function locomotionState({ mode = 'walk', moving = false, fast = false,
+  forward = 0, sideways = 0 } = {}) {
+  if(mode !== 'walk' || !moving)return 'idle';
+  if(!fast)return 'walk';
+  if(Math.abs(sideways)>Math.abs(forward)) {
+    return sideways < 0 ? 'run-left' : 'run-right';
+  }
+  return forward < 0 ? 'run-back' : 'run';
+}
+
 export function travelerCameraPosition(position, mode, perspective, yaw) {
   if (
     !['walk', 'fly'].includes(mode)

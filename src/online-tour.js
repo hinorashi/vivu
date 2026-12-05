@@ -8,6 +8,7 @@ import {
   formatTourPresenceCount,
   formatTourDistance,
   formatTourDuration,
+  normalizeLocomotionState,
   normalizePresencePayload,
   normalizeTravelerName
 } from './online-tour-domain.js';
@@ -78,6 +79,7 @@ async function actorFor(mode, name, variantSeed, requestedVariant) {
   let actor;
   let mixer = null;
   let action = null;
+  let locomotion = null;
   if (mode === 'walk' && actorVariant.startsWith('poly-')) {
     const [{ loadHeritagePersonVariant }, { createImportedPerson }] = await Promise.all([
       import('./heritage-assets.js'),
@@ -91,6 +93,7 @@ async function actorFor(mode, name, variantSeed, requestedVariant) {
     });
     mixer = imported.mixer;
     action = imported.action;
+    locomotion = imported;
   } else {
     actor = mode === 'fly'
       ? createToyPlane(actorVariant)
@@ -100,8 +103,22 @@ async function actorFor(mode, name, variantSeed, requestedVariant) {
   const label = roundedLabel(name);
   label.position.y = mode === 'fly' ? 2 : 2.35;
   root.add(label);
-  root.userData = { actor, actorVariant, label, bornAt: performance.now(), mode, mixer, action };
+  root.userData = {
+    actor, actorVariant, label, bornAt: performance.now(), mode, mixer, action,
+    animation: locomotion, locomotionState: 'idle'
+  };
   return root;
+}
+
+function poseTravelerModel(root, state, phase) {
+  const locomotion = normalizeLocomotionState(state);
+  const running = locomotion.startsWith('run');
+  posePerson(
+    root.userData.actor,
+    'walker',
+    locomotion === 'idle' ? 0 : phase * (running ? 1.55 : 1),
+    { stride: running ? .58 : .4 }
+  );
 }
 
 function anonymousName() {
@@ -227,6 +244,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
       name: state.name,
       mode: state.mode,
       moving: state.moving,
+      locomotion: state.locomotion,
       actorVariant: state.actorVariant,
       x: state.position.x,
       y: state.position.y,
@@ -309,6 +327,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
       name: state.name,
       mode: state.mode,
       moving: state.moving,
+      locomotion: state.locomotion,
       actorVariant: state.actorVariant,
       position,
       yaw: state.yaw
@@ -364,6 +383,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
           nextRoot.userData.targetYaw = latest.yaw;
           nextRoot.userData.name = latest.name;
           nextRoot.userData.moving = latest.moving;
+          nextRoot.userData.locomotionState = latest.locomotion;
           scene.add(nextRoot);
           actors.set(state.sessionId, nextRoot);
           spawnEffect(nextRoot);
@@ -398,6 +418,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     root.userData.name = state.name;
     root.userData.mode = state.mode;
     root.userData.moving = state.moving;
+    root.userData.locomotionState = state.locomotion;
     root.userData.target.set(state.x, state.y, state.z);
     root.userData.targetYaw = state.yaw;
     if (announce && !announced.has(state.sessionId)) {
@@ -661,7 +682,8 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
               name: session.name,
               mode: session.mode,
               actorVariant: session.actorVariant,
-              moving: false,
+              moving: Boolean(session.moving),
+              locomotion: session.locomotion ?? 'idle',
               x: session.position.x,
               y: session.position.y,
               z: session.position.z,
@@ -694,7 +716,8 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
       name: session.name,
       mode: session.mode,
       actorVariant: session.actorVariant,
-      moving: false,
+      moving: Boolean(session.moving),
+      locomotion: session.locomotion ?? 'idle',
       x: session.position.x,
       y: session.position.y,
       z: session.position.z,
@@ -880,21 +903,26 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     onFrame();
   }
 
-  function update(dt, position, yaw, active = true, moving = false) {
+  function update(dt, position, yaw, active = true, requestedLocomotion = false) {
     if (!session || disposed) return;
+    const locomotion = normalizeLocomotionState(
+      requestedLocomotion,
+      typeof requestedLocomotion === 'boolean' ? requestedLocomotion : false
+    );
+    const moving = locomotion !== 'idle';
     if (active) activeSeconds += Math.min(.1, Math.max(0, dt));
     session.position.copy(position);
     session.yaw = yaw;
     session.moving = moving;
+    session.locomotion = locomotion;
     const snapshot = metrics.sample(position, activeSeconds * 1000, active);
     if (localActor) {
       localActor.position.copy(position);
       localActor.rotation.y = yaw + Math.PI;
       if (session.mode === 'walk') {
-        if (localActor.userData.action) {
-          localActor.userData.action.paused = !moving;
-          localActor.userData.mixer.update(dt);
-        } else posePerson(localActor.userData.actor, 'walker', moving ? activeSeconds * 8 : 0);
+        if (localActor.userData.animation) {
+          localActor.userData.animation.update(dt, locomotion);
+        } else poseTravelerModel(localActor, locomotion, activeSeconds * 8);
       }
       else localActor.userData.actor.getObjectByName('propeller').rotation.z += dt * 26;
     }
@@ -908,10 +936,9 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
       );
       if (!reducedMotion) {
         if (root.userData.mode === 'fly') root.userData.actor.getObjectByName('propeller').rotation.z += dt * 26;
-        else if (root.userData.action) {
-          root.userData.action.paused = !root.userData.moving;
-          root.userData.mixer.update(dt);
-        } else posePerson(root.userData.actor, 'walker', root.userData.moving ? now * .008 : 0);
+        else if (root.userData.animation) {
+          root.userData.animation.update(dt, root.userData.locomotionState ?? 'idle');
+        } else poseTravelerModel(root, root.userData.locomotionState ?? 'idle', now * .008);
         const life = (now - root.userData.bornAt) / 1000;
         if (life < .65) root.scale.setScalar(T.MathUtils.smoothstep(life / .65, 0, 1));
       }
@@ -920,7 +947,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
       const life = (now - localActor.userData.bornAt) / 1000;
       if (life < .65) localActor.scale.setScalar(T.MathUtils.smoothstep(life / .65, 0, 1));
     }
-    const poseKey = `${session.mode}:${moving ? 1 : 0}:${position.x.toFixed(2)}:${position.y.toFixed(2)}:${position.z.toFixed(2)}:${yaw.toFixed(3)}`;
+    const poseKey = `${session.mode}:${locomotion}:${position.x.toFixed(2)}:${position.y.toFixed(2)}:${position.z.toFixed(2)}:${yaw.toFixed(3)}`;
     if (realtimeCanPush()
       && poseKey !== lastSentPose
       && now - lastBroadcast >= 200) {
@@ -935,6 +962,7 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
           mode: session.mode,
           actorVariant: session.actorVariant,
           moving,
+          locomotion,
           x: position.x,
           y: position.y,
           z: position.z,

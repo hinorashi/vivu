@@ -8,8 +8,9 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 
 ### Added
 
-- Thêm bốn nhân vật GLB CC0/CC-BY và năm mẫu xe CC0/CC-BY cho xe đỗ và xe chạy; tất cả được chuẩn hóa tỷ lệ và nạp tăng dần. Nhân vật di chuyển chỉ dùng clip `Walk` in-place và hệ thống chặn asset root-motion gây giật lùi.
-- Thêm project skill `poly-pizza-import` cùng lệnh `asset:walk` để tái sử dụng quy trình kiểm tra giấy phép, prune animation, tối ưu GLB, ghi credit và kiểm chứng model Poly Pizza.
+- Thêm bốn nhân vật GLB CC0/CC-BY và năm mẫu xe CC0/CC-BY cho xe đỗ và xe chạy; tất cả được chuẩn hóa tỷ lệ và nạp tăng dần. Nhân vật có `Idle`, `Walk`, `Run` và ba clip chạy theo hướng, nhưng hệ thống vẫn chặn mọi root-motion gây giật lùi.
+- Thêm project skill `poly-pizza-import` cùng lệnh `asset:locomotion` để tái sử dụng quy trình kiểm tra giấy phép, prune animation, tối ưu GLB, ghi credit và kiểm chứng model Poly Pizza.
+- Avatar GLB đổi mượt giữa đứng yên, đi, chạy và chạy lui/ngang; avatar procedural tăng stride/gait khi chạy. Trạng thái locomotion được đồng bộ sang người dùng online khác.
 - Thêm một `CAR Model` chạy vòng quanh khu di tích trên tuyến đường bộ hiện có, thay một instance xe trước đó thay vì tăng số actor.
 - Hồ sơ Vi Vu giờ hiện ảnh xem trước trực quan và cho phép chọn riêng mẫu người ở Đi bộ, máy bay ở Bay hoặc giữ “Bất ngờ mỗi chuyến”. Bốn nhân vật Poly Pizza đã nhập cũng vào chung catalog và danh sách ngẫu nhiên; lựa chọn được lưu theo tài khoản và thay ngay trên phiên hiện tại mà không bắt đầu lại hành trình.
 - La bàn trên bản đồ trở thành nút có giải thích: kim quay đúng hướng bắc, label cố định hiển thị độ lệch so với phương bắc; bấm để quay camera về bắc mà vẫn giữ vị trí/độ cao.

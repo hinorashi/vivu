@@ -1,4 +1,5 @@
 const validModes = new Set(['walk', 'fly']);
+const validLocomotion = new Set(['idle', 'walk', 'run', 'run-back', 'run-left', 'run-right']);
 const controlCharacters = /[\u0000-\u001f\u007f]/g;
 
 export function normalizeTravelerName(value, fallback = 'Du khách Làng Sen') {
@@ -20,17 +21,23 @@ export function normalizePresencePayload(payload) {
   const actorVariant = typeof payload.actorVariant === 'string'
     ? payload.actorVariant.replace(/[^a-z0-9-]/gi, '').slice(0, 48)
     : '';
+  const moving = Boolean(payload.moving);
   return {
     sessionId: normalizeTravelerName(payload.sessionId, crypto.randomUUID()).slice(0, 80),
     name: normalizeTravelerName(payload.name),
     mode,
-    moving: Boolean(payload.moving),
+    moving,
+    locomotion: normalizeLocomotionState(payload.locomotion, moving),
     x: Number(payload.x),
     y: Number(payload.y),
     z: Number(payload.z),
     yaw,
     ...(actorVariant ? { actorVariant } : {})
   };
+}
+
+export function normalizeLocomotionState(value, moving = false) {
+  return validLocomotion.has(value) ? value : (moving ? 'walk' : 'idle');
 }
 
 export function chooseTourModelVariant(seed, variants, requested) {

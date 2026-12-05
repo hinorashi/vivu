@@ -29,7 +29,7 @@ import { drawLandscapeBuilding } from '../src/landscape-buildings.js';
 import { createVehicle, vehicleSizes, vehicleVariants } from '../src/models/vehicles.js';
 import { createParkingBay } from '../src/models/parking-bay.js';
 import { createToyPlane, planeVariants } from '../src/models/toy-plane.js';
-import { createImportedPerson, createImportedStaticPerson, createImportedVehicle, selectWalkingAnimation } from '../src/models/imported-assets.js';
+import { createImportedPerson, createImportedStaticPerson, createImportedVehicle, selectLocomotionAnimations, selectWalkingAnimation } from '../src/models/imported-assets.js';
 
 const map=readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json',import.meta.url))));
 test('online toy planes have distinct compact silhouettes and a spinning propeller',()=>{
@@ -66,15 +66,20 @@ test('imported GLB wrappers fit grounded local dimensions',()=>{
   body.name='Body';
   body.add(new T.Mesh(personGeometry,new T.MeshBasicMaterial()));
   personSource.add(body);
+  const idle=new T.AnimationClip('Idle',1,[]);
   const clip=new T.AnimationClip('Walk',1,[
     new T.VectorKeyframeTrack('Body.position',[0],[0,1,0])
   ]);
-  const person=createImportedPerson(personSource,[clip],1.75);
+  const run=new T.AnimationClip('Run',.5,[]);
+  const person=createImportedPerson(personSource,[idle,clip,run],1.75);
   const personBounds=new T.Box3().setFromObject(person.root);
   assert.ok(Math.abs(personBounds.min.y)<1e-6);
   assert.ok(personBounds.max.y>1.74&&personBounds.max.y<=1.750001);
   assert.equal(person.action.getClip(),clip);
   assert.equal(person.action.paused,true);
+  person.setLocomotion('run');
+  assert.equal(person.locomotion,'run');
+  assert.equal(person.action.getClip(),run);
   const staticPerson=createImportedStaticPerson(personSource,1.75);
   const staticPersonBounds=new T.Box3().setFromObject(staticPerson.root);
   assert.ok(Math.abs(staticPersonBounds.min.y)<1e-6);
@@ -93,6 +98,20 @@ test('imported people choose an in-place Walk clip and reject root-motion clips'
     new T.VectorKeyframeTrack('Body.position',[0,.5,1],[0,1,0,0,1.01,0,0,1,0])
   ]);
   assert.equal(selectWalkingAnimation([idle,walk]),walk);
+  const locomotion=selectLocomotionAnimations([
+    new T.AnimationClip('Idle',1,[]),
+    walk,
+    new T.AnimationClip('Run',1,[]),
+    new T.AnimationClip('Run_Back',1,[]),
+    new T.AnimationClip('Run_Left',1,[]),
+    new T.AnimationClip('Run_Right',1,[])
+  ]);
+  assert.equal(locomotion.walk,walk);
+  assert.ok(locomotion['run-right']);
+  const unsafeRun=new T.AnimationClip('Run',1,[
+    new T.VectorKeyframeTrack('Root.position',[0,.5,1],[0,0,0,0,0,2,0,0,0])
+  ]);
+  assert.throws(()=>selectLocomotionAnimations([idle,walk,unsafeRun]),/chuyển động gốc/);
 });
 test('scene growth eases models from the ground and restores exact transforms',()=>{
   const root=new T.Group();
@@ -152,6 +171,11 @@ test('visitor models have recognizable roles, grounded articulated feet and benc
       assert.ok(foot.max.y-foot.min.y<.112,'Ankles keep soles level during the stride');
     }
   }
+  posePerson(walker,'walker',Math.PI/2);
+  const walkingStride=walker.getObjectByName('left-thigh').rotation.x;
+  posePerson(walker,'walker',Math.PI/2,{stride:.58});
+  assert.ok(Math.abs(walker.getObjectByName('left-thigh').rotation.x)>Math.abs(walkingStride),
+    'Running uses a larger procedural stride');
   assert.throws(()=>createPerson('unknown'));
 });
 

@@ -20,15 +20,15 @@ description: Download, inspect, optimize, integrate, credit and verify Poly Pizz
    - Done khi validate không có error và kích thước/extension đã hiểu.
 
 3. **Nhân vật skinned**
-   - Giữ đúng clip `Walk` in-place; root vị trí do route/avoidance điều khiển.
-   - Chạy `npm run asset:walk -- source.glb assets/name-opt.glb`.
-   - `scripts/prepare-skinned-glb.mjs` chặn root-motion trên `Body/Hips/Root/Pelvis`; runtime còn `selectWalkingAnimation()` làm lớp kiểm tra thứ hai.
+   - Giữ clip locomotion in-place: `Idle`, `Walk`, `Run`, `Run_Back`, `Run_Left`, `Run_Right`; clip thiếu được fallback về `Walk` hoặc `Idle`.
+   - Chạy `npm run asset:locomotion -- source.glb assets/name-opt.glb`.
+   - `scripts/prepare-skinned-glb.mjs` chặn root-motion trên `Body/Hips/Root/Pelvis`; runtime còn `selectLocomotionAnimations()` làm lớp kiểm tra thứ hai.
    - Dùng `SkeletonUtils.clone` và một `AnimationMixer` cho mỗi actor.
    - Không nén skinned GLB nếu Meshopt/quantize làm sai local transform hoặc bbox; ưu tiên hierarchy đúng hơn dung lượng.
-   - Done khi chỉ còn một clip `Walk`, root-motion bị loại/chặn và actor đứng trên `Y=0`.
+   - Done khi chỉ còn clip locomotion cần dùng, mọi clip đều không có root-motion và actor đứng trên `Y=0`.
 
 4. **Nhân vật tĩnh**
-   - Không gọi `createImportedPerson()` hoặc `npm run asset:walk` khi GLB không có animation.
+   - Không gọi `createImportedPerson()` hoặc `npm run asset:locomotion` khi GLB không có animation.
    - Tối ưu hình học như asset tĩnh và đăng ký qua `createImportedStaticPerson()`.
    - Actor phải có tọa độ đứng cố định, không có `route`; giữ nguyên asset nguồn trong `assets/` nếu chỉ ẩn một nhân vật khỏi cảnh.
    - Kiểm tra thumbnail và browser để xác nhận phụ kiện/vũ khí phù hợp bối cảnh.

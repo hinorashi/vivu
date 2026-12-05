@@ -5,12 +5,13 @@ import { basename, join, resolve } from 'node:path';
 
 const [inputPath, outputPath] = process.argv.slice(2);
 if (!inputPath || !outputPath || !inputPath.endsWith('.glb') || !outputPath.endsWith('.glb')) {
-  console.error('Dùng: npm run asset:walk -- input.glb assets/name-opt.glb');
+  console.error('Dùng: npm run asset:locomotion -- input.glb assets/name-opt.glb');
   process.exit(1);
 }
 const input = resolve(inputPath), output = resolve(outputPath);
 if (!existsSync(input)) throw new Error(`Không tìm thấy ${input}.`);
 if (existsSync(output)) throw new Error(`${output} đã tồn tại; hãy dùng tên phiên bản mới.`);
+const clipNames = new Set(['Idle', 'Walk', 'Run', 'Run_Back', 'Run_Left', 'Run_Right']);
 
 const glb = readFileSync(input);
 if (glb.toString('latin1', 0, 4) !== 'glTF' || glb.readUInt32LE(4) !== 2) {
@@ -21,14 +22,23 @@ const document = JSON.parse(glb.subarray(20, 20 + jsonLength).toString('utf8').r
 const binHeader = 20 + jsonLength;
 const binLength = glb.readUInt32LE(binHeader);
 const bin = glb.subarray(binHeader + 8, binHeader + 8 + binLength);
-const walk = (document.animations ?? []).filter(animation => /(^|\|)Walk$/i.test(animation.name ?? ''));
+const clips = (document.animations ?? []).filter(animation => {
+  const name = animation.name?.split('|').at(-1);
+  return name && [...clipNames].some(candidate => candidate.toLowerCase() === name.toLowerCase());
+});
+const walk = clips.filter(animation => /(^|\|)Walk$/i.test(animation.name ?? ''));
 if (walk.length !== 1) throw new Error(`Cần đúng một clip Walk; tìm thấy ${walk.length}.`);
+for (const name of clipNames) {
+  const count = clips.filter(animation => /(^|\|)[^|]+$/i.test(animation.name ?? '')
+    && animation.name.split('|').at(-1).toLowerCase() === name.toLowerCase()).length;
+  if (count > 1) throw new Error(`Clip locomotion "${name}" bị trùng ${count} lần.`);
+}
 
 const componentCount = { SCALAR: 1, VEC2: 2, VEC3: 3, VEC4: 4 };
 const componentBytes = { 5120: 1, 5121: 1, 5122: 2, 5123: 2, 5125: 4, 5126: 4 };
 const reader = { 5120: 'readInt8', 5121: 'readUInt8', 5122: 'readInt16LE', 5123: 'readUInt16LE',
   5125: 'readUInt32LE', 5126: 'readFloatLE' };
-for (const animation of walk) {
+for (const animation of clips) {
   for (const channel of animation.channels) {
     if (channel.target.path !== 'translation') continue;
     const node = document.nodes[channel.target.node];
@@ -55,7 +65,7 @@ for (const animation of walk) {
     }
   }
 }
-document.animations = walk;
+document.animations = clips;
 
 const source = Buffer.from(JSON.stringify(document), 'utf8');
 const json = Buffer.alloc(Math.ceil(source.length / 4) * 4, 0x20);
@@ -83,7 +93,7 @@ try {
   const result = spawnSync(command[0], command[1], { stdio: 'inherit' });
   if (result.error) throw result.error;
   if (result.status) throw new Error(`gltf-transform prune lỗi với mã ${result.status}.`);
-  console.log(`Đã tạo ${output} với clip ${walk[0].name}.`);
+  console.log(`Đã tạo ${output} với ${clips.length} clip locomotion: ${clips.map(clip => clip.name).join(', ')}.`);
 } finally {
   rmSync(dir, { recursive: true, force: true });
 }

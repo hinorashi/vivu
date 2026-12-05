@@ -245,9 +245,9 @@ export function createPerson(role='walker',variant='classic') {
   return root;
 }
 
-export function posePerson(root,role,phase) {
+export function posePerson(root,role,phase,{ stride = root.userData.stride??.4 }={}) {
   if(role==='walker')for(const [name,sign] of [['left',1],['right',-1]]) {
-    const swing=Math.sin(phase)*sign*(root.userData.stride??.4),knee=Math.max(0,-Math.sin(phase)*sign)*.48;
+    const swing=Math.sin(phase)*sign*stride,knee=Math.max(0,-Math.sin(phase)*sign)*.48*(stride/.4);
     root.getObjectByName(`${name}-thigh`).rotation.x=swing;
     root.getObjectByName(`${name}-shin`).rotation.x=knee;
     root.getObjectByName(`${name}-foot`).rotation.x=-swing-knee;

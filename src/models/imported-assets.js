@@ -1,6 +1,18 @@
 import * as T from 'three';
 import { clone as cloneSkeleton } from 'three/addons/utils/SkeletonUtils.js';
 
+const locomotionClipPatterns = Object.freeze({
+  idle: /(?:^|\|)idle$/i,
+  walk: /(?:^|\|)walk$/i,
+  run: /(?:^|\|)run$/i,
+  'run-back': /(?:^|\|)run_back$/i,
+  'run-left': /(?:^|\|)run_left$/i,
+  'run-right': /(?:^|\|)run_right$/i
+});
+export const importedLocomotionStates = Object.freeze(
+  ['idle', 'walk', 'run', 'run-back', 'run-left', 'run-right']
+);
+
 function fitOnGround(template, target, clone) {
   const root = new T.Group();
   const model = clone(template);
@@ -24,7 +36,7 @@ function fitOnGround(template, target, clone) {
   return { root, model };
 }
 
-export function selectWalkingAnimation(animations) {
+export function selectLocomotionAnimations(animations) {
   if(!animations?.length)throw new Error('Mẫu nhân vật GLB thiếu hoạt cảnh.');
   for(const clip of animations){
     for(const track of clip.tracks){
@@ -40,9 +52,16 @@ export function selectWalkingAnimation(animations) {
       );
     }
   }
-  const clip=animations.find(candidate=>/(?:^|\|)walk$/i.test(candidate.name));
-  if(!clip)throw new Error('Mẫu nhân vật GLB thiếu clip Walk.');
-  return clip;
+  const selected=Object.fromEntries(importedLocomotionStates.map(state=>[
+    state,
+    animations.find(candidate=>locomotionClipPatterns[state].test(candidate.name))
+  ]));
+  if(!selected.walk)throw new Error('Mẫu nhân vật GLB thiếu clip Walk.');
+  return selected;
+}
+
+export function selectWalkingAnimation(animations) {
+  return selectLocomotionAnimations(animations).walk;
 }
 
 export function createImportedVehicle(template, target) {
@@ -80,9 +99,47 @@ export function createImportedPerson(template, animations, height = 1.75) {
     object.receiveShadow = true;
   });
   const mixer = new T.AnimationMixer(model);
-  const clip = selectWalkingAnimation(animations);
-  const action = mixer.clipAction(clip);
+  const clips = selectLocomotionAnimations(animations);
+  const actions = Object.fromEntries(Object.entries(clips)
+    .filter(([,clip])=>clip)
+    .map(([state,clip])=>[state,mixer.clipAction(clip)]));
+  let locomotion = null;
+  let action = actions.walk;
   action.play();
   action.paused = true;
-  return { root, mixer, action };
+  function setLocomotion(requested, fadeDuration = .18) {
+    const normalized = importedLocomotionStates.includes(requested) ? requested : 'idle';
+    if(normalized === locomotion)return action;
+    const next = actions[normalized]
+      ?? (normalized === 'idle' ? actions.walk : actions.walk);
+    next.reset().play();
+    next.paused = normalized === 'idle' && !actions.idle;
+    if(next !== action) {
+      action.paused = false;
+      if(fadeDuration > 0) {
+        next.fadeIn(fadeDuration);
+        action.fadeOut(fadeDuration);
+      } else {
+        next.setEffectiveWeight(1);
+        action.enabled = false;
+      }
+    } else {
+      next.setEffectiveWeight(1);
+    }
+    action = next;
+    locomotion = normalized;
+    return action;
+  }
+  return {
+    root,
+    mixer,
+    actions,
+    get action() { return action; },
+    get locomotion() { return locomotion; },
+    setLocomotion,
+    update(dt, state) {
+      setLocomotion(state);
+      mixer.update(dt);
+    }
+  };
 }

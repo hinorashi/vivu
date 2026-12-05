@@ -66,6 +66,7 @@ export function createPeople(scene,map,{traffic=[],assets={}}={}) {
     root.add(actor.root);
     return [{asset,person,actor}];
   });
+  for(const {actor} of imported)actor.setLocomotion('idle');
   const importedSpecs=new Set(imported.map(entry=>entry.person));
   const transform=new T.Object3D(),world=new T.Matrix4(),color=new T.Color();
   const groups=new Map();
@@ -116,7 +117,6 @@ export function createPeople(scene,map,{traffic=[],assets={}}={}) {
       const {actor,person}=entry,moving=motion.get(person),p=moving?.current??personPosition(person,0);
       actor.root.position.set(p.x,p.y,p.z);
       actor.root.rotation.y=moving?.yaw??p.yaw;
-      if(actor.action)actor.action.paused=(moving?.moved??0)<=1e-4;
     }
   }
   draw();
@@ -143,7 +143,10 @@ export function createPeople(scene,map,{traffic=[],assets={}}={}) {
         actor.yaw=angle(actor.yaw+Math.sign(turn)*Math.min(Math.abs(turn),turnRate*dt));
       });
     }
-    for(const {actor} of imported)actor.mixer?.update(dt);
+    for(const {actor,person} of imported){
+      const moving=motion.get(person);
+      actor.update(dt,(moving?.moved??0)>1e-4?'walk':'idle');
+    }
     draw();
   },walkers:actors,avoidance,
     collisionActors:()=>[...actors.map(actor=>actor.current),...standing]};

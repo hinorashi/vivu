@@ -39,6 +39,7 @@ test('presence payloads reject incomplete positions and normalize mode', () => {
       name: 'Lan Sen',
       mode: 'walk',
       moving: true,
+      locomotion: 'walk',
       x: 2,
       y: 3,
       z: 4,
@@ -46,6 +47,12 @@ test('presence payloads reject incomplete positions and normalize mode', () => {
     }
   );
   assert.equal(normalizePresencePayload({ x: 1, y: 2, z: 3 }), null);
+  assert.equal(normalizePresencePayload({
+    x:1,y:1,z:1,yaw:0,locomotion:'run-left'
+  }).locomotion,'run-left');
+  assert.equal(normalizePresencePayload({
+    x:1,y:1,z:1,yaw:0,locomotion:'attack',moving:true
+  }).locomotion,'walk');
 });
 
 test('tour model selection is stable per session and validates remote variants', () => {

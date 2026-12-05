@@ -8,7 +8,7 @@ import { fountainSite } from './village-layout.js';
 import { createLandscapeSkeleton } from './landscape-skeleton.js';
 import { createSceneGrowth } from './scene-growth.js';
 import { readArrival } from './arrival.js';
-import { advanceBody, advanceToTarget, movementSpeed, northUpOffset, overviewAutoRotateDelay, panOverview, targetMarkerKind, travelerCameraPosition } from './navigation.js';
+import { advanceBody, advanceToTarget, locomotionState, movementSpeed, northUpOffset, overviewAutoRotateDelay, panOverview, targetMarkerKind, travelerCameraPosition } from './navigation.js';
 import { bodyClearOfActors, collisionBody } from './collision.js';
 import { wind } from './models/scenery.js';
 import { openTour } from './tour-link.js';
@@ -1755,10 +1755,11 @@ async function start() {
     const f = held('KeyW','ArrowUp') - held('KeyS','ArrowDown'), s = held('KeyD','ArrowRight') - held('KeyA','ArrowLeft');
     if (mode === 'overview') {
       panOverview(camera, orbit, map, f, s, dt, sprint || held('ShiftLeft','ShiftRight'));
-      return false;
+      return 'idle';
     }
     const u = mode === 'fly' ? held('KeyE') - held('KeyQ') : 0;
-    const speed = movementSpeed(mode, sprint || held('ShiftLeft','ShiftRight'));
+    const fast = sprint || held('ShiftLeft','ShiftRight');
+    const speed = movementSpeed(mode, fast);
     const d = speed * dt / Math.max(1, Math.hypot(f, s, u)), yaw = camera.rotation.y;
     const p = traveler, previousX = p.x, previousY = p.y, previousZ = p.z;
     advanceBody(p,{
@@ -1769,12 +1770,20 @@ async function start() {
       resolveY:mode==='walk'?(x,z)=>map.heightAt(x,z):(x,z,y)=>y
     });
     syncTravelerCamera();
-    return Math.hypot(p.x - previousX, p.y - previousY, p.z - previousZ) > .0001;
+    return locomotionState({
+      mode,
+      moving:Math.hypot(p.x - previousX, p.y - previousY, p.z - previousZ)>.0001,
+      fast,
+      forward:f,
+      sideways:s
+    });
   }
   function moveToTarget(dt) {
-    if (!autoTarget || mode === 'overview') return false;
+    if (!autoTarget || mode === 'overview') return 'idle';
     const held = (...codes) => Number(codes.some(c => keys.has(c)));
-    const speed = movementSpeed(mode, sprint || held('ShiftLeft','ShiftRight'));
+    const fast = sprint || held('ShiftLeft','ShiftRight');
+    const speed = movementSpeed(mode, fast);
+    const previous = traveler.clone();
     const result = advanceToTarget(
       traveler,
       autoTarget,
@@ -1789,7 +1798,14 @@ async function start() {
       stopAutoMove();
       toast.info('Đường bị chắn; hãy chọn đích gần hơn hoặc chuyển qua chế độ bay nhé.');
     }
-    return result.moved > 0;
+    const dx=traveler.x-previous.x,dz=traveler.z-previous.z,yaw=camera.rotation.y;
+    return locomotionState({
+      mode,
+      moving:result.moved>.0001,
+      fast,
+      forward:-dx*Math.sin(yaw)-dz*Math.cos(yaw),
+      sideways:dx*Math.cos(yaw)-dz*Math.sin(yaw)
+    });
   }
   function resize() {
     const w = canvas.clientWidth, h = canvas.clientHeight;
@@ -1906,18 +1922,18 @@ async function start() {
     const dt = Math.min(.05, Math.max(0, (time - last) / 1000));
     if (!about.open) {
       const manual = ['KeyW','KeyS','KeyA','KeyD','ArrowUp','ArrowDown','ArrowLeft','ArrowRight','KeyQ','KeyE'].some(code => keys.has(code));
-      let travelerMoving = false;
+      let travelerLocomotion = 'idle';
       if (manual) {
-        travelerMoving = move(dt);
+        travelerLocomotion = move(dt);
         dirty = true;
-      } else if (moveToTarget(dt)) {
-        travelerMoving = true;
-        dirty = true;
+      } else {
+        travelerLocomotion = moveToTarget(dt);
+        if(travelerLocomotion !== 'idle')dirty = true;
       }
       if (onlineTour?.active && mode !== 'overview') {
-        onlineTour.update(dt, tourActorPosition(), camera.rotation.y, true, travelerMoving);
+        onlineTour.update(dt, tourActorPosition(), camera.rotation.y, true, travelerLocomotion);
       } else if (onlineTour?.active) {
-        onlineTour.update(dt, tourActorPosition(), camera.rotation.y, false, false);
+        onlineTour.update(dt, tourActorPosition(), camera.rotation.y, false, 'idle');
       }
     }
     const canAutoRotate = autoRotateEnabled

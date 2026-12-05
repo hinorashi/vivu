@@ -10,7 +10,7 @@ import { vehicleSizes } from '../src/models/vehicles.js';
 import { Box3, BoxGeometry, Group, Mesh, MeshLambertMaterial, Scene, Matrix4, PerspectiveCamera, Vector3 } from 'three';
 import { readPlaces } from '../src/places.js';
 import { drawHeritage } from '../src/heritage.js';
-import { advanceToTarget, movementSpeed, northUpOffset, overviewAutoRotateDelay, panOverview, targetMarkerKind, travelerCameraPosition } from '../src/navigation.js';
+import { advanceToTarget, locomotionState, movementSpeed, northUpOffset, overviewAutoRotateDelay, panOverview, targetMarkerKind, travelerCameraPosition } from '../src/navigation.js';
 import { centerSite, langSenParkingSite, onAxis, westParkingSite } from '../src/village-layout.js';
 import { bodyClearOfActors, collisionBody } from '../src/collision.js';
 import { advanceBody } from '../src/navigation.js';
@@ -90,6 +90,16 @@ test('click-to-move advances at mode speed and normalizes diagonal travel', () =
   advanceToTarget(diagonal, { x: 10, z: 10 }, 2);
   assert.equal(Math.hypot(straight.x, straight.z), 2);
   assert.ok(Math.abs(Math.hypot(diagonal.x, diagonal.z) - 2) < 1e-9);
+});
+
+test('walking locomotion selects idle, walk and directional running states', () => {
+  assert.equal(locomotionState({moving:false,fast:true,forward:1}),'idle');
+  assert.equal(locomotionState({moving:true,fast:false,forward:-1}),'walk');
+  assert.equal(locomotionState({moving:true,fast:true,forward:1}),'run');
+  assert.equal(locomotionState({moving:true,fast:true,forward:-1}),'run-back');
+  assert.equal(locomotionState({moving:true,fast:true,sideways:-1}),'run-left');
+  assert.equal(locomotionState({moving:true,fast:true,sideways:1}),'run-right');
+  assert.equal(locomotionState({mode:'fly',moving:true,fast:true,forward:1}),'idle');
 });
 
 test('click-to-move stops at an obstacle and can still slide along an open axis', () => {
@@ -434,6 +444,25 @@ test('licensed 3D models include their resources for offline use', () => {
     for (const resource of [...(model.buffers ?? []), ...(model.images ?? [])]) {
       assert.ok(!resource.uri || resource.uri.startsWith('data:'), `${name}: external resource`);
     }
+  }
+});
+
+test('imported character runtimes keep the six safe locomotion clips', () => {
+  const names = [
+    'quaternius-adventurer-opt',
+    'quaternius-swat-opt',
+    'quaternius-business-man-opt',
+    'quaternius-witch-opt'
+  ];
+  for (const name of names) {
+    const bytes = readFileSync(new URL(`../assets/${name}.glb`, import.meta.url));
+    const jsonLength = bytes.readUInt32LE(12);
+    const model = JSON.parse(bytes.toString('utf8', 20, 20 + jsonLength));
+    assert.deepEqual(
+      model.animations.map(animation => animation.name.split('|').at(-1)).sort(),
+      ['Idle', 'Run', 'Run_Back', 'Run_Left', 'Run_Right', 'Walk'].sort(),
+      name
+    );
   }
 });
 
