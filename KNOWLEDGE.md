@@ -27,6 +27,7 @@ Tài liệu này lưu các kiến thức bền vững, đã kiểm chứng của
 - [Phím tắt bản đồ](#phím-tắt-bản-đồ)
 - [Sơ đồ vị trí](#sơ-đồ-vị-trí)
 - [Trò chuyện chung](#trò-chuyện-chung)
+- [Kho tư liệu Quê Bác, @Sen và hướng dẫn viên](#kho-tư-liệu-quê-bác-sen-và-hướng-dẫn-viên)
 - [Vi vu online và thống kê di chuyển](#vi-vu-online-và-thống-kê-di-chuyển)
   - [Thống kê truy cập trang](#thống-kê-truy-cập-trang)
     - [Cách hoạt động](#cách-hoạt-động)
@@ -320,6 +321,31 @@ Quy ước tương tác:
 - Chỉ bảng tin nằm trong publication Realtime; session/settings không đọc trực tiếp qua Data API. `anon` được grant SELECT tin qua RLS để nhận Realtime và chỉ thấy cửa sổ công khai gần đây; không được ghi. Hàm đặc quyền nằm trong schema `private` không expose, kiểm tra tài khoản thật; các RPC trong `vivu` là `SECURITY INVOKER`. Tin ghi qua RPC có mã idempotency, sự kiện hệ thống chỉ do server tạo.
 - Chủ tin xóa tin của mình, quản trị viên trong allowlist `vivu.admins` xóa tin bất kỳ qua `global_chat_delete`; DB kiểm tra membership JWT hiện tại, loại tin, chủ sở hữu và quyền admin. Nút xóa frontend chỉ là UX, không phải ranh giới bảo mật. Tin bị xóa vật lý khỏi bảng và sự kiện `DELETE` Realtime gỡ tin khỏi mọi client.
 
+## Kho tư liệu Quê Bác, @Sen và hướng dẫn viên
+
+Một kho tư liệu đã kiểm duyệt phục vụ chung bot chat và NPC; OpenAI chỉ diễn đạt lại, không phải nguồn sự thật. Nghiên cứu nền: [docs/research/rag-que-bac.md](./docs/research/rag-que-bac.md). Thao tác vận hành: [SETUP.md](./SETUP.md#trợ-lý-tư-liệu-sen-và-hướng-dẫn-viên).
+
+```mermaid
+flowchart LR
+  JSON["assets/knowledge/*.json<br/>bản nháp"] -->|knowledge:seed, on conflict do nothing| KA[(vivu.knowledge_articles<br/>vivu.knowledge_quiz)]
+  Admin[admin.html?view=knowledge] -->|sửa · duyệt, RLS admin| KA
+  KA -->|knowledge_guide_content · knowledge_quiz_check| NPC[Hướng dẫn viên<br/>Nghe kể · Giải đố]
+  Chat[Tin có @Sen] -->|functions.invoke| EF[Edge Function chat-bot]
+  EF -->|knowledge_search| KA
+  EF -->|Responses API, store:false| OAI[OpenAI]
+  EF -->|insert kind=bot| GCM[(global_chat_messages)]
+  GCM -->|Realtime| Chat
+```
+
+- **Nguồn chân lý** là DB: `knowledge_articles` và `knowledge_quiz` (`review_status` `pending`/`approved`/`retired`). `assets/knowledge/{sources,articles,quiz}.json` chỉ là bản nháp; `scripts/knowledge.mjs` validate và seed bằng `on conflict do nothing`, không ghi đè/xóa mục đã có, không import vào bundle. Trigger tự tính `search_text` (bỏ dấu bằng `unaccent`), `content_hash`, xóa `embedding` khi hash đổi và ghi `reviewed_by`/`reviewed_at` khi chuyển sang hoặc sửa lúc đang `approved`. Câu đố không thể `approved` khi bài gốc chưa `approved` (23514). `knowledge_search` và RPC hướng dẫn viên chỉ lấy mục `approved`.
+- **Duyệt** (`src/admin-knowledge.js`, tab `knowledge` trong `admin.html`): RLS chỉ cho `vivu.is_feedback_admin()` select/update; grant theo cột giới hạn admin ở `title`, `body`, `review_status` (bài) và `question`, `choices`, `answer`, `explanation`, `review_status` (câu đố). Không có insert/delete từ client; thêm mục mới đi qua seed. Validate phía client dùng chung `validateArticleDraft`/`validateQuizDraft` với script seed; DB vẫn có check constraint.
+- **Tìm kiếm** `vivu.knowledge_search` là hybrid: full-text `simple` trên `search_text` (gồm cả bản bỏ dấu để khớp câu hỏi gõ không dấu) và pgvector `vector(1536)` khi có embedding `text-embedding-3-small`, gộp bằng Reciprocal Rank Fusion. Embedding là tùy chọn: function `chat-bot` bù tối đa 16 bài `approved` thiếu embedding mỗi lượt hỏi (update kèm điều kiện `content_hash` để không ghi đè bản vừa sửa); thiếu key thì chỉ dùng full-text. Chỉ `service_role` gọi `knowledge_search`.
+- **Luồng @Sen**: client gửi tin như thường, nếu tin nhắc `@Sen` thì gọi function `chat-bot` với `message_id`. Function yêu cầu JWT tài khoản thật (không anonymous), kiểm tra tin thuộc người gọi, là `message`, có mention và mới trong 2 phút. `knowledge_bot_claim` giữ quota theo giờ trong `knowledge_bot_requests` và chặn hỏi trùng một tin (429/409). Câu trả lời được ghi là tin `kind='bot'`, `user_id null`, `reply_to` trỏ tin hỏi, `sources` jsonb; ràng buộc DB đảm bảo mỗi tin hỏi có tối đa một trả lời và chỉ server ghi được tin bot.
+- **Trả lời công khai**: tin bot nằm trong cùng bảng chat nên đi qua RLS, cửa sổ lịch sử và Realtime như tin thường; người vào sau đọc lại được trong cửa sổ mà không phải hỏi lại. UI trích câu hỏi gốc, chỉ render link nguồn `https` và chỉ admin xóa được tin bot.
+- **Ràng buộc trả lời**: prompt chỉ cho dùng các đoạn được truy xuất, trả JSON `{answer, used[]}`; nguồn hiển thị là nguồn của bài được dùng, không do model tự viết URL. Nếu không đủ tin cậy, OpenAI lỗi/hết giờ hoặc thiếu key, bot dùng `fallbackAnswer` (trích đoạn khớp nhất hoặc từ chối lịch sự). Lời chào/stopword như “chào”, “cảm ơn” không được tính là từ khóa để tránh khớp nhầm “chào đời”. Helper văn bản dùng chung client/Node/Edge ở `supabase/functions/_shared/knowledge-text.js`.
+- **Hướng dẫn viên** (`src/guide-npc.js`) được `import()` sau khi dựng người, không vào bundle khởi động. Nút neo trên đầu hướng dẫn viên đầu tiên của `guideStations` và chỉ hiện khi điểm đang xem/người đi cách dưới 90 m, không ở góc nhìn toàn tuyến hay chế độ ghim góp ý. NPC gọi RPC `knowledge_guide_content()` (anon key, trả bài và câu đố `approved` của bài `approved`, **không** kèm `answer`/`explanation`) rồi chấm từng lựa chọn bằng `knowledge_quiz_check(question_id, choice)`; hai RPC là wrapper `security invoker` trong `vivu` gọi hàm `security definer` ở schema `private`. Lỗi mạng/RPC hoặc chưa có bài duyệt thì `createGuideNpc` trả `null` và không có nút. Chưa giới hạn tần suất `knowledge_quiz_check`, nên đáp án có thể dò lại bằng cách gọi nhiều lần; chấp nhận cho trò chơi giải trí.
+- **Kiểm chứng**: `node --test test/knowledge.test.js test/global-chat.test.js`; [supabase/scripts/test-knowledge-bot.sql](./supabase/scripts/test-knowledge-bot.sql) cho search, quota, idempotency, ràng buộc tin bot, RPC hướng dẫn viên, quyền `anon`/non-admin, trigger duyệt và grant theo cột.
+
 ## Vi vu online và thống kê di chuyển
 
 ### Thống kê truy cập trang
@@ -391,7 +417,8 @@ flowchart TD
 - `start→overview`, nút Rời đi và `pagehide` đều kết thúc phiên. Số liệu chỉ cộng thời gian khi tab đang tham gia; teleport/chọn điểm cũ không cộng thành quãng đường.
 - Trong lúc vi vu, frontend checkpoint tạm theo từng `session_id` trong localStorage, không chứa tọa độ: chỉ có danh tính phân loại, chế độ, cờ ẩn danh, thời gian, quãng đường, thời điểm bắt đầu và khóa nhận phiên. Khi đóng trang bất thường hoặc rời phiên, lobby gửi checkpoint đã kết thúc lên `tour_sessions` bằng insert bỏ bản ghi trùng; checkpoint của tab khác đang chạy không bị đồng bộ sớm, và lỗi mạng được giữ cho lần thử sau mà không mở quyền đọc bảng insert-only.
 - Client ghi hành trình qua RPC `vivu.record_tour_session(session jsonb)`, không `insert`/`upsert` trực tiếp. Hàm `security invoker` dùng `INSERT` thường nên vẫn qua RLS/trigger như cũ, và trả `false` (HTTP 200) khi `session_id` đã tồn tại: không có `409/23505`, không sửa số liệu đã lưu. Không dùng `ON CONFLICT`: nó cần quyền `SELECT` trên cột arbiter và RLS còn áp policy SELECT cho dòng mới, trong khi `anon` không được đọc bảng. Các lần gửi cùng `session_id` trong một tab dùng chung một request. Chỉ xóa checkpoint sau khi thành công; lỗi khác vẫn được báo và giữ checkpoint để thử lại.
-- Góc nhìn thứ nhất dùng điểm điều khiển làm vị trí người dùng; góc nhìn thứ ba camera chỉ đi theo phía sau actor. Model local và remote dùng cùng actor/nhãn, nhân vật không tham gia avoidance của NPC tĩnh.
+- Góc nhìn thứ nhất dùng điểm điều khiển làm vị trí người dùng; góc nhìn thứ ba camera đi theo và xoay quanh actor. Model local và remote dùng cùng actor/nhãn, nhân vật không tham gia avoidance của NPC tĩnh.
+- Hướng actor (`travelerYaw`) tách khỏi `camera.rotation.y`: chỉ cập nhật sau bước di chuyển ngang thực sự qua `travelerHeading()`. Điều khiển phím lấy hướng nhìn làm hướng actor để giữ hoạt cảnh lui/ngang; Tự vi vu lấy hướng dịch chuyển và tính locomotion trong hệ trục actor. Đứng yên, bị chặn hoặc chỉ đổi độ cao không đổi hướng actor. Join, đổi chế độ và cập nhật online đều dùng hướng actor; camera góc nhìn thứ ba xoay quanh vị trí actor độc lập.
 - Khi chưa có lựa chọn cố định, mỗi lần bắt đầu phiên hoặc chuyển Đi bộ/Bay chọn actor ngẫu nhiên mới: Đi bộ lấy toàn bộ mẫu người cho khách cộng bốn mẫu Poly Pizza (`poly-adventurer`, `poly-swat`, `poly-business-man`, `poly-witch`), Bay lấy mẫu trong `planeVariants`. GLB Poly Pizza chỉ tải theo variant đang được chọn, cache chung với loader asset cảnh và clone riêng skeleton/`AnimationMixer`; actor cục bộ/remote cập nhật đúng khi Presence đổi mẫu. Lựa chọn cố định của hồ sơ được ưu tiên và vẫn được normalize lại theo catalog trước khi dựng actor. Presence/Broadcast mang `actorVariant` để tab khác dựng đúng cùng mẫu; payload cũ thiếu trường này vẫn được suy ra ổn định từ ID phiên và chế độ. Đổi mẫu hồ sơ giữa phiên chỉ thay actor thuộc chế độ hiện tại, giữ nguyên vị trí, tên, hướng, thời gian và quãng đường; lựa chọn chế độ còn lại được áp dụng khi chuyển sang chế độ đó.
 - Pose đi bộ chỉ chạy khi payload `moving` thật sự thay đổi; đứng yên giữ khung nghỉ. Thông báo hệ thống dùng vùng toast riêng ở giữa cạnh trên: người vừa vào thấy lời chào riêng, người khác đang Vi Vu thấy thông báo đã đặt chân, còn khách vãng lai chỉ thấy tổng số người đang Vi Vu; khi rời, người đang tham gia thấy cùng lời tạm biệt.
 - Ghim góp ý và thread địa điểm/vị trí vẫn hoạt động trong Đi bộ/Bay: chọn ghim dừng tạm thời Tự vi vu/điều khiển chuột, chấm tọa độ rồi mở composer; mở chi tiết hoặc bình luận không chuyển phiên đang chạy về Toàn cảnh.
@@ -404,7 +431,7 @@ flowchart TD
 - Người đi bộ, xe trên đường và xe trong bãi đều đi theo **tuyến dựng sẵn**. Không có navmesh và không tự tìm đường.
 - Người Vi Vu điều khiển bằng bàn phím hoặc Tự vi vu đi qua [navigation.js](./src/navigation.js); mỗi bước chia thành lát ≤ 0,25 m để không xuyên vật cản khi `dt` lớn. [map.js](./src/map.js) kiểm tra capsule người/máy bay theo footprint, `bottom`, `top` và vùng biên, còn [collision.js](./src/collision.js) kiểm tra chạm các actor động.
 - `avoidance` không tìm đường cho người điều khiển. Mỗi hệ tuyến nhận người Vi Vu và actor online làm vật cản động ngoài qua `setExternalObstacles`, nên người, xe và người Vi Vu thấy nhau mà không nhập nhánh điều khiển trực tiếp vào tuyến định sẵn.
-- Camera ở góc nhìn thứ ba chỉ là phép chiếu nhìn theo actor: giữ nguyên offset 5,4 m (đi bộ) hoặc 8 m (bay), không gọi `canOccupy` và không được rút ngắn bởi vật cản. Collision chỉ áp dụng lên body model của người chơi.
+- Camera ở góc nhìn thứ ba chỉ là phép chiếu nhìn theo actor: offset ngang cơ sở 5,4 m (đi bộ) hoặc 8 m (bay), không gọi `canOccupy` và không được rút ngắn bởi vật cản. `cameraZoom` trong `main.js` nhân cả offset ngang và độ nâng camera, giới hạn 1–4 qua `travelerCameraZoom()`; cuộn được chuẩn hóa pixel/line/page, không đổi perspective và không xử lý Ctrl+wheel. Mức zoom dùng chung Đi bộ/Bay, giữ qua nút đổi góc nhìn trong lần xem hiện tại; góc nhìn thứ nhất bỏ qua zoom. Collision chỉ áp dụng lên body model của người chơi.
 - Tránh va chạm chỉ thay đổi hai biến của actor:
   - `progress`: tiến hoặc lùi dọc tuyến.
   - `lane`: lệch ngang so với tuyến (mét).

@@ -1,0 +1,1802 @@
+[
+  {
+    "id": "q001",
+    "article_id": "kl-tong-quan",
+    "question": "Hoàng Trù là quê nào của Bác?",
+    "choices": [
+      "Quê ngoại",
+      "Quê nội",
+      "Nơi Bác đi học ở Huế",
+      "Nơi đặt bảo tàng đầu tiên"
+    ],
+    "answer": 0,
+    "explanation": "Hoàng Trù là quê ngoại, cũng là nơi Bác ra đời; Làng Sen là quê nội.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q002",
+    "article_id": "kl-tong-quan",
+    "question": "Khu di tích Kim Liên hiện được xếp hạng ở mức nào?",
+    "choices": [
+      "Di tích cấp tỉnh",
+      "Di tích quốc gia đặc biệt",
+      "Di sản thế giới",
+      "Chưa được xếp hạng"
+    ],
+    "answer": 1,
+    "explanation": "Kim Liên là di tích quốc gia đặc biệt, mức xếp hạng cao nhất ở Việt Nam.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q003",
+    "article_id": "kl-vi-tri",
+    "question": "Khu di tích Kim Liên cách thành phố Vinh khoảng bao xa?",
+    "choices": [
+      "5 km",
+      "50 km",
+      "15 km",
+      "150 km"
+    ],
+    "answer": 2,
+    "explanation": "Theo Bảo tàng Hồ Chí Minh, khu di tích cách Vinh khoảng 15 km.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q004",
+    "article_id": "kl-vi-tri",
+    "question": "Khu di tích Kim Liên trước đây thuộc huyện nào?",
+    "choices": [
+      "Thanh Chương",
+      "Hưng Nguyên",
+      "Đô Lương",
+      "Nam Đàn"
+    ],
+    "answer": 3,
+    "explanation": "Kim Liên trước đây thuộc huyện Nam Đàn (cũ), tỉnh Nghệ An.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q005",
+    "article_id": "kl-cac-cum",
+    "question": "Theo quy hoạch năm 2020, khu di tích gồm mấy cụm?",
+    "choices": [
+      "4 cụm",
+      "2 cụm",
+      "6 cụm",
+      "10 cụm"
+    ],
+    "answer": 0,
+    "explanation": "Bốn cụm là Làng Sen, Hoàng Trù, núi Chung và mộ bà Hoàng Thị Loan.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q006",
+    "article_id": "kl-cac-cum",
+    "question": "Giếng Cốc thuộc cụm di tích nào?",
+    "choices": [
+      "Hoàng Trù",
+      "Làng Sen",
+      "Núi Chung",
+      "Mộ bà Hoàng Thị Loan"
+    ],
+    "answer": 1,
+    "explanation": "Giếng Cốc nằm trong cụm di tích Làng Sen.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q007",
+    "article_id": "kl-1956",
+    "question": "Tên gọi ban đầu của khu di tích khi ra đời năm 1956 là gì?",
+    "choices": [
+      "Bảo tàng Kim Liên",
+      "Khu di tích Kim Liên",
+      "Ban xây dựng quê hương",
+      "Nhà khách Làng Sen"
+    ],
+    "answer": 2,
+    "explanation": "Bảo tàng Hồ Chí Minh cho biết tên ban đầu là “Ban xây dựng quê hương”.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q008",
+    "article_id": "kl-1956",
+    "question": "Nhà cụ Phó bảng được chuộc về và dựng lại vào năm nào?",
+    "choices": [
+      "1915",
+      "1945",
+      "1970",
+      "1956"
+    ],
+    "answer": 3,
+    "explanation": "Năm 1956, ngôi nhà được chuộc về và dựng lại trên nền cũ.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q009",
+    "article_id": "kl-phuc-dung-1957-1961",
+    "question": "Cụm di tích Hoàng Trù được phục hồi năm nào?",
+    "choices": [
+      "1959",
+      "1957",
+      "1964",
+      "1983"
+    ],
+    "answer": 0,
+    "explanation": "Theo Báo Nghệ An, Hoàng Trù được phục hồi năm 1959.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q010",
+    "article_id": "kl-phuc-dung-1957-1961",
+    "question": "Nhà cụ Phó bảng được dựng lại kịp cho sự kiện nào?",
+    "choices": [
+      "Khánh thành bảo tàng",
+      "Bác về thăm quê tháng 6/1957",
+      "Lễ xếp hạng năm 2012",
+      "Đổi tên năm 1983"
+    ],
+    "answer": 1,
+    "explanation": "Ngôi nhà được dựng lại kịp đón Bác về thăm quê lần đầu tháng 6/1957.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q011",
+    "article_id": "kl-nha-khach-1964",
+    "question": "Công trình năm 1964 định làm bảo tàng cuối cùng được dùng làm gì?",
+    "choices": [
+      "Trường học",
+      "Nhà thờ họ",
+      "Nhà khách",
+      "Chợ làng"
+    ],
+    "answer": 2,
+    "explanation": "Bác không đồng ý làm bảo tàng về mình và đề nghị chuyển thành nhà khách.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q012",
+    "article_id": "kl-nha-khach-1964",
+    "question": "Ai thiết kế công trình năm 1964 ở quê Bác?",
+    "choices": [
+      "Vương Thúc Quý",
+      "Nguyễn Danh Cốc",
+      "Hoàng Xuân Cẩn",
+      "Kiến trúc sư Hoàng Như Tiếp"
+    ],
+    "answer": 3,
+    "explanation": "Theo Báo Nghệ An, công trình do kiến trúc sư Hoàng Như Tiếp thiết kế.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q013",
+    "article_id": "kl-bao-tang-1970",
+    "question": "Bảo tàng Kim Liên được xây dựng năm nào?",
+    "choices": [
+      "1970",
+      "1957",
+      "1990",
+      "2001"
+    ],
+    "answer": 0,
+    "explanation": "Bảo tàng Kim Liên được xây dựng năm 1970.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q014",
+    "article_id": "kl-bao-tang-1970",
+    "question": "Theo Báo Nghệ An, Bảo tàng Kim Liên có điểm đặc biệt gì?",
+    "choices": [
+      "Là bảo tàng lớn nhất châu Á",
+      "Là bảo tàng đầu tiên về Chủ tịch Hồ Chí Minh",
+      "Chỉ mở cửa vào tháng 5",
+      "Nằm trên đỉnh núi Chung"
+    ],
+    "answer": 1,
+    "explanation": "Đây là bảo tàng đầu tiên về Chủ tịch Hồ Chí Minh.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q015",
+    "article_id": "kl-doi-ten-1983",
+    "question": "Đơn vị được đổi tên thành Khu di tích Kim Liên vào năm nào?",
+    "choices": [
+      "1956",
+      "1970",
+      "1983",
+      "2012"
+    ],
+    "answer": 2,
+    "explanation": "Ngày 10/5/1983, UBND tỉnh Nghệ Tĩnh quyết định đổi tên.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q016",
+    "article_id": "kl-doi-ten-1983",
+    "question": "Năm 1983, tỉnh nào ra quyết định đổi tên khu di tích?",
+    "choices": [
+      "Thanh Hóa",
+      "Hà Tĩnh",
+      "Quảng Bình",
+      "Nghệ Tĩnh"
+    ],
+    "answer": 3,
+    "explanation": "Theo Báo Nghệ An, quyết định đổi tên do UBND tỉnh Nghệ Tĩnh ban hành.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q017",
+    "article_id": "kl-xep-hang",
+    "question": "Kim Liên được xếp hạng di tích quốc gia đặc biệt năm nào?",
+    "choices": [
+      "2012",
+      "1979",
+      "1991",
+      "2020"
+    ],
+    "answer": 0,
+    "explanation": "Ngày 10/5/2012, Thủ tướng Chính phủ quyết định xếp hạng di tích quốc gia đặc biệt.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q018",
+    "article_id": "kl-xep-hang",
+    "question": "Kim Liên được công nhận di tích quốc gia lần đầu năm nào?",
+    "choices": [
+      "1956",
+      "1979",
+      "1983",
+      "2012"
+    ],
+    "answer": 1,
+    "explanation": "Kim Liên được công nhận di tích quốc gia năm 1979.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q019",
+    "article_id": "kl-quy-hoach-2020",
+    "question": "Quy hoạch năm 2020 có diện tích khoảng bao nhiêu?",
+    "choices": [
+      "50 ha",
+      "1.000 ha",
+      "278,86 ha",
+      "5 ha"
+    ],
+    "answer": 2,
+    "explanation": "Quy hoạch phê duyệt ngày 27/11/2020 có diện tích khoảng 278,86 ha.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q020",
+    "article_id": "kl-quy-hoach-2020",
+    "question": "Cơ quan nào phê duyệt quy hoạch Khu di tích Kim Liên năm 2020?",
+    "choices": [
+      "UBND xã Kim Liên",
+      "Báo Nghệ An",
+      "Bảo tàng Kim Liên",
+      "Thủ tướng Chính phủ"
+    ],
+    "answer": 3,
+    "explanation": "Quy hoạch do Thủ tướng Chính phủ phê duyệt.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q021",
+    "article_id": "kl-luong-khach",
+    "question": "Mỗi năm khu di tích đón khoảng bao nhiêu lượt khách?",
+    "choices": [
+      "1,5–2 triệu lượt",
+      "Khoảng 1.000 lượt",
+      "Khoảng 20 triệu lượt",
+      "Khoảng 50.000 lượt"
+    ],
+    "answer": 0,
+    "explanation": "Báo Nghệ An cho biết khu di tích đón khoảng 1,5–2 triệu lượt khách mỗi năm.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q022",
+    "article_id": "kl-luong-khach",
+    "question": "Khu di tích mở cửa bao nhiêu ngày trong năm?",
+    "choices": [
+      "Chỉ dịp lễ",
+      "365 ngày",
+      "Chỉ cuối tuần",
+      "Chỉ tháng 5"
+    ],
+    "answer": 1,
+    "explanation": "Theo Bảo tàng Hồ Chí Minh, khu di tích mở cửa cả 365 ngày.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q023",
+    "article_id": "kl-gio-mo-cua",
+    "question": "Tháng nào là lúc sen nở rộ ở Làng Sen?",
+    "choices": [
+      "Tháng 1",
+      "Tháng 10",
+      "Tháng 5",
+      "Tháng 12"
+    ],
+    "answer": 2,
+    "explanation": "Tháng 5 sen nở và cũng là dịp kỷ niệm ngày sinh Bác.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q024",
+    "article_id": "kl-gio-mo-cua",
+    "question": "Buổi sáng mùa hè, khu di tích mở cửa từ khoảng mấy giờ?",
+    "choices": [
+      "5:00",
+      "9:00",
+      "10:30",
+      "7:00"
+    ],
+    "answer": 3,
+    "explanation": "Theo Cổng du lịch Nghệ An, mùa hè mở cửa từ khoảng 7:00.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q025",
+    "article_id": "kl-duong-di",
+    "question": "Con đường dẫn vào làng được nhắc đến với hàng cây gì?",
+    "choices": [
+      "Xà cừ",
+      "Phượng vĩ",
+      "Bằng lăng",
+      "Thông"
+    ],
+    "answer": 0,
+    "explanation": "Cổng du lịch Nghệ An nhắc đến con đường có hàng xà cừ.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q026",
+    "article_id": "kl-duong-di",
+    "question": "Du khách đi máy bay thường hạ cánh ở sân bay nào để về Kim Liên?",
+    "choices": [
+      "Nội Bài",
+      "Vinh",
+      "Đà Nẵng",
+      "Tân Sơn Nhất"
+    ],
+    "answer": 1,
+    "explanation": "Sân bay Vinh là điểm đến gần nhất được nguồn gợi ý.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q027",
+    "article_id": "kl-lang-sen-xua",
+    "question": "Tên chữ của Làng Sen là gì?",
+    "choices": [
+      "Hoàng Trù",
+      "Chung Cự",
+      "Kim Liên",
+      "Lâm Thịnh"
+    ],
+    "answer": 2,
+    "explanation": "Làng Sen có tên chữ là Kim Liên.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q028",
+    "article_id": "kl-lang-sen-xua",
+    "question": "Ngày xưa, làng Kim Liên thuộc tổng nào?",
+    "choices": [
+      "Tổng Hoàng Vân",
+      "Tổng Nam Hùng",
+      "Tổng Đại Huệ",
+      "Tổng Lâm Thịnh"
+    ],
+    "answer": 3,
+    "explanation": "Làng Kim Liên xưa thuộc xã Chung Cự, tổng Lâm Thịnh.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q029",
+    "article_id": "kl-nha-pho-bang",
+    "question": "Ai đã mua ngôi nhà cho ông Phó bảng Nguyễn Sinh Sắc?",
+    "choices": [
+      "Dân làng góp quỹ chung",
+      "Triều đình Huế",
+      "Bên ngoại Hoàng Trù",
+      "Một thương nhân"
+    ],
+    "answer": 0,
+    "explanation": "Dân làng dùng quỹ chung mua ngôi nhà gỗ để mừng ông đỗ Phó bảng.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q030",
+    "article_id": "kl-nha-pho-bang",
+    "question": "Ngôi nhà gỗ mà dân làng mua cho ông Phó bảng có mấy gian?",
+    "choices": [
+      "3 gian",
+      "5 gian",
+      "7 gian",
+      "9 gian"
+    ],
+    "answer": 1,
+    "explanation": "Đó là ngôi nhà gỗ năm gian.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q031",
+    "article_id": "kl-ve-lang-sen-1901",
+    "question": "Bác sống ở nhà cụ Phó bảng trong khoảng thời gian nào?",
+    "choices": [
+      "1890–1895",
+      "1911–1941",
+      "1901–1906",
+      "1957–1961"
+    ],
+    "answer": 2,
+    "explanation": "Bác sống ở ngôi nhà này từ năm 1901 đến năm 1906.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q032",
+    "article_id": "kl-ve-lang-sen-1901",
+    "question": "Năm 1901, ông Phó bảng về Làng Sen cùng những người con nào?",
+    "choices": [
+      "Thản và Tợ",
+      "Sắc và Loan",
+      "Đường và Cẩn",
+      "Thanh, Khiêm và Cung"
+    ],
+    "answer": 3,
+    "explanation": "Ông về cùng ba người con là Thanh, Khiêm và Cung.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q033",
+    "article_id": "kl-cau-de-xa-nha",
+    "question": "Câu chữ trên xà nhà cụ Phó bảng khuyên điều gì?",
+    "choices": [
+      "Không lấy lối sống nhà quan làm nếp nhà mình",
+      "Phải học để làm quan",
+      "Nhà to mới là nhà đẹp",
+      "Chỉ tiếp khách quyền quý"
+    ],
+    "answer": 0,
+    "explanation": "Câu “Vật dĩ quan gia, vi ngô phong dạng” nhắc giữ nếp sống giản dị.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q034",
+    "article_id": "kl-cau-de-xa-nha",
+    "question": "Câu chữ nào được khắc trên xà nhà cụ Phó bảng?",
+    "choices": [
+      "Uống nước nhớ nguồn",
+      "Vật dĩ quan gia, vi ngô phong dạng",
+      "Không có gì quý hơn độc lập, tự do",
+      "Học, học nữa, học mãi"
+    ],
+    "answer": 1,
+    "explanation": "Đó là câu “Vật dĩ quan gia, vi ngô phong dạng”.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q035",
+    "article_id": "kl-khach-si-phu",
+    "question": "Khách thường đến nhà ông Phó bảng là ai?",
+    "choices": [
+      "Thương nhân nước ngoài",
+      "Quan lại triều đình",
+      "Các sĩ phu yêu nước",
+      "Lính tráng"
+    ],
+    "answer": 2,
+    "explanation": "Khách đến chơi thường là các nhà nho, sĩ phu yêu nước.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q036",
+    "article_id": "kl-khach-si-phu",
+    "question": "Ông Phó bảng gửi hai con trai theo học thầy nào?",
+    "choices": [
+      "Hoàng Xuân Đường",
+      "Nguyễn Danh Cốc",
+      "Lê Giác",
+      "Vương Thúc Quý"
+    ],
+    "answer": 3,
+    "explanation": "Hai con trai theo học thầy Vương Thúc Quý.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q037",
+    "article_id": "kl-vao-hue-1906",
+    "question": "Năm 1906, ông Nguyễn Sinh Sắc đưa hai con trai đi đâu?",
+    "choices": [
+      "Vào Huế",
+      "Ra Hà Nội",
+      "Sang Pháp",
+      "Về Hoàng Trù"
+    ],
+    "answer": 0,
+    "explanation": "Năm 1906, ông vào Huế nhận chức và đưa hai con trai đi theo.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q038",
+    "article_id": "kl-vao-hue-1906",
+    "question": "Ai trông nom nhà ở Làng Sen khi ông Sắc vào Huế năm 1906?",
+    "choices": [
+      "Ông Nguyễn Sinh Khiêm",
+      "Bà Nguyễn Thị Thanh",
+      "Cụ Hoàng Xuân Đường",
+      "Thầy Vương Thúc Quý"
+    ],
+    "answer": 1,
+    "explanation": "Ngôi nhà được giao cho bà Nguyễn Thị Thanh trông nom.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q039",
+    "article_id": "kl-so-phan-ngoi-nha",
+    "question": "Năm 1915, ngôi nhà cụ Phó bảng được bán cho người ở đâu?",
+    "choices": [
+      "Hoàng Trù",
+      "Huế",
+      "Nam Hùng",
+      "Vinh"
+    ],
+    "answer": 2,
+    "explanation": "Năm 1915, bà Thanh bán nhà cho một gia đình ở Nam Hùng.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q040",
+    "article_id": "kl-so-phan-ngoi-nha",
+    "question": "Sau Nam Hùng, ngôi nhà được bán tiếp cho người ở đâu?",
+    "choices": [
+      "Kim Liên",
+      "Chung Cự",
+      "Hưng Yên",
+      "Nam Giang"
+    ],
+    "answer": 3,
+    "explanation": "Sau đó nhà được bán tiếp cho người ở Nam Giang.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q041",
+    "article_id": "kl-hoa-khoai",
+    "question": "Về thăm nhà cũ năm 1957, Bác khen loài hoa nào trong vườn?",
+    "choices": [
+      "Hoa khoai",
+      "Hoa sen",
+      "Hoa đào",
+      "Hoa mai"
+    ],
+    "answer": 0,
+    "explanation": "Thấy luống khoai trong vườn, Bác khen hoa khoai cũng đẹp.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q042",
+    "article_id": "kl-hoa-khoai",
+    "question": "Bác gọi ngôi nhà cũ ở Làng Sen là nhà của ai?",
+    "choices": [
+      "Nhà của Bác",
+      "Nhà của ông Phó bảng",
+      "Nhà của làng",
+      "Nhà của bà Thanh"
+    ],
+    "answer": 1,
+    "explanation": "Bác nói đây là nhà của ông Phó bảng, như một người khách về thăm.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q043",
+    "article_id": "kl-nha-cu-nham",
+    "question": "Nhà cụ Nguyễn Sinh Nhậm là nơi ai chào đời?",
+    "choices": [
+      "Bà Hoàng Thị Loan",
+      "Cụ Hoàng Xuân Đường",
+      "Ông Nguyễn Sinh Sắc",
+      "Thầy Vương Thúc Quý"
+    ],
+    "answer": 2,
+    "explanation": "Ông Nguyễn Sinh Sắc sinh ra và sống ở đây đến khoảng 14 tuổi.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q044",
+    "article_id": "kl-nha-cu-nham",
+    "question": "Bà Thanh và ông Khiêm từng dùng nhà cụ Nhậm để làm gì?",
+    "choices": [
+      "Mở trường học",
+      "Mở lò rèn",
+      "Dệt vải",
+      "Cất giấu vũ khí"
+    ],
+    "answer": 3,
+    "explanation": "Hai ông bà từng cất giấu vũ khí cho phong trào yêu nước tại đây.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q045",
+    "article_id": "kl-nha-tho-nguyen-sinh",
+    "question": "Nhà thờ họ Nguyễn Sinh được dựng năm nào?",
+    "choices": [
+      "1843",
+      "1708",
+      "1901",
+      "1957"
+    ],
+    "answer": 0,
+    "explanation": "Nhà thờ họ Nguyễn Sinh được dựng năm 1843.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q046",
+    "article_id": "kl-nha-tho-nguyen-sinh",
+    "question": "Nhà thờ họ Nguyễn Sinh thuộc xóm nào?",
+    "choices": [
+      "Xóm Hoàng Vân",
+      "Xóm Phú Đầm",
+      "Xóm Động Tranh",
+      "Xóm Nam Hùng"
+    ],
+    "answer": 1,
+    "explanation": "Nhà thờ thuộc xóm Phú Đầm.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q047",
+    "article_id": "kl-bac-ve-nha-tho",
+    "question": "Theo lời Bác năm 1957, đến nhà thờ họ nghĩa là gì?",
+    "choices": [
+      "Đến để làm lễ lớn",
+      "Đến để xem kiến trúc",
+      "Đến với bà con trong họ",
+      "Đến để học chữ"
+    ],
+    "answer": 2,
+    "explanation": "Bác nói đến nhà thờ tức là đến với bà con trong họ.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q048",
+    "article_id": "kl-bac-ve-nha-tho",
+    "question": "Bác ghé nhà thờ họ Nguyễn Sinh trong lần về quê năm nào?",
+    "choices": [
+      "1901",
+      "1930",
+      "1945",
+      "1957"
+    ],
+    "answer": 3,
+    "explanation": "Bác ghé nhà thờ họ trong lần về quê năm 1957.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q049",
+    "article_id": "kl-thay-vuong-thuc-quy",
+    "question": "Thầy Vương Thúc Quý dạy Bác vào khoảng thời gian nào?",
+    "choices": [
+      "1901–1902",
+      "1890–1895",
+      "1906–1909",
+      "1911–1912"
+    ],
+    "answer": 0,
+    "explanation": "Thầy dạy Bác khoảng năm 1901–1902.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q050",
+    "article_id": "kl-thay-vuong-thuc-quy",
+    "question": "Thầy Vương Thúc Quý có học vị gì?",
+    "choices": [
+      "Phó bảng",
+      "Cử nhân",
+      "Tiến sĩ",
+      "Tú tài"
+    ],
+    "answer": 1,
+    "explanation": "Thầy Vương Thúc Quý là cử nhân.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q051",
+    "article_id": "kl-lo-ren-co-dien",
+    "question": "Thuở nhỏ, Bác hay giúp việc gì ở lò rèn cố Điền?",
+    "choices": [
+      "Bán nông cụ",
+      "Gánh than",
+      "Thổi bễ",
+      "Đánh búa"
+    ],
+    "answer": 2,
+    "explanation": "Thuở nhỏ, Bác hay giúp thổi bễ lò rèn.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q052",
+    "article_id": "kl-lo-ren-co-dien",
+    "question": "Lò rèn cố Điền chủ yếu rèn thứ gì?",
+    "choices": [
+      "Vũ khí",
+      "Đồ trang sức",
+      "Chuông chùa",
+      "Nông cụ"
+    ],
+    "answer": 3,
+    "explanation": "Lò rèn chuyên rèn nông cụ cho bà con.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q053",
+    "article_id": "kl-lo-ren-1957",
+    "question": "Năm 1957, Bác động viên gia đình cố Điền điều gì?",
+    "choices": [
+      "Giữ nghề, rèn nông cụ phục vụ sản xuất",
+      "Đóng cửa lò rèn",
+      "Chuyển sang buôn bán",
+      "Chuyển ra thành phố"
+    ],
+    "answer": 0,
+    "explanation": "Bác động viên gia đình tiếp tục rèn nông cụ phục vụ sản xuất.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q054",
+    "article_id": "kl-lo-ren-1957",
+    "question": "Câu chuyện hỏi thăm lò rèn năm 1957 cho thấy điều gì ở Bác?",
+    "choices": [
+      "Bác thích nghề kim hoàn",
+      "Bác luôn nhớ người lao động ở quê",
+      "Bác muốn mở xưởng lớn",
+      "Bác không còn nhớ quê"
+    ],
+    "answer": 1,
+    "explanation": "Bác luôn nhớ những người lao động bình dị ở quê.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q055",
+    "article_id": "kl-gieng-coc",
+    "question": "Giếng Cốc được đào vào năm nào?",
+    "choices": [
+      "1843",
+      "1901",
+      "1708",
+      "1956"
+    ],
+    "answer": 2,
+    "explanation": "Giếng Cốc được đào năm 1708.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q056",
+    "article_id": "kl-gieng-coc",
+    "question": "Ai đã đào giếng Cốc?",
+    "choices": [
+      "Ông Nguyễn Sinh Sắc",
+      "Cố Điền",
+      "Thầy Vương Thúc Quý",
+      "Ông Nguyễn Danh Cốc"
+    ],
+    "answer": 3,
+    "explanation": "Giếng do ông Nguyễn Danh Cốc, người làng Phú Đầm, đào.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q057",
+    "article_id": "kl-gieng-coc-1957",
+    "question": "Bác nhớ nước giếng Cốc dùng để nấu gì thì ngon?",
+    "choices": [
+      "Chè xanh",
+      "Cà phê",
+      "Rượu",
+      "Canh chua"
+    ],
+    "answer": 0,
+    "explanation": "Bác nhớ nước giếng trong, ngọt, nấu chè xanh hay làm tương đều ngon.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q058",
+    "article_id": "kl-gieng-coc-1957",
+    "question": "Ngoài nấu chè xanh, nước giếng Cốc còn được Bác nhắc là làm gì ngon?",
+    "choices": [
+      "Nấu cơm",
+      "Làm tương",
+      "Làm bánh",
+      "Ủ rượu"
+    ],
+    "answer": 1,
+    "explanation": "Bác nhắc nước giếng Cốc làm tương ngon.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q059",
+    "article_id": "kl-cay-da-san-van-dong",
+    "question": "Bác nói chuyện với nhân dân ở khu vực nào của Làng Sen?",
+    "choices": [
+      "Lò rèn cố Điền",
+      "Giếng Cốc",
+      "Cây đa, sân vận động và đền làng",
+      "Nhà thầy Vương"
+    ],
+    "answer": 2,
+    "explanation": "Khu cây đa, sân vận động và đền làng là nơi Bác nói chuyện với bà con.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q060",
+    "article_id": "kl-cay-da-san-van-dong",
+    "question": "Bác nói chuyện với bà con ở khu cây đa trong những dịp nào?",
+    "choices": [
+      "Năm 1901 và 1906",
+      "Năm 1945 và 1946",
+      "Năm 1970 và 1983",
+      "Năm 1957 và 1961"
+    ],
+    "answer": 3,
+    "explanation": "Đó là hai lần Bác về thăm quê năm 1957 và ngày 9/12/1961.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q061",
+    "article_id": "kl-hai-lan-ve-que",
+    "question": "Bác về thăm quê mấy lần sau khi ra đi tìm đường cứu nước?",
+    "choices": [
+      "2 lần",
+      "1 lần",
+      "5 lần",
+      "Chưa lần nào"
+    ],
+    "answer": 0,
+    "explanation": "Bác về thăm quê hai lần, năm 1957 và năm 1961.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q062",
+    "article_id": "kl-hai-lan-ve-que",
+    "question": "Lần đầu về thăm quê năm 1957, Bác đã xa quê khoảng bao lâu?",
+    "choices": [
+      "10 năm",
+      "Hơn 50 năm",
+      "20 năm",
+      "5 năm"
+    ],
+    "answer": 1,
+    "explanation": "Lần đầu về thăm quê là sau hơn 50 năm xa nhà.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q063",
+    "article_id": "kl-nui-chung",
+    "question": "Núi Chung nằm giữa bao nhiêu làng?",
+    "choices": [
+      "3 làng",
+      "5 làng",
+      "7 làng",
+      "9 làng"
+    ],
+    "answer": 2,
+    "explanation": "Núi Chung nằm giữa bảy làng quanh vùng.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q064",
+    "article_id": "kl-nui-chung",
+    "question": "Thuở nhỏ, Bác thường làm gì ở núi Chung?",
+    "choices": [
+      "Học chữ Hán",
+      "Đi chợ phiên",
+      "Dệt vải",
+      "Chăn trâu, thả diều, đánh trận giả"
+    ],
+    "answer": 3,
+    "explanation": "Bác cùng bạn bè chăn trâu, thả diều và chơi đánh trận giả.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q065",
+    "article_id": "kl-dinh-nui-chung",
+    "question": "Núi Chung hiện còn mấy đỉnh?",
+    "choices": [
+      "5 đỉnh",
+      "9 đỉnh",
+      "3 đỉnh",
+      "1 đỉnh"
+    ],
+    "answer": 0,
+    "explanation": "Núi Chung từng có chín đỉnh, nay còn năm.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q066",
+    "article_id": "kl-dinh-nui-chung",
+    "question": "Động Bò trên núi Chung cao khoảng bao nhiêu?",
+    "choices": [
+      "10 m",
+      "Gần 50 m",
+      "200 m",
+      "500 m"
+    ],
+    "answer": 1,
+    "explanation": "Động Bò cao gần 50 m.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q067",
+    "article_id": "kl-nui-chung-lich-su",
+    "question": "Núi Chung được xếp hạng di tích quốc gia năm nào?",
+    "choices": [
+      "1979",
+      "2012",
+      "1991",
+      "1956"
+    ],
+    "answer": 2,
+    "explanation": "Núi Chung được xếp hạng di tích quốc gia năm 1991.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q068",
+    "article_id": "kl-nui-chung-lich-su",
+    "question": "Dưới chân động Bò có lăng của vị tướng nào?",
+    "choices": [
+      "Nguyễn Đắc Đài",
+      "Vương Thúc Mậu",
+      "Hoàng Xuân Cẩn",
+      "Lê Giác"
+    ],
+    "answer": 3,
+    "explanation": "Dưới động Bò có lăng tướng Lê Giác.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q069",
+    "article_id": "kl-den-chung-son",
+    "question": "Đền Chung Sơn là nơi thờ ai?",
+    "choices": [
+      "Gia tiên của Chủ tịch Hồ Chí Minh",
+      "Tướng Lê Giác",
+      "Thần núi",
+      "Các vua Lê"
+    ],
+    "answer": 0,
+    "explanation": "Đền Chung Sơn thờ tự gia tiên của Chủ tịch Hồ Chí Minh.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q070",
+    "article_id": "kl-den-chung-son",
+    "question": "Đền Chung Sơn khánh thành vào dịp kỷ niệm bao nhiêu năm ngày sinh Bác?",
+    "choices": [
+      "100 năm",
+      "130 năm",
+      "110 năm",
+      "125 năm"
+    ],
+    "answer": 1,
+    "explanation": "Đền khánh thành dịp 130 năm ngày sinh Bác.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q071",
+    "article_id": "kl-hoang-tru",
+    "question": "Hoàng Trù còn được gọi là làng gì?",
+    "choices": [
+      "Làng Sen",
+      "Làng Sày",
+      "Làng Chùa",
+      "Làng Gáo"
+    ],
+    "answer": 2,
+    "explanation": "Hoàng Trù còn gọi là làng Chùa.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q072",
+    "article_id": "kl-hoang-tru",
+    "question": "Theo Bảo tàng Hồ Chí Minh, Bác sống ở Hoàng Trù trong giai đoạn nào?",
+    "choices": [
+      "1901–1906",
+      "1906–1909",
+      "1957–1961",
+      "1890–1895"
+    ],
+    "answer": 3,
+    "explanation": "Bác sống ở Hoàng Trù những năm 1890–1895.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q073",
+    "article_id": "kl-nha-tho-hoang-xuan",
+    "question": "Nhà thờ chi họ Hoàng Xuân hoàn thành năm nào?",
+    "choices": [
+      "1881",
+      "1843",
+      "1930",
+      "1959"
+    ],
+    "answer": 0,
+    "explanation": "Nhà thờ chi họ Hoàng Xuân hoàn thành năm 1881.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q074",
+    "article_id": "kl-nha-tho-hoang-xuan",
+    "question": "Nhà thờ họ Hoàng Xuân được làm bằng gỗ gì?",
+    "choices": [
+      "Gỗ xoan",
+      "Gỗ lim",
+      "Gỗ thông",
+      "Tre"
+    ],
+    "answer": 1,
+    "explanation": "Nhà thờ ba gian được làm bằng gỗ lim.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q075",
+    "article_id": "kl-nha-cu-hoang-duong",
+    "question": "Cụ Hoàng Xuân Đường là gì của Bác?",
+    "choices": [
+      "Ông nội",
+      "Thầy dạy",
+      "Ông ngoại",
+      "Bác ruột"
+    ],
+    "answer": 2,
+    "explanation": "Cụ Hoàng Xuân Đường là ông ngoại của Bác.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q076",
+    "article_id": "kl-nha-cu-hoang-duong",
+    "question": "Nhà cụ Hoàng Xuân Đường có cấu trúc thế nào?",
+    "choices": [
+      "3 gian, không chái",
+      "1 gian, 1 chái",
+      "7 gian, 4 chái",
+      "5 gian, 2 chái"
+    ],
+    "answer": 3,
+    "explanation": "Ngôi nhà có năm gian hai chái.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q077",
+    "article_id": "kl-le-cuoi-1883",
+    "question": "Lễ cưới của ông Nguyễn Sinh Sắc và bà Hoàng Thị Loan diễn ra năm nào?",
+    "choices": [
+      "1883",
+      "1890",
+      "1901",
+      "1868"
+    ],
+    "answer": 0,
+    "explanation": "Lễ cưới được tổ chức cuối năm 1883 ở Hoàng Trù.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q078",
+    "article_id": "kl-le-cuoi-1883",
+    "question": "Nhà tranh dành cho đôi vợ chồng trẻ được dựng ở đâu trong vườn?",
+    "choices": [
+      "Góc vườn phía đông",
+      "Góc vườn phía tây",
+      "Giữa sân",
+      "Cạnh giếng làng"
+    ],
+    "answer": 1,
+    "explanation": "Ngôi nhà tranh ba gian được dựng ở góc vườn phía tây.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q079",
+    "article_id": "kl-nha-noi-bac-ra-doi",
+    "question": "Bác sinh ngày nào?",
+    "choices": [
+      "2/9/1890",
+      "19/5/1901",
+      "19/5/1890",
+      "14/6/1890"
+    ],
+    "answer": 2,
+    "explanation": "Bác sinh ngày 19/5/1890.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q080",
+    "article_id": "kl-nha-noi-bac-ra-doi",
+    "question": "Đồ vật nào trong ngôi nhà ở Hoàng Trù gợi nhớ việc bà Loan dệt vải?",
+    "choices": [
+      "Án thư",
+      "Rương",
+      "Võng gai",
+      "Khung cửi"
+    ],
+    "answer": 3,
+    "explanation": "Khung cửi gợi nhớ những đêm bà Hoàng Thị Loan dệt vải.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q081",
+    "article_id": "kl-mo-ba-loan",
+    "question": "Mộ bà Hoàng Thị Loan nằm trên núi nào?",
+    "choices": [
+      "Núi Động Tranh",
+      "Núi Chung",
+      "Núi Hồng Lĩnh",
+      "Núi Quyết"
+    ],
+    "answer": 0,
+    "explanation": "Mộ bà nằm trên núi Động Tranh, thuộc dãy Đại Huệ.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q082",
+    "article_id": "kl-mo-ba-loan",
+    "question": "Mái mộ bà Hoàng Thị Loan được cách điệu theo hình gì?",
+    "choices": [
+      "Bông sen",
+      "Khung cửi",
+      "Ngọn đuốc",
+      "Con thuyền"
+    ],
+    "answer": 1,
+    "explanation": "Mái mộ được cách điệu hình khung cửi.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q083",
+    "article_id": "kl-mo-ba-ha-thi-hy",
+    "question": "Bà Hà Thị Hy là gì của Bác?",
+    "choices": [
+      "Mẹ",
+      "Chị gái",
+      "Bà nội",
+      "Bà ngoại"
+    ],
+    "answer": 2,
+    "explanation": "Bà Hà Thị Hy là bà nội của Bác.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q084",
+    "article_id": "kl-mo-ba-ha-thi-hy",
+    "question": "Nguồn nào giới thiệu mộ bà Hà Thị Hy là một điểm thăm viếng?",
+    "choices": [
+      "Báo nước ngoài",
+      "Sách giáo khoa",
+      "Mạng xã hội",
+      "Cổng du lịch Nghệ An"
+    ],
+    "answer": 3,
+    "explanation": "Cổng du lịch Nghệ An giới thiệu mộ bà là một điểm thăm viếng.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q085",
+    "article_id": "kl-ho-nguyen-sinh",
+    "question": "Ông Nguyễn Sinh Sắc thuộc đời thứ mấy của họ Nguyễn Sinh?",
+    "choices": [
+      "Đời thứ 11",
+      "Đời thứ 5",
+      "Đời thứ 8",
+      "Đời thứ 3"
+    ],
+    "answer": 0,
+    "explanation": "Ông Nguyễn Sinh Sắc thuộc đời thứ mười một.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q086",
+    "article_id": "kl-ho-nguyen-sinh",
+    "question": "Họ Nguyễn Sinh là một trong mấy dòng họ lớn ở Kim Liên?",
+    "choices": [
+      "2 dòng họ",
+      "4 dòng họ",
+      "7 dòng họ",
+      "10 dòng họ"
+    ],
+    "answer": 1,
+    "explanation": "Họ Nguyễn Sinh là một trong bốn dòng họ lớn ở Kim Liên.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q087",
+    "article_id": "kl-ho-hoang-xuan",
+    "question": "Họ Hoàng Xuân ở Hoàng Trù có gốc từ vùng nào ngày nay?",
+    "choices": [
+      "Thanh Hóa",
+      "Hà Tĩnh",
+      "Hưng Yên",
+      "Huế"
+    ],
+    "answer": 2,
+    "explanation": "Họ Hoàng Xuân có gốc ở Hoàng Vân, Khoái Châu, nay thuộc Hưng Yên.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q088",
+    "article_id": "kl-ho-hoang-xuan",
+    "question": "Ông Hoàng Xuân Cẩn là cha của ai?",
+    "choices": [
+      "Ông Nguyễn Sinh Sắc",
+      "Thầy Vương Thúc Quý",
+      "Bà Hà Thị Hy",
+      "Cụ Hoàng Xuân Đường"
+    ],
+    "answer": 3,
+    "explanation": "Ông Hoàng Xuân Cẩn là cha cụ Hoàng Xuân Đường.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q089",
+    "article_id": "kl-nguyen-sinh-sac",
+    "question": "Ông Nguyễn Sinh Sắc đỗ Phó bảng năm nào?",
+    "choices": [
+      "1901",
+      "1883",
+      "1906",
+      "1890"
+    ],
+    "answer": 0,
+    "explanation": "Ông đỗ Phó bảng năm 1901.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q090",
+    "article_id": "kl-nguyen-sinh-sac",
+    "question": "Ông Nguyễn Sinh Sắc sống trong khoảng năm nào?",
+    "choices": [
+      "1868–1901",
+      "1863–1929",
+      "1884–1954",
+      "1888–1950"
+    ],
+    "answer": 1,
+    "explanation": "Ông Nguyễn Sinh Sắc sống từ năm 1863 đến năm 1929.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q091",
+    "article_id": "kl-hoang-thi-loan",
+    "question": "Bà Hoàng Thị Loan sống trong khoảng năm nào?",
+    "choices": [
+      "1863–1929",
+      "1884–1954",
+      "1868–1901",
+      "1890–1969"
+    ],
+    "answer": 2,
+    "explanation": "Bà Hoàng Thị Loan sống từ năm 1868 đến năm 1901.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q092",
+    "article_id": "kl-hoang-thi-loan",
+    "question": "Bà Hoàng Thị Loan nổi tiếng chăm chỉ với công việc nào?",
+    "choices": [
+      "Rèn nông cụ",
+      "Dạy học",
+      "Buôn bán",
+      "Dệt vải"
+    ],
+    "answer": 3,
+    "explanation": "Bà chăm chỉ dệt vải và thuộc nhiều câu hát ru, dân ca.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q093",
+    "article_id": "kl-nguyen-thi-thanh",
+    "question": "Bà Nguyễn Thị Thanh có biệt hiệu là gì?",
+    "choices": [
+      "Bạch Liên nữ sĩ",
+      "Hồng Liên nữ sĩ",
+      "Kim Liên nữ sĩ",
+      "Thanh Sen nữ sĩ"
+    ],
+    "answer": 0,
+    "explanation": "Bà được biết đến với biệt hiệu “Bạch Liên nữ sĩ”.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q094",
+    "article_id": "kl-nguyen-thi-thanh",
+    "question": "Bà Nguyễn Thị Thanh là gì của Bác?",
+    "choices": [
+      "Em gái",
+      "Chị gái",
+      "Mẹ",
+      "Cô ruột"
+    ],
+    "answer": 1,
+    "explanation": "Bà Nguyễn Thị Thanh là chị gái của Bác.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q095",
+    "article_id": "kl-nguyen-sinh-khiem",
+    "question": "Ông Nguyễn Sinh Khiêm là gì của Bác?",
+    "choices": [
+      "Em trai",
+      "Ông nội",
+      "Anh trai",
+      "Thầy dạy"
+    ],
+    "answer": 2,
+    "explanation": "Ông Nguyễn Sinh Khiêm là anh trai của Bác.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q096",
+    "article_id": "kl-nguyen-sinh-khiem",
+    "question": "Năm 1942, ông Nguyễn Sinh Khiêm đưa hài cốt mẹ về đâu?",
+    "choices": [
+      "Hoàng Trù",
+      "Huế",
+      "Núi Chung",
+      "Núi Động Tranh"
+    ],
+    "answer": 3,
+    "explanation": "Ông đưa hài cốt bà Hoàng Thị Loan về an táng ở núi Động Tranh.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q097",
+    "article_id": "kl-liet-si-quoc-te",
+    "question": "Tên thật của liệt sĩ Lý Nam Thanh là gì?",
+    "choices": [
+      "Nguyễn Sinh Thản",
+      "Hoàng Anh Tợ",
+      "Nguyễn Sinh Khiêm",
+      "Hoàng Xuân Cẩn"
+    ],
+    "answer": 0,
+    "explanation": "Liệt sĩ Lý Nam Thanh tên thật là Nguyễn Sinh Thản.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q098",
+    "article_id": "kl-liet-si-quoc-te",
+    "question": "Liệt sĩ Lý Thúc Chất có tên thật là gì?",
+    "choices": [
+      "Nguyễn Sinh Thản",
+      "Hoàng Anh Tợ",
+      "Vương Thúc Mậu",
+      "Nguyễn Danh Cốc"
+    ],
+    "answer": 1,
+    "explanation": "Liệt sĩ Lý Thúc Chất tên thật là Hoàng Anh Tợ.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q099",
+    "article_id": "kl-tieu-su-ten-goi",
+    "question": "Khi đi học, Bác mang tên gì?",
+    "choices": [
+      "Nguyễn Sinh Cung",
+      "Nguyễn Ái Quốc",
+      "Nguyễn Tất Thành",
+      "Lý Thụy"
+    ],
+    "answer": 2,
+    "explanation": "Lúc nhỏ Bác tên Nguyễn Sinh Cung, khi đi học tên Nguyễn Tất Thành.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "q100",
+    "article_id": "kl-tieu-su-ten-goi",
+    "question": "Bác ra đi tìm đường cứu nước vào năm nào?",
+    "choices": [
+      "1890",
+      "1945",
+      "1901",
+      "1911"
+    ],
+    "answer": 3,
+    "explanation": "Năm 1911, Bác ra đi tìm đường cứu nước.",
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  }
+]

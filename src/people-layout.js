@@ -4,6 +4,9 @@ import { personVariants, vendorVariants } from './models/people.js';
 import { walkwayApproaches } from './walkways.js';
 import { houseEntrances, houseHeightAt, housePoint } from './house-access.js';
 
+// Axis stations [t, side] where illustrative tour guides stand with their listeners.
+export const guideStations=Object.freeze([[25,3],[77,0]]);
+
 // Original illustrative characters, anchored to mapped paving and existing benches;
 // not a record of actual visitors, staffing or crowd density.
 export function readPeople(map) {
@@ -28,7 +31,7 @@ export function readPeople(map) {
     variant:visitors[visitor++%visitors.length],
     phase:(i+.3)/route.count,scale:.92+(i%4)*.045,tint:.87+(i%3)*.06
   })));
-  for(const [i,[t,s]] of [[25,3],[77,0]].entries()) {
+  for(const [i,[t,s]] of guideStations.entries()) {
     people.push({id:`people/guide/${i}`,role:'guide',center:onAxis(t,s),yaw:Math.atan2(-.555,.832),scale:1,tint:1});
     for(let j=0;j<4;j++)people.push({
       id:`people/listener/${i}/${j}`,role:'walker',variant:visitors[7+i*4+j],center:onAxis(t+3+j%2*1.5,s+(j<2?-1.5:1.5)),

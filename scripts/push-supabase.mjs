@@ -34,6 +34,14 @@ export function buildSessionPoolerUrl({ projectRef, poolerHost, password }) {
   return databaseUrl.toString();
 }
 
+export function supabaseProjectRef(url) {
+  try {
+    return new URL(url).hostname.match(/^([a-z]{20})\.supabase\.co$/)?.[1];
+  } catch {
+    return undefined;
+  }
+}
+
 export function runMain(args = process.argv.slice(2)) {
   const envIndex = args.indexOf('--env');
   const profile = (envIndex >= 0 ? args[envIndex + 1] : '').trim();
@@ -63,12 +71,7 @@ export function runMain(args = process.argv.slice(2)) {
     return 1;
   }
 
-  let projectRef;
-  try {
-    projectRef = new URL(url).hostname.match(/^([a-z]{20})\.supabase\.co$/)?.[1];
-  } catch {
-    projectRef = undefined;
-  }
+  const projectRef = supabaseProjectRef(url);
   if (!projectRef) {
     console.error(
       `Không đọc được Supabase project ref từ VITE_SUPABASE_URL trong .env.${profile}.`

@@ -30,19 +30,34 @@ export function locomotionState({ mode = 'walk', moving = false, fast = false,
   return forward < 0 ? 'run-back' : 'run';
 }
 
-export function travelerCameraPosition(position, mode, perspective, yaw) {
+export function travelerHeading(previousYaw, movementYaw, dx, dz) {
+  if (![previousYaw, movementYaw, dx, dz].every(Number.isFinite)) {
+    throw new TypeError('Hướng và độ dịch chuyển của nhân vật phải hợp lệ.');
+  }
+  return Math.hypot(dx, dz) > .0001 ? movementYaw : previousYaw;
+}
+
+export function travelerCameraZoom(zoom, deltaPixels) {
+  if (![zoom, deltaPixels].every(Number.isFinite) || zoom < 1 || zoom > 4) {
+    throw new TypeError('Mức thu phóng và độ cuộn camera phải hợp lệ.');
+  }
+  return MathUtils.clamp(zoom * Math.exp(deltaPixels * .0015), 1, 4);
+}
+
+export function travelerCameraPosition(position, mode, perspective, yaw, zoom = 1) {
   if (
     !['walk', 'fly'].includes(mode)
     || !['first', 'third'].includes(perspective)
-    || ![position?.x, position?.y, position?.z, yaw].every(Number.isFinite)
+    || ![position?.x, position?.y, position?.z, yaw, zoom].every(Number.isFinite)
+    || zoom < 1 || zoom > 4
   ) {
     throw new TypeError('Vị trí, chế độ, góc nhìn hoặc hướng camera không hợp lệ.');
   }
-  const distance = perspective === 'third' ? (mode === 'walk' ? 5.4 : 8) : 0;
+  const distance = perspective === 'third' ? (mode === 'walk' ? 5.4 : 8) * zoom : 0;
   const lift = mode === 'walk' ? 1.65 : 0;
   return {
     x: position.x + Math.sin(yaw) * distance,
-    y: position.y + lift + (perspective === 'third' ? (mode === 'walk' ? 2.1 : 2.8) : 0),
+    y: position.y + lift + (perspective === 'third' ? (mode === 'walk' ? 2.1 : 2.8) * zoom : 0),
     z: position.z + Math.cos(yaw) * distance
   };
 }

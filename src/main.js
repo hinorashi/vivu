@@ -8,7 +8,7 @@ import { fountainSite } from './village-layout.js';
 import { createLandscapeSkeleton } from './landscape-skeleton.js';
 import { createSceneGrowth } from './scene-growth.js';
 import { readArrival } from './arrival.js';
-import { advanceBody, advanceToTarget, locomotionState, movementSpeed, northUpOffset, overviewAutoRotateDelay, panOverview, targetMarkerKind, travelerCameraPosition } from './navigation.js';
+import { advanceBody, advanceToTarget, locomotionState, movementSpeed, northUpOffset, overviewAutoRotateDelay, panOverview, targetMarkerKind, travelerCameraPosition, travelerCameraZoom, travelerHeading } from './navigation.js';
 import { bodyClearOfActors, collisionBody } from './collision.js';
 import { wind } from './models/scenery.js';
 import { openTour } from './tour-link.js';
@@ -317,7 +317,7 @@ async function start() {
   await yieldFrame();
   status.classList.add('compact');
   status.textContent='Đã mở khung cảnh · đang tải chi tiết công trình…';
-  let visitors={update(){}},people={update(){}},parkingTraffic={update(){}};
+  let visitors={update(){}},people={update(){}},parkingTraffic={update(){}},guideNpc=null;
   const orbit = new OrbitControls(camera, canvas);
   orbit.enablePan = false; orbit.minDistance = 25; orbit.maxDistance = 520;
   orbit.maxPolarAngle = Math.PI * .46;
@@ -369,6 +369,7 @@ async function start() {
   const minimapPointers = new Map();
   let tourParticipants = [];
   let cameraPerspective = 'third', onlineTour = null, onlineTourModule = null;
+  let cameraZoom = 1;
   let requestModeSafely = null;
   let pendingTourMode = null;
   let guestTourName = localStorage.getItem(tourGuestNameKey) || '';
@@ -397,6 +398,7 @@ async function start() {
   let preferenceControlsReady = false;
   let pendingUserPreferences = activeUserPreferences;
   const traveler = new T.Vector3();
+  let travelerYaw = 0;
   let autoRotateEnabled = activeUserPreferences.autoRotate;
   let autoRotating = false, lastOverviewInteraction = performance.now();
   let pointerWasLocked = false, pointerUnlockedAt = 0;
@@ -815,7 +817,7 @@ async function start() {
     perspectiveButton.querySelector('span').textContent =
       cameraPerspective === 'third' ? 'Góc nhìn thứ nhất' : 'Góc nhìn thứ ba';
     perspectiveButton.title = cameraPerspective === 'third'
-      ? 'Chuyển sang nhìn trực tiếp qua mắt nhân vật'
+      ? 'Chuyển sang nhìn trực tiếp qua mắt nhân vật · Cuộn chuột để thu phóng ở góc nhìn thứ ba'
       : 'Nhìn nhân vật hoặc máy bay từ phía sau';
   }
   function syncTravelerCamera() {
@@ -824,7 +826,8 @@ async function start() {
       traveler,
       mode,
       cameraPerspective,
-      camera.rotation.y
+      camera.rotation.y,
+      cameraZoom
     ));
   }
   function tourActorPosition() {
@@ -952,6 +955,7 @@ async function start() {
     else traveler.set(stop.eye[0] + 8, 35, stop.eye[1] + 34);
     syncTravelerCamera();
     camera.lookAt(stop.target[0], mode === 'walk' ? traveler.y + 1.65 : 0, stop.target[1]);
+    travelerYaw = camera.rotation.y;
   }
   function updateHint() {
     const locked = document.pointerLockElement === canvas;
@@ -962,6 +966,9 @@ async function start() {
       : autoTarget
         ? `Tự vi vu · Đang tới đích · ${touch ? 'Chạm điểm khác để đổi hướng' : 'Esc hoặc chuột phải dừng Tự vi vu'}`
         : hints[mode];
+    if (!touch && mode !== 'overview' && cameraPerspective === 'third') {
+      $('#hint').textContent += ' · Cuộn thu phóng';
+    }
     reticle.hidden = !mouseLook;
     document.body.classList.toggle('mouse-look', mouseLook);
     document.body.classList.toggle('pointer-locked', locked);
@@ -1140,7 +1147,7 @@ async function start() {
         ...identity,
         mode: nextMode,
         position: tourActorPosition(),
-        yaw: camera.rotation.y,
+        yaw: travelerYaw,
         actorVariants: {
           walk: identity.walkActorVariant,
           fly: identity.flyActorVariant
@@ -1152,7 +1159,7 @@ async function start() {
       await onlineTour.setMode(
         nextMode,
         tourActorPosition(),
-        camera.rotation.y,
+        travelerYaw,
         nextMode === 'fly'
           ? tourIdentity.flyActorVariant
           : tourIdentity.walkActorVariant
@@ -1595,10 +1602,19 @@ async function start() {
     if (cameraPerspective === 'third') camera.rotation.x = -.28;
     onlineTour?.setPerspective(cameraPerspective);
     syncPerspectiveButton();
+    updateHint();
     syncTravelerCamera();
     dirty = true;
     canvas.focus();
   };
+  canvas.addEventListener('wheel', event => {
+    if (mode === 'overview' || cameraPerspective !== 'third' || event.ctrlKey) return;
+    event.preventDefault();
+    const deltaPixels = event.deltaY * (event.deltaMode === 1 ? 16 : event.deltaMode === 2 ? canvas.clientHeight : 1);
+    cameraZoom = travelerCameraZoom(cameraZoom, deltaPixels);
+    syncTravelerCamera();
+    dirty = true;
+  }, { passive: false });
   $('#tour-leave').onclick = requestTourExit;
   window.addEventListener('pagehide', () => {
     if (!onlineTour?.active) return;
@@ -1769,6 +1785,7 @@ async function start() {
     },canTravelerOccupy,{
       resolveY:mode==='walk'?(x,z)=>map.heightAt(x,z):(x,z,y)=>y
     });
+    travelerYaw = travelerHeading(travelerYaw, yaw, p.x - previousX, p.z - previousZ);
     syncTravelerCamera();
     return locomotionState({
       mode,
@@ -1798,13 +1815,14 @@ async function start() {
       stopAutoMove();
       toast.info('Đường bị chắn; hãy chọn đích gần hơn hoặc chuyển qua chế độ bay nhé.');
     }
-    const dx=traveler.x-previous.x,dz=traveler.z-previous.z,yaw=camera.rotation.y;
+    const dx=traveler.x-previous.x,dz=traveler.z-previous.z;
+    travelerYaw = travelerHeading(travelerYaw, Math.atan2(-dx, -dz), dx, dz);
     return locomotionState({
       mode,
       moving:result.moved>.0001,
       fast,
-      forward:-dx*Math.sin(yaw)-dz*Math.cos(yaw),
-      sideways:dx*Math.cos(yaw)-dz*Math.sin(yaw)
+      forward:-dx*Math.sin(travelerYaw)-dz*Math.cos(travelerYaw),
+      sideways:dx*Math.cos(travelerYaw)-dz*Math.sin(travelerYaw)
     });
   }
   function resize() {
@@ -1880,6 +1898,10 @@ async function start() {
         placed.push([x, y]);
       }
     }
+    guideNpc?.place(camera, canvas, {
+      focus: p,
+      enabled: !wide && !document.body.classList.contains('feedback-picking')
+    });
     feedback.update();
     const mapParticipants = tourParticipants.map(participant => participant.self
       ? { ...participant, position: p }
@@ -1931,9 +1953,9 @@ async function start() {
         if(travelerLocomotion !== 'idle')dirty = true;
       }
       if (onlineTour?.active && mode !== 'overview') {
-        onlineTour.update(dt, tourActorPosition(), camera.rotation.y, true, travelerLocomotion);
+        onlineTour.update(dt, tourActorPosition(), travelerYaw, true, travelerLocomotion);
       } else if (onlineTour?.active) {
-        onlineTour.update(dt, tourActorPosition(), camera.rotation.y, false, 'idle');
+        onlineTour.update(dt, tourActorPosition(), travelerYaw, false, 'idle');
       }
     }
     const canAutoRotate = autoRotateEnabled
@@ -2011,6 +2033,10 @@ async function start() {
   }
   growth.add(scene.children.slice(addedFrom),performance.now());
   dirty=true;
+  import('./guide-npc.js').then(async({createGuideNpc})=>{
+    guideNpc=await createGuideNpc({map,container:$('#guide-layer')});
+    dirty=true;
+  }).catch(error=>console.warn('Không tải được hướng dẫn viên.',error));
   const {completeLandscape}=await import('./landscape.js');
   await completeLandscape(scene,map,heritageAssets,landscape,{
     yieldFrame,

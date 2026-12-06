@@ -1,5 +1,6 @@
 import './global-chat.css';
 import {
+  botQuotaMessage,
   canDeleteChatMessage,
   chatGuestNotice,
   chatIdentityChanged,
@@ -8,6 +9,7 @@ import {
   shouldSendChatOnEnter,
   validateChatMessage
 } from './global-chat-domain.js';
+import { botName, mentionsBot } from './knowledge-domain.js';
 import { resolveAdminAccess } from './admin-access.js';
 import { supabaseConfig } from './supabase-config.js';
 import { supabaseErrorMessage } from './supabase-error.js';
@@ -113,6 +115,39 @@ export function createGlobalChat({ client, session }) {
     }
   }
 
+  function botExtras(row) {
+    const parts = [];
+    const question = entries.get(row.reply_to);
+    const quote = document.createElement('blockquote');
+    quote.className = 'global-chat-reply-quote';
+    quote.textContent = question?.body
+      ? `${question.display_name}: ${question.body.length > 120 ? `${question.body.slice(0, 120)}…` : question.body}`
+      : 'Trả lời một câu hỏi trước đó';
+    parts.push(quote);
+    const body = document.createElement('p');
+    body.textContent = row.body;
+    parts.push(body);
+    if (Array.isArray(row.sources) && row.sources.length) {
+      const list = document.createElement('ul');
+      list.className = 'global-chat-sources';
+      list.setAttribute('aria-label', 'Nguồn tư liệu');
+      for (const source of row.sources) {
+        if (!/^https:\/\//.test(source?.url ?? '')) continue;
+        const link = document.createElement('a');
+        link.href = source.url;
+        link.target = '_blank';
+        link.rel = 'noopener noreferrer';
+        link.textContent = source.publisher || source.title;
+        link.title = source.title;
+        const itemElement = document.createElement('li');
+        itemElement.append(link);
+        list.append(itemElement);
+      }
+      parts.push(list);
+    }
+    return parts;
+  }
+
   function render(rows, { older = false, initial = false } = {}) {
     const nearBottom = messages.scrollHeight - messages.scrollTop - messages.clientHeight < 60;
     const previousHeight = messages.scrollHeight;
@@ -123,24 +158,25 @@ export function createGlobalChat({ client, session }) {
       if (entries.has(row.id)) continue;
       entries.set(row.id, row);
       const item = document.createElement('li');
-      const own = row.user_id === active?.userId;
+      const own = row.user_id != null && row.user_id === active?.userId;
+      const bot = row.kind === 'bot';
       const time = new Date(row.created_at);
       const clock = time.toLocaleTimeString('vi-VN', { hour: '2-digit', minute: '2-digit' });
-      if (row.kind !== 'message') {
+      if (row.kind !== 'message' && !bot) {
         item.className = 'global-chat-event';
         item.textContent = `${row.display_name} ${row.kind === 'join' ? 'đã tham gia' : 'đã rời'} chuyện trò · ${clock}`;
       } else {
-        item.className = `global-chat-message${own ? ' is-own' : ''}`;
+        item.className = `global-chat-message${own ? ' is-own' : ''}${bot ? ' is-bot' : ''}`;
         const meta = document.createElement('div');
         meta.className = 'global-chat-message-meta';
         const name = document.createElement('strong');
-        name.textContent = own ? `${row.display_name} (bạn)` : row.display_name;
+        name.textContent = bot
+          ? `${botName} · trợ lý tư liệu`
+          : own ? `${row.display_name} (bạn)` : row.display_name;
         const timestamp = document.createElement('time');
         timestamp.dateTime = row.created_at;
         timestamp.title = time.toLocaleString('vi-VN');
         timestamp.textContent = clock;
-        const body = document.createElement('p');
-        body.textContent = row.body;
         meta.append(name, timestamp);
         if (canDeleteChatMessage(
           { kind: row.kind, userId: row.user_id },
@@ -155,7 +191,13 @@ export function createGlobalChat({ client, session }) {
           button.addEventListener('click', () => { void deleteEntry(row, button); });
           meta.append(button);
         }
-        item.append(meta, body);
+        if (bot) {
+          item.append(meta, ...botExtras(row));
+        } else {
+          const body = document.createElement('p');
+          body.textContent = row.body;
+          item.append(meta, body);
+        }
         newMessages += 1;
       }
       entryElements.set(String(row.id), item);
@@ -255,6 +297,10 @@ export function createGlobalChat({ client, session }) {
         const row = payload.new;
         if (!row?.id || entries.has(row.id)) {
           void load().catch(report);
+          return;
+        }
+        if (row.kind === 'bot') {
+          render([{ ...row, display_name: botName }]);
           return;
         }
         void client.rpc('public_profile_names', { user_ids: [row.user_id] })
@@ -453,6 +499,26 @@ export function createGlobalChat({ client, session }) {
       $('form').requestSubmit();
     }
   });
+  async function askBot(messageId, membership) {
+    const idleStatus = $('status').textContent;
+    $('status').textContent = `${botName} đang tra tư liệu…`;
+    try {
+      const { error } = await client.functions.invoke('chat-bot', { body: { message_id: messageId } });
+      if (error) {
+        const status = error.context?.status;
+        const detail = await error.context?.json?.().catch(() => null);
+        if (status === 429) toast.warning(botQuotaMessage(detail?.retry_at));
+        else if (status !== 409) toast.error(`${botName} chưa trả lời được: ${detail?.error || error.message}`);
+        return;
+      }
+      if (active === membership) await load();
+    } catch (error) {
+      toast.error(`${botName} chưa trả lời được: ${supabaseErrorMessage(error)}`);
+    } finally {
+      if ($('status').textContent === `${botName} đang tra tư liệu…`) $('status').textContent = idleStatus;
+    }
+  }
+
   $('form').addEventListener('submit', async event => {
     event.preventDefault();
     if (sending || !active) return;
@@ -468,12 +534,13 @@ export function createGlobalChat({ client, session }) {
     $('send').disabled = true;
     if (pendingMessage?.body !== body) pendingMessage = { body, id: crypto.randomUUID() };
     try {
-      await action('send', membership, { message_body: body, message_id: pendingMessage.id });
+      const sent = await action('send', membership, { message_body: body, message_id: pendingMessage.id });
       if (active !== membership) return;
       if (input.value.trim() === body) input.value = '';
       pendingMessage = null;
       await load();
       messages.scrollTop = messages.scrollHeight;
+      if (mentionsBot(body) && sent?.message_id) void askBot(sent.message_id, membership);
     } catch (error) {
       report(error);
     } finally {

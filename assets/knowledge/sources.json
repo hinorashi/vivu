@@ -1,0 +1,42 @@
+[
+  {
+    "id": "S-visitnghean",
+    "title": "Khu di tích Quốc gia Kim Liên",
+    "publisher": "Cổng thông tin du lịch Nghệ An (Sở VHTTDL Nghệ An)",
+    "url": "https://visitnghean.gov.vn/tin-tuc/khu-di-tich-quoc-gia-kim-lien",
+    "published": "2025-05-30",
+    "retrieved": "2026-12-06"
+  },
+  {
+    "id": "S-baonghean",
+    "title": "Giới thiệu về Khu di tích Kim Liên",
+    "publisher": "Báo Nghệ An",
+    "url": "https://baonghean.vn/gioi-thieu-ve-khu-di-tich-kim-lien-10273883.html",
+    "published": "2024-06-11",
+    "retrieved": "2026-12-06"
+  },
+  {
+    "id": "S-bthcm-khu-di-tich",
+    "title": "Khu di tích lịch sử quốc gia đặc biệt Kim Liên phát huy giá trị di sản văn hóa về Chủ tịch Hồ Chí Minh",
+    "publisher": "Bảo tàng Hồ Chí Minh",
+    "url": "https://baotanghochiminh.vn/khu-di-tich-lich-su-quoc-gia-dac-biet-kim-lien-phat-huy-gia-tri-di-san-van-hoa-ve-chu-tich-ho-chi-minh.htm",
+    "published": "2019-02-22",
+    "retrieved": "2026-12-06"
+  },
+  {
+    "id": "S-bthcm-he-thong",
+    "title": "Khu di tích Kim Liên, xã Kim Liên, huyện Nam Đàn, tỉnh Nghệ An",
+    "publisher": "Bảo tàng Hồ Chí Minh",
+    "url": "https://baotanghochiminh.vn/khu-di-tich-kim-lien-xa-kim-lien-huyen-nam-dan-tinh-nghe-an.htm",
+    "published": "2018-03-02",
+    "retrieved": "2026-12-06"
+  },
+  {
+    "id": "S-chinhphu",
+    "title": "Chủ tịch Hồ Chí Minh",
+    "publisher": "Cổng Thông tin điện tử Chính phủ",
+    "url": "https://chinhphu.vn/chu-tich-ho-chi-minh-68380",
+    "published": null,
+    "retrieved": "2026-12-06"
+  }
+]

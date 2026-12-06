@@ -21,6 +21,13 @@
 .global-chat-delete{width:24px;min-height:24px;margin-left:auto;flex:none}
 .global-chat-delete svg{width:14px;height:14px}
 .global-chat-message p{margin:5px 0 0;white-space:pre-wrap;line-height:1.45}
+.global-chat-message.is-bot{max-width:96%;background:#fbf1dc;border:1px solid #e3c98f}
+.global-chat-message.is-bot strong{color:#8a4b22}
+.global-chat-reply-quote{margin:5px 0 0;padding:3px 0 3px 7px;border-left:3px solid #d8b46c;color:#5f604c;font-size:11px;line-height:1.4;overflow-wrap:anywhere}
+.global-chat-sources{display:flex;flex-wrap:wrap;gap:4px 10px;margin:6px 0 0;padding:0;list-style:none;font-size:10px}
+.global-chat-sources li::before{content:"Nguồn: ";color:#64735e}
+.global-chat-sources li+li::before{content:"· ";}
+.global-chat-sources a{color:#8a4b22}
 .global-chat-event{align-self:center;color:#64735e;font-size:11px;text-align:center;overflow-wrap:anywhere;flex-shrink:0}
 .global-chat-form{border-top:1px solid var(--line);padding-top:8px}
 .global-chat-form label{display:block;margin-bottom:5px;font-weight:650;font-size:12px}

@@ -1,0 +1,851 @@
+[
+  {
+    "id": "kl-tong-quan",
+    "title": "Khu di tích Kim Liên là gì?",
+    "topic": "tong-quan",
+    "place_ids": [
+      "lang-sen"
+    ],
+    "body": "Khu di tích Kim Liên là quần thể di tích gắn với quê nội, quê ngoại và những năm tháng tuổi thơ của Chủ tịch Hồ Chí Minh. Khu di tích gồm các cụm chính: Làng Sen (quê nội), Hoàng Trù (quê ngoại, nơi Bác ra đời), núi Chung và khu mộ bà Hoàng Thị Loan. Đây là di tích quốc gia đặc biệt và là điểm đến quen thuộc của du khách khi về Nghệ An.",
+    "source_ids": [
+      "S-bthcm-khu-di-tich",
+      "S-baonghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-vi-tri",
+    "title": "Khu di tích nằm ở đâu?",
+    "topic": "tham-quan",
+    "place_ids": [
+      "lang-sen"
+    ],
+    "body": "Khu di tích nằm ở xã Kim Liên, tỉnh Nghệ An; trước đây thuộc huyện Nam Đàn (cũ). Theo Bảo tàng Hồ Chí Minh, nơi này cách thành phố Vinh khoảng 15 km theo quốc lộ 49, nay là quốc lộ 46. Một phần di tích như mộ bà Hoàng Thị Loan nằm ở khu vực Nam Giang lân cận.",
+    "source_ids": [
+      "S-bthcm-khu-di-tich"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-cac-cum",
+    "title": "Các cụm di tích chính",
+    "topic": "tong-quan",
+    "place_ids": [
+      "lang-sen"
+    ],
+    "body": "Theo quy hoạch được phê duyệt năm 2020, khu di tích gồm bốn cụm: Làng Sen, Hoàng Trù, núi Chung và mộ bà Hoàng Thị Loan. Cụm Làng Sen có nhà cụ Phó bảng Nguyễn Sinh Sắc, nhà cụ Nguyễn Sinh Nhậm, nhà thờ họ Nguyễn Sinh, nhà thầy Vương Thúc Quý, lò rèn cố Điền, giếng Cốc, cây đa và sân vận động. Cụm Hoàng Trù có nhà thờ họ Hoàng Xuân và ngôi nhà nơi Bác ra đời.",
+    "source_ids": [
+      "S-baonghean",
+      "S-visitnghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-1956",
+    "title": "Năm 1956: khởi đầu việc gìn giữ di tích",
+    "topic": "lich-su",
+    "place_ids": [
+      "lang-sen"
+    ],
+    "body": "Năm 1956, tỉnh Nghệ An có chủ trương khôi phục các di tích quê Bác. Bảo tàng Hồ Chí Minh cho biết khu di tích ra đời năm này với tên gọi ban đầu là “Ban xây dựng quê hương”. Cũng trong năm 1956, ngôi nhà cụ Phó bảng từng bị bán đi được chuộc lại và dựng lại trên nền cũ.",
+    "source_ids": [
+      "S-bthcm-khu-di-tich",
+      "S-baonghean",
+      "S-visitnghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-phuc-dung-1957-1961",
+    "title": "Phục dựng di tích những năm 1957–1961",
+    "topic": "lich-su",
+    "place_ids": [
+      "model/nha-cu-sac"
+    ],
+    "body": "Nhà cụ Phó bảng được dựng lại kịp đón Bác về thăm quê lần đầu vào tháng 6 năm 1957. Gian nhà ngang ba gian được phục dựng trước lần Bác về thăm thứ hai ngày 9/12/1961. Cụm di tích Hoàng Trù được phục hồi năm 1959.",
+    "source_ids": [
+      "S-baonghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-nha-khach-1964",
+    "title": "Công trình định làm bảo tàng thành nhà khách",
+    "topic": "lich-su",
+    "place_ids": [
+      "lang-sen"
+    ],
+    "body": "Năm 1957, một nhà khách nhỏ được dựng để đón khách về thăm quê Bác. Năm 1964, tỉnh xây một công trình do kiến trúc sư Hoàng Như Tiếp thiết kế, định dùng làm nơi trưng bày về Bác. Bác không đồng ý làm bảo tàng về mình khi còn sống và đề nghị chuyển công trình thành nhà khách.",
+    "source_ids": [
+      "S-baonghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-bao-tang-1970",
+    "title": "Bảo tàng Kim Liên năm 1970",
+    "topic": "lich-su",
+    "place_ids": [
+      "way/241936043"
+    ],
+    "body": "Năm 1970, Bảo tàng Kim Liên được xây dựng; theo Báo Nghệ An, đây là bảo tàng đầu tiên về Chủ tịch Hồ Chí Minh. Đồng chí Trường Chinh trực tiếp chỉ đạo và Bộ Chính trị duyệt nội dung trưng bày. Ngày nay khu di tích có nhà trưng bày giúp du khách tìm hiểu cuộc đời và gia đình Bác.",
+    "source_ids": [
+      "S-baonghean",
+      "S-bthcm-he-thong"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-doi-ten-1983",
+    "title": "Tên gọi Khu di tích Kim Liên",
+    "topic": "lich-su",
+    "place_ids": [
+      "lang-sen"
+    ],
+    "body": "Ngày 10/5/1983, Ủy ban nhân dân tỉnh Nghệ Tĩnh ra quyết định đổi tên đơn vị thành Khu di tích Kim Liên. Năm 1993, khu di tích chuyển về Sở Văn hóa – Thông tin quản lý. Từ năm 2001, dự án bảo tồn, tôn tạo được triển khai gắn với phát triển du lịch Nam Đàn.",
+    "source_ids": [
+      "S-baonghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-xep-hang",
+    "title": "Các mốc xếp hạng di tích",
+    "topic": "lich-su",
+    "place_ids": [
+      "lang-sen"
+    ],
+    "body": "Năm 1979, Kim Liên được công nhận là di tích quốc gia theo quyết định của Bộ Văn hóa ngày 29/4/1979. Ngày 10/5/2012, Thủ tướng Chính phủ ký quyết định xếp hạng Kim Liên là di tích quốc gia đặc biệt. Đây là mức xếp hạng cao nhất dành cho di tích ở Việt Nam.",
+    "source_ids": [
+      "S-bthcm-khu-di-tich",
+      "S-bthcm-he-thong"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-quy-hoach-2020",
+    "title": "Quy hoạch năm 2020",
+    "topic": "lich-su",
+    "place_ids": [
+      "lang-sen"
+    ],
+    "body": "Ngày 27/11/2020, Thủ tướng Chính phủ phê duyệt quy hoạch bảo quản, tu bổ và phục hồi Khu di tích Kim Liên. Quy hoạch có diện tích khoảng 278,86 ha. Phạm vi gồm Làng Sen, Hoàng Trù, núi Chung và khu mộ bà Hoàng Thị Loan.",
+    "source_ids": [
+      "S-baonghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-luong-khach",
+    "title": "Mở cửa quanh năm, đón triệu lượt khách",
+    "topic": "tham-quan",
+    "place_ids": [
+      "lang-sen"
+    ],
+    "body": "Theo Báo Nghệ An, mỗi năm khu di tích đón khoảng 1,5–2 triệu lượt khách. Bảo tàng Hồ Chí Minh cho biết khu di tích mở cửa cả 365 ngày, buổi trưa vẫn đón khách. Riêng nhà tưởng niệm mở cửa thêm khoảng một giờ vào buổi chiều.",
+    "source_ids": [
+      "S-baonghean",
+      "S-bthcm-khu-di-tich"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-gio-mo-cua",
+    "title": "Giờ mở cửa và mùa sen",
+    "topic": "tham-quan",
+    "place_ids": [
+      "way/428481681"
+    ],
+    "body": "Theo Cổng du lịch Nghệ An, mùa hè khu di tích mở khoảng 7:00–11:30 và 13:30–17:00; mùa đông mở khoảng 7:30–12:00 và 13:30–17:00. Giờ có thể thay đổi theo từng thời điểm, nên kiểm tra lại trước khi đi. Tháng 5 là lúc sen nở và cũng là dịp kỷ niệm ngày sinh Bác, nên làng rất đông vui.",
+    "source_ids": [
+      "S-visitnghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-duong-di",
+    "title": "Đường về Làng Sen",
+    "topic": "tham-quan",
+    "place_ids": [
+      "lang-sen"
+    ],
+    "body": "Du khách có thể đến sân bay Vinh hoặc ga Vinh rồi đi tiếp bằng đường bộ. Theo Cổng du lịch Nghệ An, đi theo quốc lộ về Nam Đàn, tới khoảng km 13 thì rẽ vào con đường có hàng xà cừ dẫn vào làng. Quãng đường từ Vinh khoảng 15 km.",
+    "source_ids": [
+      "S-visitnghean",
+      "S-bthcm-khu-di-tich"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-lang-sen-xua",
+    "title": "Làng Sen ngày xưa",
+    "topic": "di-tich",
+    "place_ids": [
+      "lang-sen",
+      "way/428481681"
+    ],
+    "body": "Làng Sen có tên chữ là làng Kim Liên, nghĩa là “sen vàng”; ngày xưa thuộc xã Chung Cự, tổng Lâm Thịnh. Đây là quê nội của Bác, nơi có dòng họ Nguyễn Sinh sinh sống. Ao sen và những lũy tre là hình ảnh quen thuộc của làng.",
+    "source_ids": [
+      "S-visitnghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-nha-pho-bang",
+    "title": "Ngôi nhà do dân làng góp mua",
+    "topic": "di-tich",
+    "place_ids": [
+      "model/nha-cu-sac"
+    ],
+    "body": "Năm 1901, ông Nguyễn Sinh Sắc đỗ Phó bảng. Dân làng Kim Liên dùng tiền quỹ chung mua một ngôi nhà gỗ năm gian, dựng trên mảnh đất công để mừng ông. Vì vậy, ngôi nhà được gọi là nhà cụ Phó bảng.",
+    "source_ids": [
+      "S-visitnghean",
+      "S-baonghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-ve-lang-sen-1901",
+    "title": "Gia đình về Làng Sen năm 1901",
+    "topic": "gia-dinh",
+    "place_ids": [
+      "model/nha-cu-sac"
+    ],
+    "body": "Sau khi nhà được dựng xong, dân làng xuống Hoàng Trù mời ông Phó bảng cùng ba người con là Thanh, Khiêm và Cung về Làng Sen. Bác sống ở ngôi nhà này từ năm 1901 đến năm 1906. Đây là những năm Bác học chữ và chứng kiến nhiều câu chuyện yêu nước ở quê.",
+    "source_ids": [
+      "S-visitnghean",
+      "S-bthcm-khu-di-tich"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-cau-de-xa-nha",
+    "title": "Câu chữ trên xà nhà",
+    "topic": "di-tich",
+    "place_ids": [
+      "model/nha-cu-sac"
+    ],
+    "body": "Trên xà nhà, ông Phó bảng cho khắc câu “Vật dĩ quan gia, vi ngô phong dạng”. Ý câu này là đừng lấy lối sống nhà quan làm nếp nhà mình. Câu chữ cho thấy nếp sống giản dị mà ông muốn giữ cho gia đình.",
+    "source_ids": [
+      "S-visitnghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-khach-si-phu",
+    "title": "Những vị khách yêu nước",
+    "topic": "gia-dinh",
+    "place_ids": [
+      "model/nha-cu-sac"
+    ],
+    "body": "Thời gian ông Phó bảng ở nhà, khách đến chơi thường là các nhà nho, sĩ phu yêu nước. Những câu chuyện thời cuộc của họ in đậm trong ký ức cậu bé Nguyễn Sinh Cung. Ông Sắc cũng cho hai con trai theo học thầy Vương Thúc Quý.",
+    "source_ids": [
+      "S-visitnghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-vao-hue-1906",
+    "title": "Năm 1906: theo cha vào Huế",
+    "topic": "gia-dinh",
+    "place_ids": [
+      "model/nha-cu-sac"
+    ],
+    "body": "Năm 1906, ông Nguyễn Sinh Sắc vào Huế nhận chức và đưa hai con trai đi theo. Ngôi nhà ở Làng Sen được giao cho người con gái là bà Nguyễn Thị Thanh trông nom. Từ đây, tuổi thơ của Bác chuyển sang một chặng đường mới ở kinh thành Huế.",
+    "source_ids": [
+      "S-visitnghean",
+      "S-bthcm-khu-di-tich"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-so-phan-ngoi-nha",
+    "title": "Ngôi nhà đi xa rồi trở về",
+    "topic": "lich-su",
+    "place_ids": [
+      "model/nha-cu-sac"
+    ],
+    "body": "Năm 1914, ngôi nhà được giao cho người trong họ trông coi. Năm 1915, bà Thanh bán nhà cho một gia đình ở Nam Hùng, sau đó nhà lại được bán tiếp cho người ở Nam Giang. Năm 1956, ngôi nhà được chuộc về và dựng lại trên nền cũ ở Làng Sen.",
+    "source_ids": [
+      "S-visitnghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-hoa-khoai",
+    "title": "“Hoa khoai cũng đẹp”",
+    "topic": "loi-bac",
+    "place_ids": [
+      "model/nha-cu-sac"
+    ],
+    "body": "Khi về thăm quê năm 1957, Bác dừng ở ngôi nhà cũ và nói đây là nhà của ông Phó bảng, như một người khách về thăm chứ không nhận là nhà mình. Thấy luống khoai trong vườn, Bác khen hoa khoai cũng đẹp. Câu chuyện nhỏ cho thấy sự giản dị và gần gũi của Bác với ruộng vườn quê nhà.",
+    "source_ids": [
+      "S-visitnghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-nha-cu-nham",
+    "title": "Nhà cụ Nguyễn Sinh Nhậm",
+    "topic": "di-tich",
+    "place_ids": [
+      "model/nha-cu-nham"
+    ],
+    "body": "Nhà cụ Nguyễn Sinh Nhậm là nơi ông Nguyễn Sinh Sắc chào đời và sống đến khoảng 14 tuổi. Về sau, bà Nguyễn Thị Thanh và ông Nguyễn Sinh Khiêm từng dùng ngôi nhà này để cất giấu vũ khí cho phong trào yêu nước. Đây cũng là nơi sinh của liệt sĩ Lý Nam Thanh, tên thật Nguyễn Sinh Thản.",
+    "source_ids": [
+      "S-visitnghean",
+      "S-baonghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-nha-tho-nguyen-sinh",
+    "title": "Nhà thờ họ Nguyễn Sinh",
+    "topic": "di-tich",
+    "place_ids": [
+      "nha-tho-nguyen-sinh"
+    ],
+    "body": "Nhà thờ họ Nguyễn Sinh được dựng năm 1843 ở xóm Phú Đầm, trên khuôn viên khoảng 500 m². Nơi đây thờ tổ tiên dòng họ, cùng cha mẹ và anh chị của Bác. Đến đây, du khách có thể hiểu thêm về truyền thống hiếu học của một dòng họ ở Làng Sen.",
+    "source_ids": [
+      "S-visitnghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-bac-ve-nha-tho",
+    "title": "Bác về nhà thờ họ",
+    "topic": "loi-bac",
+    "place_ids": [
+      "nha-tho-nguyen-sinh"
+    ],
+    "body": "Trong lần về quê năm 1957, Bác ghé nhà thờ họ Nguyễn Sinh. Bác nói rằng đến nhà thờ tức là đến với bà con trong họ. Lời nói giản dị ấy thể hiện tình cảm gắn bó của Bác với họ hàng và làng xóm.",
+    "source_ids": [
+      "S-visitnghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-thay-vuong-thuc-quy",
+    "title": "Nhà thầy Vương Thúc Quý",
+    "topic": "di-tich",
+    "place_ids": [
+      "model/nha-thay-vuong-thuc-quy"
+    ],
+    "body": "Cử nhân Vương Thúc Quý là thầy dạy chữ Hán của Bác khoảng năm 1901–1902. Ông Phó bảng Nguyễn Sinh Sắc gửi cả hai con trai đến học thầy. Ngôi nhà của thầy là một điểm trong cụm di tích Làng Sen.",
+    "source_ids": [
+      "S-visitnghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-lo-ren-co-dien",
+    "title": "Lò rèn cố Điền",
+    "topic": "di-tich",
+    "place_ids": [
+      "model/lo-ren-co-dien"
+    ],
+    "body": "Lò rèn cố Điền là lò rèn nông cụ của một gia đình láng giềng ở Làng Sen. Thuở nhỏ, Bác hay sang chơi và giúp thổi bễ lò rèn. Tiếng búa đe ở đây gắn với ký ức tuổi thơ giản dị của Bác.",
+    "source_ids": [
+      "S-visitnghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-lo-ren-1957",
+    "title": "Hỏi thăm lò rèn năm 1957",
+    "topic": "loi-bac",
+    "place_ids": [
+      "model/lo-ren-co-dien"
+    ],
+    "body": "Khi về quê năm 1957, Bác vẫn nhớ đến lò rèn cố Điền và hỏi thăm người trong gia đình. Bác động viên gia đình tiếp tục giữ nghề, rèn nông cụ phục vụ sản xuất. Câu chuyện cho thấy Bác luôn nhớ những người lao động bình dị ở quê.",
+    "source_ids": [
+      "S-visitnghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-gieng-coc",
+    "title": "Giếng Cốc",
+    "topic": "di-tich",
+    "place_ids": [
+      "model/gieng-coc",
+      "way/428481681"
+    ],
+    "body": "Giếng Cốc được ông Nguyễn Danh Cốc, người làng Phú Đầm, đào năm 1708. Từ đó, giếng trở thành nguồn nước chung của bà con quanh vùng. Giếng nằm cạnh hồ sen, là một điểm quen thuộc trong cụm di tích Làng Sen.",
+    "source_ids": [
+      "S-visitnghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-gieng-coc-1957",
+    "title": "Giếng Cốc trong ký ức của Bác",
+    "topic": "loi-bac",
+    "place_ids": [
+      "model/gieng-coc"
+    ],
+    "body": "Năm 1957 về thăm quê, Bác nhắc đến giếng Cốc như một kỷ niệm thân thuộc. Bác nhớ nước giếng trong và ngọt, dùng nấu chè xanh hay làm tương đều ngon. Ngày nay giếng vẫn là điểm dừng quen thuộc khi khách dạo quanh Làng Sen.",
+    "source_ids": [
+      "S-visitnghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-cay-da-san-van-dong",
+    "title": "Cây đa và sân vận động Làng Sen",
+    "topic": "di-tich",
+    "place_ids": [
+      "cay-da",
+      "model/den-lang-sen"
+    ],
+    "body": "Khu cây đa, sân vận động và đền làng là nơi sinh hoạt chung của bà con Làng Sen. Trong hai lần về thăm quê năm 1957 và ngày 9/12/1961, Bác đã nói chuyện với nhân dân tại khu vực này. Bóng đa rộng là chỗ nghỉ chân mát mẻ cho du khách hôm nay.",
+    "source_ids": [
+      "S-visitnghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-hai-lan-ve-que",
+    "title": "Hai lần Bác về thăm quê",
+    "topic": "lich-su",
+    "place_ids": [
+      "lang-sen",
+      "model/nha-cu-sac"
+    ],
+    "body": "Lần đầu Bác về thăm quê là tháng 6 năm 1957, sau hơn 50 năm xa nhà; các nguồn ghi ngày 14 hoặc 16/6. Lần thứ hai là dịp từ ngày 8 đến 10/12/1961, trong đó Bác về Làng Sen và Hoàng Trù ngày 9/12. Cả hai lần, Bác đều thăm nhà cũ và gặp gỡ bà con.",
+    "source_ids": [
+      "S-bthcm-he-thong",
+      "S-bthcm-khu-di-tich",
+      "S-baonghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-nui-chung",
+    "title": "Núi Chung – sân chơi tuổi thơ",
+    "topic": "di-tich",
+    "place_ids": [],
+    "body": "Núi Chung nằm giữa bảy làng, trong đó có làng Sen (Kim Liên) và làng Chùa (Hoàng Trù). Thuở nhỏ, Bác cùng bạn bè thường lên đây chăn trâu, thả diều và chơi đánh trận giả. Núi Chung là một cụm trong Khu di tích Kim Liên.",
+    "source_ids": [
+      "S-visitnghean",
+      "S-baonghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-dinh-nui-chung",
+    "title": "Những đỉnh núi Chung",
+    "topic": "di-tich",
+    "place_ids": [],
+    "body": "Theo Cổng du lịch Nghệ An, núi Chung từng có chín đỉnh, nay còn năm. Ba đỉnh chính là động Móng, động Bò và động Đền; động Bò cao gần 50 m. Núi không cao nhưng có tầm nhìn đẹp ra ruộng đồng quanh vùng.",
+    "source_ids": [
+      "S-visitnghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-nui-chung-lich-su",
+    "title": "Dấu tích lịch sử trên núi Chung",
+    "topic": "lich-su",
+    "place_ids": [],
+    "body": "Dưới chân động Bò có lăng tướng Lê Giác và dấu tích bãi luyện quân của nhà yêu nước Vương Thúc Mậu. Những câu chuyện này góp phần nuôi dưỡng lòng yêu nước của người dân quanh vùng. Núi Chung được xếp hạng di tích quốc gia năm 1991.",
+    "source_ids": [
+      "S-visitnghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-den-chung-son",
+    "title": "Đền Chung Sơn",
+    "topic": "di-tich",
+    "place_ids": [],
+    "body": "Đền Chung Sơn trên núi Chung là nơi thờ tự gia tiên của Chủ tịch Hồ Chí Minh. Theo Cổng du lịch Nghệ An, công trình được xây trong khoảng tám năm. Đền khánh thành vào dịp kỷ niệm 130 năm ngày sinh Bác.",
+    "source_ids": [
+      "S-visitnghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-hoang-tru",
+    "title": "Hoàng Trù – quê ngoại của Bác",
+    "topic": "di-tich",
+    "place_ids": [],
+    "body": "Hoàng Trù, còn gọi là làng Chùa, là quê ngoại và cũng là nơi Bác cất tiếng khóc chào đời. Cụm di tích rộng khoảng 3.500 m², gồm nhà thờ họ Hoàng Xuân, nhà cụ Hoàng Xuân Đường và ngôi nhà nơi Bác ra đời. Theo Bảo tàng Hồ Chí Minh, Bác sống ở đây những năm 1890–1895.",
+    "source_ids": [
+      "S-visitnghean",
+      "S-bthcm-khu-di-tich"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-nha-tho-hoang-xuan",
+    "title": "Nhà thờ họ Hoàng Xuân",
+    "topic": "di-tich",
+    "place_ids": [],
+    "body": "Nhà thờ chi họ Hoàng Xuân ở Hoàng Trù hoàn thành năm 1881. Ngôi nhà ba gian làm bằng gỗ lim; ban đầu lợp tranh, đến năm 1930 thì lợp ngói. Đây là nơi thờ tổ tiên bên ngoại của Bác.",
+    "source_ids": [
+      "S-visitnghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-nha-cu-hoang-duong",
+    "title": "Nhà cụ Hoàng Xuân Đường",
+    "topic": "di-tich",
+    "place_ids": [],
+    "body": "Cụ Hoàng Xuân Đường là ông ngoại của Bác, một nhà nho ở Hoàng Trù. Ngôi nhà của cụ có năm gian hai chái, có cả chỗ để dạy học trò. Cụ mất năm 1893.",
+    "source_ids": [
+      "S-visitnghean",
+      "S-baonghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-le-cuoi-1883",
+    "title": "Lễ cưới của cha mẹ Bác",
+    "topic": "gia-dinh",
+    "place_ids": [],
+    "body": "Cuối năm 1883, lễ cưới ông Nguyễn Sinh Sắc và bà Hoàng Thị Loan được tổ chức ở Hoàng Trù. Gia đình bên ngoại dựng cho đôi vợ chồng trẻ một ngôi nhà tranh ba gian ở góc vườn phía tây. Ngôi nhà nhỏ ấy về sau là nơi Bác ra đời.",
+    "source_ids": [
+      "S-visitnghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-nha-noi-bac-ra-doi",
+    "title": "Ngôi nhà nơi Bác ra đời",
+    "topic": "di-tich",
+    "place_ids": [],
+    "body": "Ngôi nhà tranh ba gian ở Hoàng Trù là nơi Bác sinh ra ngày 19/5/1890. Trong nhà còn những đồ dùng gợi lại nếp sống xưa như án thư, giường gỗ xoan, rương, khung cửi và võng gai. Khung cửi gợi nhớ những đêm bà Hoàng Thị Loan dệt vải nuôi con.",
+    "source_ids": [
+      "S-visitnghean",
+      "S-chinhphu"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-mo-ba-loan",
+    "title": "Mộ bà Hoàng Thị Loan",
+    "topic": "di-tich",
+    "place_ids": [],
+    "body": "Mộ bà Hoàng Thị Loan nằm trên núi Động Tranh thuộc dãy Đại Huệ, cách Làng Sen khoảng 5 km. Năm 1942, ông Nguyễn Sinh Khiêm đưa hài cốt mẹ về an táng tại đây. Khu mộ được xây lại năm 1985, có khoảng 300 bậc đá và mái mộ cách điệu hình khung cửi.",
+    "source_ids": [
+      "S-visitnghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-mo-ba-ha-thi-hy",
+    "title": "Mộ bà Hà Thị Hy",
+    "topic": "di-tich",
+    "place_ids": [],
+    "body": "Bà Hà Thị Hy là bà nội của Bác. Cổng du lịch Nghệ An giới thiệu mộ bà là một điểm thăm viếng trong hệ thống di tích về gia đình Bác. Kho tư liệu hiện chưa có thêm chi tiết đã kiểm chứng về vị trí và lịch sử khu mộ.",
+    "source_ids": [
+      "S-visitnghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-ho-nguyen-sinh",
+    "title": "Dòng họ Nguyễn Sinh",
+    "topic": "gia-dinh",
+    "place_ids": [
+      "nha-tho-nguyen-sinh"
+    ],
+    "body": "Họ Nguyễn Sinh là một trong bốn dòng họ lớn ở Kim Liên và có truyền thống hiếu học. Đời thứ năm có ông Nguyễn Sinh Vật đỗ Giám sinh năm 1651; đời thứ sáu có ông Nguyễn Sinh Trí đỗ Hiếu sinh năm 1673. Ông Nguyễn Sinh Sắc thuộc đời thứ mười một và đỗ Phó bảng năm 1901.",
+    "source_ids": [
+      "S-baonghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-ho-hoang-xuan",
+    "title": "Dòng họ Hoàng Xuân",
+    "topic": "gia-dinh",
+    "place_ids": [],
+    "body": "Họ Hoàng Xuân ở Hoàng Trù có gốc từ làng Hoàng Vân, huyện Khoái Châu, nay thuộc Hưng Yên. Ông Hoàng Xuân Cẩn từng đỗ tú tài ba khoa và là cha của cụ Hoàng Xuân Đường. Dòng họ bên ngoại cũng nổi tiếng về nếp nhà Nho học.",
+    "source_ids": [
+      "S-baonghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-nguyen-sinh-sac",
+    "title": "Ông Nguyễn Sinh Sắc",
+    "topic": "gia-dinh",
+    "place_ids": [
+      "model/nha-cu-sac"
+    ],
+    "body": "Ông Nguyễn Sinh Sắc (1863–1929) là thân sinh của Chủ tịch Hồ Chí Minh. Ông lớn lên ở Làng Sen, cưới bà Hoàng Thị Loan, con gái cụ Hoàng Xuân Đường ở Hoàng Trù. Ông đỗ Phó bảng năm 1901, là nhà nho có tư tưởng yêu nước, thương dân.",
+    "source_ids": [
+      "S-baonghean",
+      "S-chinhphu"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-hoang-thi-loan",
+    "title": "Bà Hoàng Thị Loan",
+    "topic": "gia-dinh",
+    "place_ids": [],
+    "body": "Bà Hoàng Thị Loan (1868–1901) là thân mẫu của Bác, con gái cụ Hoàng Xuân Đường. Bà chăm chỉ dệt vải và thuộc nhiều câu hát ru, dân ca xứ Nghệ. Những lời ru của mẹ góp phần nuôi dưỡng tâm hồn tuổi thơ của Bác.",
+    "source_ids": [
+      "S-baonghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-nguyen-thi-thanh",
+    "title": "Bà Nguyễn Thị Thanh",
+    "topic": "gia-dinh",
+    "place_ids": [
+      "model/nha-cu-nham"
+    ],
+    "body": "Bà Nguyễn Thị Thanh (1884–1954) là chị gái của Bác. Bà tham gia phong trào yêu nước, từng bị bắt và tù đày. Người đương thời biết đến bà với biệt hiệu “Bạch Liên nữ sĩ”.",
+    "source_ids": [
+      "S-baonghean",
+      "S-chinhphu"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-nguyen-sinh-khiem",
+    "title": "Ông Nguyễn Sinh Khiêm",
+    "topic": "gia-dinh",
+    "place_ids": [
+      "model/nha-cu-nham"
+    ],
+    "body": "Ông Nguyễn Sinh Khiêm (1888–1950) là anh trai của Bác. Ông tham gia hoạt động yêu nước và từng bị thực dân bắt giam. Năm 1942, ông đưa hài cốt mẹ là bà Hoàng Thị Loan về an táng ở núi Động Tranh.",
+    "source_ids": [
+      "S-baonghean",
+      "S-chinhphu",
+      "S-visitnghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-liet-si-quoc-te",
+    "title": "Hai liệt sĩ quốc tế của quê Bác",
+    "topic": "gia-dinh",
+    "place_ids": [
+      "model/nha-cu-nham"
+    ],
+    "body": "Quê Bác có hai liệt sĩ quốc tế: Lý Nam Thanh, tên thật Nguyễn Sinh Thản, và Lý Thúc Chất, tên thật Hoàng Anh Tợ. Liệt sĩ Lý Nam Thanh sinh ra ở nhà cụ Nguyễn Sinh Nhậm. Tên của họ gắn với truyền thống yêu nước của cả hai dòng họ nội, ngoại.",
+    "source_ids": [
+      "S-baonghean",
+      "S-visitnghean"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  },
+  {
+    "id": "kl-tieu-su-ten-goi",
+    "title": "Những tên gọi của Bác",
+    "topic": "tieu-su",
+    "place_ids": [],
+    "body": "Chủ tịch Hồ Chí Minh sinh ngày 19/5/1890, lúc nhỏ tên là Nguyễn Sinh Cung, khi đi học tên là Nguyễn Tất Thành. Trong thời gian hoạt động cách mạng, Bác dùng nhiều tên, nổi tiếng là Nguyễn Ái Quốc. Năm 1911, Bác ra đi tìm đường cứu nước; ngày 2/9/1945, Bác đọc Tuyên ngôn Độc lập và mất ngày 2/9/1969.",
+    "source_ids": [
+      "S-chinhphu"
+    ],
+    "review": {
+      "status": "pending",
+      "reviewer": null,
+      "reviewed_at": null
+    }
+  }
+]

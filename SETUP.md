@@ -15,6 +15,7 @@ Tài liệu này hướng dẫn dựng lại các dịch vụ bên thứ ba mà 
   - [Copy dữ liệu production sang dev](#copy-dữ-liệu-production-sang-dev)
   - [Kiểm tra Vi vu online sau migration](#kiểm-tra-vi-vu-online-sau-migration)
   - [Trò chuyện chung](#trò-chuyện-chung)
+  - [Trợ lý tư liệu @Sen và hướng dẫn viên](#trợ-lý-tư-liệu-sen-và-hướng-dẫn-viên)
 - [3. Google OAuth](#3-google-oauth)
 - [4. Facebook Login](#4-facebook-login)
 - [5. GitHub Pages và CI](#5-github-pages-và-ci)
@@ -247,6 +248,54 @@ Kiểm chứng sau migration:
 4. Kiểm tra PC, mobile dọc/ngang và bàn phím: khung không tràn, vùng nhập luôn bấm được, nhập chữ không điều khiển camera. Xác nhận toast tham gia nêu đúng khoảng lịch sử từ DB.
 5. Đóng tab cuối/đăng xuất và xác nhận tài khoản khác nhận sự kiện rời; nếu cố ý mất mạng, đợi hết lease và một lượt heartbeat. Tải lại trang vẫn đọc được tin trong cửa sổ cho phép.
 
+### Trợ lý tư liệu @Sen và hướng dẫn viên
+
+Bài và câu đố được lưu, duyệt và sửa trên DB (`vivu.knowledge_articles`, `vivu.knowledge_quiz`). `assets/knowledge/` (nguồn, bài ngắn, câu đố) chỉ là bản nháp AI soạn để seed lần đầu, không được đóng gói vào frontend. Mọi môi trường, kể cả dev, chỉ dùng mục `approved`: `knowledge_search` và hướng dẫn viên không trả mục `pending`/`retired`. Trước khi duyệt bài nào, @Sen chỉ trả lời “chưa tìm thấy tư liệu” và nút hướng dẫn viên bị ẩn.
+
+Secret của Edge Function `chat-bot` đặt riêng từng project, không đưa vào `.env.*` hay `VITE_*`:
+
+| Secret | Dev | Production | Ghi chú |
+|---|---|---|---|
+| `OPENAI_API_KEY` | Tùy chọn | Nên có | Không có key thì @Sen trích nguyên đoạn tư liệu khớp nhất |
+| `OPENAI_MODEL` | Tùy chọn | Tùy chọn | Mặc định `gpt-6-luna`; phải hỗ trợ Responses API với JSON schema |
+| `KNOWLEDGE_HOURLY_LIMIT` | Tùy chọn | Tùy chọn | Số câu hỏi mỗi thành viên mỗi giờ; mặc định `5` |
+
+```powershell
+npx supabase secrets set OPENAI_API_KEY=<khóa-OpenAI> --remote=<project-ref> --yes
+```
+
+Secret cũ `KNOWLEDGE_INCLUDE_PENDING` không còn tác dụng; nếu project nào từng đặt thì xóa đi:
+
+```powershell
+npx supabase secrets unset KNOWLEDGE_INCLUDE_PENDING --remote=<project-ref>
+```
+
+Thứ tự triển khai cho mỗi môi trường:
+
+1. Áp migration (`npm run db:push:dev -- --yes`; production đi qua CI).
+2. Deploy function: `npm run functions:deploy:dev` hoặc `npm run functions:deploy:prod`. Lệnh dùng `supabase login`/`SUPABASE_ACCESS_TOKEN`; CI hiện **không** tự deploy function.
+3. Seed bản nháp lên DB (mọi mục vào trạng thái chờ duyệt):
+
+   ```powershell
+   npm run knowledge:check
+   npm run knowledge:seed:dev
+   npm run knowledge:seed:prod -- --dry-run
+   npm run knowledge:seed:prod
+   ```
+
+   Seed chỉ thêm mục mới theo `id` (`on conflict do nothing`), không ghi đè hay xóa bài đã sửa/duyệt trên DB, nên chạy lại an toàn. Sau seed, mọi chỉnh sửa làm trên trang admin; sửa JSON không cập nhật mục đã có. Đặt `SUPABASE_DB_PASSWORD` nếu muốn seed qua Session pooler thay vì project đã `link`.
+4. Duyệt trên `admin.html?view=knowledge` (tab **Tư liệu Quê Bác**) bằng tài khoản trong allowlist quản trị góp ý. Người duyệt đọc đối chiếu nguồn, có thể sửa tiêu đề/nội dung bài và câu hỏi/lựa chọn/đáp án/lời giải, rồi bấm **Duyệt**. Câu đố chỉ duyệt được sau khi bài gốc đã duyệt. **Ngưng dùng** ẩn mục khỏi @Sen và hướng dẫn viên mà không xóa.
+5. Embedding tự bổ sung: mỗi lần @Sen được hỏi, function tạo embedding cho tối đa 16 bài `approved` còn thiếu (cần `OPENAI_API_KEY`); sửa nội dung bài sẽ xóa embedding cũ để tạo lại. Thiếu key thì bot vẫn tìm bằng full-text.
+6. Build frontend. Hướng dẫn viên tải bài đã duyệt qua RPC khi mở trang nên cần kết nối Supabase; đáp án câu đố chỉ được chấm ở server, client không nhận trước đáp án.
+
+**Hoàn tất khi:**
+
+- [supabase/scripts/test-knowledge-bot.sql](./supabase/scripts/test-knowledge-bot.sql) chạy bằng `supabase db query --remote=<project-ref> --file <đường-dẫn> --yes` in `knowledge bot ok` (script rollback, không để lại dữ liệu).
+- Thành viên gõ “@Sen giếng Cốc ở đâu?” trong chat: tin trả lời công khai trích câu hỏi gốc, có link nguồn; câu hỏi ngoài tư liệu được từ chối lịch sự; câu thứ `KNOWLEDGE_HOURLY_LIMIT + 1` trong giờ nhận cảnh báo hết lượt.
+- Khách chưa đăng nhập đọc được tin của @Sen trong cửa sổ lịch sử nhưng không hỏi được.
+- Không môi trường nào trả lời từ bài `pending`; RPC `knowledge_guide_content` gọi bằng anon key chỉ trả mục `approved` và không có trường `answer`; đọc thẳng bảng `knowledge_quiz` bằng anon key bị từ chối.
+- Duyệt một bài trên trang admin thì bộ đếm và bộ lọc cập nhật ngay; nút hướng dẫn viên xuất hiện khi đứng gần khu nhà trưng bày.
+
 ## 3. Google OAuth
 
 ### Khi dùng hai project Supabase
@@ -357,6 +406,7 @@ Không dùng `supabase migration repair` để che lịch sử lệch, sửa sch
 - [ ] Khi có migration mới, deploy Pages chỉ chạy sau job migration production thành công; khi không có migration, job migration được bỏ qua mà deploy vẫn tiếp tục.
 - [ ] RLS/GRANT/profile policy đã smoke test bằng `anon` và `authenticated`.
 - [ ] Realtime cho public Presence/Broadcast và `tour_sessions` insert-only đã smoke test ở hai trình duyệt.
+- [ ] Function `chat-bot` đã deploy, có `OPENAI_API_KEY`; đã chạy `knowledge:seed:prod` và duyệt tư liệu trên `admin.html?view=knowledge`.
 - [ ] Security Advisor không còn finding `ERROR`.
 - [ ] Backup/restore hoặc rollback đã xác định.
 - [ ] Google login đã test ở map/admin.

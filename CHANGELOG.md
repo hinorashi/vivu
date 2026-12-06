@@ -8,6 +8,7 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 
 ### Added
 
+- Góc nhìn thứ ba ở Đi bộ/Bay hỗ trợ cuộn chuột thu phóng từ khoảng cách hiện tại đến xa gấp bốn lần, giữ mức zoom khi đổi góc nhìn. Chuyển góc nhìn thứ nhất vẫn dùng nút riêng, không tự đổi khi cuộn sát.
 - Thêm bốn nhân vật GLB CC0/CC-BY và năm mẫu xe CC0/CC-BY cho xe đỗ và xe chạy; tất cả được chuẩn hóa tỷ lệ và nạp tăng dần. Nhân vật có `Idle`, `Walk`, `Run` và ba clip chạy theo hướng, nhưng hệ thống vẫn chặn mọi root-motion gây giật lùi.
 - Thêm project skill `poly-pizza-import` cùng lệnh `asset:locomotion` để tái sử dụng quy trình kiểm tra giấy phép, prune animation, tối ưu GLB, ghi credit và kiểm chứng model Poly Pizza.
 - Avatar GLB đổi mượt giữa đứng yên, đi, chạy và chạy lui/ngang; avatar procedural tăng stride/gait khi chạy. Trạng thái locomotion được đồng bộ sang người dùng online khác.
@@ -16,6 +17,9 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 - La bàn trên bản đồ trở thành nút có giải thích: kim quay đúng hướng bắc, label cố định hiển thị độ lệch so với phương bắc; bấm để quay camera về bắc mà vẫn giữ vị trí/độ cao.
 - Thêm phím tắt `M` để bật/tắt sơ đồ vị trí, `F` để mở góp ý và `C` để mở trò chuyện chung; toàn bộ phím tắt bản đồ được quản lý tập trung.
 - Thêm chat global: khách xem được cửa sổ tin gần đây nhưng chỉ tài khoản đã đăng nhập mới gửi tin; nút bên phải thích ứng mobile/PC, Enter gửi, Shift + Enter xuống dòng, badge và ba nhịp rung hoặc sáng viền khi thiết bị giảm chuyển động, cùng sự kiện vào/rời. Chủ tin và quản trị viên có thể xóa tin mà vẫn ở lại khung chat; quyền xem/xóa đều được kiểm soát ở DB qua `CHAT_HISTORY_MINUTES` và allowlist quản trị.
+- Thêm trợ lý tư liệu `@Sen` trong chat chung: thành viên gõ `@Sen` kèm câu hỏi, Edge Function `chat-bot` tra kho tư liệu đã duyệt (full-text + embedding tùy chọn), nhờ OpenAI diễn đạt và đăng câu trả lời công khai có trích câu hỏi và link nguồn; thiếu key hoặc OpenAI lỗi thì trích đoạn tư liệu khớp nhất. Mặc định 5 câu/thành viên/giờ; cần secret `OPENAI_API_KEY` và triển khai function theo SETUP.
+- Thêm hướng dẫn viên tại khu nhà trưng bày với hai mục **Nghe kể** và **Giải đố** (vòng 5 câu), đọc từ cùng kho 50 bài ngắn và 100 câu đố trích từ Bảo tàng Hồ Chí Minh, Cổng Chính phủ, Cổng du lịch Nghệ An và Báo Nghệ An. Mọi môi trường chỉ hiện nội dung đã được người duyệt.
+- Thêm tab **Tư liệu Quê Bác** trong `admin.html` để quản trị viên đọc, lọc, tìm, sửa và duyệt/bỏ duyệt/ngưng dùng bài cùng câu đố, kèm duyệt hàng loạt câu đố của một bài hoặc toàn bộ bài/câu đố đang chờ sau một lượt đọc. Bài và câu đố giờ lưu trên Supabase; `knowledge:seed:dev|prod` nạp bản nháp JSON mà không ghi đè chỉnh sửa, thay cho `knowledge:approve/sync`. Function `chat-bot` tự bù embedding cho bài vừa duyệt hoặc vừa sửa.
 - Thành viên đã đăng nhập có thể bấm vào chỉ số thời gian/quãng đường đang Vi Vu để mở ngay popup phía trên nút, xem tổng hành trình trọn đời của chính tài khoản.
 - Thêm bộ nhận diện tìm kiếm cho từng trang công khai: mô tả, canonical, Open Graph, Twitter Card, JSON-LD, sitemap và robots; khi chuyển sang domain `namdan.net`, chỉ cần đổi URL production tập trung.
 
@@ -36,6 +40,7 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 ### Fixed
 
 - Đồng bộ lại checkpoint hành trình không còn lỗi `409/23505` hay `401/42501` trên `tour_sessions`: client ghi qua RPC `record_tour_session`, phiên đã lưu được trả về thành công mà không sửa số liệu cũ hay mở quyền đọc bảng; các lần gửi trùng trong một tab được gộp. Cần áp migration `20261206061223_tour_sessions_idempotent_insert.sql` trước khi deploy frontend.
+- Xoay camera khi Đi bộ/Bay không còn xoay nhân vật hoặc máy bay đang đứng yên; góc nhìn thứ ba quan sát được nhiều phía của actor. Hướng actor được đồng bộ riêng, giữ nguyên khi chỉ đổi độ cao và theo đích khi Tự vi vu dù camera nhìn quanh.
 - Pane Chi tiết/Tùy chọn dùng bộ nút minimized 30px trên điện thoại; khung trò chuyện chung chuyển thành sheet toàn màn hình dưới top bar, để lại nhiều chỗ hơn cho nội dung và bàn phím.
 - Màn hình điện thoại lại hiện và cập nhật sơ đồ vị trí trong cả chế độ Đi bộ/Bay, kể cả khi xoay ngang thiết bị; sơ đồ thu gọn để không đè cụm điều khiển.
 - Giao diện bản đồ điện thoại không còn tràn ngang: top bar và thanh trạng thái tự co theo màn hình, ổn định theo safe area và không hiện thanh cuộn ngoài ý muốn.
@@ -46,6 +51,7 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 ### Security
 
 - Góp ý và bình luận không còn trả hoặc hiển thị email tài khoản; nhãn tác giả chỉ dùng tên hiển thị hoặc bí danh đã cấu hình.
+- Bundle frontend không còn chứa bản nháp tư liệu hay đáp án câu đố: hướng dẫn viên chỉ nhận mục đã duyệt qua RPC, đáp án được chấm ở server; bảng tư liệu chỉ admin đọc/sửa qua RLS và grant theo cột.
 
 ## [0.4.0] — 04/12/2026
 

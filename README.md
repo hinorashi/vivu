@@ -7,6 +7,7 @@ Bản tham quan Three.js của Làng Sen (xã Kim Liên, Nghệ An). Ghim [Làng
 - [Chạy](#chạy)
   - [Phím tắt tham quan](#phím-tắt-tham-quan)
 - [Trò chuyện chung](#trò-chuyện-chung)
+- [Hỏi tư liệu Quê Bác](#hỏi-tư-liệu-quê-bác)
 - [Thống kê lượt truy cập](#thống-kê-lượt-truy-cập)
   - [Cách hoạt động](#cách-hoạt-động)
   - [Ý nghĩa các chỉ số](#ý-nghĩa-các-chỉ-số)
@@ -61,6 +62,14 @@ Nút bong bóng nhỏ ở mép phải mở **Chuyện trò Làng Sen**, dùng đ
 Bạn mặc định có thể xem tối đa **30 phút trước lúc vào**, cộng tin mới trong lượt hiện tại. Khách vãng lai dùng cửa sổ lịch sử lùi liên tục theo cùng khoảng thời gian. Tên người gửi lấy từ hồ sơ, không hiện email và không dùng chế độ ẩn danh của phiên tham quan. Mỗi tin tối đa 1.000 ký tự. Trên PC và điện thoại, Enter gửi, Shift + Enter xuống dòng; khung đóng sẽ hiện số tin chưa đọc. Người gửi được xóa tin của mình, quản trị viên được xóa mọi tin nhắn.
 
 Khách chưa đăng nhập vẫn xem được phần tin nhắn công khai nhưng cần đăng nhập để gửi tin. Thời hạn lịch sử và cách vận hành được quản trị trong [SETUP.md](./SETUP.md#trò-chuyện-chung).
+
+## Hỏi tư liệu Quê Bác
+
+**Hỏi @Sen trong chat:** gõ `@Sen` kèm câu hỏi, ví dụ “@Sen giếng Cốc ở đâu?”. Sen chỉ trả lời từ kho tư liệu đã duyệt, trích lại câu hỏi và kèm link nguồn. Câu trả lời hiện công khai trong chat, nên người vào sau vẫn đọc được trong khoảng lịch sử, không cần hỏi lại. Câu nào ngoài tư liệu, Sen sẽ nói thật là chưa biết. Cần đăng nhập để hỏi; mỗi người được hỏi vài câu mỗi giờ.
+
+**Gặp hướng dẫn viên:** khi xem hoặc đi gần khu nhà trưng bày và sân chính, bấm nút **Hỏi hướng dẫn viên** nổi trên nhóm khách đang nghe thuyết minh. Mục **Nghe kể** kể từng chuyện ngắn kèm nguồn; mục **Giải đố** có vòng 5 câu trắc nghiệm, chọn xong là biết đúng sai và lời giải. Hướng dẫn viên là nhân vật minh họa, không cần đăng nhập nhưng cần mạng để tải chuyện và chấm đáp án.
+
+Tư liệu được tóm tắt từ [Bảo tàng Hồ Chí Minh](https://baotanghochiminh.vn/khu-di-tich-kim-lien-xa-kim-lien-huyen-nam-dan-tinh-nghe-an.htm), [Cổng Thông tin điện tử Chính phủ](https://chinhphu.vn/chu-tich-ho-chi-minh-68380), [Cổng thông tin du lịch Nghệ An](https://visitnghean.gov.vn/tin-tuc/khu-di-tich-quoc-gia-kim-lien) và [Báo Nghệ An](https://baonghean.vn/gioi-thieu-ve-khu-di-tich-kim-lien-10273883.html). AI chỉ giúp soạn nháp và diễn đạt; mỗi bài phải được người duyệt đối chiếu nguồn trên trang quản trị trước khi hiện công khai. Khi các nguồn ghi khác nhau, tư liệu nêu cả hai. Giờ mở cửa và lịch lễ hội có thể thay đổi, nên kiểm tra lại trước khi đi. Câu hỏi gửi `@Sen` được chuyển tới OpenAI để diễn đạt câu trả lời; đừng gửi thông tin cá nhân.
 
 ## Thống kê lượt truy cập
 
@@ -124,6 +133,8 @@ Người dùng và quản trị viên nên phân biệt rõ **Chờ duyệt**, *
 - **Toàn cảnh:** dùng WASD hoặc phím mũi tên để di chuyển theo hướng nhìn (giữ Shift để đi nhanh), kéo để xoay, cuộn hoặc chụm hai ngón để thu phóng. Các phím cũng hoạt động khi xem toàn tuyến. Chọn nhãn trên bản đồ để ngắm một địa điểm, rồi bấm **Đi bộ** hoặc **Bay** để xuất phát tại đó. Bấm **Toàn cảnh** để lấy lại khung hình chung.
 - **Đi bộ / Tự vi vu:** click/chạm một điểm trên mặt đất để tự đi tới đó theo đoạn thẳng; nếu vật cản chắn đường, chức năng dừng để chọn đích gần hơn. Đích trong vòng 30 m dùng neo mặt đất giản dị; ngoài 30 m dùng neo nổi để vẫn nhìn thấy từ xa. Trên PC, click cũng khóa chuột và rê chuột để nhìn quanh bằng chấm ngọc trắng trong vòng kính xanh; Esc hoặc chuột phải thả chuột. Khi trình duyệt không cho khóa, vẫn có thể rê chuột trong bản đồ rồi dùng Esc hoặc chuột phải để thoát. WASD hoặc phím mũi tên tiếp tục điều khiển thủ công; nút **Chạy nhanh** hoặc Shift tăng gấp đôi tốc độ. Tầm mắt cao 1,65 m; nhân vật và xe được nhường nhau, người không xuyên nhà, cây, người khác, xe, ao hoặc ra ngoài vùng bản đồ.
 - **Bay:** click/chạm để tự bay ngang tới điểm chọn; luôn dùng neo nổi vì cần nhận diện rõ điểm đích từ trên cao. E để lên, Q để xuống. Nút **Bay nhanh** và Shift tăng gấp đôi tốc độ. Máy bay va chạm theo thể tích thực tế: bay dưới mái nhà, xuyên tán cây gần sát thân hoặc chạm nhân vật khác sẽ bị chặn; bay đủ cao vẫn vượt qua cảnh vật. Có thể đổi qua lại giữa bay và đi bộ; nếu hạ xuống ao hoặc nhà, ứng dụng tìm đất trống lân cận.
+- **Nhìn quanh khi Đi bộ / Bay:** kéo hoặc rê chuột chỉ xoay camera, không xoay nhân vật/máy bay khi đứng yên. Góc nhìn thứ ba cho phép ngắm mẫu từ nhiều phía. Khi di chuyển bằng phím, hướng nhân vật theo hướng nhìn; Tự vi vu giữ hướng về đích dù bạn nhìn quanh. Bay lên/xuống tại chỗ giữ nguyên hướng máy bay.
+- **Thu phóng góc nhìn thứ ba:** cuộn xuống để nhìn xa hơn, cuộn lên để lại gần. Khoảng gần nhất giữ nguyên như trước (5,4 m khi Đi bộ, 8 m khi Bay); khoảng xa nhất gấp bốn lần. Cuộn chuột không tự chuyển góc nhìn: muốn nhìn qua mắt nhân vật, bấm **Góc nhìn thứ nhất**. Khi quay lại góc nhìn thứ ba, mức zoom vừa chọn vẫn được giữ trong lần xem hiện tại.
 - Trên màn hình cảm ứng, chạm để tới điểm, vuốt để nhìn và dùng cụm phím điều hướng, kể cả nút tăng/giảm độ cao khi bay. Sơ đồ nhỏ luôn hướng bắc; mũi tên chỉ hướng nhìn. Ở chế độ toàn cảnh, nó đánh dấu tâm quan sát.
 - **Nền → Vệ tinh / Sơ đồ:** thay lớp nền mà không làm đổi vị trí người xem. Lớp vệ tinh mặc định giữ các nét đường, sân và ao OSM để vẫn đọc được ở tầm mắt.
 - **Điểm đến:** ngoài các điểm di tích, cảnh quan và góc ảnh, có thể đến ngay **Cổng tam quan**, **Sân chính · bồn hoa, cột cờ**, **Nhà bái đường**, **Nhà trưng bày số 1/2**, **Nhà tưởng niệm · phỏng dựng**, **Giếng Cốc · phỏng dựng**, **Dãy hàng lưu niệm · minh họa**, các nhà trong cụm Làng Sen (xem mục *Tour 360° tham khảo*), **Cây đa · sân vận động**, **Đền làng Sen**, **Hồ phun nước**, **Nút rẽ Quốc lộ 46**, **Bãi xe Làng Sen** hoặc **Bãi gửi xe phía tây**. Chọn nhãn hoặc chọn từ danh sách, kể cả khi điểm nằm ngoài khung nhìn. Chọn góc ảnh từ danh sách sẽ đưa người xem tới ghim ở chế độ đi bộ; điểm phỏng dựng nhà tưởng niệm dùng dấu nhà OSM và vị trí đứng gần góc ảnh.

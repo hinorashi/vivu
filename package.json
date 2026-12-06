@@ -23,7 +23,12 @@
     "db:copy:prod-to-dev": "node scripts/copy-supabase-data.mjs",
     "admin:grant": "node scripts/set-admin.mjs",
     "admin:grant:dev": "node scripts/set-admin.mjs --env dev",
-    "admin:grant:prod": "node scripts/set-admin.mjs --env prod"
+    "admin:grant:prod": "node scripts/set-admin.mjs --env prod",
+    "knowledge:check": "node scripts/knowledge.mjs check",
+    "knowledge:seed:dev": "node scripts/knowledge.mjs seed --env dev",
+    "knowledge:seed:prod": "node scripts/knowledge.mjs seed --env prod",
+    "functions:deploy:dev": "node scripts/deploy-functions.mjs --env dev",
+    "functions:deploy:prod": "node scripts/deploy-functions.mjs --env prod"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

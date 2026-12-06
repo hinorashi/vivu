@@ -1,0 +1,133 @@
+import assert from 'node:assert/strict';
+import test from 'node:test';
+import {
+  botQuestion,
+  fallbackAnswer,
+  filterKnowledgeAdmin,
+  foldVietnamese,
+  getBulkApprovalCandidates,
+  mentionsBot,
+  normalizeGuideContent,
+  pickQuizRound,
+  quizRoundSize,
+  validateKnowledge,
+  validateQuizDraft
+} from '../src/knowledge-domain.js';
+import { articleRows, buildSeedSql, loadKnowledge, quizRows } from '../scripts/knowledge.mjs';
+
+const knowledge = loadKnowledge();
+const rows = articleRows(knowledge);
+
+test('knowledge drafts ship 50 sourced articles and 100 quiz questions that validate', () => {
+  assert.equal(knowledge.articles.length, 50);
+  assert.equal(knowledge.quiz.length, 100);
+  assert.deepEqual(validateKnowledge(knowledge), []);
+});
+
+test('validation rejects unknown sources and approvals without a reviewer', () => {
+  const [article] = knowledge.articles;
+  const broken = {
+    ...knowledge,
+    articles: [
+      { ...article, source_ids: ['S-unknown'], review: { status: 'approved', reviewer: null, reviewed_at: null } },
+      ...knowledge.articles.slice(1)
+    ]
+  };
+  const errors = validateKnowledge(broken).join('\n');
+  assert.match(errors, /nguồn lạ S-unknown/);
+  assert.match(errors, /thiếu người duyệt/);
+});
+
+test('quiz drafts edited on the admin page need four distinct trimmed choices and an answer', () => {
+  const draft = { question: 'Giếng Cốc ở đâu?', choices: ['A', 'B', 'C', 'D'], answer: 2, explanation: 'Ở Hoàng Trù.' };
+  assert.deepEqual(validateQuizDraft(draft), []);
+  assert.match(validateQuizDraft({ ...draft, choices: ['A', 'B', 'C', ' A '] }).join(), /4 lựa chọn khác nhau/);
+  assert.match(validateQuizDraft({ ...draft, answer: Number.NaN }).join(), /đáp án đúng/);
+});
+
+test('Vietnamese folding matches accentless questions', () => {
+  assert.equal(foldVietnamese('Giếng Cốc, Đền thờ!'), 'gieng coc den tho');
+});
+
+test('@Sen mentions are detected as standalone handles only', () => {
+  for (const body of ['@Sen giếng Cốc ở đâu?', 'chào @sen', '(@SEN) ơi', '@Sen, kể chuyện']) {
+    assert.equal(mentionsBot(body), true, body);
+  }
+  for (const body of ['Làng Sen đẹp quá', 'mail@sen.vn', '@Sena', '@@Sen']) {
+    assert.equal(mentionsBot(body), false, body);
+  }
+  assert.equal(botQuestion('@Sen, giếng Cốc ở đâu?'), 'giếng Cốc ở đâu?');
+});
+
+test('fallback quotes a confident article and declines greetings or unrelated questions', () => {
+  const well = rows.find(row => row.id === 'kl-gieng-coc');
+  assert.match(fallbackAnswer('giếng Cốc ở đâu?', [well]), /^Theo tư liệu “Giếng Cốc”/);
+  assert.doesNotMatch(fallbackAnswer('giếng Cốc ở đâu?', [well]), / {2}/);
+  assert.match(fallbackAnswer('chào', rows), /^Sen đây!/);
+  assert.match(fallbackAnswer('thời tiết hôm nay thế nào?', rows), /chưa tìm thấy tư liệu/);
+});
+
+test('seeding only inserts unknown drafts so admin edits and reviews survive', () => {
+  const sql = buildSeedSql([{ ...rows[0], title: "Nhà cụ O'Neil" }], quizRows(knowledge).slice(0, 1));
+  assert.match(sql, /'Nhà cụ O''Neil'/);
+  assert.equal(sql.match(/on conflict \(id\) do nothing;/g).length, 2);
+  assert.doesNotMatch(sql, /delete from|do update/);
+  assert.doesNotMatch(buildSeedSql([], []), /insert into/);
+});
+
+test('quiz rounds draw distinct questions deterministically from the random source', () => {
+  let seed = 7;
+  const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
+  const round = pickQuizRound(knowledge.quiz, { random });
+  assert.equal(round.length, quizRoundSize);
+  assert.equal(new Set(round.map(question => question.id)).size, quizRoundSize);
+  seed = 7;
+  assert.deepEqual(pickQuizRound(knowledge.quiz, { random }), round);
+});
+
+test('guide content keeps https sources and drops quiz for unknown articles or answer fields', () => {
+  const content = normalizeGuideContent({
+    articles: [{
+      id: 'a', title: 'Giếng Cốc', body: 'Nội dung',
+      sources: [{ title: 'Bảo tàng', publisher: 'BTHCM', url: 'https://example.vn' }, { url: 'javascript:alert(1)' }]
+    }],
+    quiz: [
+      { id: 'q1', article_id: 'a', question: 'Hỏi?', choices: ['1', '2', '3', '4'], answer: 1 },
+      { id: 'q2', article_id: 'b', question: 'Hỏi?', choices: ['1', '2', '3', '4'] }
+    ]
+  });
+  assert.deepEqual(content.articles[0].sources, [{ title: 'Bảo tàng', publisher: 'BTHCM', url: 'https://example.vn' }]);
+  assert.deepEqual(content.quiz, [{ id: 'q1', article_id: 'a', question: 'Hỏi?', choices: ['1', '2', '3', '4'] }]);
+  assert.deepEqual(normalizeGuideContent(null), { articles: [], quiz: [] });
+});
+
+test('admin review queue lists approved articles that still have pending quiz', () => {
+  const articles = [
+    { id: 'a', title: 'Giếng Cốc', topic: 'di tích', body: 'x', review_status: 'approved' },
+    { id: 'b', title: 'Nhà ông Hoàng Trù', topic: 'nhà', body: 'y', review_status: 'approved' }
+  ];
+  const quiz = [{ id: 'q', article_id: 'a', question: 'Ở đâu?', choices: ['Làng Sen'], review_status: 'pending' }];
+  assert.deepEqual(filterKnowledgeAdmin(articles, quiz).map(group => group.article.id), ['a']);
+  assert.deepEqual(filterKnowledgeAdmin(articles, quiz, { status: '', query: 'hoang tru' })
+    .map(group => group.article.id), ['b']);
+  assert.deepEqual(filterKnowledgeAdmin(articles, quiz, { status: 'approved', query: 'lang sen' })
+    .map(group => group.article.id), ['a']);
+});
+
+test('bulk approval includes pending articles and their quiz, but leaves retired articles untouched', () => {
+  const articles = [
+    { id: 'pending', review_status: 'pending' },
+    { id: 'approved', review_status: 'approved' },
+    { id: 'retired', review_status: 'retired' }
+  ];
+  const quiz = [
+    { id: 'q-pending-parent', article_id: 'pending', review_status: 'pending' },
+    { id: 'q-approved-parent', article_id: 'approved', review_status: 'pending' },
+    { id: 'q-retired-parent', article_id: 'retired', review_status: 'pending' },
+    { id: 'q-already-approved', article_id: 'approved', review_status: 'approved' }
+  ];
+  assert.deepEqual(getBulkApprovalCandidates(articles, quiz), {
+    articleIds: ['pending'],
+    quizIds: ['q-pending-parent', 'q-approved-parent']
+  });
+});

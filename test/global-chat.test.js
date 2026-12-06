@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict';
 import test from 'node:test';
 import {
+  botQuotaMessage,
   canDeleteChatMessage,
   chatGuestNotice,
   chatIdentityChanged,
@@ -67,6 +68,20 @@ test('only message owners and admins can see delete controls', () => {
   assert.equal(canDeleteChatMessage({ kind: 'join', userId: 'user-1' }, {
     currentUserId: 'user-1', isAdmin: true
   }), false);
+});
+
+test('only admins can remove Sen replies, which have no author', () => {
+  const botReply = { kind: 'bot', userId: null };
+  assert.equal(canDeleteChatMessage(botReply, { currentUserId: 'admin', isAdmin: true }), true);
+  assert.equal(canDeleteChatMessage(botReply, { currentUserId: 'user-1', isAdmin: false }), false);
+  assert.equal(canDeleteChatMessage(botReply, { currentUserId: null, isAdmin: false }), false);
+});
+
+test('Sen quota notice rounds the wait up to whole minutes', () => {
+  const now = new Date('2026-12-06T10:00:00Z');
+  assert.match(botQuotaMessage('2026-12-06T10:12:01Z', now), /13 phút/);
+  assert.match(botQuotaMessage('2026-12-06T09:59:00Z', now), /1 phút/);
+  assert.match(botQuotaMessage(undefined, now), /ít phút/);
 });
 
 test('chat confirmation actions keep the panel open', () => {

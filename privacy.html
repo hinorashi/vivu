@@ -17,7 +17,7 @@
 
       <section>
         <h2>1. Phạm vi</h2>
-        <p>Chính sách này áp dụng cho chức năng thống kê lượt truy cập, góp ý cộng đồng và trò chuyện chung của Vi Vu, được lưu trên Supabase. Phần bản đồ 3D công khai không yêu cầu đăng nhập và không chạy quảng cáo.</p>
+        <p>Chính sách này áp dụng cho chức năng thống kê lượt truy cập, góp ý cộng đồng, trò chuyện chung và trợ lý tư liệu @Sen của Vi Vu, được lưu trên Supabase. Phần bản đồ 3D công khai không yêu cầu đăng nhập và không chạy quảng cáo.</p>
       </section>
 
       <section>
@@ -25,6 +25,7 @@
         <p>Khi đăng nhập qua nhà cung cấp OAuth đang được Vi Vu bật, Vi Vu nhận mã định danh tài khoản, tên hiển thị, địa chỉ email nếu nhà cung cấp cấp phép, và URL ảnh đại diện. Khi gửi góp ý hoặc bình luận, Vi Vu lưu nội dung, thời gian gửi, loại hiển thị, phạm vi góp ý, vị trí địa điểm/tọa độ nếu bạn chủ động chọn, trạng thái kiểm duyệt và bí danh nếu bạn bật chế độ ẩn danh. Bí danh được lưu trong hồ sơ để dùng lại và lưu cùng từng nội dung để không đổi lịch sử khi bạn đổi bí danh.</p>
         <p>Vi Vu không lấy danh sách bạn bè, mật khẩu Facebook, tin nhắn hoặc bài đăng của người dùng.</p>
         <p>Khi tài khoản đã đăng nhập mở trang bản đồ, bạn tự tham gia trò chuyện chung. Vi Vu lưu nội dung bạn gửi trong kênh, thời gian, mã tài khoản, sự kiện tham gia/rời và mã phiên để quản lý kết nối. Đóng khung chat chỉ ẩn giao diện, không rời kênh; đăng xuất hoặc đóng trang sẽ kết thúc lượt tham gia.</p>
+        <p>Khi tin nhắn có <code>@Sen</code>, nội dung câu hỏi (không kèm tên, email hay mã tài khoản) được gửi tới OpenAI cùng đoạn tư liệu liên quan để soạn câu trả lời; yêu cầu tắt lưu hội thoại (<code>store: false</code>), nhưng OpenAI vẫn có thể giữ tạm dữ liệu theo chính sách chống lạm dụng của họ. Vi Vu ghi thêm mã tài khoản, mã tin và thời gian hỏi để giới hạn số câu mỗi giờ; bản ghi này tự xóa sau khoảng một ngày. Câu trả lời của Sen là tin công khai trong chat. Hướng dẫn viên trên bản đồ chỉ đọc tư liệu có sẵn trong trang, không gửi hay lưu dữ liệu.</p>
         <p>Khi bạn mở bản đồ, Vi Vu tạo hai mã UUID ngẫu nhiên: mã người dùng lưu trong <code>localStorage</code> để ước tính người dùng qua các lần quay lại, và mã phiên lưu trong <code>sessionStorage</code> để tránh refresh tab hiện tại bị đếm nhiều lần. Các mã này không chứa tên, email, tọa độ, địa chỉ IP hoặc nội dung trình duyệt. Dữ liệu cá nhân không được gắn với tài khoản OAuth của bạn.</p>
       </section>
 
@@ -52,13 +53,14 @@
         <h2>5. Bảo mật và bên xử lý</h2>
         <p>Dữ liệu được lưu trong Postgres do Supabase vận hành. Quyền truy cập được kiểm soát bằng Supabase Auth và Row Level Security. Bảng chứa mã khách/phiên không được phép đọc trực tiếp qua API; chỉ các RPC tối thiểu mới được công khai để ghi lượt và đọc số tổng. GitHub Pages chỉ lưu giao diện tĩnh và khóa công khai Supabase; khóa quản trị hoặc mật khẩu nhà cung cấp OAuth không nằm trong mã nguồn hoặc trình duyệt.</p>
         <p>Đăng nhập bằng nhà cung cấp nào thì đồng thời chịu chính sách của nhà cung cấp đó. Vi Vu chỉ hiện các provider đang được bật và chỉ nhận các trường tối thiểu cần thiết cho xác thực.</p>
+        <p>OpenAI là bên xử lý câu hỏi gửi <code>@Sen</code>. Khóa API OpenAI chỉ nằm trong Supabase Edge Function, không nằm trong trình duyệt. Nếu OpenAI không phản hồi, Sen trích trực tiếp đoạn tư liệu đã duyệt.</p>
       </section>
 
       <section>
         <h2>6. Lưu giữ và xóa dữ liệu</h2>
         <p>Dữ liệu tài khoản và góp ý được giữ để vận hành chức năng cộng đồng cho đến khi người dùng yêu cầu xóa hoặc quản trị viên cần xóa nội dung vi phạm. Khi tác giả hoặc quản trị viên bấm Xóa, nội dung được đánh dấu xóa và rút khỏi giao diện công khai nhưng vẫn được lưu trong nhật ký quản trị. Bạn có thể xóa hoàn toàn tài khoản cùng toàn bộ góp ý và bình luận thuộc tài khoản qua <a href="./data-deletion.html">trang xóa dữ liệu người dùng</a>.</p>
         <p>Mã người dùng ngẫu nhiên được giữ để tránh một trình duyệt quay lại bị tính là người dùng mới; bộ đếm vì vậy chỉ là ước lượng và sẽ thay đổi nếu bạn xóa dữ liệu trang, đổi trình duyệt hoặc dùng chế độ riêng tư. Tổng hợp lượt truy cập được lưu riêng trong Supabase và không cho phép truy ngược về danh tính người dùng.</p>
-        <p>Tin nhắn và sự kiện chat được giữ trong DB để vận hành cộng đồng; giới hạn xem lịch sử không phải thời hạn tự xóa. Chủ tin có thể xóa từng tin của mình, quản trị viên có thể xóa tin bất kỳ để xử lý nội dung. Khi bạn xóa tài khoản tại trang xóa dữ liệu, toàn bộ tin nhắn, sự kiện và phiên chat gắn với tài khoản cũng được xóa.</p>
+        <p>Tin nhắn và sự kiện chat được giữ trong DB để vận hành cộng đồng; giới hạn xem lịch sử không phải thời hạn tự xóa. Chủ tin có thể xóa từng tin của mình, quản trị viên có thể xóa tin bất kỳ để xử lý nội dung. Khi bạn xóa tài khoản tại trang xóa dữ liệu, toàn bộ tin nhắn, sự kiện và phiên chat gắn với tài khoản cũng được xóa. Khi một câu hỏi bị xóa, câu trả lời của Sen cho câu đó cũng bị xóa theo.</p>
         <p>Rút quyền truy cập tại nhà cung cấp chỉ ngăn đăng nhập tiếp theo; để xóa dữ liệu đã lưu trong Vi Vu, hãy hoàn tất quy trình trên trang xóa dữ liệu. Khi provider đã bị tắt, hãy liên hệ quản trị viên nếu bạn không thể xác minh quyền sở hữu tài khoản.</p>
       </section>
 

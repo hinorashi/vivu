@@ -51,5 +51,14 @@ export function chatGuestNotice(minutes) {
 }
 
 export function canDeleteChatMessage({ kind, userId }, { currentUserId, isAdmin }) {
-  return kind === 'message' && Boolean(currentUserId) && (isAdmin || userId === currentUserId);
+  if (!currentUserId) return false;
+  if (kind === 'bot') return Boolean(isAdmin);
+  return kind === 'message' && (isAdmin || userId === currentUserId);
+}
+
+export function botQuotaMessage(retryAt, now = new Date()) {
+  const minutes = Math.max(1, Math.ceil((Date.parse(retryAt) - now.getTime()) / 60000));
+  return Number.isFinite(minutes)
+    ? `Sen cần nghỉ chút xíu. Bạn hỏi tiếp sau khoảng ${minutes} phút nữa nhé!`
+    : 'Sen cần nghỉ chút xíu. Bạn hỏi tiếp sau ít phút nữa nhé!';
 }

@@ -10,7 +10,7 @@ import { vehicleSizes } from '../src/models/vehicles.js';
 import { Box3, BoxGeometry, Group, Mesh, MeshLambertMaterial, Scene, Matrix4, PerspectiveCamera, Vector3 } from 'three';
 import { readPlaces } from '../src/places.js';
 import { drawHeritage } from '../src/heritage.js';
-import { advanceToTarget, locomotionState, movementSpeed, northUpOffset, overviewAutoRotateDelay, panOverview, targetMarkerKind, travelerCameraPosition } from '../src/navigation.js';
+import { advanceToTarget, locomotionState, movementSpeed, northUpOffset, overviewAutoRotateDelay, panOverview, targetMarkerKind, travelerCameraPosition, travelerCameraZoom, travelerHeading } from '../src/navigation.js';
 import { centerSite, langSenParkingSite, onAxis, westParkingSite } from '../src/village-layout.js';
 import { bodyClearOfActors, collisionBody } from '../src/collision.js';
 import { advanceBody } from '../src/navigation.js';
@@ -79,6 +79,40 @@ test('third-person camera keeps a fixed view offset independent of collision obs
   assert.ok(Math.abs(flying.x - 18) < 1e-9);
   assert.equal(flying.y, 2.8);
   assert.ok(Math.abs(flying.z - 20) < 1e-9);
+});
+
+test('looking around preserves traveler heading while stationary or moving vertically', () => {
+  const previous = { x: 10, y: 8, z: 20 };
+  for (const position of [previous, { ...previous, y: 12 }]) {
+    assert.equal(travelerHeading(.4, 1.2, position.x - previous.x, position.z - previous.z), .4);
+  }
+  assert.equal(travelerHeading(.4, 1.2, 1, 0), 1.2);
+  assert.equal(travelerHeading(.4, -2, 0, -1), -2);
+  assert.equal(travelerHeading(.4, 1.2, .00001, 0), .4);
+  assert.throws(() => travelerHeading(.4, NaN, 0, 0), /hợp lệ/);
+});
+
+test('third-person wheel zoom stops at the original distance and caps zoom-out', () => {
+  const zoom = travelerCameraZoom(1, 200);
+  assert.ok(zoom > 1 && zoom < 4);
+  assert.ok(Math.abs(travelerCameraZoom(zoom, -200) - 1) < 1e-9);
+  assert.equal(travelerCameraZoom(zoom, -100000), 1);
+  assert.equal(travelerCameraZoom(zoom, 100000), 4);
+  assert.throws(() => travelerCameraZoom(1, NaN), /hợp lệ/);
+});
+
+test('zoom scales the third-person offset but leaves first-person position unchanged', () => {
+  const actor = { x: 10, y: 7, z: 20 }, yaw = .8;
+  for (const mode of ['walk', 'fly']) {
+    const base = travelerCameraPosition(actor, mode, 'third', yaw);
+    const far = travelerCameraPosition(actor, mode, 'third', yaw, 4);
+    const eye = travelerCameraPosition(actor, mode, 'first', yaw);
+    for (const axis of ['x', 'y', 'z']) {
+      assert.ok(Math.abs(far[axis] - eye[axis] - (base[axis] - eye[axis]) * 4) < 1e-9);
+    }
+    assert.deepEqual(travelerCameraPosition(actor, mode, 'first', yaw, 4), eye);
+  }
+  assert.throws(() => travelerCameraPosition(actor, 'walk', 'third', yaw, .5), /hợp lệ/);
 });
 
 test('click-to-move advances at mode speed and normalizes diagonal travel', () => {

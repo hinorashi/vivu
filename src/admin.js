@@ -10,6 +10,7 @@ import {
   visibleStatuses
 } from './admin-domain.js';
 import { loadAdminContactEmails, resolveAdminAccess } from './admin-access.js';
+import { createKnowledgeAdmin } from './admin-knowledge.js';
 import { feedbackCategories, providerDisplayName } from './feedback-domain.js';
 import {
   authProviders,
@@ -29,11 +30,12 @@ import {
 
 const $ = selector => document.querySelector(selector);
 const requestedView = new URLSearchParams(location.search).get('view');
-const validViews = new Set(['feedback', 'dashboard']);
+const validViews = new Set(['feedback', 'knowledge', 'dashboard']);
 const categoryLabels = Object.fromEntries(feedbackCategories.map(item => [item.id, item.label]));
 const state = {
   client: null,
   session: null,
+  knowledge: null,
   feedback: [],
   comments: [],
   visitStats: null,
@@ -106,6 +108,13 @@ async function init() {
     config.key,
     supabaseClientOptions({ persistSession: true, detectSessionInUrl: true })
   );
+  state.knowledge = createKnowledgeAdmin({
+    client: state.client,
+    container: $('#admin-content'),
+    onChange: () => {
+      $('#knowledge-count').textContent = state.knowledge.pendingCount();
+    }
+  });
   const result = await state.client.auth.getSession();
   state.session = result.data.session;
   document.querySelectorAll('[data-auth]').forEach(button => {
@@ -225,7 +234,7 @@ async function verifyAdmin() {
 async function load() {
   if (!state.session) return;
   $('#admin-status').textContent = 'Đang tải dữ liệu…';
-  const [feedback, comments, settings, visitStats, visitSeries, tourStats, tourSeries, tourUsers] = await Promise.all([
+  const [feedback, comments, settings, visitStats, visitSeries, tourStats, tourSeries, tourUsers, knowledgeError] = await Promise.all([
     state.client
       .from('feedback')
       .select('id,scope,place_id,latitude,longitude,category,title,body,visibility,status,is_anonymous,moderation_reasons,moderation_checked_at,author_id,deleted_at,deleted_by,created_at,author:profiles(display_name,anonymous_name)')
@@ -246,7 +255,8 @@ async function load() {
     state.client.rpc('admin_visit_series', { day_count: 30 }),
     state.client.rpc('admin_tour_stats'),
     state.client.rpc('admin_tour_series', { day_count: 30 }),
-    state.client.rpc('admin_tour_users', { day_count: null })
+    state.client.rpc('admin_tour_users', { day_count: null }),
+    state.knowledge.load()
   ]);
   if (feedback.error || comments.error) {
     const error = feedback.error || comments.error;
@@ -282,6 +292,7 @@ async function load() {
   if (state.visitError) warnings.push(`không tải được thống kê truy cập: ${state.visitError}`);
   if (state.tourError) warnings.push(`không tải được thống kê vi vu online: ${state.tourError}`);
   if (state.tourUserError) warnings.push(`không tải được thống kê theo người: ${state.tourUserError}`);
+  if (knowledgeError) warnings.push(`không tải được tư liệu Quê Bác: ${knowledgeError}`);
   $('#admin-status').textContent = `${state.feedback.length} góp ý · ${state.comments.length} bình luận.${warnings.length ? ` ${warnings.join(' · ')}.` : ''}`;
   render();
 }
@@ -323,7 +334,9 @@ async function updateAutoApprove() {
 }
 
 function render() {
+  $('.auto-approve-setting').hidden = state.view === 'knowledge';
   if (state.view === 'dashboard') renderDashboard();
+  else if (state.view === 'knowledge') state.knowledge.render();
   else renderFeedback();
 }
 

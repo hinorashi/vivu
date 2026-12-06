@@ -84,10 +84,10 @@
         <form id="global-chat-form" class="global-chat-form" hidden>
           <label for="global-chat-input">Cùng gửi lời chào</label>
           <div class="global-chat-compose">
-            <textarea id="global-chat-input" rows="2" placeholder="Chào cả nhà!" aria-label="Tin nhắn"></textarea>
+            <textarea id="global-chat-input" rows="2" placeholder="Chào cả nhà! Hỏi tư liệu thì gõ @Sen nhé" aria-label="Tin nhắn"></textarea>
             <button id="global-chat-send" class="ui-button ui-button--primary ui-button--icon" type="submit" aria-label="Gửi tin nhắn"><svg aria-hidden="true"><use href="#send-icon"/></svg></button>
           </div>
-          <small>Enter gửi · Shift + Enter xuống dòng · Tối đa 1000 ký tự</small>
+          <small>Enter gửi · Shift + Enter xuống dòng · @Sen trả lời từ tư liệu Quê Bác đã duyệt</small>
         </form>
       </aside>
       <section class="title">
@@ -145,6 +145,7 @@
       </section>
       <button id="compass" class="compass" type="button" aria-label="La bàn: bấm để quay về hướng bắc" title="Bấm để quay góc nhìn về hướng bắc."><span id="compass-angle" class="compass-heading">0°</span><svg id="needle" aria-hidden="true"><use href="#compass-icon"/></svg></button>
       <div id="markers" aria-label="Điểm tham quan"></div>
+      <div id="guide-layer" aria-label="Hướng dẫn viên"></div>
       <div id="feedback-markers" aria-label="Góp ý công khai trên bản đồ" hidden></div>
       <div id="feedback-cursor-pin" class="feedback-cursor-pin" aria-hidden="true" hidden><span></span></div>
       <div id="road-labels" aria-label="Tuyến vào khu di tích" hidden><canvas id="route-ink" aria-hidden="true"></canvas></div>
