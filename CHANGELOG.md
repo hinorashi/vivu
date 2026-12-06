@@ -35,6 +35,7 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 
 ### Fixed
 
+- Đồng bộ lại checkpoint hành trình không còn lỗi `409/23505` hay `401/42501` trên `tour_sessions`: client ghi qua RPC `record_tour_session`, phiên đã lưu được trả về thành công mà không sửa số liệu cũ hay mở quyền đọc bảng; các lần gửi trùng trong một tab được gộp. Cần áp migration `20261206061223_tour_sessions_idempotent_insert.sql` trước khi deploy frontend.
 - Pane Chi tiết/Tùy chọn dùng bộ nút minimized 30px trên điện thoại; khung trò chuyện chung chuyển thành sheet toàn màn hình dưới top bar, để lại nhiều chỗ hơn cho nội dung và bàn phím.
 - Màn hình điện thoại lại hiện và cập nhật sơ đồ vị trí trong cả chế độ Đi bộ/Bay, kể cả khi xoay ngang thiết bị; sơ đồ thu gọn để không đè cụm điều khiển.
 - Giao diện bản đồ điện thoại không còn tràn ngang: top bar và thanh trạng thái tự co theo màn hình, ổn định theo safe area và không hiện thanh cuộn ngoài ý muốn.

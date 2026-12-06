@@ -541,12 +541,23 @@ export function createOnlineTour({ scene, bounds, reducedMotion, onFrame, onMetr
     writePendingSession(sessionRow(session, metrics.snapshot(activeSeconds * 1000)));
   }
 
-  async function persistRow(row, { warn = true } = {}) {
+  const persistingSessions = new Map();
+
+  function persistRow(row, options) {
+    const pending = persistingSessions.get(row.session_id);
+    if (pending) return pending;
+    const request = saveSessionRow(row, options)
+      .finally(() => persistingSessions.delete(row.session_id));
+    persistingSessions.set(row.session_id, request);
+    return request;
+  }
+
+  async function saveSessionRow(row, { warn = true } = {}) {
     if (!client) return false;
     try {
-      const { error } = await client
-        .from('tour_sessions')
-        .insert(row, { onConflict: 'session_id', ignoreDuplicates: true });
+      // The RPC inserts with caller rights and reports an existing session_id as saved,
+      // so retries succeed without opening read access to tour_sessions.
+      const { error } = await client.rpc('record_tour_session', { session: row });
       if (!error) {
         clearPendingSession(row.session_id);
         return true;
