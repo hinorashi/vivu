@@ -77,6 +77,7 @@ Bạn có thể:
 - **Tạo xe và người di chuyển**: đặt từ Catalog, vẽ tuyến (**M**), chọn kiểu đi rồi quay lại, vòng khép kín hoặc đi một lần; chỉnh tốc độ, thời gian nghỉ, lệch giờ. **Space** để xem thử.
 - **Tìm và bay tới**: bấm **/** hoặc **Ctrl + K**, gõ tên có dấu hay không dấu, id như `model/nha-thay-vuong-thuc-quy`, tọa độ mét `x, z` hoặc GPS `18.67, 105.55`. Mũi tên lên/xuống để xem lướt, **Enter** để chọn.
 - **Kiểm tra** trước khi lưu: phát hiện điểm đến bị hỏng, tuyến xuyên nhà, lối đi không đi được, vật nằm ngoài bản đồ. Bấm vào lỗi để bay tới chỗ hỏng, có ghim xanh đánh dấu.
+- **Kiểm tra chạm đất** quét mọi mô hình trong cảnh, kể cả vật/người/xe vừa thêm chưa lưu: vật **lún** dưới đất là lỗi (chặn lưu), trừ vật chìm trong vùng nước như giếng, hồ; vật **lơ lửng** chỉ cảnh báo với nhà cửa, cây cối, xe cộ, con người (đồ trang trí được phép treo cao). Cây OSM sinh hàng loạt được đo theo gốc thân từng cây, không tính tán. Người/xe đang đi được dung sai 0,1 m cho dáng bước.
 - **Xem diff** rồi **Lưu vào source** (**Ctrl + S**). Hoàn tác/làm lại bằng **Ctrl + Z / Ctrl + Y**.
 
 Di chuyển bản đồ:

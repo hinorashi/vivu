@@ -16,7 +16,7 @@ import {
   emptySceneEdits, moverLoops, nextEditId, normalizeSceneEdits, pathHighways, pathSurfaces,
   routeTrack, serializeSceneEdits, summarizeSceneEdits, transformPoint
 } from '../scene-edits-domain.js';
-import { groundContact, parseCoordinates, rankSearch } from './editor-helpers.js';
+import { groundContact, groundIssue, parseCoordinates, rankSearch, sceneGroup } from './editor-helpers.js';
 import { toast } from '../toast.js';
 import './editor.css';
 
@@ -457,13 +457,21 @@ function groundTarget() {
   return null;
 }
 
-const meshBox = new T.Box3(), vertex = new T.Vector3();
+const meshBox = new T.Box3(), vertex = new T.Vector3(), instanceMatrix = new T.Matrix4();
 function measureBottom(root, precise = true) {
   root.updateWorldMatrix(true, true);
   groundBox.makeEmpty();
   root.traverseVisible(object => {
     const position = object.isMesh && object.geometry?.attributes.position;
     if (!position) return;
+    if (object.isInstancedMesh) {
+      if (!object.geometry.boundingBox) object.geometry.computeBoundingBox();
+      for (let i = 0; i < object.count; i++) {
+        object.getMatrixAt(i, instanceMatrix);
+        groundBox.union(meshBox.copy(object.geometry.boundingBox).applyMatrix4(instanceMatrix.premultiply(object.matrixWorld)));
+      }
+      return;
+    }
     if (precise && position.count <= 20000) {
       for (let i = 0; i < position.count; i++) {
         object.getVertexPosition(i, vertex);
@@ -478,11 +486,26 @@ function measureBottom(root, precise = true) {
   return groundBox.isEmpty() ? null : groundBox;
 }
 
+function inWater(map, point) {
+  return map.features.some(feature => feature.kind === 'water'
+    && inside(point, feature.points[0]) && !feature.points.slice(1).some(ring => inside(point, ring)));
+}
+
+// Mẫu `submerged` (giếng) so theo cao độ miệng; vật lún mà tâm nằm trong vùng nước là chìm có chủ đích.
+function groundReading(root, { map = state.map, item = null, precise = true } = {}) {
+  const box = measureBottom(root, precise);
+  if (!box) return null;
+  const center = box.getCenter(new T.Vector3()), point = [round(center.x), round(center.z)];
+  if (item && catalogEntry(item.catalog)?.submerged) return { box, point, bottom: item.elevation ?? 0, submerged: false };
+  return { box, point, bottom: box.min.y, submerged: box.min.y < 0 && !!map && inWater(map, point) };
+}
+
 function updateGround() {
   groundCheckedAt = performance.now();
   const root = groundTarget();
-  const box = root && measureBottom(root, state.selection.type !== 'feature');
-  const contact = box && groundContact(box.min.y);
+  const reading = root && groundReading(root, { item: findEditItem(state.selection), precise: state.selection.type !== 'feature' });
+  const box = reading?.box;
+  const contact = reading && (reading.submerged ? { tone: 'ok', text: 'Chìm trong nước' } : groundContact(reading.bottom));
   groundMarker.visible = !!contact;
   groundStatus.hidden = !contact;
   if (contact) {
@@ -598,8 +621,11 @@ transform.addEventListener('objectChange', () => {
     const item = findEditItem(selection);
     const lifting = transform.mode === 'translate' && /Y/.test(transform.axis ?? '');
     if ($('#ground-snap').checked && !lifting) {
-      const box = measureBottom(object);
-      if (box) object.position.y -= box.min.y;
+      if (catalogEntry(item.catalog)?.submerged) object.position.y = 0;
+      else {
+        const box = measureBottom(object);
+        if (box) object.position.y -= box.min.y;
+      }
     }
     item.position = [round(object.position.x), round(object.position.z)];
     item.elevation = round(Math.max(-50, object.position.y));
@@ -869,7 +895,8 @@ function setTool(tool, options = {}) {
       state.ghost.root.traverse(object => {
         if (object.isMesh) object.castShadow = false;
       });
-      state.ghost.lift = round(-(measureBottom(state.ghost.root)?.min.y ?? 0));
+      const submerged = catalogEntry(options.catalog)?.submerged;
+      state.ghost.lift = submerged ? 0 : round(-(measureBottom(state.ghost.root)?.min.y ?? 0));
       state.ghost.root.position.y = $('#ground-snap').checked ? state.ghost.lift : 0;
       scene.add(state.ghost.root);
     } catch (error) {
@@ -1195,6 +1222,11 @@ async function copyText(text, message) {
 }
 
 function dropToGround() {
+  const item = findEditItem(state.selection ?? {});
+  if (item && catalogEntry(item.catalog)?.submerged) {
+    updateItem(target => { target.elevation = 0; });
+    return;
+  }
   const root = layer?.objectRoot(state.selection?.id);
   const box = root && measureBottom(root);
   if (!box) return;
@@ -1243,6 +1275,64 @@ function issueTarget(error, map) {
   const feature = id && (map ?? state.baseMap).features.find(f => f.id === id);
   if (feature) target.selection = { type: feature.kind === 'road' ? 'road' : 'feature', id };
   return target.point || target.selection ? target : null;
+}
+
+// Quét mặt đáy mọi mô hình trong cảnh, gồm cả vật/mover thêm mà chưa lưu.
+function checkGround(map, errors, warnings) {
+  if (!layer) return;
+  const buildings = new Set(map.features.filter(feature => feature.kind === 'building').map(feature => feature.id));
+  const names = new Map(map.features.filter(feature => feature.name).map(feature => [feature.id, feature.name]));
+  const skeleton = scene.getObjectByName('landscape-skeleton');
+  const targets = [];
+  for (const root of [...scene.children, ...(skeleton?.children ?? [])]) {
+    if (!root.name?.includes('/') || root.userData.editId || !root.visible) continue;
+    targets.push({ root, label: names.get(root.name) ?? root.name, group: sceneGroup(root.name, buildings.has(root.name)),
+      selection: { type: 'feature', id: root.name } });
+  }
+  for (const [type, items] of [['object', state.edits.objects], ['mover', state.edits.movers]]) {
+    for (const item of items) {
+      const entry = catalogEntry(item.catalog);
+      const root = layer.objectRoot(item.id);
+      if (root) targets.push({ root, item, label: item.label || entry?.label || item.id, group: entry?.group, selection: { type, id: item.id } });
+    }
+  }
+  for (const { root, item, label, group, selection } of targets) {
+    const reading = groundReading(root, { map, item });
+    // Dáng đi/xóc của mover nhấc chân hoặc bánh vài cm theo hoạt cảnh.
+    const tolerance = selection.type === 'mover' ? .1 : undefined;
+    const issue = reading && groundIssue(reading.bottom, { group, submerged: reading.submerged, tolerance });
+    if (!issue) continue;
+    const target = { selection, point: reading.point };
+    if (issue.tone === 'sink') errors.push({ text: `${label} (${group ?? 'Khác'}): ${issue.text.toLowerCase()} dưới mặt đất.`, target });
+    else warnings.push({ text: `${label} (${group}): ${issue.text.toLowerCase()}, chưa chạm đất.`, target });
+  }
+  checkInstancedTrees(map, errors, warnings);
+}
+
+// Cây OSM/tán suy luận là một InstancedMesh thân + một InstancedMesh tán. Chỉ đo đáy từng thân:
+// tán cố ý nằm cao nên không tính là lơ lửng.
+function checkInstancedTrees(map, errors, warnings) {
+  const trunks = scene.getObjectByName('tree-trunks');
+  if (!trunks?.isInstancedMesh || !trunks.visible) return;
+  trunks.updateWorldMatrix(true, false);
+  if (!trunks.geometry.boundingBox) trunks.geometry.computeBoundingBox();
+  const found = { sink: [], float: [] };
+  for (let i = 0; i < trunks.count; i++) {
+    trunks.getMatrixAt(i, instanceMatrix);
+    meshBox.copy(trunks.geometry.boundingBox).applyMatrix4(instanceMatrix.premultiply(trunks.matrixWorld));
+    const center = meshBox.getCenter(vertex), point = [round(center.x), round(center.z)];
+    const bottom = meshBox.min.y;
+    const issue = groundIssue(bottom, { group: 'Cây cối', submerged: bottom < 0 && inWater(map, point) });
+    if (issue) found[issue.tone].push({ index: i + 1, point, text: issue.text.toLowerCase() });
+  }
+  const limit = 10;
+  for (const [tone, list, suffix] of [['sink', errors, 'dưới mặt đất'], ['float', warnings, 'chưa chạm đất']]) {
+    for (const tree of found[tone].slice(0, limit)) {
+      list.push({ text: `Cây OSM #${tree.index} (Cây cối): ${tree.text}, ${suffix}.`, target: { point: tree.point } });
+    }
+    const more = found[tone].length - limit;
+    if (more > 0) list.push({ text: `Còn ${more} cây OSM khác cũng ${tone === 'sink' ? 'bị lún' : 'lơ lửng'}.`, target: { point: found[tone][limit].point } });
+  }
 }
 
 function runChecks() {
@@ -1306,6 +1396,7 @@ function runChecks() {
         warnings.push({ text: `${object.label || object.id}: nằm ngoài khung bản đồ.`, target: { selection: { type: 'object', id: object.id } } });
       }
     }
+    checkGround(map, errors, warnings);
   }
   issuesList.replaceChildren();
   const items = [

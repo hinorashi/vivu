@@ -43,3 +43,23 @@ export function groundContact(bottom, tolerance = .03) {
     ? { tone: 'float', text: `Lơ lửng ${bottom.toFixed(2)} m` }
     : { tone: 'sink', text: `Lún ${(-bottom).toFixed(2)} m` };
 }
+
+const groundedGroups = new Set(['Nhà cửa', 'Cây cối', 'Xe cộ', 'Con người']);
+
+// Nhóm catalog của mô hình bố trí sẵn, đoán theo id; vật thêm từ Catalog dùng nhóm của mẫu.
+export function sceneGroup(id, building = false) {
+  if (building || /\/(nha|bep|cong|den|dinh)-/.test(id)) return 'Nhà cửa';
+  if (/tree|banyan|cay-da|palm|bamboo|bonsai/.test(id)) return 'Cây cối';
+  if (/coach|minibus|\/car-|vehicle/.test(id)) return 'Xe cộ';
+  if (/person|people|visitor|walker/.test(id)) return 'Con người';
+  return 'Trang trí';
+}
+
+// Lún luôn bị báo, trừ vật chìm trong nước; lơ lửng chỉ báo với nhà, cây, xe, người
+// vì đồ trang trí có thể được treo hoặc đặt trên cao.
+export function groundIssue(bottom, { group, submerged = false, tolerance } = {}) {
+  const contact = groundContact(bottom, tolerance);
+  if (!contact || contact.tone === 'ok') return null;
+  if (contact.tone === 'sink') return submerged ? null : contact;
+  return groundedGroups.has(group) ? contact : null;
+}

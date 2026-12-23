@@ -15,6 +15,7 @@ import { createImportedPerson } from './models/imported-assets.js';
 
 // Catalog dùng lại factory mô hình sẵn có; `kind: 'mobile'` tạo xe/người có tuyến di chuyển.
 // `footprint` ghi đè vùng chắn đo từ bounding box (cây chỉ chắn ở thân, không chắn cả tán).
+// `submerged`: mẫu có phần chìm dưới đất/nước (giếng), chỉ báo lún khi bị hạ thấp hơn cao độ 0.
 const staticEntry = (id, group, label, build, extra = {}) => ({ id, group, label, kind: 'static', build, ...extra });
 const mobileEntry = (id, group, label, mover, speed, build) => ({ id, group, label, kind: 'mobile', mover, speed, build });
 
@@ -82,7 +83,7 @@ export const sceneCatalog = Object.freeze([
   staticEntry('decor/bin', 'Trang trí', 'Thùng rác', () => createLitterBin()),
   staticEntry('decor/fence-woven', 'Trang trí', 'Hàng rào tre 6 m', () => createVillageFence(6, 'woven')),
   staticEntry('decor/fence-hedge', 'Trang trí', 'Hàng rào cây 6 m', () => createVillageFence(6, 'hedge')),
-  staticEntry('decor/well', 'Trang trí', 'Giếng làng', () => createVillageWell(1.6)),
+  staticEntry('decor/well', 'Trang trí', 'Giếng làng', () => createVillageWell(1.6), { submerged: true }),
   staticEntry('decor/fountain', 'Trang trí', 'Đài phun nước', () => createFountain(3)),
   staticEntry('decor/parking-bay', 'Trang trí', 'Ô đỗ xe', () => createParkingBay(), { collision: false }),
   ...vehicleVariants.map(variant => mobileEntry(`vehicle/${variant}`, 'Xe cộ', vehicleLabels[variant] ?? variant, 'vehicle',

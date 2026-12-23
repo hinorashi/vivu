@@ -141,6 +141,7 @@ function drawTrees(scene,map,walkways,rand) {
     }
   });
   leaves.castShadow=trunks.castShadow=true;
+  trunks.name='tree-trunks';leaves.name='tree-crowns';
   scene.add(trunks,leaves);
 }
 

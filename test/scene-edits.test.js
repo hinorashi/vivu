@@ -16,7 +16,7 @@ import {
 import * as T from 'three';
 import { createSceneEditsLayer } from '../src/scene-edits-runtime.js';
 import { editHouseEntrances, houseEntrances, housePoint } from '../src/house-access.js';
-import { foldText, groundContact, parseCoordinates, rankSearch } from '../src/editor/editor-helpers.js';
+import { foldText, groundContact, groundIssue, parseCoordinates, rankSearch, sceneGroup } from '../src/editor/editor-helpers.js';
 import { sceneEdits } from '../src/scene-edits.js';
 import { handleSceneEditsRequest, sourceHash } from '../scripts/vite-scene-editor.mjs';
 
@@ -186,6 +186,19 @@ test('groundContact phân biệt chạm đất, lơ lửng và lún', () => {
   assert.deepEqual(groundContact(.5), { tone: 'float', text: 'Lơ lửng 0.50 m' });
   assert.equal(groundContact(-.2).tone, 'sink');
   assert.equal(groundContact(Number.NaN), null);
+});
+
+test('groundIssue báo lún mọi nhóm trừ vật chìm nước, lơ lửng chỉ với nhà/cây/xe/người', () => {
+  assert.equal(groundIssue(-.3, { group: 'Trang trí' }).tone, 'sink');
+  assert.equal(groundIssue(-3.8, { group: 'Trang trí', submerged: true }), null);
+  assert.equal(groundIssue(1, { group: 'Trang trí' }), null);
+  assert.equal(groundIssue(1, { group: 'Cây cối' }).tone, 'float');
+  assert.equal(groundIssue(.05, { group: 'Con người', tolerance: .1 }), null);
+  assert.equal(sceneGroup('way/428165582', true), 'Nhà cửa');
+  assert.equal(sceneGroup('model/nha-cu-sac'), 'Nhà cửa');
+  assert.equal(sceneGroup('model/lotus-tree/10'), 'Cây cối');
+  assert.equal(sceneGroup('model/west-parking/coach-29-a'), 'Xe cộ');
+  assert.equal(sceneGroup('model/court-prop/2'), 'Trang trí');
 });
 
 test('moverPose chạy pingpong, loop và once theo thời gian', () => {
