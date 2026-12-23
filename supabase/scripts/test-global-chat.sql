@@ -140,6 +140,70 @@ $$;
 select vivu.global_chat_action('join', 'fc000000-0000-4000-8000-000000000013');
 select vivu.global_chat_action('send', 'fc000000-0000-4000-8000-000000000013',
   'Tin quản trị sẽ xóa', 'fc000000-0000-4000-8000-000000000022');
+do $$
+declare
+  mentioned_name text;
+  mentioned_body text;
+  mention_payload jsonb;
+  mentioned_id bigint;
+  sen_id bigint;
+begin
+  if not exists (
+    select 1 from vivu.global_chat_members('fc000000-0000-4000-8000-000000000013')
+    where user_id = 'fc000000-0000-4000-8000-000000000001'
+  ) then
+    raise exception 'Danh sách mention phải chỉ gồm thành viên đang online.';
+  end if;
+  select display_name into mentioned_name
+  from vivu.global_chat_members('fc000000-0000-4000-8000-000000000013')
+  where user_id = 'fc000000-0000-4000-8000-000000000001';
+  mentioned_body := '@' || mentioned_name || ' chào bạn';
+  mention_payload := jsonb_build_array(jsonb_build_object(
+    'user_id', 'fc000000-0000-4000-8000-000000000001',
+    'start', 0,
+    'length', char_length('@' || mentioned_name)
+  ));
+  mentioned_id := (vivu.global_chat_send(
+    'fc000000-0000-4000-8000-000000000013',
+    mentioned_body,
+    'fc000000-0000-4000-8000-000000000023',
+    mention_payload
+  )->>'message_id')::bigint;
+  if not exists (
+    select 1 from vivu.global_chat_history()
+    where id = mentioned_id
+      and mentions @> mention_payload
+  ) then
+    raise exception 'Lịch sử phải trả metadata mention đã xác thực.';
+  end if;
+  sen_id := (vivu.global_chat_send(
+    'fc000000-0000-4000-8000-000000000013',
+    '@Sen chào bạn',
+    'fc000000-0000-4000-8000-000000000025',
+    '[{"user_id":null,"start":0,"length":4}]'::jsonb
+  )->>'message_id')::bigint;
+  if not exists (
+    select 1 from vivu.global_chat_history()
+    where id = sen_id and mentions -> 0 ->> 'user_id' is null
+  ) then
+    raise exception 'Mention @Sen phải được lưu như gợi ý đặc biệt.';
+  end if;
+  begin
+    perform vivu.global_chat_send(
+      'fc000000-0000-4000-8000-000000000013',
+      '@khách rời mạng',
+      'fc000000-0000-4000-8000-000000000024',
+      jsonb_build_array(jsonb_build_object(
+        'user_id', 'fc000000-0000-4000-8000-000000000003',
+        'start', 0,
+        'length', char_length('@khách rời mạng')
+      ))
+    );
+    raise exception 'Không được mention tài khoản không còn trong phòng.';
+  exception when invalid_parameter_value then null;
+  end;
+end;
+$$;
 reset role;
 insert into vivu.admins (user_id)
 values ('fc000000-0000-4000-8000-000000000001');

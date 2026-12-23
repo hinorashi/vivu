@@ -59,7 +59,7 @@ Nhà phát triển cần đọc quy ước build, cấu trúc trang, tài nguyê
 
 Nút bong bóng nhỏ ở mép phải mở **Chuyện trò Làng Sen**, dùng được trên điện thoại và máy tính. Tài khoản đăng nhập tự tham gia khi vào trang, kể cả ở Toàn cảnh; đóng khung chỉ ẩn giao diện, không rời phòng. Khách chưa đăng nhập được xem tin trong cửa sổ gần đây và nhận báo hiệu khi có tin mới, nhưng cần đăng nhập để gửi tin.
 
-Bạn mặc định có thể xem tối đa **30 phút trước lúc vào**, cộng tin mới trong lượt hiện tại. Khách vãng lai dùng cửa sổ lịch sử lùi liên tục theo cùng khoảng thời gian. Tên người gửi lấy từ hồ sơ, không hiện email và không dùng chế độ ẩn danh của phiên tham quan. Mỗi tin tối đa 1.000 ký tự. Trên PC và điện thoại, Enter gửi, Shift + Enter xuống dòng; khung đóng sẽ hiện số tin chưa đọc. Người gửi được xóa tin của mình, quản trị viên được xóa mọi tin nhắn.
+Bạn mặc định có thể xem tối đa **30 phút trước lúc vào**, cộng tin mới trong lượt hiện tại. Khách vãng lai dùng cửa sổ lịch sử lùi liên tục theo cùng khoảng thời gian. Tên người gửi lấy từ hồ sơ, không hiện email và không dùng chế độ ẩn danh của phiên tham quan. Mỗi tin tối đa 1.000 ký tự. Trên PC và điện thoại, Enter gửi, Shift + Enter xuống dòng; khung đóng sẽ hiện số tin chưa đọc. Gõ `@` để hiện danh sách thành viên đang ở trong phòng cùng **@Sen**, dùng ↑/↓ và Enter hoặc bấm để chọn. Tên được mention sẽ nổi bật trong tin; người được nhắc nhận thông báo trong ứng dụng. Người gửi được xóa tin của mình, quản trị viên được xóa mọi tin nhắn.
 
 Khách chưa đăng nhập vẫn xem được phần tin nhắn công khai nhưng cần đăng nhập để gửi tin. Thời hạn lịch sử và cách vận hành được quản trị trong [SETUP.md](./SETUP.md#trò-chuyện-chung).
 

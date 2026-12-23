@@ -238,15 +238,17 @@ Dùng `--update-existing` khi muốn đồng bộ trạng thái/thiết lập c�
 - Khoảng lịch sử mới áp dụng cho lượt tham gia mới. Tin trước mốc bị chặn bởi cả RPC và RLS, không bị xóa khỏi DB. Lượt đang mở vẫn được đọc tin kể từ mốc đã cấp.
 - Không expose schema `private`. Client chỉ gọi RPC trong `vivu`. `anon` chỉ được SELECT tin trong cửa sổ lùi gần đây qua RLS để xem và nhận Realtime; không được insert/update/delete. Chỉ tài khoản thật được tham gia; Supabase anonymous sign-in vẫn là khách xem.
 - Chat hiển thị tên hồ sơ, không email hoặc bí danh Vi Vu. Tin nhắn và sự kiện lưu đến khi xóa tài khoản hoặc quản trị viên xử lý dữ liệu; không tự hết hạn sau 30 phút. Chủ tin và quản trị viên trong `vivu.admins` xóa tin qua RPC có kiểm tra membership, chủ sở hữu và allowlist ngay tại DB.
+- Mention được gửi qua `global_chat_send`; metadata chỉ chứa ID người được nhắc và vị trí Unicode trong nội dung. RPC thành viên chỉ hoạt động với membership/JWT còn hạn; server từ chối mention người đã rời hoặc nhãn không còn khớp hồ sơ hiện tại. Tên hồ sơ `Sen` được dành riêng cho trợ lý để tránh hai nghĩa của `@Sen`.
 - Tab giữ phiên bằng heartbeat 30 giây, lease 120 giây. Khi đóng trang/đăng xuất, frontend gửi leave; nếu mất mạng hoặc trình duyệt bị dừng, thao tác chat tiếp theo sau khi hết lease chốt sự kiện rời. Khi không còn ai online, sự kiện có thể chỉ xuất hiện lúc người kế tiếp tham gia. Nhiều tab cùng tài khoản chỉ sinh một sự kiện tham gia đầu tiên/rời cuối cùng.
 
 Kiểm chứng sau migration:
 
-1. Chạy [supabase/scripts/test-global-chat.sql](./supabase/scripts/test-global-chat.sql) bằng `supabase db query --remote=<project-ref> --file <đường-dẫn> --yes` cho đúng môi trường. Script kiểm tra quyền đọc công khai, ranh giới lịch sử, xóa chủ/admin, gửi lại idempotent, nhiều tab và mất kết nối trong transaction luôn rollback.
+1. Chạy [supabase/scripts/test-global-chat.sql](./supabase/scripts/test-global-chat.sql) bằng `supabase db query --remote=<project-ref> --file <đường-dẫn> --yes` cho đúng môi trường. Script kiểm tra quyền đọc công khai, ranh giới lịch sử, xóa chủ/admin, gửi lại idempotent, nhiều tab, danh sách active member, mention `@tên`/`@Sen` và mất kết nối trong transaction luôn rollback.
 2. Hai tài khoản trên hai trình duyệt: mở chat bên phải, gửi tiếng Việt/emoji, xác nhận tin xuất hiện trực tiếp; HTML trong tin phải là chữ, không thực thi. Mỗi người xóa được tin của mình, không xóa được tin người khác; tài khoản trong `admins` xóa được mọi tin.
 3. Đóng khung vẫn tham gia, tin mới tăng badge và nút chat rung nhẹ; mở lại xóa badge. Khi đăng xuất, khách chỉ còn chế độ xem cửa sổ gần đây, không còn ô gửi và nút đăng nhập mời tham gia.
 4. Kiểm tra PC, mobile dọc/ngang và bàn phím: khung không tràn, vùng nhập luôn bấm được, nhập chữ không điều khiển camera. Xác nhận toast tham gia nêu đúng khoảng lịch sử từ DB.
-5. Đóng tab cuối/đăng xuất và xác nhận tài khoản khác nhận sự kiện rời; nếu cố ý mất mạng, đợi hết lease và một lượt heartbeat. Tải lại trang vẫn đọc được tin trong cửa sổ cho phép.
+5. Hai thành viên mở chat; gõ `@` ở một tab phải hiện người còn lại và `@Sen`, không hiện chính mình hay người đã rời. Dùng ↑/↓ + Enter, Tab hoặc chạm chọn; tin gửi tô nổi tên, người được nhắc nhận toast. Khi người kia rời nhưng tab còn giữ danh sách cũ, gửi mention phải bị DB từ chối rõ ràng.
+6. Đóng tab cuối/đăng xuất và xác nhận tài khoản khác nhận sự kiện rời; nếu cố ý mất mạng, đợi hết lease và một lượt heartbeat. Tải lại trang vẫn đọc được tin trong cửa sổ cho phép.
 
 ### Trợ lý tư liệu @Sen và hướng dẫn viên
 

@@ -5,6 +5,13 @@ import {
   chatGuestNotice,
   chatIdentityChanged,
   chatHistoryNotice,
+  chatMentionCandidates,
+  chatMentionQuery,
+  chatMentionSegments,
+  chatMentionsUser,
+  insertChatMention,
+  serializeChatMentions,
+  shiftChatMentions,
   shouldCloseChatOnOutsidePointer,
   shouldSendChatOnEnter,
   validateChatMessage
@@ -21,8 +28,16 @@ export function createGlobalChat({ client, session }) {
   const toggle = $('toggle');
   const messages = $('messages');
   const input = $('input');
+  const mentionList = $('mentions');
   const entries = new Map();
   const entryElements = new Map();
+  let activeMembers = [];
+  let mentionTrigger = null;
+  let mentionOptions = [];
+  let mentionIndex = 0;
+  let mentionSelections = [];
+  let previousInputValue = '';
+  let membersLoadedAt = 0;
   let desiredSession = session;
   let active = null;
   let viewer = null;
@@ -53,6 +68,119 @@ export function createGlobalChat({ client, session }) {
     entries.clear();
     entryElements.clear();
     messages.replaceChildren();
+  }
+
+  function renderMessageBody(row) {
+    const body = document.createElement('p');
+    for (const segment of chatMentionSegments(row.body, row.mentions)) {
+      if (!segment.isMention) {
+        body.append(document.createTextNode(segment.text));
+        continue;
+      }
+      const mention = document.createElement('span');
+      mention.className = 'global-chat-mention';
+      if (segment.userId === active?.userId) mention.classList.add('is-self');
+      mention.textContent = segment.text;
+      body.append(mention);
+    }
+    return body;
+  }
+
+  function closeMentionMenu() {
+    mentionTrigger = null;
+    mentionOptions = [];
+    mentionIndex = 0;
+    mentionList.hidden = true;
+    mentionList.replaceChildren();
+    input.removeAttribute('aria-activedescendant');
+  }
+
+  function renderMentionMenu() {
+    if (!mentionTrigger || !active) {
+      closeMentionMenu();
+      return;
+    }
+    mentionOptions = chatMentionCandidates(activeMembers, mentionTrigger.query, {
+      currentUserId: active.userId,
+      botName
+    });
+    if (!mentionOptions.length) {
+      closeMentionMenu();
+      return;
+    }
+    mentionIndex = Math.min(mentionIndex, mentionOptions.length - 1);
+    const fragment = document.createDocumentFragment();
+    mentionOptions.forEach((member, index) => {
+      const option = document.createElement('button');
+      option.type = 'button';
+      option.id = `global-chat-mention-option-${index}`;
+      option.className = 'global-chat-mention-option';
+      option.setAttribute('role', 'option');
+      option.setAttribute('aria-selected', String(index === mentionIndex));
+      option.dataset.mentionIndex = String(index);
+      const avatar = document.createElement('span');
+      avatar.className = member.is_bot
+        ? 'global-chat-mention-avatar is-bot'
+        : 'global-chat-mention-avatar';
+      avatar.textContent = member.is_bot ? '✦' : member.display_name.slice(0, 1).toUpperCase();
+      const text = document.createElement('span');
+      text.textContent = `@${member.display_name}`;
+      const detail = document.createElement('small');
+      detail.textContent = member.is_bot ? 'Trợ lý tư liệu' : 'Đang chuyện trò';
+      const label = document.createElement('span');
+      label.className = 'global-chat-mention-label';
+      label.append(text, detail);
+      option.append(avatar, label);
+      option.addEventListener('pointerdown', event => event.preventDefault());
+      option.addEventListener('click', () => chooseMention(index));
+      fragment.append(option);
+    });
+    mentionList.replaceChildren(fragment);
+    mentionList.hidden = false;
+    input.setAttribute(
+      'aria-activedescendant',
+      `global-chat-mention-option-${mentionIndex}`
+    );
+  }
+
+  async function loadMembers({ force = false } = {}) {
+    if (!active) return;
+    if (!force && Date.now() - membersLoadedAt < 10000) {
+      renderMentionMenu();
+      return;
+    }
+    const { data, error } = await client.rpc('global_chat_members', {
+      session_id: active.id
+    });
+    if (error) throw error;
+    activeMembers = data ?? [];
+    membersLoadedAt = Date.now();
+    renderMentionMenu();
+  }
+
+  function updateMentionMenu() {
+    if (!active || input.disabled) return closeMentionMenu();
+    mentionTrigger = chatMentionQuery(input.value, input.selectionStart);
+    mentionIndex = 0;
+    renderMentionMenu();
+    if (mentionTrigger) void loadMembers().catch(report);
+  }
+
+  function chooseMention(index) {
+    const member = mentionOptions[index];
+    if (!member || !mentionTrigger) return;
+    const inserted = insertChatMention(input.value, mentionTrigger, member);
+    mentionSelections = shiftChatMentions(
+      input.value,
+      inserted.value,
+      mentionSelections
+    );
+    mentionSelections.push(inserted.selection);
+    input.value = inserted.value;
+    previousInputValue = inserted.value;
+    input.setSelectionRange(inserted.caret, inserted.caret);
+    input.focus({ preventScroll: true });
+    closeMentionMenu();
   }
 
   function stopNudge() {
@@ -194,11 +322,17 @@ export function createGlobalChat({ client, session }) {
         if (bot) {
           item.append(meta, ...botExtras(row));
         } else {
-          const body = document.createElement('p');
-          body.textContent = row.body;
-          item.append(meta, body);
+          item.append(meta, renderMessageBody(row));
         }
         newMessages += 1;
+        if (
+          !initial
+          && !older
+          && !own
+          && chatMentionsUser(row.mentions, active?.userId)
+        ) {
+          toast.info(`${row.display_name} vừa nhắc bạn trong chuyện trò.`);
+        }
       }
       entryElements.set(String(row.id), item);
       fragment.append(item);
@@ -281,6 +415,9 @@ export function createGlobalChat({ client, session }) {
     active = null;
     viewer = null;
     isAdmin = false;
+    activeMembers = [];
+    membersLoadedAt = 0;
+    closeMentionMenu();
     if (channel) {
       const previousChannel = channel;
       channel = null;
@@ -302,6 +439,9 @@ export function createGlobalChat({ client, session }) {
         if (row.kind === 'bot') {
           render([{ ...row, display_name: botName }]);
           return;
+        }
+        if (row.kind === 'join' || row.kind === 'leave') {
+          void loadMembers({ force: true }).catch(report);
         }
         void client.rpc('public_profile_names', { user_ids: [row.user_id] })
           .then(({ data, error }) => {
@@ -376,12 +516,14 @@ export function createGlobalChat({ client, session }) {
     $('send').disabled = false;
     $('status').textContent = 'Đang kết nối tin mới…';
     await load({ initial: true });
+    await loadMembers({ force: true });
     subscribe(membership);
     timer = setInterval(() => {
       enqueue(async () => {
         if (active !== membership) return;
         try {
           await action('heartbeat');
+          await loadMembers();
           await load();
         } catch (error) {
           if (error.code !== '42501') throw error;
@@ -436,6 +578,8 @@ export function createGlobalChat({ client, session }) {
     const signedIn = Boolean(nextSession && !nextSession.user.is_anonymous);
     if (identityChanged) {
       input.value = '';
+      previousInputValue = '';
+      mentionSelections = [];
       input.disabled = true;
       $('form').hidden = true;
       $('older').hidden = true;
@@ -443,6 +587,7 @@ export function createGlobalChat({ client, session }) {
       unread = 0;
       $('unread').hidden = true;
       stopNudge();
+      closeMentionMenu();
     }
     if (!signedIn) {
       $('login').hidden = false;
@@ -493,7 +638,36 @@ export function createGlobalChat({ client, session }) {
       $('older').disabled = false;
     }
   });
+  input.addEventListener('input', () => {
+    mentionSelections = shiftChatMentions(
+      previousInputValue,
+      input.value,
+      mentionSelections
+    );
+    previousInputValue = input.value;
+    updateMentionMenu();
+  });
+  input.addEventListener('click', updateMentionMenu);
+  input.addEventListener('keyup', event => {
+    if (['ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) updateMentionMenu();
+  });
+  mentionList.addEventListener('pointerdown', event => event.preventDefault());
   input.addEventListener('keydown', event => {
+    if (!mentionList.hidden && ['ArrowDown', 'ArrowUp', 'Enter', 'Tab', 'Escape'].includes(event.key)) {
+      event.preventDefault();
+      if (event.key === 'Escape') {
+        closeMentionMenu();
+        return;
+      }
+      if (event.key === 'Enter' || event.key === 'Tab') {
+        chooseMention(mentionIndex);
+        return;
+      }
+      const step = event.key === 'ArrowDown' ? 1 : -1;
+      mentionIndex = (mentionIndex + step + mentionOptions.length) % mentionOptions.length;
+      renderMentionMenu();
+      return;
+    }
     if (shouldSendChatOnEnter(event)) {
       event.preventDefault();
       $('form').requestSubmit();
@@ -523,8 +697,10 @@ export function createGlobalChat({ client, session }) {
     event.preventDefault();
     if (sending || !active) return;
     let body;
+    const rawBody = input.value;
+    const messageMentions = serializeChatMentions(rawBody, mentionSelections);
     try {
-      body = validateChatMessage(input.value);
+      body = validateChatMessage(rawBody);
     } catch (error) {
       toast.warning(error.message);
       return;
@@ -532,11 +708,33 @@ export function createGlobalChat({ client, session }) {
     const membership = active;
     sending = true;
     $('send').disabled = true;
-    if (pendingMessage?.body !== body) pendingMessage = { body, id: crypto.randomUUID() };
+    const mentionSignature = JSON.stringify(messageMentions);
+    if (
+      pendingMessage?.body !== body
+      || pendingMessage?.mentionSignature !== mentionSignature
+    ) {
+      pendingMessage = {
+        body,
+        mentionSignature,
+        mentions: messageMentions,
+        id: crypto.randomUUID()
+      };
+    }
     try {
-      const sent = await action('send', membership, { message_body: body, message_id: pendingMessage.id });
+      const { data: sent, error } = await client.rpc('global_chat_send', {
+        session_id: membership.id,
+        message_body: body,
+        message_id: pendingMessage.id,
+        message_mentions: pendingMessage.mentions
+      });
+      if (error) throw error;
       if (active !== membership) return;
-      if (input.value.trim() === body) input.value = '';
+      if (input.value === rawBody) {
+        input.value = '';
+        previousInputValue = '';
+        mentionSelections = [];
+        closeMentionMenu();
+      }
       pendingMessage = null;
       await load();
       messages.scrollTop = messages.scrollHeight;

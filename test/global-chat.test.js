@@ -7,6 +7,13 @@ import {
   chatIdentityChanged,
   chatHistoryMinutes,
   chatHistoryNotice,
+  chatMentionCandidates,
+  chatMentionQuery,
+  chatMentionSegments,
+  insertChatMention,
+  serializeChatMentions,
+  shiftChatMentions,
+  chatMentionsUser,
   shouldCloseChatOnOutsidePointer,
   shouldSendChatOnEnter,
   validateChatMessage
@@ -118,4 +125,78 @@ test('chat token refresh does not reset the guest or member view', () => {
   }), false);
   assert.equal(chatIdentityChanged(member, null), true);
   assert.equal(chatIdentityChanged(null, member), true);
+});
+
+test('mention picker only suggests Sen and active members', () => {
+  const members = [
+    { user_id: 'user-1', display_name: 'Nguyễn Lan' },
+    { user_id: 'user-2', display_name: 'Sen' },
+    { user_id: 'user-3', display_name: 'Mai Anh' }
+  ];
+  assert.deepEqual(chatMentionQuery('Chào @nguyen', 12), {
+    start: 5, end: 12, query: 'nguyen'
+  });
+  assert.equal(chatMentionQuery('email@example', 13), null);
+  assert.deepEqual(chatMentionCandidates(members, 'nguyen', {
+    currentUserId: 'user-3'
+  }).map(member => member.user_id), ['user-1']);
+  assert.deepEqual(chatMentionCandidates(members, 'se', {
+    currentUserId: 'user-3'
+  }).map(member => member.display_name), ['Sen']);
+});
+
+test('mention ranges stay attached while text is edited', () => {
+  const inserted = insertChatMention(
+    'Chào @Ngu',
+    { start: 5, end: 9, query: 'Ngu' },
+    { user_id: 'user-1', display_name: 'Nguyễn Lan' }
+  );
+  assert.equal(inserted.value, 'Chào @Nguyễn Lan ');
+  assert.deepEqual(inserted.selection, {
+    user_id: 'user-1',
+    start: 5,
+    end: 16
+  });
+  const shifted = shiftChatMentions(
+    inserted.value,
+    'Xin chào @Nguyễn Lan ',
+    [inserted.selection]
+  );
+  assert.deepEqual(shifted, [{
+    user_id: 'user-1',
+    start: 9,
+    end: 20
+  }]);
+  assert.deepEqual(shiftChatMentions(
+    inserted.value,
+    'Chào @Nguyễn  ',
+    [inserted.selection]
+  ), []);
+});
+
+test('mention payload uses Unicode positions and renders marked names safely', () => {
+  const raw = '  🌸 @Nguyễn Lan nhé ';
+  const mentions = [{
+    user_id: 'user-1',
+    start: 5,
+    end: 16
+  }];
+  const serialized = serializeChatMentions(raw, mentions);
+  assert.deepEqual(serialized, [{
+    user_id: 'user-1',
+    start: 2,
+    length: 11
+  }]);
+  assert.deepEqual(chatMentionSegments('🌸 @Nguyễn Lan nhé', serialized), [
+    { text: '🌸 ', isMention: false },
+    { text: '@Nguyễn Lan', isMention: true, userId: 'user-1' },
+    { text: ' nhé', isMention: false }
+  ]);
+  assert.equal(chatMentionsUser(serialized, 'user-1'), true);
+  assert.equal(chatMentionsUser(serialized, 'user-2'), false);
+  assert.deepEqual(serializeChatMentions('Xin @sen nhé', []), [{
+    user_id: null,
+    start: 4,
+    length: 4
+  }]);
 });
