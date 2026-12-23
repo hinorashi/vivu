@@ -30,6 +30,12 @@
       <symbol id="i-ground" viewBox="0 0 24 24"><path d="M12 3v12M7 10l5 5 5-5M3 20h18"/></symbol>
       <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6L6 18"/></symbol>
       <symbol id="i-home" viewBox="0 0 24 24"><path d="M3 11l9-7 9 7M5 10v10h14V10"/></symbol>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/></symbol>
+      <symbol id="i-target" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7"/><circle cx="12" cy="12" r="2"/><path d="M12 2v3M12 19v3M2 12h3M19 12h3"/></symbol>
+      <symbol id="i-top" viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="2"/><path d="M12 8v8M8 12h8"/></symbol>
+      <symbol id="i-north" viewBox="0 0 24 24"><path d="M12 3l5 16-5-4-5 4z"/></symbol>
+      <symbol id="i-overview" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
+      <symbol id="i-upright" viewBox="0 0 24 24"><path d="M12 4v14M8 8l4-4 4 4M5 20h14"/></symbol>
     </svg>
     <header class="editor-bar">
       <strong class="editor-brand">Live Editor <small>chỉ chạy ở máy bạn</small></strong>
@@ -38,13 +44,20 @@
         <button type="button" class="ui-button ui-button--secondary ui-button--small" data-tool="path" title="Vẽ lối đi mới (L)"><svg><use href="#i-path"/></svg><span>Vẽ lối đi</span></button>
         <button type="button" class="ui-button ui-button--secondary ui-button--small" data-tool="route" title="Vẽ tuyến cho xe/người đang chọn (M)" disabled><svg><use href="#i-route"/></svg><span>Vẽ tuyến</span></button>
       </div>
+      <div class="editor-search" role="search">
+        <svg><use href="#i-search"/></svg>
+        <input type="search" id="scene-search" placeholder="Tìm vật thể, điểm đến, tọa độ…  ( / )" aria-label="Tìm vật thể, điểm đến hoặc tọa độ" role="combobox" aria-expanded="false" aria-controls="scene-search-results" aria-autocomplete="list" autocomplete="off" spellcheck="false">
+        <ul class="search-results" id="scene-search-results" role="listbox" aria-label="Kết quả tìm kiếm" hidden></ul>
+      </div>
       <div class="editor-tools" role="toolbar" aria-label="Lịch sử và lưu">
         <button type="button" class="ui-button ui-button--ghost ui-button--small ui-button--icon" id="undo" aria-label="Hoàn tác (Ctrl+Z)" title="Hoàn tác (Ctrl+Z)" disabled><svg><use href="#i-undo"/></svg></button>
         <button type="button" class="ui-button ui-button--ghost ui-button--small ui-button--icon" id="redo" aria-label="Làm lại (Ctrl+Y)" title="Làm lại (Ctrl+Y)" disabled><svg><use href="#i-redo"/></svg></button>
         <button type="button" class="ui-button ui-button--secondary ui-button--small" id="play" title="Chạy thử xe/người (Space)"><svg><use href="#i-play"/></svg><span>Chạy thử</span></button>
         <button type="button" class="ui-button ui-button--ghost ui-button--small ui-button--icon" id="rewind" aria-label="Về đầu tuyến" title="Về đầu tuyến"><svg><use href="#i-rewind"/></svg></button>
         <label class="editor-toggle" title="Bắt lưới 0,5 m và góc 15° (G)"><input type="checkbox" id="snap" checked> Bắt lưới</label>
-        <button type="button" class="ui-button ui-button--secondary ui-button--small" id="rebuild" title="Dựng lại cảnh để thấy nhà/đường gốc đã ẩn, dời hoặc vẽ lại"><svg><use href="#i-reset"/></svg><span>Dựng lại cảnh</span></button>
+        <label class="editor-toggle" title="Giữ đáy vật thể chạm đất khi đặt, dời, xoay, co giãn (B)"><input type="checkbox" id="ground-snap" checked> Bám đất</label>
+        <label class="editor-toggle" title="Cách dùng chuột để di chuyển bản đồ">Chuột <select id="nav-scheme"><option value="map">Kiểu bản đồ</option><option value="orbit">Kiểu orbit 3D</option></select></label>
+        <button type="button" class="ui-button ui-button--secondary ui-button--small" id="rebuild" title="Dựng lại toàn bộ cảnh (tự chạy khi hiện lại nhà đã ẩn)"><svg><use href="#i-reset"/></svg><span>Dựng lại cảnh</span></button>
         <button type="button" class="ui-button ui-button--secondary ui-button--small" id="check"><svg><use href="#i-check"/></svg><span>Kiểm tra</span></button>
         <button type="button" class="ui-button ui-button--secondary ui-button--small" id="diff"><svg><use href="#i-diff"/></svg><span>Xem diff</span></button>
         <button type="button" class="ui-button ui-button--primary ui-button--small" id="save" title="Ghi vào src/scene-edits.js (Ctrl+S)" disabled><svg><use href="#i-save"/></svg><span>Lưu vào source</span></button>
@@ -59,6 +72,12 @@
     </aside>
     <main class="editor-stage">
       <canvas id="editor-scene" aria-label="Cảnh 3D để chỉnh sửa"></canvas>
+      <div class="editor-views" role="toolbar" aria-label="Góc nhìn">
+        <button type="button" class="ui-button ui-button--secondary ui-button--small" id="view-top" title="Nhìn thẳng từ trên xuống (T)"><svg><use href="#i-top"/></svg><span>Từ trên</span></button>
+        <button type="button" class="ui-button ui-button--secondary ui-button--small" id="view-north" title="Quay về hướng Bắc (N)"><svg><use href="#i-north"/></svg><span>Hướng Bắc</span></button>
+        <button type="button" class="ui-button ui-button--secondary ui-button--small" id="view-all" title="Xem toàn khu (Home)"><svg><use href="#i-overview"/></svg><span>Toàn khu</span></button>
+        <button type="button" class="ui-button ui-button--secondary ui-button--small" id="view-focus" title="Bay tới vật đang chọn (F)" disabled><svg><use href="#i-target"/></svg><span>Tới vật chọn</span></button>
+      </div>
       <p class="editor-hint" id="editor-hint" role="status">Đang mở cảnh…</p>
     </main>
     <aside class="editor-panel editor-inspector" aria-labelledby="inspector-title">

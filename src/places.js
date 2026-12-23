@@ -125,7 +125,8 @@ export function readPlaces(map) {
     }
 
     const anchor = project(position), eye = place.eye ?? anchor;
-    if (!map.canWalk(...eye)) throw new Error(`Điểm đứng tại ${place.name} không nằm trên đất trống.`);
+    if (!map.canWalk(...eye)) throw Object.assign(new Error(`Điểm đứng tại ${place.name} không nằm trên đất trống.`),
+      { point: eye, placeId: place.id });
     const [lon, lat] = position;
     const mapsUrl = place.mapsUrl ?? `https://www.google.com/maps/search/?api=1&query=${lat.toFixed(7)},${lon.toFixed(7)}`;
     return { ...place, position, eye, anchor, target: place.target ?? anchor, labelHeight, mapsUrl, source, note };

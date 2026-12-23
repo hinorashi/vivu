@@ -58,6 +58,24 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .issue-list .is-error{color:#9b3420}
 .issue-list .is-warning{color:#8a5a12}
 .issue-list .is-ok{color:#2f8a59}
+.issue-list li:has(.issue-link){list-style:none;margin-left:-18px}
+.issue-link{width:100%;justify-content:flex-start;text-align:left;white-space:normal;line-height:1.35;font-weight:600;--button-color:currentColor}
+.issue-link svg{align-self:flex-start;margin-top:1px}
+.editor-search{position:relative;display:flex;align-items:center;flex:1 1 220px;max-width:380px}
+.editor-search>svg{position:absolute;left:8px;width:15px;height:15px;color:#6d7d6d;pointer-events:none}
+.editor-search input{width:100%;padding:6px 9px 6px 29px;border:1px solid #b7c1ab;border-radius:6px;background:#fff;font-size:12px}
+.search-results{position:absolute;top:calc(100% + 4px);left:0;right:0;z-index:20;max-height:min(420px,70vh);overflow:auto;margin:0;padding:4px;list-style:none;border:1px solid var(--line);border-radius:8px;background:#fffef8;box-shadow:0 10px 28px #1d2b2233}
+.search-results li{display:grid;gap:1px;padding:6px 8px;border-radius:5px;cursor:pointer;font-size:12px}
+.search-results li small{color:#6d7d6d;word-break:break-all}
+.search-results li[aria-selected="true"]{background:#e1ebd6}
+.search-results .is-empty{cursor:default;color:#6d7d6d}
+.editor-views{position:absolute;top:10px;right:10px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
+.editor-views .ui-button{box-shadow:0 2px 8px #1d2b221f}
+.ground-status{display:flex;align-items:center;gap:7px;margin:8px 0;padding:6px 9px;border-radius:6px;font-size:12px;font-weight:650;background:#eef1e8}
+.ground-status::before{content:"";width:10px;height:10px;border-radius:50%;background:currentColor;flex:none}
+.ground-status.is-ok{color:#23794a;background:#e3f3e6}
+.ground-status.is-float{color:#8a5a12;background:#fbefd6}
+.ground-status.is-sink{color:#9b3420;background:#fbe5df}
 .editor-dialog{width:min(900px,calc(100vw - 40px));max-height:calc(100vh - 60px);padding:0;border:1px solid var(--line);border-radius:10px;background:#fbfaf2}
 .editor-dialog::backdrop{background:#1d2b2266}
 .editor-dialog header{display:flex;align-items:center;justify-content:space-between;padding:10px 14px;border-bottom:1px solid var(--line)}

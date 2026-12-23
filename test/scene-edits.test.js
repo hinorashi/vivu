@@ -10,9 +10,13 @@ import { readWalkways } from '../src/walkways.js';
 import { readPlaces } from '../src/places.js';
 import { readArrival } from '../src/arrival.js';
 import {
-  applySceneEditsToFeatures, emptySceneEdits, moverPose, nextEditId, normalizeSceneEdits,
-  parseSceneEditsSource, routeTrack, serializeSceneEdits, transformPoint
+  applySceneEditsToFeatures, emptySceneEdits, inverseTransformPoint, moverPose, nextEditId, normalizeSceneEdits,
+  parseSceneEditsSource, retransformPose, routeTrack, serializeSceneEdits, transformPoint
 } from '../src/scene-edits-domain.js';
+import * as T from 'three';
+import { createSceneEditsLayer } from '../src/scene-edits-runtime.js';
+import { editHouseEntrances, houseEntrances, housePoint } from '../src/house-access.js';
+import { foldText, groundContact, parseCoordinates, rankSearch } from '../src/editor/editor-helpers.js';
 import { sceneEdits } from '../src/scene-edits.js';
 import { handleSceneEditsRequest, sourceHash } from '../scripts/vite-scene-editor.mjs';
 
@@ -92,6 +96,96 @@ test('applySceneEditsToFeatures ẩn, dời, vẽ lại đường và thêm vậ
 
 test('transformPoint xoay cùng chiều rotation.y của Three.js', () => {
   assert.deepEqual(transformPoint([1, 0], { pivot: [0, 0], offset: [0, 0], yaw: 90, scale: 1 }).map(v => Math.round(v)), [0, -1]);
+});
+
+test('retransformPose đưa root đã dựng theo transform cũ sang transform mới', () => {
+  const baked = { pivot: [3, 4], offset: [5, -2], yaw: 30, scale: 1.5 };
+  const current = { pivot: [3, 4], offset: [-1, 7], yaw: -45, scale: .8 };
+  const close = (a, b) => a.every((value, i) => Math.abs(value - b[i]) < 1e-9);
+  assert.ok(close(inverseTransformPoint(transformPoint([10, -6], baked), baked), [10, -6]));
+  const built = transformPoint([10, -6], baked);
+  const pose = retransformPose({ position: built, yaw: .2, scale: 2 }, baked, current);
+  assert.ok(close(pose.position, transformPoint([10, -6], current)));
+  assert.ok(Math.abs(pose.yaw - (.2 - 75 * Math.PI / 180)) < 1e-9);
+  assert.ok(Math.abs(pose.scale - 2 * .8 / 1.5) < 1e-9);
+  assert.deepEqual(retransformPose({ position: built, yaw: .2, scale: 2 }, baked, baked).position.map(v => Math.round(v * 1e6) / 1e6),
+    built.map(v => Math.round(v * 1e6) / 1e6), 'transform không đổi thì giữ nguyên');
+});
+
+test('Live Editor xem trước ngay khi dời nhà đã được readMap dời sẵn', () => {
+  const scene = new T.Scene();
+  const baked = { pivot: [0, 0], offset: [10, 0], yaw: 0, scale: 1 };
+  const house = new T.Group();
+  house.name = 'way/1';
+  house.position.set(12, 0, 0);
+  const tree = new T.Group();
+  tree.name = 'tree/1';
+  tree.position.set(5, 0, 5);
+  scene.add(house, tree);
+  const edits = { ...emptySceneEdits(), transforms: { 'way/1': baked } };
+  const layer = createSceneEditsLayer(scene, { assets: {}, edits, featureDriven: name => name === 'way/1' });
+  assert.deepEqual(house.position.toArray(), [12, 0, 0], 'bản dựng sẵn không bị dời hai lần');
+  layer.sync({ ...edits, transforms: { 'way/1': { ...baked, offset: [10, 4], yaw: 90 }, 'tree/1': { pivot: [5, 5], offset: [1, 0], yaw: 0, scale: 2 } } });
+  assert.deepEqual(house.position.toArray().map(Math.round), [10, 0, 2]);
+  assert.ok(Math.abs(house.rotation.y - Math.PI / 2) < 1e-9);
+  assert.deepEqual([tree.position.x, tree.scale.x], [6, 2]);
+  layer.sync(emptySceneEdits());
+  assert.deepEqual(house.position.toArray().map(Math.round), [2, 0, 0], 'bỏ dời thì về vị trí gốc trên bản đồ');
+  assert.deepEqual(tree.position.toArray(), [5, 0, 5]);
+});
+
+test('lối vào nhà cửa mở đi theo nhà khi dời hoặc ẩn', () => {
+  const [house] = houseEntrances;
+  const transform = { pivot: house.center, offset: [3, -2], yaw: 90, scale: 1 };
+  const moved = readMap(data, { edits: { ...emptySceneEdits(), transforms: { [house.id]: transform } } });
+  const entrance = moved.houseEntrances.find(item => item.id === house.id);
+  assert.deepEqual(entrance.center.map(v => Math.round(v * 1000)), transformPoint(house.center, transform).map(v => Math.round(v * 1000)));
+  assert.ok(Math.abs(entrance.yaw - house.yaw - Math.PI / 2) < 1e-9);
+  const door = housePoint(entrance, 0, entrance.facade - .35);
+  assert.equal(moved.heightAt(...door), house.floor);
+  assert.equal(readMap(data).heightAt(...door) === house.floor, false, 'sàn cũ không còn ở chỗ mới');
+  assert.equal(readWalkways(moved).contains(...door), true, 'lối dẫn vào nhà đi theo cửa mới');
+  const hidden = readMap(data, { edits: { ...emptySceneEdits(), hidden: [house.id] } });
+  assert.equal(hidden.houseEntrances.some(item => item.id === house.id), false);
+  assert.deepEqual(editHouseEntrances(houseEntrances, null), houseEntrances);
+});
+
+test('lỗi điểm đứng của điểm đến kèm tọa độ để Live Editor bay tới', () => {
+  const base = readMap(data);
+  const error = (() => {
+    try {
+      readPlaces({ ...base, canWalk: () => false });
+    } catch (caught) {
+      return caught;
+    }
+  })();
+  assert.match(error.message, /không nằm trên đất trống/);
+  assert.equal(error.point.length, 2);
+  assert.ok(error.placeId);
+});
+
+test('tìm kiếm Live Editor bỏ dấu, ưu tiên id và đọc tọa độ', () => {
+  const entries = [
+    { id: 'model/nha-thay-vuong-thuc-quy', label: 'Nhà thầy Vương Thúc Quý', detail: 'Nhà' },
+    { id: 'way/1', label: 'Nhà trưng bày số 1', detail: 'Nhà' },
+    { id: 'model/dinh', label: 'Đình Kim Liên', detail: 'Nhà' }
+  ];
+  assert.equal(rankSearch(entries, 'model/nha-thay')[0].id, 'model/nha-thay-vuong-thuc-quy');
+  assert.equal(rankSearch(entries, 'vuong quy')[0].id, 'model/nha-thay-vuong-thuc-quy');
+  assert.deepEqual(rankSearch(entries, 'dinh').map(entry => entry.id), ['model/dinh']);
+  assert.deepEqual(rankSearch(entries, '  '), []);
+  assert.equal(foldText('Đình Kim Liên'), 'dinh kim lien');
+  assert.deepEqual(parseCoordinates('12.5, -40'), { kind: 'metres', point: [12.5, -40] });
+  assert.deepEqual(parseCoordinates('18.6731 105.5553'), { kind: 'lonlat', lonLat: [105.5553, 18.6731] });
+  assert.deepEqual(parseCoordinates('105.5553; 18.6731'), { kind: 'lonlat', lonLat: [105.5553, 18.6731] });
+  assert.equal(parseCoordinates('nhà 1'), null);
+});
+
+test('groundContact phân biệt chạm đất, lơ lửng và lún', () => {
+  assert.equal(groundContact(.02).tone, 'ok');
+  assert.deepEqual(groundContact(.5), { tone: 'float', text: 'Lơ lửng 0.50 m' });
+  assert.equal(groundContact(-.2).tone, 'sink');
+  assert.equal(groundContact(Number.NaN), null);
 });
 
 test('moverPose chạy pingpong, loop và once theo thời gian', () => {

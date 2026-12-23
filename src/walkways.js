@@ -100,7 +100,7 @@ export function readWalkways(map) {
   for(const p of walkwayApproaches)path(p.id,p.id.includes('memorial')?'ivory':
     ['approach/sac-house','approach/danh-khai','approach/hoang-my','approach/well'].includes(p.id)?'earth':'concrete',
     p.points,p.width);
-  for(const h of houseEntrances)path(`${h.id}/entry`,'concrete',
+  for(const h of map.houseEntrances??houseEntrances)path(`${h.id}/entry`,'concrete',
     [h.eye,housePoint(h,0,h.depth/2+1.5),housePoint(h,0,h.facade-.35)],h.doorWidth);
   const ponds=map.features.filter(f=>lotusSite.ponds.includes(f.id));
   for(const pond of ponds) {

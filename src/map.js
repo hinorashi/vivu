@@ -6,7 +6,7 @@ import { villageFenceDepth, villageSignSizes } from './models/village-garden.js'
 import { litterBinSize, pondRailDepth } from './models/pond-garden.js';
 import { vehicleSizes } from './models/vehicles.js';
 import { inside } from './polygon.js';
-import { houseEntrances, houseHeightAt, housePoint } from './house-access.js';
+import { editHouseEntrances, houseEntrances, houseHeightAt, housePoint } from './house-access.js';
 import { applySceneEditsToFeatures, normalizeSceneEdits } from './scene-edits-domain.js';
 export { inside } from './polygon.js';
 
@@ -174,7 +174,9 @@ export function readMap(data, { edits } = {}) {
     return [wellSite.center[0]+radius*Math.cos(angle),wellSite.center[1]+radius*Math.sin(angle)];
   });
   features.push({id:wellSite.id,kind:'water',excavation:true,points:[wellRing]});
-  if (edits) features = applySceneEditsToFeatures(features, normalizeSceneEdits(edits));
+  const normalized = edits ? normalizeSceneEdits(edits) : null;
+  if (normalized) features = applySceneEditsToFeatures(features, normalized);
+  const entrances = editHouseEntrances(houseEntrances, normalized);
   const obstacles = features.filter(f => ['building', 'water', 'barrier'].includes(f.kind));
   const collisionTop=f=>Number.isFinite(f.collisionHeight)?f.collisionHeight
     :Number.isFinite(f.height)?f.height
@@ -206,8 +208,8 @@ export function readMap(data, { edits } = {}) {
       return circleHitsRing(body.x,body.z,body.radius,(feature.blocking??feature.points)[0]);
     });
   }
-  const heightAt=(x,z)=>Math.max(0,...houseEntrances.map(h=>houseHeightAt(h,x,z)));
-  return { bbox: data.bbox, left, right, top, bottom, features, canWalk, canOccupy, heightAt };
+  const heightAt=(x,z)=>Math.max(0,...entrances.map(h=>houseHeightAt(h,x,z)));
+  return { bbox: data.bbox, left, right, top, bottom, features, canWalk, canOccupy, heightAt, houseEntrances: entrances };
 }
 
 // Keep OSM trees; do not place a second inferred trunk there or in a mapped obstacle.

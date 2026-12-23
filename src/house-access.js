@@ -1,4 +1,5 @@
 import { villageHouses } from './village-layout.js';
+import { transformPoint } from './scene-edits-domain.js';
 
 export function thatchDoorway(width,depth) {
   const doorWidth=Math.min(1.6,(width-.6)/5-.32);
@@ -8,6 +9,21 @@ export function thatchDoorway(width,depth) {
 
 export const houseEntrances=villageHouses.filter(h=>h.style==='thatch-open')
   .map(h=>({...h,...thatchDoorway(h.width,h.depth)}));
+
+const owns=(owner,id)=>id===owner||id.startsWith(`${owner}/`);
+
+// Lối vào theo chỉnh sửa Live Editor: nhà ẩn thì bỏ, nhà dời/xoay/co giãn thì cửa, sàn và điểm đứng đi theo.
+export function editHouseEntrances(entrances,edits) {
+  if(!edits)return entrances;
+  const transforms=Object.entries(edits.transforms??{});
+  return entrances.filter(h=>!(edits.hidden??[]).some(id=>owns(id,h.id))).map(h=>{
+    const t=transforms.find(([id])=>owns(id,h.id))?.[1];
+    if(!t)return h;
+    const k=t.scale;
+    return {...h,center:transformPoint(h.center,t),eye:transformPoint(h.eye,t),yaw:h.yaw+t.yaw*Math.PI/180,
+      width:h.width*k,depth:h.depth*k,doorWidth:h.doorWidth*k,facade:h.facade*k,back:h.back*k,floor:h.floor*k};
+  });
+}
 
 export function housePoint(h,x,z) {
   const c=Math.cos(h.yaw),s=Math.sin(h.yaw);

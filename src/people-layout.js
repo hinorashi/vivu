@@ -59,7 +59,7 @@ export function readPeople(map) {
     id:`people/patrol/${i}`,role:'walker',variant:'security',route:route.path,
     speed:.72,phase:.18+i*.45,scale:1,tint:.96
   });
-  for(const [i,entrance] of houseEntrances.entries()) {
+  for(const [i,entrance] of (map.houseEntrances??houseEntrances).entries()) {
     const route=makePath([entrance.eye,housePoint(entrance,0,entrance.depth/2+1.5),
       housePoint(entrance,0,entrance.facade-.35)]);
     for(let j=0;j<2;j++)people.push({

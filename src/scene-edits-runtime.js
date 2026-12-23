@@ -1,6 +1,6 @@
 import * as T from 'three';
 import { createCatalogInstance } from './scene-catalog.js';
-import { moverPose, routeTrack } from './scene-edits-domain.js';
+import { moverPose, retransformPose, routeTrack } from './scene-edits-domain.js';
 
 const degrees = Math.PI / 180;
 
@@ -11,8 +11,12 @@ export function placeEditedObject(root, object) {
 }
 
 // Lớp vật thể Live Editor. Lỗi một mẫu chỉ bỏ qua mẫu đó để trang chính vẫn mở được.
-// `featureDriven(name)` trả true cho root dựng từ feature đã được readMap dời sẵn (nhà), tránh dời hai lần.
-export function createSceneEditsLayer(scene, { assets, edits, featureDriven = () => false, onError = (message, error) => console.warn(message, error) }) {
+// `featureDriven(name)` trả true cho root dựng từ feature đã được readMap dời sẵn (nhà): root chỉ nhận
+// phần chênh giữa transform hiện tại và `bakedTransforms` lúc dựng, nên Live Editor xem trước được ngay.
+export function createSceneEditsLayer(scene, {
+  assets, edits, featureDriven = () => false, bakedTransforms = structuredClone(edits.transforms),
+  onError = (message, error) => console.warn(message, error)
+}) {
   const group = new T.Group();
   group.name = 'scene-edits';
   scene.add(group);
@@ -93,7 +97,8 @@ export function createSceneEditsLayer(scene, { assets, edits, featureDriven = ()
     const visit = object => {
       if (object === group || !object.name) return;
       const name = object.name;
-      if (!originals.has(object) && (hidden.has(name) || edits.transforms[name])) {
+      const baked = featureDriven(name) ? bakedTransforms[name] : undefined;
+      if (!originals.has(object) && (hidden.has(name) || edits.transforms[name] || baked)) {
         originals.set(object, {
           visible: object.visible, position: object.position.clone(), rotation: object.rotation.y, scale: object.scale.clone()
         });
@@ -101,16 +106,11 @@ export function createSceneEditsLayer(scene, { assets, edits, featureDriven = ()
       const original = originals.get(object);
       if (!original) return;
       object.visible = original.visible && !hidden.has(name);
-      const transform = featureDriven(name) ? null : edits.transforms[name];
-      object.position.copy(original.position);
-      object.rotation.y = original.rotation;
-      object.scale.copy(original.scale);
-      if (transform) {
-        object.position.x += transform.offset[0];
-        object.position.z += transform.offset[1];
-        object.rotation.y += transform.yaw * degrees;
-        object.scale.multiplyScalar(transform.scale);
-      }
+      const pose = retransformPose({ position: [original.position.x, original.position.z], yaw: original.rotation },
+        baked, edits.transforms[name]);
+      object.position.set(pose.position[0], original.position.y, pose.position[1]);
+      object.rotation.y = pose.yaw;
+      object.scale.copy(original.scale).multiplyScalar(pose.scale);
     };
     for (const root of roots) {
       visit(root);

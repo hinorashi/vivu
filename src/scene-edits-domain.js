@@ -174,6 +174,22 @@ export function transformPoint([x, z], { pivot, offset, yaw, scale }) {
   return [pivot[0] + offset[0] + dx * c + dz * s, pivot[1] + offset[1] - dx * s + dz * c];
 }
 
+export function inverseTransformPoint([x, z], { pivot, offset, yaw, scale }) {
+  const angle = yaw * Math.PI / 180, c = Math.cos(angle), s = Math.sin(angle);
+  const dx = x - pivot[0] - offset[0], dz = z - pivot[1] - offset[1];
+  return [pivot[0] + (dx * c - dz * s) / scale, pivot[1] + (dx * s + dz * c) / scale];
+}
+
+// Dời một root đã dựng theo `baked` sang `current` (cả hai có thể thiếu = giữ nguyên).
+export function retransformPose({ position, yaw = 0, scale = 1 }, baked, current) {
+  const origin = baked ? inverseTransformPoint(position, baked) : position;
+  return {
+    position: current ? transformPoint(origin, current) : origin,
+    yaw: yaw + ((current?.yaw ?? 0) - (baked?.yaw ?? 0)) * Math.PI / 180,
+    scale: scale * (current?.scale ?? 1) / (baked?.scale ?? 1)
+  };
+}
+
 const ownsId = (owner, id) => id === owner || id.startsWith(`${owner}/`);
 
 function transformGeometry(points, transform) {

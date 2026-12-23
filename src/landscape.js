@@ -11,19 +11,33 @@ function randomSource(seed) {
 export async function completeLandscape(scene,map,heritageAssets,landscape,{
   yieldFrame,
   onProgress=()=>{},
-  onRootsAdded=()=>{}
+  onRootsAdded=()=>{},
+  // Live Editor cần mỗi nhà thường là một root riêng (tên = id feature) để chọn và xem trước khi dời.
+  separateBuildings=false
 }={}) {
-  const {features}=map,groups=new Map(),rand=randomSource(91);
+  const {features}=map,groups=new Map(),rand=randomSource(91),materials=new Map();
   function group(color, g) {
     if (!groups.has(color)) groups.set(color, []);
     g.deleteAttribute('uv');
     groups.get(color).push(g);
   }
+  function material(color) {
+    if (!materials.has(color)) materials.set(color,new T.MeshLambertMaterial({ color, side: T.DoubleSide }));
+    return materials.get(color);
+  }
   for (const f of features.filter(f => f.kind === 'building')) {
+    let own=null;
     const roots=drawLandscapeBuilding(f,scene,heritageAssets,landscape,{
-      group,
+      group:separateBuildings?(color,g)=>{
+        if(!own){ own=new T.Group(); own.name=f.id; }
+        g.deleteAttribute('uv');
+        const mesh=new T.Mesh(g,material(color));
+        mesh.castShadow=mesh.receiveShadow=true;
+        own.add(mesh);
+      }:group,
       roofHeight:2.9+rand()*1.5
     });
+    if(own){ scene.add(own); roots.push(own); }
     if(roots.length){
       onRootsAdded(roots);
       if(yieldFrame) await yieldFrame();

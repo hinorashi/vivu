@@ -3,13 +3,12 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import dataUrl from '../../lang-sen.geo.json?url';
 import satelliteUrl from '../../assets/sentinel.png';
-import { inside, meanPoint, readMap, roadWidth } from '../map.js';
+import { inside, meanPoint, project, readMap, roadWidth } from '../map.js';
 import { readPlaces } from '../places.js';
 import { readArrival } from '../arrival.js';
 import { readWalkways } from '../walkways.js';
 import { readParkingPath } from '../parking.js';
 import { parkingSites } from '../village-layout.js';
-import { houseEntrances } from '../house-access.js';
 import { createLandscapeSkeleton } from '../landscape-skeleton.js';
 import { catalogEntry, catalogGroups, createCatalogInstance, measureCatalogInstance, sceneCatalog } from '../scene-catalog.js';
 import { createSceneEditsLayer } from '../scene-edits-runtime.js';
@@ -17,6 +16,7 @@ import {
   emptySceneEdits, moverLoops, nextEditId, normalizeSceneEdits, pathHighways, pathSurfaces,
   routeTrack, serializeSceneEdits, summarizeSceneEdits, transformPoint
 } from '../scene-edits-domain.js';
+import { groundContact, parseCoordinates, rankSearch } from './editor-helpers.js';
 import { toast } from '../toast.js';
 import './editor.css';
 
@@ -25,7 +25,7 @@ const degrees = Math.PI / 180;
 const $ = selector => document.querySelector(selector);
 const canvas = $('#editor-scene'), stage = $('.editor-stage'), hint = $('#editor-hint'), statusBar = $('#editor-status');
 const inspector = $('#inspector'), issuesList = $('#issues');
-const lockedTransforms = new Set(houseEntrances.map(house => house.id));
+const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const highwayLabels = { footway: 'Lối đi bộ', path: 'Đường mòn', pedestrian: 'Phố đi bộ', service: 'Đường nội bộ', residential: 'Đường làng', track: 'Đường đất' };
 const surfaceLabels = { paving_stones: 'Đá lát', concrete: 'Bê tông', asphalt: 'Nhựa', ground: 'Đất', sett: 'Đá hộc' };
 const loopLabels = { pingpong: 'Đi rồi quay lại', loop: 'Vòng khép kín', once: 'Đi một lần' };
@@ -35,7 +35,7 @@ const clone = value => structuredClone(value);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
 const round = value => Math.round(value * 1000) / 1000 || 0;
 const yieldFrame = () => new Promise(resolve => requestAnimationFrame(() => resolve()));
-const featureKey = edits => JSON.stringify([edits.hidden, edits.transforms, edits.roads]);
+const ownsId = (owner, id) => id === owner || id.startsWith(`${owner}/`);
 
 const state = {
   data: null, satellite: null, assets: null,
@@ -44,8 +44,8 @@ const state = {
   baseMap: null, map: null,
   undo: [], redo: [],
   tool: 'select', selection: null, handle: -1,
-  draft: null, ghost: null, playing: false,
-  live: null, builtKey: '', building: false
+  draft: null, ghost: null, playing: false, pin: null,
+  live: null, builtHidden: [], building: false
 };
 
 const renderer = new T.WebGLRenderer({ canvas, antialias: true });
@@ -57,15 +57,18 @@ camera.position.set(80, 160, 220);
 const orbit = new OrbitControls(camera, canvas);
 orbit.target.set(0, 0, 0);
 orbit.maxPolarAngle = 1.48;
+orbit.minDistance = 2;
 orbit.maxDistance = 1600;
 orbit.enableDamping = true;
+orbit.zoomToCursor = true;
 const transform = new TransformControls(camera, canvas);
 transform.setSize(.8);
 const overlay = new T.Group();
 overlay.name = 'editor-overlay';
 const proxy = new T.Object3D();
 proxy.name = 'editor-proxy';
-let scene = new T.Scene(), layer = null, landscape = null, buildToken = 0;
+const groundMarker = createGroundMarker();
+let scene = new T.Scene(), layer = null, landscape = null, buildToken = 0, rebuildTimer = 0;
 
 const raycaster = new T.Raycaster(), pointer = new T.Vector2(), groundPlane = new T.Plane(new T.Vector3(0, 1, 0), 0);
 const lineMaterials = {
@@ -76,8 +79,10 @@ const lineMaterials = {
   hidden: new T.LineBasicMaterial({ color: '#d0342c', depthTest: false, transparent: true }),
   moved: new T.LineBasicMaterial({ color: '#e0a21c', depthTest: false, transparent: true }),
   draft: new T.LineBasicMaterial({ color: '#ffffff', depthTest: false, transparent: true }),
-  pick: new T.LineBasicMaterial({ color: '#ffe066', depthTest: false, transparent: true })
+  pick: new T.LineBasicMaterial({ color: '#ffe066', depthTest: false, transparent: true }),
+  pin: new T.LineBasicMaterial({ color: '#1f7ae0', depthTest: false, transparent: true })
 };
+const pinMaterial = new T.MeshBasicMaterial({ color: '#1f7ae0', depthTest: false });
 const handleGeometry = new T.SphereGeometry(.5, 14, 10);
 const handleMaterial = new T.MeshBasicMaterial({ color: '#ffffff', depthTest: false });
 const handleActive = new T.MeshBasicMaterial({ color: '#ffcf3a', depthTest: false });
@@ -181,10 +186,25 @@ function apply({ repaint = true } = {}) {
       setHint(`Bản đồ chưa hợp lệ: ${error.message}`);
     }
   }
+  searchCache = null;
   drawOverlay();
   attachTransform();
   renderInspector();
+  updateGround();
   updateChrome();
+  if (needsRebuild()) scheduleRebuild();
+}
+
+// Nhà ẩn lúc dựng không có trong cảnh; bỏ ẩn thì phải dựng lại mới thấy. Còn lại đều xem trước trực tiếp.
+function needsRebuild() {
+  return state.builtHidden.some(id => !state.edits.hidden.includes(id));
+}
+
+function scheduleRebuild() {
+  clearTimeout(rebuildTimer);
+  rebuildTimer = setTimeout(() => {
+    if (needsRebuild() && !state.live && !state.building) buildScene();
+  }, 350);
 }
 
 function safeArrival(map) {
@@ -201,7 +221,8 @@ function updateChrome() {
   $('#redo').disabled = !state.redo.length;
   $('#save').disabled = !dirty;
   $('[data-tool="route"]').disabled = state.selection?.type !== 'mover';
-  const stale = featureKey(state.edits) !== state.builtKey;
+  $('#view-focus').disabled = !state.selection;
+  const stale = needsRebuild();
   $('#rebuild').classList.toggle('ui-button--primary', stale);
   $('#rebuild').classList.toggle('ui-button--secondary', !stale);
   for (const button of document.querySelectorAll('[data-tool]')) {
@@ -211,7 +232,7 @@ function updateChrome() {
   const parts = [
     dirty ? '<b>● Chưa lưu</b>' : 'Đã đồng bộ với src/scene-edits.js',
     summarizeSceneEdits(state.edits),
-    stale ? '<b>Nhà/đường gốc đã đổi · bấm “Dựng lại cảnh” để xem đầy đủ</b>' : '',
+    stale ? '<b>Đang dựng lại để hiện nhà vừa bỏ ẩn…</b>' : '',
     state.building ? 'Đang dựng cảnh…' : ''
   ].filter(Boolean);
   statusBar.innerHTML = parts.map(part => `<span>${part}</span>`).join('');
@@ -235,7 +256,7 @@ function addLights(target) {
 
 function disposeScene(target) {
   target.traverse(object => {
-    if (object === overlay || overlay.getObjectById(object.id)) return;
+    if (object === overlay || overlay.getObjectById(object.id) || object === groundMarker || groundMarker.getObjectById(object.id)) return;
     object.geometry?.dispose?.();
     for (const material of [object.material].flat()) {
       if (material?.map?.isCanvasTexture) material.map.dispose();
@@ -263,19 +284,21 @@ async function buildScene() {
     onError: (message, error) => { console.warn(message, error); toast.warning(message); }
   });
   nextLayer.seek(layer?.time ?? 0);
-  next.add(overlay, transform.getHelper(), proxy);
+  next.add(overlay, groundMarker, transform.getHelper(), proxy);
   const previous = scene;
   scene = next;
   layer = nextLayer;
   landscape = nextLandscape;
   state.map = map;
-  state.builtKey = featureKey(state.edits);
+  state.builtHidden = state.edits.hidden.filter(id =>
+    state.baseMap.features.some(feature => feature.kind === 'building' && ownsId(id, feature.id)));
   if (state.ghost) scene.add(state.ghost.root);
   disposeScene(previous);
   apply({ repaint: false });
   const { completeLandscape } = await import('../landscape.js');
   await completeLandscape(next, map, state.assets, nextLandscape, {
     yieldFrame,
+    separateBuildings: true,
     onRootsAdded: roots => { if (token === buildToken) nextLayer.applyExisting(roots); },
     onProgress: message => { if (token === buildToken) setHint(`Đang dựng ${message.toLowerCase()}…`); }
   });
@@ -300,7 +323,10 @@ function line(points, material, y = .35, closed = false) {
 }
 
 function selectedPolyline() {
-  const selection = state.selection;
+  return polylineOf(state.selection);
+}
+
+function polylineOf(selection) {
   if (!selection) return null;
   if (selection.type === 'path') return findEditItem(selection)?.points ?? null;
   if (selection.type === 'mover') return findEditItem(selection)?.route ?? null;
@@ -334,9 +360,12 @@ function drawOverlay() {
     }
   }
   if (state.selection?.type === 'feature') {
+    const item = state.edits.transforms[state.selection.id];
     for (const feature of state.baseMap.features.filter(f => f.id === state.selection.id || f.id.startsWith(`${state.selection.id}/`))) {
       const ring = ringOf(feature);
-      if (ring) overlay.add(line(ring, lineMaterials.pick, .5));
+      if (!ring) continue;
+      if (item) overlay.add(line(ring, lineMaterials.roadBase, .3));
+      overlay.add(line(item ? ring.map(point => transformPoint(point, item)) : ring, lineMaterials.pick, .5));
     }
   }
   if (state.selection?.type === 'road' && !state.edits.roads[state.selection.id]) {
@@ -362,6 +391,113 @@ function drawOverlay() {
       overlay.add(dot);
     });
   }
+  if (state.pin) {
+    const [x, z] = state.pin;
+    const pole = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(x, 0, z), new T.Vector3(x, 9, z)]), lineMaterials.pin);
+    pole.renderOrder = 30;
+    const head = new T.Mesh(handleGeometry, pinMaterial);
+    head.position.set(x, 9, z);
+    head.renderOrder = 31;
+    head.userData.dot = true;
+    overlay.add(pole, head, line(circlePoints([x, z], 1.6), lineMaterials.pin, .2));
+  }
+}
+
+function circlePoints([x, z], radius, segments = 40) {
+  return Array.from({ length: segments + 1 }, (_, i) => {
+    const angle = i / segments * Math.PI * 2;
+    return [x + Math.cos(angle) * radius, z + Math.sin(angle) * radius];
+  });
+}
+
+// ---- Chạm đất: vòng dưới chân và vạch nối tới mặt đất ----
+
+function createGroundMarker() {
+  const group = new T.Group();
+  group.name = 'editor-ground-marker';
+  group.visible = false;
+  const ringPoints = Array.from({ length: 49 }, (_, i) => {
+    const angle = i / 48 * Math.PI * 2;
+    return new T.Vector3(Math.cos(angle), 0, Math.sin(angle));
+  });
+  const material = new T.LineBasicMaterial({ color: '#2f9e5b', depthTest: false, transparent: true });
+  const ring = new T.Line(new T.BufferGeometry().setFromPoints(ringPoints), material);
+  const drop = new T.Line(new T.BufferGeometry().setFromPoints([new T.Vector3(), new T.Vector3()]), material);
+  const disc = new T.Mesh(new T.CircleGeometry(1, 40).rotateX(-Math.PI / 2),
+    new T.MeshBasicMaterial({ color: '#2f9e5b', transparent: true, opacity: .22, depthTest: false, side: T.DoubleSide }));
+  for (const part of [ring, drop, disc]) {
+    part.renderOrder = 25;
+    part.frustumCulled = false;
+  }
+  group.add(disc, ring, drop);
+  group.userData = { material, disc, ring, drop };
+  return group;
+}
+
+const groundColors = { ok: '#2f9e5b', float: '#e08a1c', sink: '#d0342c' };
+const groundBox = new T.Box3();
+let groundStatus = null, groundCheckedAt = 0;
+
+function groundTarget() {
+  const selection = state.selection;
+  if (!selection || !layer) return null;
+  if (selection.type === 'object' || selection.type === 'mover') return layer.objectRoot(selection.id);
+  if (selection.type === 'feature') {
+    const root = scene.getObjectByName(selection.id);
+    return root?.visible && root.parent && (root.parent === scene || root.parent.name === 'landscape-skeleton') ? root : null;
+  }
+  return null;
+}
+
+const meshBox = new T.Box3(), vertex = new T.Vector3();
+function measureBottom(root, precise = true) {
+  root.updateWorldMatrix(true, true);
+  groundBox.makeEmpty();
+  root.traverseVisible(object => {
+    const position = object.isMesh && object.geometry?.attributes.position;
+    if (!position) return;
+    if (precise && position.count <= 20000) {
+      for (let i = 0; i < position.count; i++) {
+        object.getVertexPosition(i, vertex);
+        groundBox.expandByPoint(vertex.applyMatrix4(object.matrixWorld));
+      }
+      return;
+    }
+    if (object.isSkinnedMesh) object.computeBoundingBox();
+    else if (!object.geometry.boundingBox) object.geometry.computeBoundingBox();
+    groundBox.union(meshBox.copy(object.isSkinnedMesh ? object.boundingBox : object.geometry.boundingBox).applyMatrix4(object.matrixWorld));
+  });
+  return groundBox.isEmpty() ? null : groundBox;
+}
+
+function updateGround() {
+  groundCheckedAt = performance.now();
+  const root = groundTarget();
+  const box = root && measureBottom(root, state.selection.type !== 'feature');
+  const contact = box && groundContact(box.min.y);
+  groundMarker.visible = !!contact;
+  if (groundStatus) {
+    groundStatus.hidden = !contact;
+    if (contact) {
+      groundStatus.className = `ground-status is-${contact.tone}`;
+      groundStatus.textContent = `Mặt đáy: ${contact.text}`;
+    }
+  }
+  if (!contact) return;
+  const { material, disc, ring, drop } = groundMarker.userData;
+  material.color.set(groundColors[contact.tone]);
+  disc.material.color.set(groundColors[contact.tone]);
+  const center = box.getCenter(new T.Vector3()), size = box.getSize(new T.Vector3());
+  const radius = Math.max(.35, Math.min(size.x, size.z) / 2);
+  disc.position.set(center.x, .04, center.z);
+  disc.scale.setScalar(radius);
+  ring.position.set(center.x, .06, center.z);
+  ring.scale.setScalar(radius * 1.12);
+  const position = drop.geometry.attributes.position;
+  position.setXYZ(0, center.x, 0, center.z);
+  position.setXYZ(1, center.x, box.min.y, center.z);
+  position.needsUpdate = true;
+  drop.visible = contact.tone !== 'ok';
 }
 
 // ---- Gizmo biến đổi ----
@@ -380,7 +516,7 @@ function attachTransform() {
     transform.setMode('translate');
     transform.showY = false;
     transform.attach(root);
-  } else if (selection.type === 'feature' && !lockedTransforms.has(selection.id)) {
+  } else if (selection.type === 'feature') {
     const pivot = featurePivot(selection.id);
     const item = state.edits.transforms[selection.id];
     proxy.position.set(pivot[0] + (item?.offset[0] ?? 0), 0, pivot[1] + (item?.offset[1] ?? 0));
@@ -397,11 +533,11 @@ function attachTransform() {
 
 function featurePivot(id) {
   if (state.edits.transforms[id]) return state.edits.transforms[id].pivot;
-  const root = scene.getObjectByName(id);
-  if (root && (root.parent === scene || root.parent?.name === 'landscape-skeleton')) return [round(root.position.x), round(root.position.z)];
-  const owned = state.baseMap.features.filter(f => f.id === id || f.id.startsWith(`${id}/`));
+  const owned = state.baseMap.features.filter(f => ownsId(id, f.id));
   const ring = owned.map(ringOf).find(Boolean);
   if (ring) return meanPoint(ring.slice(0, -1)).map(round);
+  const root = scene.getObjectByName(id);
+  if (root && (root.parent === scene || root.parent?.name === 'landscape-skeleton')) return [round(root.position.x), round(root.position.z)];
   return [round(proxy.position.x), round(proxy.position.z)];
 }
 
@@ -425,6 +561,11 @@ transform.addEventListener('objectChange', () => {
   if (!selection || !object) return;
   if (selection.type === 'object') {
     const item = findEditItem(selection);
+    const lifting = transform.mode === 'translate' && /Y/.test(transform.axis ?? '');
+    if ($('#ground-snap').checked && !lifting) {
+      const box = measureBottom(object);
+      if (box) object.position.y -= box.min.y;
+    }
     item.position = [round(object.position.x), round(object.position.z)];
     item.elevation = round(Math.max(-50, object.position.y));
     const euler = new T.Euler().setFromQuaternion(object.quaternion, 'YXZ');
@@ -449,6 +590,7 @@ transform.addEventListener('objectChange', () => {
   }
   layer.sync(state.edits);
   if (selection.type !== 'object') drawOverlay();
+  updateGround();
 });
 
 // ---- Chọn, đặt, vẽ bằng chuột ----
@@ -508,7 +650,8 @@ function segmentDistance([x, z], [ax, az], [bx, bz]) {
 
 function pickAt(event) {
   pointerRay(event);
-  const targets = scene.children.filter(child => child !== overlay && child !== proxy && child !== transform.getHelper() && child !== state.ghost?.root);
+  const targets = scene.children.filter(child => child !== overlay && child !== proxy && child !== groundMarker
+    && child !== transform.getHelper() && child !== state.ghost?.root);
   for (const hit of raycaster.intersectObjects(targets, true)) {
     if (!hit.object.visible) continue;
     const { edit, named } = sceneRoot(hit.object);
@@ -527,6 +670,7 @@ function pickAt(event) {
 function select(selection) {
   state.selection = selection;
   state.handle = -1;
+  state.pin = null;
   apply({ repaint: false });
 }
 
@@ -560,7 +704,7 @@ canvas.addEventListener('pointermove', event => {
   }
   if (state.tool === 'place' && state.ghost) {
     const point = groundPoint(event);
-    if (point) state.ghost.root.position.set(point[0], 0, point[1]);
+    if (point) state.ghost.root.position.set(point[0], $('#ground-snap').checked ? state.ghost.lift : 0, point[1]);
   }
   if (state.draft) {
     state.draft.cursor = groundPoint(event);
@@ -584,10 +728,17 @@ canvas.addEventListener('pointerup', event => {
 });
 
 canvas.addEventListener('dblclick', event => {
+  event.preventDefault();
   if (state.draft) {
-    event.preventDefault();
     finishDraft();
+    return;
   }
+  if (state.tool !== 'select') return;
+  pointerRay(event);
+  const targets = scene.children.filter(child => child !== overlay && child !== groundMarker && child !== transform.getHelper());
+  const hit = raycaster.intersectObjects(targets, true).find(item => item.object.visible)?.point
+    ?? raycaster.ray.intersectPlane(groundPlane, new T.Vector3());
+  if (hit) flyTo(new T.Vector3(hit.x, 0, hit.z), { distance: Math.min(camera.position.distanceTo(orbit.target), 60) });
 });
 
 // Lấy mảng điểm có thể sửa trực tiếp trong state.edits (tạo override cho đường gốc nếu cần).
@@ -658,9 +809,12 @@ function removeHandle() {
 // ---- Công cụ ----
 
 function setToolHint() {
+  const mouse = navScheme === 'map'
+    ? 'kéo trái: dời bản đồ · kéo phải/Shift+kéo: xoay'
+    : 'kéo trái: xoay · kéo phải: dời bản đồ';
   const hints = {
-    select: 'Bấm để chọn · kéo nút tròn để sửa điểm · Shift+bấm để chèn điểm · Delete xóa · W/E/R: dời/xoay/co giãn · chuột phải: kéo bản đồ',
-    place: 'Bấm lên bản đồ để đặt · giữ Shift để đặt liên tục · Esc để thôi',
+    select: `Bấm để chọn · ${mouse} · lăn: zoom theo con trỏ · bấm đúp: bay tới · mũi tên: dời, Shift+mũi tên: xoay · / tìm`,
+    place: `Bấm lên bản đồ để đặt · giữ Shift để đặt liên tục · ${mouse} · Esc để thôi`,
     path: 'Bấm từng điểm của lối đi · Enter hoặc bấm đúp để xong · Backspace xóa điểm cuối · Esc hủy',
     route: 'Bấm từng điểm của tuyến mới · Enter hoặc bấm đúp để xong · Esc hủy'
   };
@@ -680,6 +834,8 @@ function setTool(tool, options = {}) {
       state.ghost.root.traverse(object => {
         if (object.isMesh) object.castShadow = false;
       });
+      state.ghost.lift = round(-(measureBottom(state.ghost.root)?.min.y ?? 0));
+      state.ghost.root.position.y = $('#ground-snap').checked ? state.ghost.lift : 0;
       scene.add(state.ghost.root);
     } catch (error) {
       toast.error(error.message);
@@ -738,7 +894,8 @@ function placeFromCatalog(point, keep) {
     const id = nextEditId(state.edits, 'object');
     commit(next => {
       next.objects.push({
-        id, catalog: entry.id, position: point, elevation: 0, rotation: [0, 0, 0], scale: [1, 1, 1],
+        id, catalog: entry.id, position: point, elevation: $('#ground-snap').checked ? state.ghost.lift : 0,
+        rotation: [0, 0, 0], scale: [1, 1, 1],
         footprint: entry.footprint ?? size.footprint, height: size.height, collision: entry.collision !== false
       });
     }, { select: { type: 'object', id } });
@@ -891,9 +1048,12 @@ function renderInspector() {
   inspector.replaceChildren();
   const selection = state.selection;
   if (!selection) {
-    inspector.innerHTML = `<p class="inspector-empty">Chọn vật thể trên bản đồ hoặc lấy một mẫu trong Catalog.<br>
+    groundStatus = null;
+    inspector.innerHTML = `<p class="inspector-empty">Chọn vật thể trên bản đồ, gõ <kbd>/</kbd> để tìm, hoặc lấy một mẫu trong Catalog.<br>
       <kbd>V</kbd> chọn · <kbd>L</kbd> vẽ lối đi · <kbd>W</kbd>/<kbd>E</kbd>/<kbd>R</kbd> dời/xoay/co giãn ·
-      <kbd>G</kbd> bắt lưới · <kbd>Ctrl</kbd>+<kbd>D</kbd> nhân bản · <kbd>Space</kbd> chạy thử · <kbd>Ctrl</kbd>+<kbd>S</kbd> lưu.</p>`;
+      <kbd>G</kbd> bắt lưới · <kbd>B</kbd> bám đất · <kbd>F</kbd> tới vật chọn · <kbd>T</kbd> nhìn từ trên · <kbd>N</kbd> hướng Bắc ·
+      <kbd>Home</kbd> toàn khu · mũi tên dời bản đồ · <kbd>+</kbd>/<kbd>−</kbd> zoom ·
+      <kbd>Ctrl</kbd>+<kbd>D</kbd> nhân bản · <kbd>Space</kbd> chạy thử · <kbd>Ctrl</kbd>+<kbd>S</kbd> lưu.</p>`;
     return;
   }
   const meta = document.createElement('p');
@@ -915,7 +1075,8 @@ function renderInspector() {
       field('Chắn lối', checkbox(item.collision, value => updateItem(target => { target.collision = value; }))));
     actions.append(
       button('Nhân bản', 'i-copy', duplicateSelection),
-      button('Hạ xuống đất', 'i-ground', () => updateItem(target => { target.elevation = 0; target.rotation = [0, target.rotation[1], 0]; })),
+      button('Hạ xuống đất', 'i-ground', dropToGround),
+      button('Dựng thẳng', 'i-upright', () => updateItem(target => { target.rotation = [0, target.rotation[1], 0]; })),
       button('Xóa', 'i-trash', deleteSelection, 'danger'));
   } else if (selection.type === 'mover') {
     const entry = catalogEntry(item.catalog);
@@ -966,23 +1127,38 @@ function renderInspector() {
       field('Loại', Object.assign(document.createElement('span'), { textContent: kindLabels[feature?.kind] ?? 'Mô hình có sẵn' })));
     if (feature?.name) inspector.append(field('Tên', Object.assign(document.createElement('span'), { textContent: feature.name })));
     if (isPlaceAnchor(selection.id)) inspector.append(note('Đây là điểm đến trong tour, ẩn đi sẽ làm hỏng điểm đến nên không lưu được. Dời hoặc xoay thì vẫn ổn.', 'warning'));
-        if (lockedTransforms.has(selection.id)) {
-      inspector.append(note('Nhà này có lối vào trong nhà gắn với đường đi bộ nên không dời được. Muốn đổi, hãy ẩn rồi đặt nhà mới từ Catalog.'));
-    } else {
-      const current = moved ?? { offset: [0, 0], yaw: 0, scale: 1 };
-      const setTransform = patch => commit(draft => {
-        draft.transforms[selection.id] = { pivot: featurePivot(selection.id), ...current, ...patch };
-      });
-      inspector.append(
-        field('Dời X/Z (m)', vectorInputs(current.offset, value => setTransform({ offset: value }), { step: .5 })),
-        field('Xoay (°)', numberInput(current.yaw, value => setTransform({ yaw: value }), { step: 15 })),
-        field('Tỉ lệ', numberInput(current.scale, value => setTransform({ scale: value }), { step: .05, min: .05 })));
+    const current = moved ?? { offset: [0, 0], yaw: 0, scale: 1 };
+    const setTransform = patch => commit(draft => {
+      draft.transforms[selection.id] = { pivot: featurePivot(selection.id), ...current, ...draft.transforms[selection.id], ...patch };
+    });
+    inspector.append(
+      field('Dời X/Z (m)', vectorInputs(current.offset, value => setTransform({ offset: value }), { step: .5 })),
+      field('Xoay (°)', numberInput(current.yaw, value => setTransform({ yaw: value }), { step: 15 })),
+      field('Tỉ lệ', numberInput(current.scale, value => setTransform({ scale: value }), { step: .05, min: .05 })));
+    if (state.baseMap.houseEntrances.some(house => ownsId(selection.id, house.id))) {
+      inspector.append(note('Nhà có lối vào trong nhà: cửa, sàn và lối dẫn vào sẽ đi theo nhà. Nhớ “Kiểm tra” để chắc lối dẫn còn nối với đường đi bộ.'));
     }
     actions.append(button(hidden ? 'Hiện lại' : 'Ẩn đi', hidden ? 'i-eye' : 'i-eye-off', () => toggleHidden(selection.id)));
     if (moved) actions.append(button('Bỏ dời', 'i-reset', () => commit(draft => { delete draft.transforms[selection.id]; })));
-    if (featureKey(state.edits) !== state.builtKey) inspector.append(note('Nhà/vật dựng từ bản đồ chỉ đổi hẳn sau khi bấm “Dựng lại cảnh”. Viền đỏ là đã ẩn, viền vàng là vị trí mới.'));
+  }
+  if (['object', 'mover', 'feature'].includes(selection.type)) {
+    groundStatus = document.createElement('p');
+    groundStatus.className = 'ground-status';
+    groundStatus.hidden = true;
+    groundStatus.setAttribute('role', 'status');
+    inspector.append(groundStatus);
+  } else {
+    groundStatus = null;
   }
   inspector.append(actions);
+}
+
+function dropToGround() {
+  const root = layer?.objectRoot(state.selection?.id);
+  const box = root && measureBottom(root);
+  if (!box) return;
+  const bottom = box.min.y;
+  updateItem(target => { target.elevation = round(target.elevation - bottom); });
 }
 
 // ---- Catalog ----
@@ -1019,13 +1195,22 @@ function renderCatalog() {
 
 // ---- Kiểm tra, xem diff và lưu ----
 
+function issueTarget(error, map) {
+  const target = {};
+  if (Array.isArray(error?.point)) target.point = error.point;
+  const id = error?.placeId ?? /\b(?:way|node|relation)\/\d+|\bmodel\/[\w/-]+/.exec(error?.message ?? '')?.[0];
+  const feature = id && (map ?? state.baseMap).features.find(f => f.id === id);
+  if (feature) target.selection = { type: feature.kind === 'road' ? 'road' : 'feature', id };
+  return target.point || target.selection ? target : null;
+}
+
 function runChecks() {
   const errors = [], warnings = [];
   let map;
   try {
     map = readMap(state.data, { edits: state.edits });
   } catch (error) {
-    errors.push(error.message);
+    errors.push({ text: error.message, target: issueTarget(error) });
   }
   if (map) {
     for (const [label, check] of [
@@ -1036,50 +1221,80 @@ function runChecks() {
       try {
         check();
       } catch (error) {
-        errors.push(`Hỏng ${label}: ${error.message}`);
+        errors.push({ text: `Hỏng ${label}: ${error.message}`, target: issueTarget(error, map) });
       }
     }
     let walkways = null;
     try {
       walkways = readWalkways(map);
     } catch (error) {
-      errors.push(`Hỏng lối đi bộ: ${error.message}`);
+      errors.push({ text: `Hỏng lối đi bộ: ${error.message}`, target: issueTarget(error, map) });
     }
     for (const mover of state.edits.movers) {
       const track = routeTrack(mover.route, mover.loop);
       const name = mover.label || catalogEntry(mover.catalog)?.label || mover.id;
       const samples = Math.max(2, Math.ceil(track.length));
-      let blocked = 0;
+      let blocked = 0, first = null;
       for (let i = 0; i <= samples; i++) {
         const { x, z } = track.at(track.length * i / samples);
         const free = mover.kind === 'person'
           ? walkways?.contains(x, z) || map.canWalk(x, z)
           : map.canOccupy({ x, z, radius: Math.max(.3, Math.min(...mover.footprint) * mover.scale / 2 - .2), bottom: .2, top: mover.height * mover.scale });
-        if (!free) blocked++;
+        if (!free) {
+          blocked++;
+          first ??= [round(x), round(z)];
+        }
       }
-      if (blocked) warnings.push(`${name}: ${Math.round(blocked / (samples + 1) * 100)}% tuyến đi xuyên vật cản hoặc ra ngoài lối đi.`);
+      if (blocked) warnings.push({
+        text: `${name}: ${Math.round(blocked / (samples + 1) * 100)}% tuyến đi xuyên vật cản hoặc ra ngoài lối đi.`,
+        target: { selection: { type: 'mover', id: mover.id }, point: first }
+      });
     }
     for (const path of state.edits.paths) {
       const [x, z] = path.points[Math.floor(path.points.length / 2)];
       if (['footway', 'path', 'pedestrian'].includes(path.highway) && walkways && !walkways.contains(x, z)) {
-        warnings.push(`${path.label || path.id}: đoạn giữa chưa đi bộ được (ngoài vùng đi bộ hoặc bị vật cản đè).`);
+        warnings.push({
+          text: `${path.label || path.id}: đoạn giữa chưa đi bộ được (ngoài vùng đi bộ hoặc bị vật cản đè).`,
+          target: { selection: { type: 'path', id: path.id }, point: [x, z] }
+        });
       }
     }
     for (const object of state.edits.objects) {
       const [x, z] = object.position;
-      if (x < map.left || x > map.right || z < map.top || z > map.bottom) warnings.push(`${object.label || object.id}: nằm ngoài khung bản đồ.`);
+      if (x < map.left || x > map.right || z < map.top || z > map.bottom) {
+        warnings.push({ text: `${object.label || object.id}: nằm ngoài khung bản đồ.`, target: { selection: { type: 'object', id: object.id } } });
+      }
     }
   }
   issuesList.replaceChildren();
-  const items = [...errors.map(text => ['is-error', `Lỗi: ${text}`]), ...warnings.map(text => ['is-warning', text])];
-  if (!items.length) items.push(['is-ok', 'Mọi thứ ổn, sẵn sàng lưu.']);
-  for (const [tone, text] of items) {
+  const items = [
+    ...errors.map(issue => ({ ...issue, tone: 'is-error', text: `Lỗi: ${issue.text}` })),
+    ...warnings.map(issue => ({ ...issue, tone: 'is-warning' }))
+  ];
+  if (!items.length) items.push({ tone: 'is-ok', text: 'Mọi thứ ổn, sẵn sàng lưu.' });
+  for (const issue of items) {
     const item = document.createElement('li');
-    item.className = tone;
-    item.textContent = text;
+    item.className = issue.tone;
+    if (issue.target) {
+      const link = button(issue.text, 'i-target', () => goToIssue(issue.target), 'ghost');
+      link.classList.add('issue-link');
+      link.title = 'Bay tới chỗ này';
+      item.append(link);
+    } else {
+      item.textContent = issue.text;
+    }
     issuesList.append(item);
   }
   return { errors, warnings };
+}
+
+function goToIssue({ selection, point }) {
+  const exists = selection && (['object', 'mover', 'path'].includes(selection.type) ? findEditItem(selection) : true);
+  if (exists) select(selection);
+  state.pin = point ?? null;
+  drawOverlay();
+  if (point) flyTo(new T.Vector3(point[0], 0, point[1]), { distance: 35 });
+  else if (exists) focusSelection();
 }
 
 function lineDiff(before, after) {
@@ -1134,7 +1349,7 @@ async function save() {
   if (same(state.edits, state.saved.edits)) return;
   const { errors, warnings } = runChecks();
   if (errors.length) {
-    toast.error(`Chưa lưu được: ${errors[0]}`);
+    toast.error(`Chưa lưu được: ${errors[0].text}`);
     return;
   }
   const message = `Ghi vào src/scene-edits.js: ${summarizeSceneEdits(state.edits)}.${warnings.length ? ` Còn ${warnings.length} cảnh báo, vẫn lưu nhé?` : ''}`;
@@ -1199,7 +1414,23 @@ function bind() {
   $('#play').addEventListener('click', () => setPlaying(!state.playing));
   $('#rewind').addEventListener('click', () => layer?.seek(0));
   $('#snap').addEventListener('change', attachTransform);
+  $('#ground-snap').addEventListener('change', () => {
+    if (state.ghost) state.ghost.root.position.y = $('#ground-snap').checked ? state.ghost.lift : 0;
+  });
+  $('#nav-scheme').addEventListener('change', event => applyNavScheme(event.target.value));
+  $('#view-top').addEventListener('click', viewTop);
+  $('#view-north').addEventListener('click', viewNorth);
+  $('#view-all').addEventListener('click', viewAll);
+  $('#view-focus').addEventListener('click', () => focusSelection());
   $('#catalog-search').addEventListener('input', renderCatalog);
+  bindSearch();
+  let savedScheme = 'map';
+  try {
+    savedScheme = localStorage.getItem('vivu-editor-nav') ?? 'map';
+  } catch {
+    // Không đọc được lựa chọn cũ thì dùng kiểu bản đồ.
+  }
+  applyNavScheme(savedScheme);
   addEventListener('beforeunload', event => {
     if (!same(state.edits, state.saved.edits)) event.preventDefault();
   });
@@ -1207,10 +1438,16 @@ function bind() {
     if (event.target.closest?.('input, select, textarea, dialog') || document.querySelector('.toast-confirm-overlay')) return;
     const key = event.key.toLowerCase(), mod = event.ctrlKey || event.metaKey;
     if (mod && key === 's') { event.preventDefault(); save(); return; }
+    if (mod && key === 'k') { event.preventDefault(); searchInput.focus(); searchInput.select(); return; }
     if (mod && key === 'z' && !event.shiftKey) { event.preventDefault(); travel(state.undo, state.redo); return; }
     if (mod && (key === 'y' || key === 'z' && event.shiftKey)) { event.preventDefault(); travel(state.redo, state.undo); return; }
     if (mod && key === 'd') { event.preventDefault(); duplicateSelection(); return; }
     if (mod) return;
+    if (key.startsWith('arrow')) { event.preventDefault(); nudgeCamera(key, event.shiftKey); return; }
+    if (key === '+' || key === '=') { zoomCamera(.8); return; }
+    if (key === '-' || key === '_') { zoomCamera(1.25); return; }
+    if (key === 'home') { event.preventDefault(); viewAll(); return; }
+    if (key === '/') { event.preventDefault(); searchInput.focus(); searchInput.select(); return; }
     if (state.draft) {
       if (key === 'enter') { event.preventDefault(); finishDraft(); }
       else if (key === 'backspace') { event.preventDefault(); state.draft.points.pop(); drawOverlay(); }
@@ -1219,6 +1456,7 @@ function bind() {
     }
     if (key === 'escape') {
       if (state.tool !== 'select') setTool('select');
+      else if (state.pin) { state.pin = null; drawOverlay(); }
       else select(null);
     } else if (key === 'delete' || key === 'backspace') {
       if (!removeHandle()) deleteSelection();
@@ -1231,21 +1469,291 @@ function bind() {
     } else if (key === 'g') {
       $('#snap').checked = !$('#snap').checked;
       attachTransform();
-    } else if (key === ' ') {
+    } else if (key === 'b') {
+      $('#ground-snap').checked = !$('#ground-snap').checked;
+      $('#ground-snap').dispatchEvent(new Event('change'));
+      toast.info($('#ground-snap').checked ? 'Bật bám đất: đáy vật thể luôn chạm mặt đất.' : 'Tắt bám đất: nâng hạ tự do.');
+    } else if (key === 't') viewTop();
+    else if (key === 'n') viewNorth();
+    else if (key === ' ') {
       event.preventDefault();
       setPlaying(!state.playing);
     } else if (key === 'f' && state.selection) focusSelection();
   });
 }
 
-function focusSelection() {
-  const root = layer?.objectRoot(state.selection.id) ?? scene.getObjectByName(state.selection.id);
-  const points = selectedPolyline();
-  const target = root ? root.getWorldPosition(new T.Vector3())
-    : points ? new T.Vector3(...[meanPoint(points)].map(([x, z]) => [x, 0, z])[0])
-      : new T.Vector3(...[featurePivot(state.selection.id)].map(([x, z]) => [x, 0, z])[0]);
-  camera.position.add(target.clone().sub(orbit.target));
-  orbit.target.copy(target);
+// ---- Điều hướng camera ----
+
+let navScheme = 'map', flight = null;
+
+function applyNavScheme(scheme) {
+  navScheme = scheme === 'orbit' ? 'orbit' : 'map';
+  try {
+    localStorage.setItem('vivu-editor-nav', navScheme);
+  } catch {
+    // Trình duyệt chặn lưu trữ thì chỉ nhớ trong phiên này.
+  }
+  $('#nav-scheme').value = navScheme;
+  // Kiểu bản đồ: kéo trái dời như Google Maps, kéo phải (hoặc Shift/Ctrl+kéo trái) xoay góc nhìn.
+  orbit.mouseButtons = navScheme === 'map'
+    ? { LEFT: T.MOUSE.PAN, MIDDLE: T.MOUSE.DOLLY, RIGHT: T.MOUSE.ROTATE }
+    : { LEFT: T.MOUSE.ROTATE, MIDDLE: T.MOUSE.DOLLY, RIGHT: T.MOUSE.PAN };
+  orbit.touches = navScheme === 'map'
+    ? { ONE: T.TOUCH.PAN, TWO: T.TOUCH.DOLLY_ROTATE }
+    : { ONE: T.TOUCH.ROTATE, TWO: T.TOUCH.DOLLY_PAN };
+  orbit.screenSpacePanning = navScheme === 'orbit';
+  setToolHint();
+}
+
+function flyTo(target, { distance, offset } = {}) {
+  const direction = (offset ?? camera.position.clone().sub(orbit.target)).clone();
+  if (distance) direction.setLength(Math.min(orbit.maxDistance, Math.max(orbit.minDistance, distance)));
+  const toPosition = target.clone().add(direction);
+  if (reducedMotion.matches) {
+    orbit.target.copy(target);
+    camera.position.copy(toPosition);
+    flight = null;
+    return;
+  }
+  flight = {
+    fromTarget: orbit.target.clone(), fromPosition: camera.position.clone(),
+    toTarget: target.clone(), toPosition, start: performance.now(), duration: 600
+  };
+}
+
+function stepFlight(now) {
+  if (!flight) return;
+  const t = Math.min(1, (now - flight.start) / flight.duration);
+  const eased = t < .5 ? 4 * t * t * t : 1 - (-2 * t + 2) ** 3 / 2;
+  orbit.target.lerpVectors(flight.fromTarget, flight.toTarget, eased);
+  camera.position.lerpVectors(flight.fromPosition, flight.toPosition, eased);
+  if (t === 1) flight = null;
+}
+
+function viewTop() {
+  const distance = camera.position.distanceTo(orbit.target);
+  flyTo(orbit.target.clone(), { offset: new T.Vector3(0, distance, distance * .002) });
+}
+
+function viewNorth() {
+  const spherical = new T.Spherical().setFromVector3(camera.position.clone().sub(orbit.target));
+  spherical.theta = 0;
+  flyTo(orbit.target.clone(), { offset: new T.Vector3().setFromSpherical(spherical) });
+}
+
+function viewAll() {
+  const { left, right, top, bottom } = state.baseMap;
+  const center = new T.Vector3((left + right) / 2, 0, (top + bottom) / 2);
+  flyTo(center, { offset: new T.Vector3().setFromSpherical(new T.Spherical(Math.max(right - left, bottom - top) * .85, .75, 0)) });
+}
+
+function nudgeCamera(key, rotate) {
+  flight = null;
+  const offset = camera.position.clone().sub(orbit.target);
+  if (rotate) {
+    const spherical = new T.Spherical().setFromVector3(offset);
+    if (key === 'arrowleft') spherical.theta -= 15 * degrees;
+    if (key === 'arrowright') spherical.theta += 15 * degrees;
+    if (key === 'arrowup') spherical.phi = Math.max(.02, spherical.phi - 8 * degrees);
+    if (key === 'arrowdown') spherical.phi = Math.min(orbit.maxPolarAngle, spherical.phi + 8 * degrees);
+    camera.position.copy(orbit.target).add(offset.setFromSpherical(spherical));
+    return;
+  }
+  // Hướng "lên" của màn hình chiếu xuống mặt đất, để mũi tên lên luôn đi về phía trên màn hình.
+  const forward = new T.Vector3(0, 1, 0).applyQuaternion(camera.quaternion).setY(0);
+  if (forward.lengthSq() < 1e-6) camera.getWorldDirection(forward).setY(0);
+  forward.normalize();
+  const right = new T.Vector3(-forward.z, 0, forward.x);
+  const step = Math.max(2, offset.length() * .12);
+  const move = { arrowup: forward, arrowdown: forward.clone().negate(), arrowleft: right.clone().negate(), arrowright: right }[key];
+  move.multiplyScalar(step);
+  orbit.target.add(move);
+  camera.position.add(move);
+}
+
+function zoomCamera(factor) {
+  flight = null;
+  const offset = camera.position.clone().sub(orbit.target);
+  offset.setLength(Math.min(orbit.maxDistance, Math.max(orbit.minDistance, offset.length() * factor)));
+  camera.position.copy(orbit.target).add(offset);
+}
+
+orbit.addEventListener('start', () => { flight = null; });
+
+function selectionBounds(selection) {
+  const box = new T.Box3();
+  const root = layer?.objectRoot(selection.id);
+  const measured = root && measureBottom(root, false);
+  if (measured) return box.copy(measured);
+  const points = polylineOf(selection);
+  if (points?.length) return box.setFromPoints(points.map(([x, z]) => new T.Vector3(x, 0, z)));
+  if (selection.type !== 'feature') return null;
+  const named = scene.getObjectByName(selection.id);
+  const tree = named?.parent && (named.parent === scene || named.parent.name === 'landscape-skeleton') && measureBottom(named, false);
+  if (tree) return box.copy(tree);
+  const moved = state.edits.transforms[selection.id];
+  const rings = state.baseMap.features.filter(feature => ownsId(selection.id, feature.id)).map(ringOf).filter(Boolean);
+  if (!rings.length) return null;
+  return box.setFromPoints(rings.flat().map(point => moved ? transformPoint(point, moved) : point).map(([x, z]) => new T.Vector3(x, 0, z)));
+}
+
+function focusSelection(selection = state.selection) {
+  const box = selection && selectionBounds(selection);
+  if (!box) return;
+  const center = box.getCenter(new T.Vector3());
+  flyTo(new T.Vector3(center.x, center.y * .4, center.z), { distance: Math.max(14, box.getSize(new T.Vector3()).length() * 1.6) });
+}
+
+// ---- Tìm kiếm tăng dần: vật thể, điểm đến, mô hình bố trí và tọa độ ----
+
+let searchCache = null, searchResults = [], searchActive = -1;
+const searchInput = $('#scene-search'), searchList = $('#scene-search-results');
+
+function searchEntries() {
+  if (searchCache) return searchCache;
+  const entries = [], seen = new Set();
+  const add = entry => {
+    if (seen.has(entry.key)) return;
+    seen.add(entry.key);
+    entries.push(entry);
+  };
+  for (const item of state.edits.objects) add({ key: `object:${item.id}`, id: item.id,
+    label: item.label || catalogEntry(item.catalog)?.label || item.id, detail: `Vật thể thêm · ${item.catalog}`, selection: { type: 'object', id: item.id } });
+  for (const item of state.edits.movers) add({ key: `mover:${item.id}`, id: item.id,
+    label: item.label || catalogEntry(item.catalog)?.label || item.id, detail: `${item.kind === 'vehicle' ? 'Xe' : 'Người'} có tuyến · ${item.catalog}`, selection: { type: 'mover', id: item.id } });
+  for (const item of state.edits.paths) add({ key: `path:${item.id}`, id: item.id,
+    label: item.label || 'Lối đi mới', detail: 'Lối đi vẽ thêm', selection: { type: 'path', id: item.id } });
+  let places = [];
+  for (const map of [state.map, state.baseMap]) {
+    try {
+      places = readPlaces(map);
+      break;
+    } catch {
+      // Bản đồ đang sửa có thể làm hỏng điểm đến; thử lại với bản gốc.
+    }
+  }
+  for (const place of places) {
+    const feature = state.baseMap.features.find(item => item.id === place.id);
+    add({ key: `place:${place.id}`, id: place.id, label: place.name, detail: 'Điểm đến tour', point: place.anchor,
+      selection: feature ? { type: feature.kind === 'road' ? 'road' : 'feature', id: feature.id } : null });
+  }
+  for (const feature of state.baseMap.features) {
+    if (/\/(tree|garden)-trunk\//.test(feature.id) || seen.has(`place:${feature.id}`)) continue;
+    const road = feature.kind === 'road';
+    add({ key: `feature:${feature.id}`, id: feature.id,
+      label: feature.name || (road ? highwayLabels[feature.highway] : kindLabels[feature.kind]) || feature.id,
+      detail: road ? `Đường ${feature.highway ?? ''}`.trim() : kindLabels[feature.kind] ?? feature.kind,
+      selection: { type: road ? 'road' : 'feature', id: feature.id } });
+  }
+  const skeleton = scene.getObjectByName('landscape-skeleton');
+  for (const root of [...scene.children, ...(skeleton?.children ?? [])]) {
+    if (!root.name?.includes('/') || root.userData.editId || seen.has(`place:${root.name}`)) continue;
+    add({ key: `feature:${root.name}`, id: root.name, label: root.name.split('/').slice(1).join(' / ') || root.name,
+      detail: 'Mô hình bố trí sẵn', selection: { type: 'feature', id: root.name } });
+  }
+  return (searchCache = entries);
+}
+
+function renderSearch() {
+  const query = searchInput.value;
+  const coordinate = parseCoordinates(query);
+  searchResults = [];
+  if (coordinate) {
+    const point = coordinate.kind === 'lonlat' ? project(coordinate.lonLat).map(round) : coordinate.point;
+    searchResults.push({
+      key: 'coordinate', id: `${point[0]}, ${point[1]}`, point,
+      label: coordinate.kind === 'lonlat' ? `Tọa độ GPS → x ${point[0]}, z ${point[1]} m` : `Tọa độ x ${point[0]}, z ${point[1]} m`,
+      detail: 'Bay tới và cắm ghim'
+    });
+  }
+  if (state.baseMap) searchResults.push(...rankSearch(searchEntries(), query, coordinate ? 8 : 14));
+  searchActive = searchResults.length ? 0 : -1;
+  drawSearchList();
+}
+
+function drawSearchList() {
+  const open = !!searchInput.value.trim() && document.activeElement === searchInput;
+  searchList.hidden = !open;
+  searchInput.setAttribute('aria-expanded', String(open));
+  if (!open) return;
+  searchList.replaceChildren(...searchResults.map((entry, index) => {
+    const item = document.createElement('li');
+    item.id = `search-option-${index}`;
+    item.setAttribute('role', 'option');
+    const title = document.createElement('span');
+    title.textContent = entry.label;
+    const detail = document.createElement('small');
+    detail.textContent = entry.key === 'coordinate' ? entry.detail : `${entry.detail} · ${entry.id}`;
+    item.append(title, detail);
+    item.addEventListener('pointerdown', event => event.preventDefault());
+    item.addEventListener('click', () => chooseSearch(entry));
+    item.addEventListener('pointerenter', () => { searchActive = index; markSearch(); });
+    return item;
+  }));
+  if (!searchResults.length) {
+    const empty = document.createElement('li');
+    empty.className = 'is-empty';
+    empty.textContent = 'Chưa thấy gì. Thử tên khác, id như “model/…” hoặc tọa độ “x, z”.';
+    searchList.append(empty);
+  }
+  markSearch();
+}
+
+function markSearch(scroll = false) {
+  [...searchList.querySelectorAll('[role="option"]')].forEach((item, index) => item.setAttribute('aria-selected', String(index === searchActive)));
+  if (searchActive >= 0) searchInput.setAttribute('aria-activedescendant', `search-option-${searchActive}`);
+  else searchInput.removeAttribute('aria-activedescendant');
+  if (scroll) searchList.children[searchActive]?.scrollIntoView({ block: 'nearest' });
+}
+
+function selectable(selection) {
+  return !!selection && (!['object', 'mover', 'path'].includes(selection.type) || !!findEditItem(selection));
+}
+
+// Lướt bằng ↑/↓: camera bay tới kết quả nhưng chưa đổi vật đang chọn.
+function previewSearch(entry) {
+  const box = selectable(entry.selection) ? selectionBounds(entry.selection) : null;
+  const point = box ? box.getCenter(new T.Vector3()).setY(0) : entry.point && new T.Vector3(entry.point[0], 0, entry.point[1]);
+  if (point) flyTo(point);
+}
+
+function chooseSearch(entry) {
+  searchInput.blur();
+  if (selectable(entry.selection)) {
+    select(entry.selection);
+    focusSelection();
+  } else if (entry.point) {
+    state.pin = entry.point;
+    drawOverlay();
+    flyTo(new T.Vector3(entry.point[0], 0, entry.point[1]), { distance: 45 });
+  }
+}
+
+function bindSearch() {
+  searchInput.addEventListener('input', renderSearch);
+  searchInput.addEventListener('focus', () => { searchCache = null; renderSearch(); });
+  searchInput.addEventListener('blur', drawSearchList);
+  searchInput.addEventListener('keydown', event => {
+    if (event.key === 'ArrowDown' || event.key === 'ArrowUp') {
+      event.preventDefault();
+      if (!searchResults.length) return;
+      searchActive = (searchActive + (event.key === 'ArrowDown' ? 1 : -1) + searchResults.length) % searchResults.length;
+      markSearch(true);
+      previewSearch(searchResults[searchActive]);
+    } else if (event.key === 'Enter') {
+      event.preventDefault();
+      const entry = searchResults[Math.max(0, searchActive)];
+      if (entry) chooseSearch(entry);
+    } else if (event.key === 'Escape') {
+      event.preventDefault();
+      if (searchInput.value) {
+        searchInput.value = '';
+        renderSearch();
+      } else {
+        searchInput.blur();
+      }
+    }
+  });
 }
 
 function resize() {
@@ -1275,8 +1783,10 @@ async function start() {
     const dt = Math.min(.1, (time - last) / 1000);
     last = time;
     resize();
+    stepFlight(time);
     orbit.update();
     if (state.playing) layer?.update(dt);
+    if (state.selection && time - groundCheckedAt > (state.playing ? 150 : 600)) updateGround();
     for (const child of overlay.children) {
       if (child.userData.dot) child.scale.setScalar(Math.max(.6, camera.position.distanceTo(child.position) * .012));
     }

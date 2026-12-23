@@ -68,20 +68,33 @@ Lệnh mở `http://127.0.0.1:5173/editor.html`. Server chỉ nghe ở loopback;
 
 Bạn có thể:
 
-- **Đặt vật thể từ Catalog**: nhà, cây, đồ trang trí, xe, người. Dời, xoay, co giãn bằng gizmo (**W / E / R**) hoặc nhập số; bật **Bắt lưới** để bước 0,5 m / 15°.
-- **Vẽ lối đi mới** (**L**): bấm từng điểm, **Enter** để xong. Lối đi bộ, đường mòn, đường nội bộ… tự thành đường đi được trong chế độ Đi bộ.
+- **Đặt vật thể từ Catalog**: nhà, cây, đồ trang trí, xe, người. Dời, xoay, co giãn bằng gizmo (**W / E / R**) hoặc nhập số; bật **Bắt lưới** (**G**) để bước 0,5 m / 15°.
+- **Biết vật đã chạm đất chưa**: khi chọn vật, vòng tròn dưới chân và dòng “Mặt đáy” báo **Chạm đất** (xanh), **Lơ lửng** (cam) hoặc **Lún** (đỏ). Bật **Bám đất** (**B**) để đáy vật luôn chạm đất khi kéo; nút **Hạ xuống đất** sửa nhanh vật đang lơ lửng.
+- **Vẽ lối đi mới** (**L**): bấm từng điểm, **Enter** hoặc bấm đúp để xong. Lối đi bộ, đường mòn, đường nội bộ… tự thành đường đi được trong chế độ Đi bộ.
 - **Sửa đường có sẵn**: chọn đường rồi kéo nút tròn, **Shift + bấm** để chèn điểm, **Delete** để xóa điểm, hoặc ẩn hẳn.
-- **Ẩn, dời, xoay nhà/cây gốc**. Nhà dựng từ bản đồ cần bấm **Dựng lại cảnh** mới thấy hình mới.
+- **Ẩn, dời, xoay nhà/cây gốc** bằng gizmo như vật mới và thấy kết quả ngay. Khung vàng là vị trí mới, nét mờ là chỗ cũ. Nhà có lối vào trong nhà cũng dời được: cửa, sàn và lối dẫn vào đi theo nhà.
 - **Tạo xe và người di chuyển**: đặt từ Catalog, vẽ tuyến (**M**), chọn kiểu đi rồi quay lại, vòng khép kín hoặc đi một lần; chỉnh tốc độ, thời gian nghỉ, lệch giờ. **Space** để xem thử.
-- **Kiểm tra** trước khi lưu: phát hiện điểm đến bị hỏng, tuyến xuyên nhà, lối đi không đi được, vật nằm ngoài bản đồ.
+- **Tìm và bay tới**: bấm **/** hoặc **Ctrl + K**, gõ tên có dấu hay không dấu, id như `model/nha-thay-vuong-thuc-quy`, tọa độ mét `x, z` hoặc GPS `18.67, 105.55`. Mũi tên lên/xuống để xem lướt, **Enter** để chọn.
+- **Kiểm tra** trước khi lưu: phát hiện điểm đến bị hỏng, tuyến xuyên nhà, lối đi không đi được, vật nằm ngoài bản đồ. Bấm vào lỗi để bay tới chỗ hỏng, có ghim xanh đánh dấu.
 - **Xem diff** rồi **Lưu vào source** (**Ctrl + S**). Hoàn tác/làm lại bằng **Ctrl + Z / Ctrl + Y**.
+
+Di chuyển bản đồ:
+
+| Thao tác | Kiểu bản đồ (mặc định) | Kiểu quỹ đạo |
+| --- | --- | --- |
+| Kéo chuột trái | Dời bản đồ | Xoay quanh tâm |
+| Kéo chuột phải hoặc Shift/Ctrl + kéo trái | Xoay góc nhìn | Dời bản đồ |
+| Lăn chuột | Zoom về phía con trỏ | Zoom về phía con trỏ |
+
+Phím dùng chung: mũi tên dời (thêm **Shift** để xoay), **+ / −** zoom, **T** nhìn từ trên, **N** quay về hướng Bắc, **Home** xem toàn khu, **F** tới vật đang chọn, bấm đúp để bay tới điểm đó. Các nút góc nhìn nằm ở mép trên khung cảnh; lựa chọn kiểu chuột được nhớ cho lần sau.
 
 Mọi chỉnh sửa được ghi vào một tệp duy nhất `src/scene-edits.js`, không cần database. Tệp này đi cùng mã nguồn: commit lên là bản build mang theo. Trang chính đang mở ở chế độ dev sẽ tự tải lại sau khi lưu.
 
 Giới hạn cần biết:
 
-- Nhà có lối vào trong nhà chỉ ẩn được, không dời được; muốn đổi thì ẩn rồi đặt nhà mới.
+- Nhà vừa bỏ ẩn sẽ được dựng lại tự động sau chốc lát (nhà ẩn lúc dựng không có trong cảnh).
 - Không ẩn được nhà đang là điểm đến trong tour; editor sẽ báo trước.
+- Dời nhà có lối vào trong nhà xong nên bấm **Kiểm tra** để chắc lối dẫn còn nối với đường đi bộ.
 - Địa hình hiện là mặt phẳng, chưa chỉnh được cao độ.
 
 ## Trò chuyện chung
