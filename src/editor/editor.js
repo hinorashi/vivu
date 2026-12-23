@@ -3,7 +3,7 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import { TransformControls } from 'three/addons/controls/TransformControls.js';
 import dataUrl from '../../lang-sen.geo.json?url';
 import satelliteUrl from '../../assets/sentinel.png';
-import { inside, meanPoint, project, readMap, roadWidth } from '../map.js';
+import { inside, meanPoint, project, readMap, roadWidth, unproject } from '../map.js';
 import { readPlaces } from '../places.js';
 import { readArrival } from '../arrival.js';
 import { readWalkways } from '../walkways.js';
@@ -401,6 +401,7 @@ function drawOverlay() {
     head.userData.dot = true;
     overlay.add(pole, head, line(circlePoints([x, z], 1.6), lineMaterials.pin, .2));
   }
+  updateSelectionStatus();
 }
 
 function circlePoints([x, z], radius, segments = 40) {
@@ -436,7 +437,14 @@ function createGroundMarker() {
 
 const groundColors = { ok: '#2f9e5b', float: '#e08a1c', sink: '#d0342c' };
 const groundBox = new T.Box3();
-let groundStatus = null, groundCheckedAt = 0;
+let groundCheckedAt = 0;
+
+const selectionStatus = $('#selection-status');
+selectionStatus.innerHTML = `<span class="status-name"></span><span class="ground-status" hidden></span>
+  <a class="ui-button ui-button--ghost ui-button--small" target="_blank" rel="noopener" title="Mở vị trí này trên Google Maps">
+    <svg><use href="#i-map-pin"/></svg><span class="status-coords"></span></a>`;
+const statusName = selectionStatus.querySelector('.status-name'), groundStatus = selectionStatus.querySelector('.ground-status');
+const mapsLink = selectionStatus.querySelector('a'), coordsText = mapsLink.querySelector('.status-coords');
 
 function groundTarget() {
   const selection = state.selection;
@@ -476,13 +484,13 @@ function updateGround() {
   const box = root && measureBottom(root, state.selection.type !== 'feature');
   const contact = box && groundContact(box.min.y);
   groundMarker.visible = !!contact;
-  if (groundStatus) {
-    groundStatus.hidden = !contact;
-    if (contact) {
-      groundStatus.className = `ground-status is-${contact.tone}`;
-      groundStatus.textContent = `Mặt đáy: ${contact.text}`;
-    }
+  groundStatus.hidden = !contact;
+  if (contact) {
+    groundStatus.className = `ground-status is-${contact.tone}`;
+    groundStatus.textContent = contact.text;
+    groundStatus.title = 'Mặt đáy của vật so với mặt đất';
   }
+  updateSelectionStatus();
   if (!contact) return;
   const { material, disc, ring, drop } = groundMarker.userData;
   material.color.set(groundColors[contact.tone]);
@@ -498,6 +506,33 @@ function updateGround() {
   position.setXYZ(1, center.x, box.min.y, center.z);
   position.needsUpdate = true;
   drop.visible = contact.tone !== 'ok';
+}
+
+// Tọa độ đại diện: gốc vật thể/mover, tâm xoay của nhà gốc, hoặc tâm khung bao của đường.
+function selectionPoint(selection) {
+  const root = layer?.objectRoot(selection.id);
+  if (root) return [root.position.x, root.position.z];
+  if (selection.type === 'feature') {
+    const pivot = featurePivot(selection.id), moved = state.edits.transforms[selection.id];
+    return moved ? [pivot[0] + moved.offset[0], pivot[1] + moved.offset[1]] : pivot;
+  }
+  const points = polylineOf(selection);
+  if (!points?.length) return null;
+  const xs = points.map(point => point[0]), zs = points.map(point => point[1]);
+  return [(Math.min(...xs) + Math.max(...xs)) / 2, (Math.min(...zs) + Math.max(...zs)) / 2];
+}
+
+function updateSelectionStatus() {
+  const selection = state.selection;
+  const point = selection ? selectionPoint(selection) : state.pin;
+  selectionStatus.hidden = !point;
+  if (!point) return;
+  statusName.textContent = selection ? selectionLabel(selection) : 'Ghim';
+  statusName.title = selection?.id ?? '';
+  if (!selection) groundStatus.hidden = true;
+  const [lon, lat] = unproject(point);
+  coordsText.textContent = `x ${point[0].toFixed(1)} · z ${point[1].toFixed(1)} · ${lat.toFixed(6)}, ${lon.toFixed(6)}`;
+  mapsLink.href = `https://www.google.com/maps/search/?api=1&query=${lat.toFixed(6)},${lon.toFixed(6)}`;
 }
 
 // ---- Gizmo biến đổi ----
@@ -1048,7 +1083,6 @@ function renderInspector() {
   inspector.replaceChildren();
   const selection = state.selection;
   if (!selection) {
-    groundStatus = null;
     inspector.innerHTML = `<p class="inspector-empty">Chọn vật thể trên bản đồ, gõ <kbd>/</kbd> để tìm, hoặc lấy một mẫu trong Catalog.<br>
       <kbd>V</kbd> chọn · <kbd>L</kbd> vẽ lối đi · <kbd>W</kbd>/<kbd>E</kbd>/<kbd>R</kbd> dời/xoay/co giãn ·
       <kbd>G</kbd> bắt lưới · <kbd>B</kbd> bám đất · <kbd>F</kbd> tới vật chọn · <kbd>T</kbd> nhìn từ trên · <kbd>N</kbd> hướng Bắc ·
@@ -1058,7 +1092,14 @@ function renderInspector() {
   }
   const meta = document.createElement('p');
   meta.className = 'inspector-meta';
-  meta.textContent = selection.id;
+  const metaId = document.createElement('code');
+  metaId.textContent = selection.id;
+  const copy = button('Chép id', 'i-copy', () => copyText(selection.id, 'Đã chép id vào clipboard.'), 'ghost');
+  copy.classList.add('ui-button--icon');
+  copy.setAttribute('aria-label', `Chép id ${selection.id}`);
+  copy.title = 'Chép id';
+  copy.querySelector('span').remove();
+  meta.append(metaId, copy);
   const item = findEditItem(selection);
   const actions = document.createElement('div');
   actions.className = 'inspector-actions';
@@ -1141,16 +1182,16 @@ function renderInspector() {
     actions.append(button(hidden ? 'Hiện lại' : 'Ẩn đi', hidden ? 'i-eye' : 'i-eye-off', () => toggleHidden(selection.id)));
     if (moved) actions.append(button('Bỏ dời', 'i-reset', () => commit(draft => { delete draft.transforms[selection.id]; })));
   }
-  if (['object', 'mover', 'feature'].includes(selection.type)) {
-    groundStatus = document.createElement('p');
-    groundStatus.className = 'ground-status';
-    groundStatus.hidden = true;
-    groundStatus.setAttribute('role', 'status');
-    inspector.append(groundStatus);
-  } else {
-    groundStatus = null;
-  }
   inspector.append(actions);
+}
+
+async function copyText(text, message) {
+  try {
+    await navigator.clipboard.writeText(text);
+    toast.success(message);
+  } catch {
+    toast.error('Trình duyệt chưa cho chép vào clipboard. Bạn bôi đen rồi Ctrl + C giúp nhé.');
+  }
 }
 
 function dropToGround() {

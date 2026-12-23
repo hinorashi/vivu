@@ -69,7 +69,8 @@ Lệnh mở `http://127.0.0.1:5173/editor.html`. Server chỉ nghe ở loopback;
 Bạn có thể:
 
 - **Đặt vật thể từ Catalog**: nhà, cây, đồ trang trí, xe, người. Dời, xoay, co giãn bằng gizmo (**W / E / R**) hoặc nhập số; bật **Bắt lưới** (**G**) để bước 0,5 m / 15°.
-- **Biết vật đã chạm đất chưa**: khi chọn vật, vòng tròn dưới chân và dòng “Mặt đáy” báo **Chạm đất** (xanh), **Lơ lửng** (cam) hoặc **Lún** (đỏ). Bật **Bám đất** (**B**) để đáy vật luôn chạm đất khi kéo; nút **Hạ xuống đất** sửa nhanh vật đang lơ lửng.
+- **Biết vật đã chạm đất chưa**: khi chọn vật, vòng tròn dưới chân và chip ở thanh trạng thái báo **Chạm đất** (xanh), **Lơ lửng** (cam) hoặc **Lún** (đỏ). Bật **Bám đất** (**B**) để đáy vật luôn chạm đất khi kéo; nút **Hạ xuống đất** sửa nhanh vật đang lơ lửng.
+- **Thanh trạng thái hai phần**: bên trái là trạng thái chung của bản đồ (đồng bộ source, số thay đổi); bên phải là vật đang chọn hoặc ghim: tên, chip chạm đất và tọa độ `x · z` kèm GPS. Bấm tọa độ để mở vị trí trên Google Maps. Cạnh id trong **Thuộc tính** có nút chép nhanh.
 - **Vẽ lối đi mới** (**L**): bấm từng điểm, **Enter** hoặc bấm đúp để xong. Lối đi bộ, đường mòn, đường nội bộ… tự thành đường đi được trong chế độ Đi bộ.
 - **Sửa đường có sẵn**: chọn đường rồi kéo nút tròn, **Shift + bấm** để chèn điểm, **Delete** để xóa điểm, hoặc ẩn hẳn.
 - **Ẩn, dời, xoay nhà/cây gốc** bằng gizmo như vật mới và thấy kết quả ngay. Khung vàng là vị trí mới, nét mờ là chỗ cũ. Nhà có lối vào trong nhà cũng dời được: cửa, sàn và lối dẫn vào đi theo nhà.

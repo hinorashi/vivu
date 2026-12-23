@@ -1,7 +1,7 @@
 :root{font-family:system-ui,-apple-system,"Segoe UI",sans-serif;color:#273d31;background:#f6f5ee;--ink:#294636;--line:#cfcfbd;--accent:#c66b37}
 *{box-sizing:border-box}
 html,body{height:100%;margin:0;overflow:hidden}
-body.editor{display:grid;grid-template-columns:260px minmax(0,1fr) 300px;grid-template-rows:auto minmax(0,1fr) 26px;grid-template-areas:"bar bar bar" "catalog stage inspector" "status status status"}
+body.editor{display:grid;grid-template-columns:260px minmax(0,1fr) 300px;grid-template-rows:auto minmax(0,1fr) 30px;grid-template-areas:"bar bar bar" "catalog stage inspector" "status status status"}
 svg:not(.sprite){width:19px;height:19px;fill:none;stroke:currentColor;stroke-width:1.6;stroke-linecap:round;stroke-linejoin:round;flex:none}
 .sprite{position:absolute;width:0;height:0;overflow:hidden}
 button,input,select{font:inherit;color:inherit}
@@ -40,8 +40,13 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 #editor-scene{display:block;width:100%;height:100%;touch-action:none;outline:0}
 .editor-stage.is-drawing #editor-scene{cursor:crosshair}
 .editor-hint{position:absolute;left:50%;bottom:12px;translate:-50% 0;max-width:min(680px,calc(100% - 24px));margin:0;padding:7px 12px;border-radius:8px;background:#20352acc;color:#fff;font-size:12px;line-height:1.4;text-align:center;pointer-events:none}
-.editor-status{grid-area:status;display:flex;align-items:center;gap:16px;padding:0 14px;border-top:1px solid var(--line);font-size:11px;color:#56695a;white-space:nowrap;overflow:hidden}
+.editor-status{grid-area:status;display:flex;align-items:center;justify-content:space-between;gap:16px;padding:0 6px 0 14px;border-top:1px solid var(--line);font-size:11px;color:#56695a;white-space:nowrap;overflow:hidden}
 .editor-status b{color:var(--accent)}
+.status-scene{display:flex;align-items:center;gap:16px;min-width:0;overflow:hidden}
+.status-selection{display:flex;align-items:center;gap:10px;min-width:0;padding-left:12px;border-left:1px solid var(--line)}
+.status-selection[hidden]{display:none}
+.status-name{max-width:220px;overflow:hidden;text-overflow:ellipsis;font-weight:700;color:#344a39}
+.status-coords{font-variant-numeric:tabular-nums}
 .inspector-empty{color:#677a67;font-size:13px;line-height:1.5}
 .inspector-empty kbd{padding:1px 5px;border:1px solid #c9ccbc;border-radius:4px;background:#fff;font-size:11px}
 .field{display:grid;grid-template-columns:92px minmax(0,1fr);align-items:center;gap:6px;margin:6px 0;font-size:12px}
@@ -50,7 +55,8 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .field input[type=checkbox]{width:auto;justify-self:start}
 .field-row{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 .field-row.is-pair{grid-template-columns:repeat(2,minmax(0,1fr))}
-.inspector-meta{margin:0 0 8px;font-size:11px;color:#6d7d6d;word-break:break-all}
+.inspector-meta{display:flex;align-items:center;gap:4px;margin:0 0 8px;font-size:11px;color:#6d7d6d}
+.inspector-meta code{min-width:0;word-break:break-all;font:inherit}
 .inspector-actions{display:flex;flex-wrap:wrap;gap:6px;margin:12px 0}
 .inspector-note{margin:8px 0;padding:7px 9px;border-left:3px solid var(--accent);background:#f6ece2;font-size:12px;line-height:1.4}
 .inspector-note--warning{border-left-color:#b8741a;background:#fbefd6;color:#6b4510}
@@ -71,8 +77,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .search-results .is-empty{cursor:default;color:#6d7d6d}
 .editor-views{position:absolute;top:10px;right:10px;display:flex;flex-wrap:wrap;justify-content:flex-end;gap:4px}
 .editor-views .ui-button{box-shadow:0 2px 8px #1d2b221f}
-.ground-status{display:flex;align-items:center;gap:7px;margin:8px 0;padding:6px 9px;border-radius:6px;font-size:12px;font-weight:650;background:#eef1e8}
-.ground-status::before{content:"";width:10px;height:10px;border-radius:50%;background:currentColor;flex:none}
+.ground-status{display:inline-flex;align-items:center;gap:6px;padding:2px 8px;border-radius:999px;font-weight:700;background:#eef1e8}
+.ground-status[hidden]{display:none}
+.ground-status::before{content:"";width:8px;height:8px;border-radius:50%;background:currentColor;flex:none}
 .ground-status.is-ok{color:#23794a;background:#e3f3e6}
 .ground-status.is-float{color:#8a5a12;background:#fbefd6}
 .ground-status.is-sink{color:#9b3420;background:#fbe5df}

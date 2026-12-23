@@ -36,6 +36,7 @@
       <symbol id="i-north" viewBox="0 0 24 24"><path d="M12 3l5 16-5-4-5 4z"/></symbol>
       <symbol id="i-overview" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
       <symbol id="i-upright" viewBox="0 0 24 24"><path d="M12 4v14M8 8l4-4 4 4M5 20h14"/></symbol>
+      <symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></symbol>
     </svg>
     <header class="editor-bar">
       <strong class="editor-brand">Live Editor <small>chỉ chạy ở máy bạn</small></strong>
@@ -86,7 +87,10 @@
       <h2>Kiểm tra</h2>
       <ul class="issue-list" id="issues"><li>Chưa kiểm tra.</li></ul>
     </aside>
-    <footer class="editor-status" id="editor-status">Đang tải…</footer>
+    <footer class="editor-status">
+      <div class="status-scene" id="editor-status" role="status">Đang tải…</div>
+      <div class="status-selection" id="selection-status" aria-live="polite" hidden></div>
+    </footer>
     <dialog class="editor-dialog" id="diff-dialog" aria-labelledby="diff-title">
       <header>
         <h2 id="diff-title">Thay đổi sẽ ghi vào <code>src/scene-edits.js</code></h2>
