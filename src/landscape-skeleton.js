@@ -155,6 +155,11 @@ export function createLandscapeSkeleton(scene,renderer,map,satellite,arrival) {
     setSatellite(enabled){
       paintMap(canvas,map,enabled?satellite:null,arrival);
       texture.needsUpdate=true;
+    },
+    // Live Editor vẽ lại nền khi đường/lối đi thay đổi mà không dựng lại cả cảnh.
+    repaint(nextMap,nextArrival=arrival,enabled=true){
+      paintMap(canvas,nextMap,enabled?satellite:null,nextArrival);
+      texture.needsUpdate=true;
     }
   };
 }

@@ -23,6 +23,9 @@ import { supabaseErrorMessage } from './supabase-error.js';
 import { toast } from './toast.js';
 import {
   formatVisitCount,
+  normalizeGuideQuizAttempts,
+  normalizeGuideQuizStats,
+  normalizeSenQuestionUsers,
   normalizeTourSeries,
   normalizeTourStats,
   normalizeTourUsers,
@@ -58,6 +61,11 @@ const state = {
   visitFeatures: [],
   visitPlaces: [],
   visitActivityError: '',
+  quizStats: null,
+  quizAttempts: [],
+  quizError: '',
+  senQuestionUsers: [],
+  senQuestionError: '',
   tourStats: null,
   tourSeries: [],
   tourUsers: [],
@@ -75,6 +83,8 @@ const state = {
   tourUserSortDirection: 'desc',
   tourUserPage: 1,
   tourUserPageSize: 10,
+  senQuestionPage: 1,
+  senQuestionPageSize: 10,
   view: validViews.has(requestedView) ? requestedView : 'feedback'
 };
 
@@ -261,6 +271,9 @@ async function load() {
     visitFeatures,
     visitPlaces,
     loadedVisitPlaceLabels,
+    quizStats,
+    quizAttempts,
+    senQuestionUsers,
     tourStats,
     tourSeries,
     tourUsers,
@@ -288,6 +301,9 @@ async function load() {
     state.client.rpc('admin_visit_features', { day_count: 30 }),
     state.client.rpc('admin_visit_places', { day_count: 30 }),
     loadVisitPlaceLabels(),
+    state.client.rpc('admin_guide_quiz_stats', { day_count: 30 }),
+    state.client.rpc('admin_guide_quiz_attempts', { day_count: 30 }),
+    state.client.rpc('admin_sen_question_users', { day_count: 30 }),
     state.client.rpc('admin_tour_stats'),
     state.client.rpc('admin_tour_series', { day_count: 30 }),
     state.client.rpc('admin_tour_users', { day_count: null }),
@@ -319,6 +335,19 @@ async function load() {
   state.visitFeatures = visitFeatures.error ? [] : normalizeVisitFeatures(visitFeatures.data);
   state.visitPlaces = visitPlaces.error ? [] : normalizeVisitPlaces(visitPlaces.data);
   visitPlaceLabels = loadedVisitPlaceLabels;
+  state.quizError = quizStats.error
+    ? supabaseErrorMessage(quizStats.error)
+    : quizAttempts.error
+      ? supabaseErrorMessage(quizAttempts.error)
+      : '';
+  state.quizStats = quizStats.error ? null : normalizeGuideQuizStats(quizStats.data);
+  state.quizAttempts = quizAttempts.error ? [] : normalizeGuideQuizAttempts(quizAttempts.data);
+  state.senQuestionError = senQuestionUsers.error
+    ? supabaseErrorMessage(senQuestionUsers.error)
+    : '';
+  state.senQuestionUsers = senQuestionUsers.error
+    ? []
+    : normalizeSenQuestionUsers(senQuestionUsers.data);
   state.tourError = tourStats.error
     ? supabaseErrorMessage(tourStats.error)
     : tourSeries.error
@@ -336,6 +365,8 @@ async function load() {
   const warnings = [];
   if (settings.error) warnings.push(`không tải được chế độ duyệt tự động: ${supabaseErrorMessage(settings.error)}`);
   if (state.visitError) warnings.push(`không tải được thống kê truy cập: ${state.visitError}`);
+  if (state.quizError) warnings.push(`không tải được thống kê giải đố: ${state.quizError}`);
+  if (state.senQuestionError) warnings.push(`không tải được thống kê hỏi Sen: ${state.senQuestionError}`);
   if (state.tourError) warnings.push(`không tải được thống kê vi vu online: ${state.tourError}`);
   if (state.tourUserError) warnings.push(`không tải được thống kê theo người: ${state.tourUserError}`);
   if (knowledgeError) warnings.push(`không tải được tư liệu Quê Bác: ${knowledgeError}`);
@@ -721,6 +752,7 @@ function renderDashboard() {
       `).join('') || '<p class="empty">Chưa có phản hồi gắn địa điểm.</p>'}
     </section>`;
   bindTourUserControls();
+    bindSenQuestionControls();
 }
 
 function renderTourDashboard() {
@@ -858,6 +890,16 @@ function bindTourUserControls() {
   });
 }
 
+function bindSenQuestionControls() {
+  document.querySelectorAll('[data-sen-question-page]').forEach(button => {
+    button.onclick = () => {
+      state.senQuestionPage = Number(button.dataset.senQuestionPage);
+      renderDashboard();
+      $('.sen-question-list')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+  });
+}
+
 function renderVisitDashboard() {
   if (state.visitError || !state.visitStats) {
     return `<section class="visit-error">
@@ -920,6 +962,44 @@ function renderVisitDashboard() {
       </div>
       <p class="visit-privacy-note">Số liệu chỉ gộp theo phiên ẩn danh; không lưu đường đi, tọa độ camera hay thời điểm từng người ghé điểm.</p>
     </div>`;
+  const quiz = state.quizError || !state.quizStats
+    ? `<p class="visit-activity-error">${escapeHtml(
+      state.quizError || 'Chưa tải được lịch sử giải đố.'
+    )}</p>`
+    : `<div class="guide-quiz-summary">
+      <div class="visit-chart-title">
+        <div><small>HƯỚNG DẪN VIÊN</small><h3>Giải đố Quê Bác</h3></div>
+        <span>20 lượt gần nhất · 30 ngày</span>
+      </div>
+      <div class="metric-grid guide-quiz-metrics">
+        <article><small>Vòng đã mở</small><strong>${formatVisitCount(state.quizStats.totalAttempts)}</strong></article>
+        <article><small>Vòng hoàn thành</small><strong>${formatVisitCount(state.quizStats.completedAttempts)}</strong></article>
+        <article><small>Tỷ lệ trả lời đúng</small><strong>${Math.round(state.quizStats.averageCorrect * 100)}%</strong></article>
+        <article><small>Vòng đúng hết</small><strong>${formatVisitCount(state.quizStats.perfectAttempts)}</strong></article>
+      </div>
+      <ol class="guide-quiz-history">
+        ${state.quizAttempts.map(item => {
+          const started = new Date(item.startedAt);
+          const timeLabel = Number.isNaN(started.getTime())
+            ? ''
+            : started.toLocaleString('vi-VN', {
+              day: '2-digit',
+              month: '2-digit',
+              hour: '2-digit',
+              minute: '2-digit'
+            });
+          return `<li>
+            <time datetime="${escapeHtml(item.startedAt)}">${escapeHtml(timeLabel)}</time>
+            <span class="guide-quiz-status${item.completedAt ? ' is-complete' : ''}">
+              ${item.completedAt ? 'Đã xong' : 'Chưa xong'}
+            </span>
+            <strong>${item.correctCount}/${item.questionCount} đúng</strong>
+          </li>`;
+        }).join('') || '<li class="empty">Chưa có ai mở vòng giải đố.</li>'}
+      </ol>
+      <p class="visit-privacy-note">Chỉ lưu số câu đúng/tổng số câu; không lưu câu hỏi, lựa chọn, đáp án hay tài khoản đã chơi.</p>
+    </div>`;
+  const senQuestions = renderSenQuestionDashboard();
   return `<section class="visit-overview">
       <div class="visit-heading"><div><small>THỐNG KÊ TRUY CẬP</small><h2>Mọi người đang vi vu ghé thăm</h2></div><p>“Người dùng” là ước tính theo ID trình duyệt ngẫu nhiên.</p></div>
       <div class="metric-grid visit-metric-grid">
@@ -932,7 +1012,74 @@ function renderVisitDashboard() {
         <div class="visit-chart-bars" aria-label="Biểu đồ lượt truy cập 30 ngày gần nhất">${bars}</div>
       </div>
       ${activity}
+      ${quiz}
+      ${senQuestions}
     </section>`;
+}
+
+function renderSenQuestionDashboard() {
+  if (state.senQuestionError) {
+    return `<p class="visit-activity-error">${escapeHtml(state.senQuestionError)}</p>`;
+  }
+  const paged = paginateItems(
+    state.senQuestionUsers,
+    state.senQuestionPage,
+    state.senQuestionPageSize
+  );
+  state.senQuestionPage = paged.page;
+  const rows = paged.items.map(item => {
+    const lastAsked = new Date(item.lastAskedAt);
+    const timeLabel = Number.isNaN(lastAsked.getTime())
+      ? ''
+      : lastAsked.toLocaleString('vi-VN', {
+        day: '2-digit',
+        month: '2-digit',
+        year: 'numeric',
+        hour: '2-digit',
+        minute: '2-digit'
+      });
+    return `<tr>
+      <td><strong>${escapeHtml(item.displayName)}</strong><span>${escapeHtml(item.email || item.userId)}</span></td>
+      <td>${formatVisitCount(item.questionCount)}</td>
+      <td>${formatVisitCount(item.recentQuestionCount)}</td>
+      <td><time datetime="${escapeHtml(item.lastAskedAt)}">${escapeHtml(timeLabel)}</time></td>
+    </tr>`;
+  }).join('');
+  return `<div class="tour-user-list sen-question-list">
+    <div class="visit-chart-title">
+      <div><small>TRỢ LÝ SEN</small><h3>Số lần hỏi theo người</h3></div>
+      <span>${formatVisitCount(state.senQuestionUsers.length)} người · Trang ${paged.page}/${paged.pageCount}</span>
+    </div>
+    <div class="tour-user-table-wrap">
+      <table class="tour-user-table">
+        <thead><tr>
+          <th scope="col">Người hỏi</th>
+          <th scope="col">Tổng đã ghi</th>
+          <th scope="col">30 ngày</th>
+          <th scope="col">Lần hỏi gần nhất</th>
+        </tr></thead>
+        <tbody>${rows || '<tr><td colspan="4">Chưa có ai hỏi Sen.</td></tr>'}</tbody>
+      </table>
+    </div>
+    ${senQuestionPaginationMarkup(paged)}
+    <p class="visit-privacy-note">Chỉ gộp số câu hỏi theo tài khoản đã đăng nhập kể từ khi bật theo dõi; dashboard không nhận nội dung câu hỏi.</p>
+  </div>`;
+}
+
+function senQuestionPaginationMarkup({ page, pageCount }) {
+  if (pageCount <= 1) return '';
+  return `
+    <nav class="review-pagination tour-user-pagination" aria-label="Phân trang người hỏi Sen">
+      <button type="button" class="ui-button ui-button--secondary ui-button--small"
+        data-sen-question-page="${page - 1}" ${page === 1 ? 'disabled' : ''}>
+        ${adminIcon('arrowLeft')}Trước
+      </button>
+      <span>Trang ${page} / ${pageCount}</span>
+      <button type="button" class="ui-button ui-button--secondary ui-button--small"
+        data-sen-question-page="${page + 1}" ${page === pageCount ? 'disabled' : ''}>
+        Sau${adminIcon('arrowRight')}
+      </button>
+    </nav>`;
 }
 
 init().catch(error => {

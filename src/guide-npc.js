@@ -45,7 +45,12 @@ const shuffle = items => pickQuizRound(items, { count: items.length });
 
 // Lazy-loaded overlay: a talk button above the first guide plus a story/quiz dialog.
 // Only approved content is served; quiz answers are checked server-side one question at a time.
-export async function createGuideNpc({ map, container }) {
+export async function createGuideNpc({
+  map,
+  container,
+  visitIdentity = null,
+  analyticsReady = Promise.resolve(false)
+}) {
   let content;
   try {
     content = normalizeGuideContent(await callRpc('knowledge_guide_content'));
@@ -116,6 +121,34 @@ export async function createGuideNpc({ map, container }) {
   let round = [];
   let questionIndex = 0;
   let correct = 0;
+  let activeAttempt = null;
+  let trackingWarningShown = false;
+
+  function warnTrackingError(error) {
+    console.warn('Không lưu được kết quả giải đố.', error);
+    if (trackingWarningShown) return;
+    trackingWarningShown = true;
+    toast.warning('Vòng giải đố vẫn chơi được nhưng chưa lưu số câu đúng. Mạng đang chưa ổn định.');
+  }
+
+  async function startTrackedAttempt(questionCount) {
+    if (!visitIdentity) return null;
+    const attemptKey = crypto.randomUUID();
+    try {
+      if (!(await analyticsReady)) return null;
+      const started = await callRpc('start_guide_quiz_attempt', {
+        visitor_key: visitIdentity.visitorKey,
+        session_key: visitIdentity.sessionKey,
+        attempt_key: attemptKey,
+        question_total: questionCount
+      });
+      if (started !== true) throw new Error('Máy chủ không nhận lượt giải đố.');
+      return attemptKey;
+    } catch (error) {
+      warnTrackingError(error);
+      return null;
+    }
+  }
 
   function selectTab(key) {
     for (const [name, tab] of Object.entries(tabButtons)) {
@@ -165,6 +198,7 @@ export async function createGuideNpc({ map, container }) {
     round = pickQuizRound(quiz, { count: Math.min(quizRoundSize, quiz.length) });
     questionIndex = 0;
     correct = 0;
+    activeAttempt = startTrackedAttempt(round.length);
     renderQuestion();
   }
 
@@ -188,7 +222,25 @@ export async function createGuideNpc({ map, container }) {
         for (const other of buttons) other.disabled = true;
         let result;
         try {
-          result = await callRpc('knowledge_quiz_check', { question_id: question.id, choice: index });
+          const attemptKey = await activeAttempt;
+          if (attemptKey) {
+            try {
+              result = await callRpc('answer_guide_quiz_question', {
+                visitor_key: visitIdentity.visitorKey,
+                session_key: visitIdentity.sessionKey,
+                attempt_key: attemptKey,
+                question_id: question.id,
+                choice: index
+              });
+            } catch (error) {
+              warnTrackingError(error);
+              activeAttempt = null;
+            }
+          }
+          result ??= await callRpc('knowledge_quiz_check', {
+            question_id: question.id,
+            choice: index
+          });
           if (!result || typeof result.correct !== 'boolean') throw new Error('Câu đố không còn khả dụng.');
         } catch (error) {
           console.warn('Không chấm được câu đố.', error);

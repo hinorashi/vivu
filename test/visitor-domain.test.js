@@ -2,6 +2,9 @@ import test from 'node:test';
 import assert from 'node:assert/strict';
 import {
   formatVisitCount,
+  normalizeGuideQuizAttempts,
+  normalizeGuideQuizStats,
+  normalizeSenQuestionUsers,
   normalizeTourSeries,
   normalizeTourStats,
   normalizeTourUsers,
@@ -90,6 +93,85 @@ test('visit activity normalizes aggregate usage without exposing sessions', () =
   ]), [
     { placeId: 'way/2', sessionCount: 5n },
     { placeId: 'way/1', sessionCount: 2n }
+  ]);
+});
+
+test('guide quiz analytics normalize aggregate scores and attempt history', () => {
+  assert.deepEqual(normalizeGuideQuizStats([{
+    total_attempts: '5',
+    completed_attempts: '4',
+    average_correct: '0.70',
+    perfect_attempts: '2'
+  }]), {
+    totalAttempts: 5n,
+    completedAttempts: 4n,
+    averageCorrect: 0.7,
+    perfectAttempts: 2n
+  });
+  assert.deepEqual(normalizeGuideQuizAttempts([
+    {
+      question_count: 5,
+      correct_count: 3,
+      started_at: '2026-12-23T03:00:00Z',
+      completed_at: null
+    },
+    {
+      question_count: 5,
+      correct_count: 5,
+      started_at: '2026-12-23T04:00:00Z',
+      completed_at: '2026-12-23T04:01:00Z'
+    }
+  ]), [
+    {
+      questionCount: 5,
+      correctCount: 5,
+      startedAt: '2026-12-23T04:00:00Z',
+      completedAt: '2026-12-23T04:01:00Z'
+    },
+    {
+      questionCount: 5,
+      correctCount: 3,
+      startedAt: '2026-12-23T03:00:00Z',
+      completedAt: null
+    }
+  ]);
+});
+
+test('Sen analytics normalize per-user question totals without question text', () => {
+  assert.deepEqual(normalizeSenQuestionUsers([
+    {
+      user_id: 'user-1',
+      display_name: 'An',
+      email: 'an@example.com',
+      question_count: '12',
+      recent_question_count: '3',
+      last_asked_at: '2026-12-23T03:00:00Z'
+    },
+    {
+      user_id: 'user-2',
+      display_name: 'Bình',
+      email: null,
+      question_count: '4',
+      recent_question_count: '4',
+      last_asked_at: '2026-12-23T04:00:00Z'
+    }
+  ]), [
+    {
+      userId: 'user-2',
+      displayName: 'Bình',
+      email: '',
+      questionCount: 4n,
+      recentQuestionCount: 4n,
+      lastAskedAt: '2026-12-23T04:00:00Z'
+    },
+    {
+      userId: 'user-1',
+      displayName: 'An',
+      email: 'an@example.com',
+      questionCount: 12n,
+      recentQuestionCount: 3n,
+      lastAskedAt: '2026-12-23T03:00:00Z'
+    }
   ]);
 });
 

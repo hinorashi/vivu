@@ -7,6 +7,7 @@ import { litterBinSize, pondRailDepth } from './models/pond-garden.js';
 import { vehicleSizes } from './models/vehicles.js';
 import { inside } from './polygon.js';
 import { houseEntrances, houseHeightAt, housePoint } from './house-access.js';
+import { applySceneEditsToFeatures, normalizeSceneEdits } from './scene-edits-domain.js';
 export { inside } from './polygon.js';
 
 // East is +X, south is +Z. One scene unit is one metre.
@@ -33,10 +34,11 @@ export function readTreeSites(features) {
   return trees;
 }
 
-export function readMap(data) {
+// `edits` là dữ liệu Live Editor (src/scene-edits.js); bỏ qua để đọc bản đồ gốc.
+export function readMap(data, { edits } = {}) {
   const [west, south, east, north] = data.bbox;
   const [left, top] = project([west, north]), [right, bottom] = project([east, south]);
-  const features = data.features.map(({ id, properties, geometry }) => ({
+  let features = data.features.map(({ id, properties, geometry }) => ({
     id, ...properties,
     points: geometry.type === 'Polygon' ? geometry.coordinates.map(r => r.map(project))
       : geometry.type === 'LineString' ? geometry.coordinates.map(project) : project(geometry.coordinates)
@@ -172,6 +174,7 @@ export function readMap(data) {
     return [wellSite.center[0]+radius*Math.cos(angle),wellSite.center[1]+radius*Math.sin(angle)];
   });
   features.push({id:wellSite.id,kind:'water',excavation:true,points:[wellRing]});
+  if (edits) features = applySceneEditsToFeatures(features, normalizeSceneEdits(edits));
   const obstacles = features.filter(f => ['building', 'water', 'barrier'].includes(f.kind));
   const collisionTop=f=>Number.isFinite(f.collisionHeight)?f.collisionHeight
     :Number.isFinite(f.height)?f.height

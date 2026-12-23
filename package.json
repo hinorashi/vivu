@@ -5,6 +5,7 @@
   "type": "module",
   "scripts": {
     "dev": "vite --host --mode dev",
+    "editor": "node scripts/scene-editor.mjs",
     "build": "vite build --mode prod",
     "build:dev": "vite build --mode dev",
     "preview": "vite preview --host --mode prod",

@@ -6,6 +6,7 @@ Bản tham quan Three.js của Làng Sen (xã Kim Liên, Nghệ An). Ghim [Làng
 
 - [Chạy](#chạy)
   - [Phím tắt tham quan](#phím-tắt-tham-quan)
+  - [Live Editor](#live-editor)
 - [Trò chuyện chung](#trò-chuyện-chung)
 - [Hỏi tư liệu Quê Bác](#hỏi-tư-liệu-quê-bác)
 - [Thống kê lượt truy cập](#thống-kê-lượt-truy-cập)
@@ -54,6 +55,34 @@ Nhà phát triển cần đọc quy ước build, cấu trúc trang, tài nguyê
 - **Chế độ Tự vi vu:** tên gọi cho thao tác click/chạm điểm đến rồi tự di chuyển và tùy ý nhìn quanh.
 - **Sơ đồ vị trí:** bấm khung ở góc dưới bên phải để phóng to toàn khu di tích. Vị trí khách đang Vi Vu được cập nhật kể cả khi bạn xem Toàn cảnh; click/chạm trái một điểm trống để Đi bộ hoặc tiếp tục Tự vi vu tới đó. Đóng sơ đồ bằng **Esc**, nút **Đóng** hoặc bấm ra ngoài khung.
 - Giữ phím đổi điểm không gây nhảy liên tục. Phím tắt không chạy khi nhập liệu, chọn trong danh sách, dùng tổ hợp Alt/Ctrl/Meta hoặc mở Lời mở đầu.
+
+### Live Editor
+
+Công cụ chỉnh cảnh ngay trên bản đồ 3D, **chỉ chạy trên máy bạn**:
+
+```sh
+npm run editor
+```
+
+Lệnh mở `http://127.0.0.1:5173/editor.html`. Server chỉ nghe ở loopback; bản `npm run dev` thường và bản build không có trang này lẫn API ghi file.
+
+Bạn có thể:
+
+- **Đặt vật thể từ Catalog**: nhà, cây, đồ trang trí, xe, người. Dời, xoay, co giãn bằng gizmo (**W / E / R**) hoặc nhập số; bật **Bắt lưới** để bước 0,5 m / 15°.
+- **Vẽ lối đi mới** (**L**): bấm từng điểm, **Enter** để xong. Lối đi bộ, đường mòn, đường nội bộ… tự thành đường đi được trong chế độ Đi bộ.
+- **Sửa đường có sẵn**: chọn đường rồi kéo nút tròn, **Shift + bấm** để chèn điểm, **Delete** để xóa điểm, hoặc ẩn hẳn.
+- **Ẩn, dời, xoay nhà/cây gốc**. Nhà dựng từ bản đồ cần bấm **Dựng lại cảnh** mới thấy hình mới.
+- **Tạo xe và người di chuyển**: đặt từ Catalog, vẽ tuyến (**M**), chọn kiểu đi rồi quay lại, vòng khép kín hoặc đi một lần; chỉnh tốc độ, thời gian nghỉ, lệch giờ. **Space** để xem thử.
+- **Kiểm tra** trước khi lưu: phát hiện điểm đến bị hỏng, tuyến xuyên nhà, lối đi không đi được, vật nằm ngoài bản đồ.
+- **Xem diff** rồi **Lưu vào source** (**Ctrl + S**). Hoàn tác/làm lại bằng **Ctrl + Z / Ctrl + Y**.
+
+Mọi chỉnh sửa được ghi vào một tệp duy nhất `src/scene-edits.js`, không cần database. Tệp này đi cùng mã nguồn: commit lên là bản build mang theo. Trang chính đang mở ở chế độ dev sẽ tự tải lại sau khi lưu.
+
+Giới hạn cần biết:
+
+- Nhà có lối vào trong nhà chỉ ẩn được, không dời được; muốn đổi thì ẩn rồi đặt nhà mới.
+- Không ẩn được nhà đang là điểm đến trong tour; editor sẽ báo trước.
+- Địa hình hiện là mặt phẳng, chưa chỉnh được cao độ.
 
 ## Trò chuyện chung
 

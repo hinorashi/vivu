@@ -3,6 +3,8 @@ import { OrbitControls } from 'three/addons/controls/OrbitControls.js';
 import dataUrl from '../lang-sen.geo.json?url';
 import satelliteUrl from '../assets/sentinel.png';
 import { project, readMap, unproject } from './map.js';
+import { sceneEdits } from './scene-edits.js';
+import { isSceneEditsEmpty, normalizeSceneEdits } from './scene-edits-domain.js';
 import { readPlaces } from './places.js';
 import { fountainSite } from './village-layout.js';
 import { createLandscapeSkeleton } from './landscape-skeleton.js';
@@ -258,7 +260,7 @@ async function start() {
   satellite.src = satelliteUrl;
   const [res] = await Promise.all([fetch(dataUrl), satellite.decode()]);
   if (!res.ok) throw new Error(`Không tải được dữ liệu bản đồ (${res.status}).`);
-  const map = readMap(await res.json());
+  const map = readMap(await res.json(), { edits: sceneEdits });
   const stops = readPlaces(map);
   const fountainOverview = stops.find(stop => stop.id === fountainSite.id);
   const centralExhibition = stops.find(stop => stop.id === 'way/241936043');
@@ -314,11 +316,12 @@ async function start() {
   setFountainOverview();
   renderer.render(scene,camera);
   const visitTracker = createVisitTracker();
-  void trackVisitCounter($('#visit-counter'), visitTracker);
+  const visitCounterReady = trackVisitCounter($('#visit-counter'), visitTracker);
   await yieldFrame();
   status.classList.add('compact');
   status.textContent='Đã mở khung cảnh · đang tải chi tiết công trình…';
   let visitors={update(){}},people={update(){}},parkingTraffic={update(){}},guideNpc=null;
+  let sceneEditsLayer=null;
   const orbit = new OrbitControls(camera, canvas);
   orbit.enablePan = false; orbit.minDistance = 25; orbit.maxDistance = 520;
   orbit.maxPolarAngle = Math.PI * .46;
@@ -890,6 +893,7 @@ async function start() {
       ...(people.collisionActors?.()??[]),
       ...(visitors.collisionActors?.()??[]),
       ...(parkingTraffic.collisionActors?.()??[]),
+      ...(sceneEditsLayer?.collisionActors()??[]),
       ...(onlineTour?.collisionActors?.()??[])
     ];
   }
@@ -1994,7 +1998,7 @@ async function start() {
     const tick=animate&&time-lastMotion>=1000/25;
     if(tick){
       const dt=Math.min(.15,(time-lastMotion)/1000);
-      visitors.update(dt);people.update(dt);parkingTraffic.update(dt);wind.value+=dt;lastMotion=time;
+      visitors.update(dt);people.update(dt);parkingTraffic.update(dt);sceneEditsLayer?.update(dt);wind.value+=dt;lastMotion=time;
     }
     if(growth.update(time))dirty=true;
     if (floatingMarker.visible || groundMarker.visible) {
@@ -2041,14 +2045,31 @@ async function start() {
   }
   growth.add(scene.children.slice(addedFrom),performance.now());
   dirty=true;
+  if(!isSceneEditsEmpty(normalizeSceneEdits(sceneEdits))){
+    addedFrom=scene.children.length;
+    const {createSceneEditsLayer}=await import('./scene-edits-runtime.js');
+    sceneEditsLayer=createSceneEditsLayer(scene,{
+      assets:heritageAssets,
+      edits:normalizeSceneEdits(sceneEdits),
+      featureDriven:name=>map.features.some(feature=>feature.kind==='building'&&feature.id===name)
+    });
+    growth.add(scene.children.slice(addedFrom),performance.now());
+    dirty=true;
+  }
   import('./guide-npc.js').then(async({createGuideNpc})=>{
-    guideNpc=await createGuideNpc({map,container:$('#guide-layer')});
+    guideNpc=await createGuideNpc({
+      map,
+      container: $('#guide-layer'),
+      visitIdentity: visitTracker.identity,
+      analyticsReady: visitCounterReady
+    });
     dirty=true;
   }).catch(error=>console.warn('Không tải được hướng dẫn viên.',error));
   const {completeLandscape}=await import('./landscape.js');
   await completeLandscape(scene,map,heritageAssets,landscape,{
     yieldFrame,
     onRootsAdded(roots){
+      sceneEditsLayer?.applyExisting(roots);
       if(growth.add(roots,performance.now()))dirty=true;
     },
     onProgress(message){

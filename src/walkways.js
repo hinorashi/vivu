@@ -83,7 +83,7 @@ export function readWalkways(map) {
     if(!['service','footway','pedestrian','path','residential','unclassified','secondary','tertiary'].includes(f.highway))continue;
     const width=Number.parseFloat(f.width)||roadWidth(f.highway);
     const style=['paving_stones','sett','tiles'].includes(f.surface)?'ivory':f.surface==='asphalt'?'asphalt':
-      ['concrete','concrete:plates'].includes(f.surface)?'concrete':
+      ['concrete','concrete:plates'].includes(f.surface)?'concrete':f.surface==='ground'?'earth':
       ['footway','pedestrian'].includes(f.highway)?'ivory':
       ['secondary','tertiary','unclassified'].includes(f.highway)?'asphalt':'concrete';
     path(f.id,style,f.points,width);

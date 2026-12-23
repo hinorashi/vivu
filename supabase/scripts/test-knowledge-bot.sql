@@ -30,6 +30,12 @@ values
     array['A', 'B', 'C', 'D'], 1, 'Chưa được công khai.', 'pending'),
   ('test-sen-q-bai-cho', 'test-sen-gieng-cho', 'Câu của bài chờ duyệt?',
     array['A', 'B', 'C', 'D'], 2, 'Bài gốc chưa duyệt.', 'pending');
+insert into vivu.visit_sessions (session_id, visitor_id, day)
+values (
+  'fb000000-0000-4000-8000-000000000010',
+  'fb000000-0000-4000-8000-000000000011',
+  current_date
+);
 
 set local role service_role;
 do $$
@@ -63,6 +69,15 @@ begin
   result := vivu.knowledge_bot_claim('fb000000-0000-4000-8000-000000000001', -9106);
   if result ->> 'reason' <> 'quota' or result ->> 'retry_at' is null then
     raise exception 'Câu hỏi thứ 6 trong giờ phải hết lượt: %', result;
+  end if;
+  if not exists (
+    select 1
+    from vivu.knowledge_bot_request_daily
+    where user_id = 'fb000000-0000-4000-8000-000000000001'
+      and day = timezone('Asia/Ho_Chi_Minh', now())::date
+      and question_count = 5
+  ) then
+    raise exception 'Số lượt hỏi Sen theo ngày phải chỉ tăng 5 lần được nhận.';
   end if;
 
   insert into vivu.global_chat_messages (kind, body, reply_to, sources)
@@ -124,9 +139,49 @@ begin
     or vivu.knowledge_quiz_check('test-sen-q-duyet', 9) is not null then
     raise exception 'Chấm câu sai, câu chờ duyệt hoặc lựa chọn lạ không đúng.';
   end if;
+  if not vivu.start_guide_quiz_attempt(
+    'fb000000-0000-4000-8000-000000000011',
+    'fb000000-0000-4000-8000-000000000010',
+    'fb000000-0000-4000-8000-000000000012',
+    1
+  ) then
+    raise exception 'Lượt giải đố không được tạo.';
+  end if;
+  result := vivu.answer_guide_quiz_question(
+    'fb000000-0000-4000-8000-000000000011',
+    'fb000000-0000-4000-8000-000000000010',
+    'fb000000-0000-4000-8000-000000000012',
+    'test-sen-q-duyet',
+    0
+  );
+  if not (result ->> 'recorded')::boolean
+    or (result ->> 'correct_count')::integer <> 1
+    or (result ->> 'answered_count')::integer <> 1 then
+    raise exception 'Kết quả giải đố không được ghi đúng một lần: %', result;
+  end if;
+  result := vivu.answer_guide_quiz_question(
+    'fb000000-0000-4000-8000-000000000011',
+    'fb000000-0000-4000-8000-000000000010',
+    'fb000000-0000-4000-8000-000000000012',
+    'test-sen-q-duyet',
+    0
+  );
+  if (result ->> 'recorded')::boolean is not false then
+    raise exception 'Trả lời lại không được cộng thêm điểm: %', result;
+  end if;
   begin
     perform 1 from vivu.knowledge_quiz;
     raise exception 'Khách không được đọc bảng câu đố.';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform 1 from vivu.knowledge_bot_request_daily;
+    raise exception 'Khách không được đọc số lượt hỏi Sen theo tài khoản.';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform 1 from vivu.guide_quiz_attempts;
+    raise exception 'Khách không được đọc lịch sử giải đố.';
   exception when insufficient_privilege then null;
   end;
 end;
@@ -154,7 +209,30 @@ select set_config('request.jwt.claims',
 do $$
 declare
   article vivu.knowledge_articles;
+  quiz_stats record;
+  sen_stats record;
+  quiz_attempts bigint;
 begin
+  select * into sen_stats
+  from vivu.admin_sen_question_users(30)
+  where user_id = 'fb000000-0000-4000-8000-000000000001';
+  if sen_stats.user_id is null
+    or sen_stats.question_count <> 5
+    or sen_stats.recent_question_count <> 5
+    or sen_stats.last_asked_at is null then
+    raise exception 'Dashboard hỏi Sen không tổng hợp đúng tài khoản: %', row_to_json(sen_stats);
+  end if;
+  select * into quiz_stats from vivu.admin_guide_quiz_stats(30);
+  if quiz_stats.total_attempts <> 1
+    or quiz_stats.completed_attempts <> 1
+    or quiz_stats.average_correct <> 1
+    or quiz_stats.perfect_attempts <> 1 then
+    raise exception 'Dashboard giải đố không tổng hợp đúng kết quả: %', row_to_json(quiz_stats);
+  end if;
+  select count(*) into quiz_attempts from vivu.admin_guide_quiz_attempts(30);
+  if quiz_attempts <> 1 then
+    raise exception 'Dashboard giải đố phải có đúng một lượt kiểm thử.';
+  end if;
   select * into article from vivu.knowledge_articles where id = 'test-sen-gieng-cho';
   if article.review_status <> 'pending' then
     raise exception 'Thành viên thường không được duyệt bài.';

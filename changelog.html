@@ -35,7 +35,9 @@
         <div class="change-group">
           <h3>Added</h3>
           <ul>
-            <li>Dashboard quản trị biết thêm mọi người thường ở lại bao lâu, hay dùng tính năng nào và ghé điểm nào lâu hơn 8 giây. Thống kê được gộp theo phiên ẩn danh, không lưu đường đi hoặc từng thao tác riêng lẻ.</li>
+            <li>Nhóm phát triển có thêm Live Editor chạy trên máy riêng để “sắp xếp lại” Làng Sen: đặt thêm nhà, cây, xe, người; vẽ lối đi; cho xe và khách tham quan đi theo tuyến mới. Mọi chỉnh sửa đi cùng bản cập nhật, cảnh mới sẽ sớm tới tay bạn.</li> mọi người thường ở lại bao lâu, hay dùng tính năng nào và ghé điểm nào lâu hơn 8 giây. Thống kê được gộp theo phiên ẩn danh, không lưu đường đi hoặc từng thao tác riêng lẻ.</li>
+            <li>Dashboard giờ hiện lịch sử các vòng giải đố cùng hướng dẫn viên và kết quả dạng “đúng mấy trên tổng số câu”. Điểm được chấm ở máy chủ, không lưu lựa chọn hay nội dung câu hỏi.</li>
+            <li>Quản trị viên biết từng thành viên đã hỏi @Sen bao nhiêu lần, gồm tổng trọn đời, 30 ngày gần nhất và lần hỏi gần nhất. Bảng thống kê chỉ giữ số đếm, không sao chép nội dung câu hỏi.</li>
             <li>Cuộn chuột để ngắm xa hoặc gần hơn ở góc nhìn thứ ba khi Đi bộ/Bay. Zoom gần dừng ở khoảng quen thuộc, zoom xa tối đa gấp bốn lần; muốn nhìn qua mắt nhân vật thì bấm nút đổi góc nhìn. Quay lại vẫn giữ mức zoom vừa chọn.</li>
             <li>Bãi xe và tuyến người đi bộ thêm bốn nhân vật cùng năm mẫu xe 3D CC0/CC-BY, gồm cả xe đỗ và xe đang chạy. Mẫu được chỉnh đúng tỷ lệ; nhân vật đứng nghỉ, đi bộ, chạy và chạy theo hướng mà không bị giật lùi.</li>
             <li>Nhân vật Vi Vu giờ chạy thật khi bấm Chạy nhanh và dùng hoạt cảnh lui/ngang khi giữ hướng tương ứng. Khi đứng yên hoặc bị chắn, nhân vật chuyển về đứng nghỉ; người đang Vi Vu online khác cũng thấy đúng trạng thái này.</li>
@@ -72,6 +74,7 @@
         <div class="change-group">
           <h3>Fixed</h3>
           <ul>
+            <li>Thời gian hoạt động, lượt dùng tính năng và các điểm ghé thăm lại được đồng bộ vào thống kê quản trị.</li>
             <li>Gửi lại hành trình đã lưu không còn báo lỗi trùng phiên hay cộng thêm số liệu. Nếu mạng lỗi, hành trình vẫn được giữ trên thiết bị để thử lại.</li>
             <li>Nhìn quanh khi Đi bộ hoặc Bay không còn làm nhân vật/máy bay đứng yên xoay theo. Bạn có thể ngắm từ nhiều phía ở góc nhìn thứ ba; Tự vi vu vẫn hướng về đích, còn bay lên/xuống tại chỗ giữ nguyên hướng.</li>
             <li>Pane Chi tiết/Tùy chọn gọn lại bằng bộ nút nhỏ 30px trên điện thoại; khung chuyện trò chung mở thành một sheet thân thiện, đầy chiều rộng ngay dưới thanh trên và vẫn chừa chỗ khi bàn phím hiện lên.</li>
@@ -84,7 +87,7 @@
         <div class="change-group">
           <h3>Security</h3>
           <ul>
-            <li>Thống kê tham quan không thu IP, User-Agent, tọa độ camera hay đường đi và không gắn với tài khoản đăng nhập. Chi tiết phiên quá 90 ngày được dọn khi có lượt truy cập mới, còn bảng gốc không cho trình duyệt đọc trực tiếp.</li>
+            <li>Thống kê tham quan, giải đố và @Sen không thu IP, User-Agent, tọa độ camera, đường đi hay lựa chọn câu hỏi. Số lượt hỏi Sen chỉ tổng hợp theo tài khoản cho quản trị viên; các bảng gốc không cho trình duyệt đọc trực tiếp.</li>
             <li>Góp ý và bình luận không hiện email tài khoản nữa; chỉ hiện tên hoặc bí danh bạn đã chọn.</li>
             <li>Câu đố hết “lộ bài”: đáp án được chấm ở máy chủ, không nằm trong ứng dụng hay mã nguồn công khai, và chuyện chưa duyệt cũng không còn nằm sẵn trong ứng dụng.</li>
           </ul>

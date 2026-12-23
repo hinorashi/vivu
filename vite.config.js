@@ -3,6 +3,7 @@ import { readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { pageShellPlugin } from './scripts/vite-page-shell.mjs';
 import { DEFAULT_SITE_URL, seoPlugin } from './scripts/vite-seo.mjs';
+import { sceneEditorPlugin } from './scripts/vite-scene-editor.mjs';
 
 export default defineConfig(({ mode }) => {
   const packageMetadata = JSON.parse(
@@ -47,7 +48,7 @@ export default defineConfig(({ mode }) => {
 
   return {
     base:'./',
-    plugins:[pageShellPlugin(packageMetadata.version),seoPlugin(siteUrl)],
+    plugins:[pageShellPlugin(packageMetadata.version),seoPlugin(siteUrl),sceneEditorPlugin()],
     server:{
       // Giữ mặc định của Vite và chặn thư mục đáp án câu đố nháp khi dev chạy --host.
       fs:{deny:['.env','.env.*','*.{crt,pem}','**/.git/**','**/private/**']}

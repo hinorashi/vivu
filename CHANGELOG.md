@@ -8,7 +8,10 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 
 ### Added
 
+- Thêm Live Editor chỉ chạy local (`npm run editor`, trang `editor.html` trên `127.0.0.1`): đặt nhà, cây, đồ trang trí, xe, người từ Catalog; dời/xoay/co giãn bằng gizmo; vẽ lối đi mới, sửa hoặc ẩn đường và nhà/cây gốc; vẽ tuyến cho xe/người di chuyển với kiểu đi, tốc độ, nghỉ, lệch giờ. Có hoàn tác, kiểm tra điểm đến/tuyến/lối đi, xem diff rồi ghi thẳng vào `src/scene-edits.js` (không dùng DB). `readMap` áp chỉnh sửa trước khi dựng collision/walkways; bản build không chứa editor hay API ghi file.
 - Dashboard quản trị bổ sung thống kê ẩn danh về thời gian hoạt động, lượt dùng Đi bộ/Bay/tour 360°/Góp ý/sơ đồ vị trí và các địa điểm được giữ xem ít nhất 8 giây. Dữ liệu cập nhật theo phiên, không lưu đường đi hay sự kiện từng thao tác.
+- Hướng dẫn viên lưu lịch sử ẩn danh của từng vòng giải đố và kết quả `số câu đúng/tổng số câu` vào dashboard quản trị. Máy chủ tự chấm và chống cộng trùng; không lưu lựa chọn hay nội dung câu hỏi.
+- Dashboard quản trị theo dõi được tổng số lần từng tài khoản hỏi trợ lý @Sen, số lượt trong 30 ngày và thời điểm hỏi gần nhất; bảng tổng hợp không lưu nội dung câu hỏi.
 - Góc nhìn thứ ba ở Đi bộ/Bay hỗ trợ cuộn chuột thu phóng từ khoảng cách hiện tại đến xa gấp bốn lần, giữ mức zoom khi đổi góc nhìn. Chuyển góc nhìn thứ nhất vẫn dùng nút riêng, không tự đổi khi cuộn sát.
 - Thêm bốn nhân vật GLB CC0/CC-BY và năm mẫu xe CC0/CC-BY cho xe đỗ và xe chạy; tất cả được chuẩn hóa tỷ lệ và nạp tăng dần. Nhân vật có `Idle`, `Walk`, `Run` và ba clip chạy theo hướng, nhưng hệ thống vẫn chặn mọi root-motion gây giật lùi.
 - Thêm project skill `poly-pizza-import` cùng lệnh `asset:locomotion` để tái sử dụng quy trình kiểm tra giấy phép, prune animation, tối ưu GLB, ghi credit và kiểm chứng model Poly Pizza.
@@ -41,6 +44,7 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 
 ### Fixed
 
+- Khôi phục đồng bộ thống kê hoạt động theo phiên: RPC kiểm tra số khóa JSON bằng hàm có sẵn trong PostgreSQL, thay vì trả lỗi `404/42883`. Chỉ cần áp migration Supabase, không cần thay đổi frontend.
 - Đồng bộ lại checkpoint hành trình không còn lỗi `409/23505` hay `401/42501` trên `tour_sessions`: client ghi qua RPC `record_tour_session`, phiên đã lưu được trả về thành công mà không sửa số liệu cũ hay mở quyền đọc bảng; các lần gửi trùng trong một tab được gộp. Cần áp migration `20261206061223_tour_sessions_idempotent_insert.sql` trước khi deploy frontend.
 - Xoay camera khi Đi bộ/Bay không còn xoay nhân vật hoặc máy bay đang đứng yên; góc nhìn thứ ba quan sát được nhiều phía của actor. Hướng actor được đồng bộ riêng, giữ nguyên khi chỉ đổi độ cao và theo đích khi Tự vi vu dù camera nhìn quanh.
 - Pane Chi tiết/Tùy chọn dùng bộ nút minimized 30px trên điện thoại; khung trò chuyện chung chuyển thành sheet toàn màn hình dưới top bar, để lại nhiều chỗ hơn cho nội dung và bàn phím.
@@ -52,7 +56,7 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 
 ### Security
 
-- Thống kê tham quan mới không thu IP, User-Agent, tọa độ camera hoặc đường đi, không gắn với tài khoản OAuth; chi tiết phiên chỉ giữ tối đa 90 ngày tính đến lần dọn tiếp theo và bảng gốc không mở quyền đọc/ghi trực tiếp cho client.
+- Thống kê tham quan, giải đố và @Sen không thu IP, User-Agent, tọa độ camera, đường đi hay lựa chọn câu hỏi; dashboard hỏi Sen chỉ trả tổng hợp theo tài khoản cho quản trị viên và bảng gốc không mở quyền đọc/ghi trực tiếp cho client.
 - Góp ý và bình luận không còn trả hoặc hiển thị email tài khoản; nhãn tác giả chỉ dùng tên hiển thị hoặc bí danh đã cấu hình.
 - Bundle frontend không còn chứa bản nháp tư liệu hay đáp án câu đố: hướng dẫn viên chỉ nhận mục đã duyệt qua RPC, đáp án được chấm ở server; bảng tư liệu chỉ admin đọc/sửa qua RLS và grant theo cột. Câu đố nháp có đáp án chuyển sang `private/knowledge/quiz.json` (bị `.gitignore`, dev server trả 403) để không lọt vào repo công khai.
 

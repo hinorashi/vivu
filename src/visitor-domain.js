@@ -62,6 +62,41 @@ export function normalizeVisitPlaces(data = []) {
   );
 }
 
+export function normalizeGuideQuizStats(data) {
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row) throw new TypeError('Không có dữ liệu giải đố hướng dẫn viên.');
+  return {
+    totalAttempts: count(row.total_attempts),
+    completedAttempts: count(row.completed_attempts),
+    averageCorrect: decimal(row.average_correct, 'Tỷ lệ trả lời đúng'),
+    perfectAttempts: count(row.perfect_attempts)
+  };
+}
+
+export function normalizeGuideQuizAttempts(data = []) {
+  return data.map(row => ({
+    questionCount: Number(row.question_count),
+    correctCount: Number(row.correct_count),
+    startedAt: String(row.started_at ?? ''),
+    completedAt: row.completed_at ? String(row.completed_at) : null
+  })).sort((a, b) => b.startedAt.localeCompare(a.startedAt));
+}
+
+export function normalizeSenQuestionUsers(data = []) {
+  return data.map(row => ({
+    userId: String(row.user_id ?? ''),
+    displayName: String(row.display_name ?? 'Thành viên Vi Vu'),
+    email: row.email ? String(row.email) : '',
+    questionCount: count(row.question_count),
+    recentQuestionCount: count(row.recent_question_count),
+    lastAskedAt: String(row.last_asked_at ?? '')
+  })).sort((a, b) =>
+    Number(b.recentQuestionCount - a.recentQuestionCount) ||
+    Number(b.questionCount - a.questionCount) ||
+    b.lastAskedAt.localeCompare(a.lastAskedAt)
+  );
+}
+
 export function visitCounterAutoCloseDelay(rawSeconds) {
   if (rawSeconds === undefined || rawSeconds === null || String(rawSeconds).trim() === '') return 3000;
   const seconds = Number(rawSeconds);
