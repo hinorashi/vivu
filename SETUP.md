@@ -15,7 +15,7 @@ Tài liệu này hướng dẫn dựng lại các dịch vụ bên thứ ba mà 
   - [Copy dữ liệu production sang dev](#copy-dữ-liệu-production-sang-dev)
   - [Kiểm tra Vi vu online sau migration](#kiểm-tra-vi-vu-online-sau-migration)
   - [Trò chuyện chung](#trò-chuyện-chung)
-  - [Trợ lý tư liệu @Sen và hướng dẫn viên](#trợ-lý-tư-liệu-sen-và-hướng-dẫn-viên)
+  - [Trợ lý @Sen và hướng dẫn viên](#trợ-lý-sen-và-hướng-dẫn-viên)
 - [3. Google OAuth](#3-google-oauth)
 - [4. Facebook Login](#4-facebook-login)
 - [5. GitHub Pages và CI](#5-github-pages-và-ci)
@@ -68,6 +68,9 @@ Dùng khi tạo cặp dev/prod chuẩn, đặc biệt khi production đã có d�
 Supabase Branch là bản clone cô lập có instance/API credentials riêng và tự lấy cấu hình/schema từ base project. Theo thiết lập mặc định, branch không có dữ liệu production; OAuth secret và SMTP password được thay bằng placeholder.
 
 1. Bật Branching hoặc mở Branches trong Supabase Dashboard.
+### Trợ lý @Sen và hướng dẫn viên
+
+Trợ lý @Sen là bot trong chat chung, trả lời câu hỏi dựa trên kho tư liệu đã duyệt. Hướng dẫn viên tại khu nhà trưng bày cung cấp hai mục **Nghe kể** và **Giải đố**.
 2. Tạo persistent branch nếu cần môi trường dev lâu dài; tạo preview branch cho PR/test ngắn hạn.
 3. Chỉ bật **Include data** khi đã đánh giá dữ liệu production được sao chép và bảo vệ đúng.
 4. Cấu hình lại:

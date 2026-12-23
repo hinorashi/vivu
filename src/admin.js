@@ -11,7 +11,9 @@ import {
 } from './admin-domain.js';
 import { loadAdminContactEmails, resolveAdminAccess } from './admin-access.js';
 import { createKnowledgeAdmin } from './admin-knowledge.js';
+import visitGraphUrl from '../assets/place-graph.json?url';
 import { feedbackCategories, providerDisplayName } from './feedback-domain.js';
+import { formatTourDuration } from './online-tour-domain.js';
 import {
   authProviders,
   supabaseClientOptions,
@@ -24,6 +26,9 @@ import {
   normalizeTourSeries,
   normalizeTourStats,
   normalizeTourUsers,
+  normalizeVisitActivity,
+  normalizeVisitFeatures,
+  normalizeVisitPlaces,
   normalizeVisitSeries,
   normalizeVisitStats
 } from './visitor-domain.js';
@@ -32,6 +37,14 @@ const $ = selector => document.querySelector(selector);
 const requestedView = new URLSearchParams(location.search).get('view');
 const validViews = new Set(['feedback', 'knowledge', 'dashboard']);
 const categoryLabels = Object.fromEntries(feedbackCategories.map(item => [item.id, item.label]));
+let visitPlaceLabels = new Map();
+const visitFeatureLabels = {
+  walk: 'Đi bộ',
+  fly: 'Bay',
+  tour360: 'Tour 360°',
+  feedback: 'Góp ý',
+  minimap: 'Sơ đồ vị trí'
+};
 const state = {
   client: null,
   session: null,
@@ -41,6 +54,10 @@ const state = {
   visitStats: null,
   visitSeries: [],
   visitError: '',
+  visitActivity: null,
+  visitFeatures: [],
+  visitPlaces: [],
+  visitActivityError: '',
   tourStats: null,
   tourSeries: [],
   tourUsers: [],
@@ -234,7 +251,21 @@ async function verifyAdmin() {
 async function load() {
   if (!state.session) return;
   $('#admin-status').textContent = 'Đang tải dữ liệu…';
-  const [feedback, comments, settings, visitStats, visitSeries, tourStats, tourSeries, tourUsers, knowledgeError] = await Promise.all([
+  const [
+    feedback,
+    comments,
+    settings,
+    visitStats,
+    visitSeries,
+    visitActivity,
+    visitFeatures,
+    visitPlaces,
+    loadedVisitPlaceLabels,
+    tourStats,
+    tourSeries,
+    tourUsers,
+    knowledgeError
+  ] = await Promise.all([
     state.client
       .from('feedback')
       .select('id,scope,place_id,latitude,longitude,category,title,body,visibility,status,is_anonymous,moderation_reasons,moderation_checked_at,author_id,deleted_at,deleted_by,created_at,author:profiles(display_name,anonymous_name)')
@@ -253,6 +284,10 @@ async function load() {
       .single(),
     state.client.rpc('visit_stats'),
     state.client.rpc('admin_visit_series', { day_count: 30 }),
+    state.client.rpc('admin_visit_activity', { day_count: 30 }),
+    state.client.rpc('admin_visit_features', { day_count: 30 }),
+    state.client.rpc('admin_visit_places', { day_count: 30 }),
+    loadVisitPlaceLabels(),
     state.client.rpc('admin_tour_stats'),
     state.client.rpc('admin_tour_series', { day_count: 30 }),
     state.client.rpc('admin_tour_users', { day_count: null }),
@@ -273,6 +308,17 @@ async function load() {
       : '';
   state.visitStats = visitStats.error ? null : normalizeVisitStats(visitStats.data);
   state.visitSeries = visitSeries.error ? [] : normalizeVisitSeries(visitSeries.data);
+  state.visitActivityError = visitActivity.error
+    ? supabaseErrorMessage(visitActivity.error)
+    : visitFeatures.error
+      ? supabaseErrorMessage(visitFeatures.error)
+      : visitPlaces.error
+        ? supabaseErrorMessage(visitPlaces.error)
+        : '';
+  state.visitActivity = visitActivity.error ? null : normalizeVisitActivity(visitActivity.data);
+  state.visitFeatures = visitFeatures.error ? [] : normalizeVisitFeatures(visitFeatures.data);
+  state.visitPlaces = visitPlaces.error ? [] : normalizeVisitPlaces(visitPlaces.data);
+  visitPlaceLabels = loadedVisitPlaceLabels;
   state.tourError = tourStats.error
     ? supabaseErrorMessage(tourStats.error)
     : tourSeries.error
@@ -295,6 +341,24 @@ async function load() {
   if (knowledgeError) warnings.push(`không tải được tư liệu Quê Bác: ${knowledgeError}`);
   $('#admin-status').textContent = `${state.feedback.length} góp ý · ${state.comments.length} bình luận.${warnings.length ? ` ${warnings.join(' · ')}.` : ''}`;
   render();
+}
+
+async function loadVisitPlaceLabels() {
+  try {
+    const response = await fetch(visitGraphUrl);
+    if (!response.ok) {
+      throw new Error(`Không tải được tên địa điểm (${response.status}).`);
+    }
+    const graph = await response.json();
+    return new Map(
+      graph.nodes
+        .filter(node => node.kind === 'place' && node.provider === 'vivu')
+        .map(node => [node.placeId, node.label])
+    );
+  } catch (error) {
+    console.error('Không tải được tên địa điểm cho thống kê.', error);
+    return new Map();
+  }
 }
 
 function renderAutoApprove() {
@@ -817,6 +881,45 @@ function renderVisitDashboard() {
       <span>${escapeHtml(label)}</span>
     </div>`;
   }).join('');
+  const activity = state.visitActivityError || !state.visitActivity
+    ? `<p class="visit-activity-error">${escapeHtml(
+      state.visitActivityError || 'Chưa tải được thống kê hoạt động.'
+    )}</p>`
+    : `<div class="visit-activity">
+      <div class="metric-grid visit-activity-metric-grid">
+        <article><small>Phiên có hoạt động</small><strong>${formatVisitCount(state.visitActivity.activeSessions)}</strong></article>
+        <article><small>Tổng thời gian hoạt động</small><strong>${escapeHtml(formatTourDuration(Number(state.visitActivity.totalActiveSeconds)))}</strong></article>
+        <article><small>Trung bình mỗi phiên</small><strong>${escapeHtml(formatTourDuration(state.visitActivity.averageActiveSeconds))}</strong></article>
+        <article><small>Địa điểm mỗi phiên có ghé</small><strong>${state.visitActivity.averageVisitedPlaces.toLocaleString('vi-VN', {
+          minimumFractionDigits: 1,
+          maximumFractionDigits: 1
+        })}</strong></article>
+      </div>
+      <div class="visit-breakdown">
+        <section>
+          <div class="visit-chart-title"><h3>Tính năng được dùng</h3><span>30 ngày</span></div>
+          <ol class="visit-ranking">
+            ${state.visitFeatures.map(item => `
+              <li><span>${escapeHtml(visitFeatureLabels[item.feature] ?? item.feature)}</span><b>${formatVisitCount(item.usageCount)}</b></li>
+            `).join('') || '<li class="empty">Chưa có lượt dùng.</li>'}
+          </ol>
+        </section>
+        <section>
+          <div class="visit-chart-title"><h3>Địa điểm được ghé nhiều</h3><span>${formatVisitCount(state.visitActivity.visitedSessions)} phiên có ghé</span></div>
+          <ol class="visit-ranking">
+            ${state.visitPlaces.map(item => `
+              <li>
+                <a href="./?place=${encodeURIComponent(item.placeId)}" target="_blank" rel="noreferrer">
+                  ${escapeHtml(visitPlaceLabels.get(item.placeId) ?? item.placeId)}
+                </a>
+                <b>${formatVisitCount(item.sessionCount)}</b>
+              </li>
+            `).join('') || '<li class="empty">Chưa có địa điểm đủ 8 giây hoạt động.</li>'}
+          </ol>
+        </section>
+      </div>
+      <p class="visit-privacy-note">Số liệu chỉ gộp theo phiên ẩn danh; không lưu đường đi, tọa độ camera hay thời điểm từng người ghé điểm.</p>
+    </div>`;
   return `<section class="visit-overview">
       <div class="visit-heading"><div><small>THỐNG KÊ TRUY CẬP</small><h2>Mọi người đang vi vu ghé thăm</h2></div><p>“Người dùng” là ước tính theo ID trình duyệt ngẫu nhiên.</p></div>
       <div class="metric-grid visit-metric-grid">
@@ -828,6 +931,7 @@ function renderVisitDashboard() {
         <div class="visit-chart-title"><h3>Lượt truy cập 30 ngày qua</h3><span>Việt Nam · UTC+7</span></div>
         <div class="visit-chart-bars" aria-label="Biểu đồ lượt truy cập 30 ngày gần nhất">${bars}</div>
       </div>
+      ${activity}
     </section>`;
 }
 

@@ -5,6 +5,9 @@ import {
   normalizeTourSeries,
   normalizeTourStats,
   normalizeTourUsers,
+  normalizeVisitActivity,
+  normalizeVisitFeatures,
+  normalizeVisitPlaces,
   normalizeVisitSeries,
   normalizeVisitStats,
   visitCounterAutoCloseDelay
@@ -58,6 +61,36 @@ test('visit series sorts days and rejects negative counts', () => {
     () => normalizeVisitStats({ today_visits: -1, total_visits: 0, unique_visitors: 0 }),
     /không thể âm/
   );
+});
+
+test('visit activity normalizes aggregate usage without exposing sessions', () => {
+  assert.deepEqual(normalizeVisitActivity([{
+    active_sessions: '4',
+    total_active_seconds: '315',
+    average_active_seconds: '78.75',
+    visited_sessions: '3',
+    average_visited_places: '2.50'
+  }]), {
+    activeSessions: 4n,
+    totalActiveSeconds: 315n,
+    averageActiveSeconds: 78.75,
+    visitedSessions: 3n,
+    averageVisitedPlaces: 2.5
+  });
+  assert.deepEqual(normalizeVisitFeatures([
+    { feature: 'walk', usage_count: '3' },
+    { feature: 'feedback', usage_count: '8' }
+  ]), [
+    { feature: 'feedback', usageCount: 8n },
+    { feature: 'walk', usageCount: 3n }
+  ]);
+  assert.deepEqual(normalizeVisitPlaces([
+    { place_id: 'way/1', session_count: '2' },
+    { place_id: 'way/2', session_count: '5' }
+  ]), [
+    { placeId: 'way/2', sessionCount: 5n },
+    { placeId: 'way/1', sessionCount: 2n }
+  ]);
 });
 
 test('tour users retain authenticated and guest movement totals', () => {

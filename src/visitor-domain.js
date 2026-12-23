@@ -30,6 +30,38 @@ export function formatVisitCount(value) {
   return countFormatter.format(count(value));
 }
 
+export function normalizeVisitActivity(data) {
+  const row = Array.isArray(data) ? data[0] : data;
+  if (!row) throw new TypeError('Không có dữ liệu thời gian hoạt động.');
+  return {
+    activeSessions: count(row.active_sessions),
+    totalActiveSeconds: count(row.total_active_seconds),
+    averageActiveSeconds: decimal(row.average_active_seconds, 'Thời gian hoạt động trung bình'),
+    visitedSessions: count(row.visited_sessions),
+    averageVisitedPlaces: decimal(row.average_visited_places, 'Số địa điểm trung bình')
+  };
+}
+
+export function normalizeVisitFeatures(data = []) {
+  return data.map(row => ({
+    feature: String(row.feature ?? ''),
+    usageCount: count(row.usage_count)
+  })).sort((a, b) =>
+    Number(b.usageCount - a.usageCount) ||
+    a.feature.localeCompare(b.feature)
+  );
+}
+
+export function normalizeVisitPlaces(data = []) {
+  return data.map(row => ({
+    placeId: String(row.place_id ?? ''),
+    sessionCount: count(row.session_count)
+  })).sort((a, b) =>
+    Number(b.sessionCount - a.sessionCount) ||
+    a.placeId.localeCompare(b.placeId)
+  );
+}
+
 export function visitCounterAutoCloseDelay(rawSeconds) {
   if (rawSeconds === undefined || rawSeconds === null || String(rawSeconds).trim() === '') return 3000;
   const seconds = Number(rawSeconds);

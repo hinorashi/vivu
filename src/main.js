@@ -19,7 +19,7 @@ import { createFeedbackMap } from './feedback-map.js';
 import { installKeyboardShortcuts, shortcutDefinitions } from './keyboard-shortcuts.js';
 import { toast } from './toast.js';
 import { supabaseErrorMessage } from './supabase-error.js';
-import { setupVisitCounter, trackVisitCounter } from './visitor-counter.js';
+import { createVisitTracker, setupVisitCounter, trackVisitCounter } from './visitor-counter.js';
 import { visitCounterAutoCloseDelay } from './visitor-domain.js';
 import { isLegacyRandomVisitorName, randomVisitorName } from './visitor-name-config.js';
 import {
@@ -313,7 +313,8 @@ async function start() {
   camera.updateProjectionMatrix();
   setFountainOverview();
   renderer.render(scene,camera);
-  void trackVisitCounter($('#visit-counter'));
+  const visitTracker = createVisitTracker();
+  void trackVisitCounter($('#visit-counter'), visitTracker);
   await yieldFrame();
   status.classList.add('compact');
   status.textContent='Đã mở khung cảnh · đang tải chi tiết công trình…';
@@ -507,6 +508,7 @@ async function start() {
     stops,
     onHint: text => { $('#hint').textContent = text; },
     onFrame: () => { dirty = true; },
+    onOpen: () => visitTracker.feature('feedback'),
     onPickingChange: value => {
       if (value) {
         stopOverviewAutoRotate();
@@ -694,6 +696,7 @@ async function start() {
   placeSelect.onchange = () => chooseStop(placeSelect.selectedIndex, true);
   tourLink.onclick = event => {
     if (!openTour(tourLink.href)) return;
+    visitTracker.feature('tour360');
     event.preventDefault(); tourLink.querySelector('span').textContent = 'Tới điểm này ↗';
   };
   for (const [i, stop] of stops.entries()) {
@@ -721,6 +724,7 @@ async function start() {
   }
   function showSelection() {
     const stop = stops[selected];
+    visitTracker.selectPlace(stop.id);
     placeSelect.value = stop.id;
     $('#maps-link').href = stop.mapsUrl;
     $('#maps-link').setAttribute('aria-label', `Mở trên Google Maps: ${stop.name}`);
@@ -1110,6 +1114,9 @@ async function start() {
     exitMouseLook();
     stopAutoMove();
     mode = next; document.body.dataset.mode = mode;
+    if (prev !== mode && (mode === 'walk' || mode === 'fly')) {
+      visitTracker.feature(mode);
+    }
     wideState(false);
     orbit.enabled = mode === 'overview';
     orbit.enablePan = feedback.isPicking();
@@ -1469,6 +1476,7 @@ async function start() {
     };
   }
   function showMinimap() {
+    visitTracker.feature('minimap');
     feedback.cancelPick();
     stopOverviewAutoRotate();
     stopAutoMove();

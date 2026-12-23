@@ -20,7 +20,7 @@ const model = Deno.env.get('OPENAI_MODEL')?.trim() || 'gpt-6-luna';
 const hourlyLimit = Number(Deno.env.get('KNOWLEDGE_HOURLY_LIMIT') ?? 5) || 5;
 const questionMaxAgeMs = 2 * 60 * 1000;
 
-const instructions = `Bạn là Sen, trợ lý tư liệu của ứng dụng Vi Vu Làng Sen (Khu di tích Kim Liên, Nghệ An).
+const instructions = `Bạn là Sen, trợ lý tham quan của ứng dụng Vi Vu Làng Sen (Khu di tích Kim Liên, Nghệ An).
 - Chỉ trả lời dựa trên các TƯ LIỆU được cung cấp; không dùng kiến thức bên ngoài, không suy đoán.
 - Nếu tư liệu không đủ để trả lời, đặt "used" là [] và nói ngắn gọn rằng Sen chưa có tư liệu đã duyệt cho câu này.
 - Không đóng vai Chủ tịch Hồ Chí Minh hay người trong gia đình Bác; không bịa lời nói của nhân vật lịch sử.

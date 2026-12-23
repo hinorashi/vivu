@@ -8,6 +8,7 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 
 ### Added
 
+- Dashboard quản trị bổ sung thống kê ẩn danh về thời gian hoạt động, lượt dùng Đi bộ/Bay/tour 360°/Góp ý/sơ đồ vị trí và các địa điểm được giữ xem ít nhất 8 giây. Dữ liệu cập nhật theo phiên, không lưu đường đi hay sự kiện từng thao tác.
 - Góc nhìn thứ ba ở Đi bộ/Bay hỗ trợ cuộn chuột thu phóng từ khoảng cách hiện tại đến xa gấp bốn lần, giữ mức zoom khi đổi góc nhìn. Chuyển góc nhìn thứ nhất vẫn dùng nút riêng, không tự đổi khi cuộn sát.
 - Thêm bốn nhân vật GLB CC0/CC-BY và năm mẫu xe CC0/CC-BY cho xe đỗ và xe chạy; tất cả được chuẩn hóa tỷ lệ và nạp tăng dần. Nhân vật có `Idle`, `Walk`, `Run` và ba clip chạy theo hướng, nhưng hệ thống vẫn chặn mọi root-motion gây giật lùi.
 - Thêm project skill `poly-pizza-import` cùng lệnh `asset:locomotion` để tái sử dụng quy trình kiểm tra giấy phép, prune animation, tối ưu GLB, ghi credit và kiểm chứng model Poly Pizza.
@@ -18,7 +19,7 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 - Thêm phím tắt `M` để bật/tắt sơ đồ vị trí, `F` để mở góp ý và `C` để mở trò chuyện chung; toàn bộ phím tắt bản đồ được quản lý tập trung.
 - Thêm chat global: khách xem được cửa sổ tin gần đây nhưng chỉ tài khoản đã đăng nhập mới gửi tin; nút bên phải thích ứng mobile/PC, Enter gửi, Shift + Enter xuống dòng, badge và ba nhịp rung hoặc sáng viền khi thiết bị giảm chuyển động, cùng sự kiện vào/rời. Chủ tin và quản trị viên có thể xóa tin mà vẫn ở lại khung chat; quyền xem/xóa đều được kiểm soát ở DB qua `CHAT_HISTORY_MINUTES` và allowlist quản trị.
 - Trong chat, gõ `@` để mở gợi ý kiểu Facebook gồm thành viên đang online và `@Sen`; chọn bằng ↑/↓, Enter/Tab hoặc chạm. Tên được nhắc tô nổi trong tin và người nhận thấy thông báo, còn server từ chối mention người đã rời phòng.
-- Thêm trợ lý tư liệu `@Sen` trong chat chung: thành viên gõ `@Sen` kèm câu hỏi, Edge Function `chat-bot` tra kho tư liệu đã duyệt (full-text + embedding tùy chọn), nhờ OpenAI diễn đạt và đăng câu trả lời công khai có trích câu hỏi và link nguồn; thiếu key hoặc OpenAI lỗi thì trích đoạn tư liệu khớp nhất. Mặc định 5 câu/thành viên/giờ; cần secret `OPENAI_API_KEY` và triển khai function theo SETUP.
+- Thêm trợ lý `@Sen` trong chat chung: thành viên gõ `@Sen` kèm câu hỏi, Edge Function `chat-bot` tra kho tư liệu đã duyệt (full-text + embedding tùy chọn), nhờ OpenAI diễn đạt và đăng câu trả lời công khai có trích câu hỏi và link nguồn; thiếu key hoặc OpenAI lỗi thì trích đoạn tư liệu khớp nhất. Mặc định 5 câu/thành viên/giờ; cần secret `OPENAI_API_KEY` và triển khai function theo SETUP.
 - Thêm hướng dẫn viên tại khu nhà trưng bày với hai mục **Nghe kể** và **Giải đố** (vòng 5 câu), đọc từ cùng kho 50 bài ngắn và 100 câu đố trích từ Bảo tàng Hồ Chí Minh, Cổng Chính phủ, Cổng du lịch Nghệ An và Báo Nghệ An. Mọi môi trường chỉ hiện nội dung đã được người duyệt.
 - Thêm tab **Tư liệu Quê Bác** trong `admin.html` để quản trị viên đọc, lọc, tìm, sửa và duyệt/bỏ duyệt/ngưng dùng bài cùng câu đố, kèm duyệt hàng loạt câu đố của một bài hoặc toàn bộ bài/câu đố đang chờ sau một lượt đọc. Bài và câu đố giờ lưu trên Supabase; `knowledge:seed:dev|prod` nạp bản nháp JSON mà không ghi đè chỉnh sửa, thay cho `knowledge:approve/sync`. Function `chat-bot` tự bù embedding cho bài vừa duyệt hoặc vừa sửa.
 - Thành viên đã đăng nhập có thể bấm vào chỉ số thời gian/quãng đường đang Vi Vu để mở ngay popup phía trên nút, xem tổng hành trình trọn đời của chính tài khoản.
@@ -51,6 +52,7 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 
 ### Security
 
+- Thống kê tham quan mới không thu IP, User-Agent, tọa độ camera hoặc đường đi, không gắn với tài khoản OAuth; chi tiết phiên chỉ giữ tối đa 90 ngày tính đến lần dọn tiếp theo và bảng gốc không mở quyền đọc/ghi trực tiếp cho client.
 - Góp ý và bình luận không còn trả hoặc hiển thị email tài khoản; nhãn tác giả chỉ dùng tên hiển thị hoặc bí danh đã cấu hình.
 - Bundle frontend không còn chứa bản nháp tư liệu hay đáp án câu đố: hướng dẫn viên chỉ nhận mục đã duyệt qua RPC, đáp án được chấm ở server; bảng tư liệu chỉ admin đọc/sửa qua RLS và grant theo cột. Câu đố nháp có đáp án chuyển sang `private/knowledge/quiz.json` (bị `.gitignore`, dev server trả 403) để không lọt vào repo công khai.
 

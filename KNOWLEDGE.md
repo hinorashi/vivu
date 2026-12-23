@@ -359,6 +359,12 @@ flowchart LR
 - RPC `record_visit(visitor_key, session_key)` chỉ tăng số liệu khi `session_id` chưa tồn tại trong `visit_sessions`. Cùng tab reload không cộng lại; tab mới có `sessionStorage` riêng nên thường tạo một lượt mới dù dùng chung `visitor_id`.
 - `visitor_id` chưa tồn tại trong `visit_visitors` mới làm `unique_visitors` tăng một. `visit_daily` cộng lượt theo ngày tại múi giờ `Asia/Ho_Chi_Minh`; `visit_totals` giữ `total_visits` và `unique_visitors` trọn đời. Các bảng dữ liệu thô chỉ phục vụ các hàm `SECURITY DEFINER` và không cho browser đọc/ghi trực tiếp.
 - Cấu hình frontend thiếu Supabase chỉ làm bộ đếm chuyển sang `unavailable`; việc ghi thất bại không được giả thành số liệu thành công. RPC `visit_stats()` trả ba chỉ số công khai; `admin_visit_series(day_count)` có guard quản trị và trả chuỗi lượt truy cập, hiện dùng 30 ngày.
+- [src/visit-analytics.js](./src/visit-analytics.js) dùng buffer tích lũy, không ghi event stream. Thời gian chỉ tăng khi tab đang hiện và người dùng đã tương tác trong 60 giây gần nhất; thời gian nền hoặc không hoạt động không được cộng.
+- Địa điểm chỉ vào tập thống kê sau khi giữ lựa chọn trong ít nhất 8 giây hoạt động. Các tính năng được đếm là Đi bộ, Bay, tour 360°, Góp ý và sơ đồ vị trí.
+- Client lưu snapshot tuyệt đối trong `sessionStorage` để reload cùng tab vẫn giữ bộ đếm, rồi gửi idempotent mỗi 30 giây và khi tab ẩn: tổng giây hoạt động, số lần dùng từng tính năng, tập `place_id` đã đủ thời gian ghé. Không gửi tọa độ camera, đường đi, User-Agent, IP, tên, email hoặc thời điểm từng người ghé điểm.
+- `record_visit_activity` là RPC `SECURITY DEFINER` duy nhất được client dùng để cập nhật bảng. Hàm kiểm tra `session_id + visitor_id`, giới hạn thời gian theo thời gian thực đã trôi qua kể từ khi phiên được tạo, whitelist tính năng và giới hạn 100 địa điểm/phiên.
+- Bảng `visit_sessions` bật RLS và không grant đọc/ghi trực tiếp cho client. Dashboard tổng hợp chỉ admin gọi qua `admin_visit_activity`, `admin_visit_features`, `admin_visit_places`; không trả danh sách phiên hoặc mã khách.
+- Chi tiết phiên analytics quá 90 ngày được dọn trong lần `record_visit` tiếp theo; số lượt theo ngày và tổng lượt vẫn được giữ riêng. Dữ liệu quản trị hiện gom theo 30 ngày, không tạo hồ sơ lịch sử di chuyển cá nhân.
 
 ```mermaid
 flowchart TD

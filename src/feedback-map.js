@@ -64,7 +64,8 @@ export function createFeedbackMap({
   onPickingChange,
   onFocusFeedback,
   onSelectLocation,
-  onIdentityChange
+  onIdentityChange,
+  onOpen
 }) {
   const panel = $('#feedback-panel');
   const markerLayer = $('#feedback-markers');
@@ -494,6 +495,7 @@ export function createFeedbackMap({
   }
 
   function openPanel() {
+    if (panel.hidden) onOpen?.();
     document.body.classList.add('feedback-panel-open');
     panel.hidden = false;
     panel.classList.remove('feedback-panel-error');

@@ -126,7 +126,7 @@ export function createGlobalChat({ client, session }) {
       const text = document.createElement('span');
       text.textContent = `@${member.display_name}`;
       const detail = document.createElement('small');
-      detail.textContent = member.is_bot ? 'Trợ lý tư liệu' : 'Đang chuyện trò';
+      detail.textContent = member.is_bot ? 'Trợ lý tham quan' : 'Đang chuyện trò';
       const label = document.createElement('span');
       label.className = 'global-chat-mention-label';
       label.append(text, detail);
@@ -299,7 +299,7 @@ export function createGlobalChat({ client, session }) {
         meta.className = 'global-chat-message-meta';
         const name = document.createElement('strong');
         name.textContent = bot
-          ? `${botName} · trợ lý tư liệu`
+          ? `${botName} · trợ lý tham quan`
           : own ? `${row.display_name} (bạn)` : row.display_name;
         const timestamp = document.createElement('time');
         timestamp.dateTime = row.created_at;
