@@ -8,3 +8,5 @@ dist/
 .env.*.local
 **/*.log
 set-env.sh
+# Đáp án câu đố nháp chỉ để seed DB; repo công khai nên không bao giờ commit.
+/private/

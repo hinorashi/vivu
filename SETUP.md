@@ -250,7 +250,7 @@ Kiểm chứng sau migration:
 
 ### Trợ lý tư liệu @Sen và hướng dẫn viên
 
-Bài và câu đố được lưu, duyệt và sửa trên DB (`vivu.knowledge_articles`, `vivu.knowledge_quiz`). `assets/knowledge/` (nguồn, bài ngắn, câu đố) chỉ là bản nháp AI soạn để seed lần đầu, không được đóng gói vào frontend. Mọi môi trường, kể cả dev, chỉ dùng mục `approved`: `knowledge_search` và hướng dẫn viên không trả mục `pending`/`retired`. Trước khi duyệt bài nào, @Sen chỉ trả lời “chưa tìm thấy tư liệu” và nút hướng dẫn viên bị ẩn.
+Bài và câu đố được lưu, duyệt và sửa trên DB (`vivu.knowledge_articles`, `vivu.knowledge_quiz`). `assets/knowledge/` (nguồn, bài ngắn) chỉ là bản nháp AI soạn để seed lần đầu, không được đóng gói vào frontend. Câu đố nháp có đáp án nằm ở `private/knowledge/quiz.json`: thư mục này bị `.gitignore` (repo công khai) và dev server trả 403, nên giữ bản sao riêng hoặc trỏ tới vị trí khác bằng biến `KNOWLEDGE_QUIZ_FILE`. Mọi môi trường, kể cả dev, chỉ dùng mục `approved`: `knowledge_search` và hướng dẫn viên không trả mục `pending`/`retired`. Trước khi duyệt bài nào, @Sen chỉ trả lời “chưa tìm thấy tư liệu” và nút hướng dẫn viên bị ẩn.
 
 Secret của Edge Function `chat-bot` đặt riêng từng project, không đưa vào `.env.*` hay `VITE_*`:
 
@@ -283,7 +283,7 @@ Thứ tự triển khai cho mỗi môi trường:
    npm run knowledge:seed:prod
    ```
 
-   Seed chỉ thêm mục mới theo `id` (`on conflict do nothing`), không ghi đè hay xóa bài đã sửa/duyệt trên DB, nên chạy lại an toàn. Sau seed, mọi chỉnh sửa làm trên trang admin; sửa JSON không cập nhật mục đã có. Đặt `SUPABASE_DB_PASSWORD` nếu muốn seed qua Session pooler thay vì project đã `link`.
+   Seed chỉ thêm mục mới theo `id` (`on conflict do nothing`), không ghi đè hay xóa bài đã sửa/duyệt trên DB, nên chạy lại an toàn. Thiếu file câu đố riêng thì `knowledge:check`/`knowledge:seed` dừng và báo đường dẫn. `--dry-run` in cả đáp án ra terminal, đừng dán log đó công khai. Sau seed, mọi chỉnh sửa làm trên trang admin; sửa JSON không cập nhật mục đã có. Đặt `SUPABASE_DB_PASSWORD` nếu muốn seed qua Session pooler thay vì project đã `link`.
 4. Duyệt trên `admin.html?view=knowledge` (tab **Tư liệu Quê Bác**) bằng tài khoản trong allowlist quản trị góp ý. Người duyệt đọc đối chiếu nguồn, có thể sửa tiêu đề/nội dung bài và câu hỏi/lựa chọn/đáp án/lời giải, rồi bấm **Duyệt**. Câu đố chỉ duyệt được sau khi bài gốc đã duyệt. **Ngưng dùng** ẩn mục khỏi @Sen và hướng dẫn viên mà không xóa.
 5. Embedding tự bổ sung: mỗi lần @Sen được hỏi, function tạo embedding cho tối đa 16 bài `approved` còn thiếu (cần `OPENAI_API_KEY`); sửa nội dung bài sẽ xóa embedding cũ để tạo lại. Thiếu key thì bot vẫn tìm bằng full-text.
 6. Build frontend. Hướng dẫn viên tải bài đã duyệt qua RPC khi mở trang nên cần kết nối Supabase; đáp án câu đố chỉ được chấm ở server, client không nhận trước đáp án.

@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { existsSync, readdirSync, readFileSync } from 'node:fs';
 import test from 'node:test';
 import {
   botQuestion,
@@ -13,12 +14,30 @@ import {
   validateKnowledge,
   validateQuizDraft
 } from '../src/knowledge-domain.js';
-import { articleRows, buildSeedSql, loadKnowledge, quizRows } from '../scripts/knowledge.mjs';
+import { articleRows, buildSeedSql, loadKnowledge, quizPath, quizRows } from '../scripts/knowledge.mjs';
 
-const knowledge = loadKnowledge();
+// Quiz answers live outside git, so fresh clones and CI only see the public drafts.
+const knowledge = loadKnowledge({ requireQuiz: false });
 const rows = articleRows(knowledge);
+const hasPrivateQuiz = existsSync(quizPath());
+const sampleQuiz = Array.from({ length: 12 }, (_, index) => ({
+  id: `q${index}`, article_id: 'kl-gieng-coc', question: `Câu ${index}?`,
+  choices: ['A', 'B', 'C', 'D'], answer: index % 4, explanation: 'Lời giải mẫu.',
+  review: { status: 'pending', reviewer: null, reviewed_at: null }
+}));
 
-test('knowledge drafts ship 50 sourced articles and 100 quiz questions that validate', () => {
+test('public knowledge drafts never carry quiz answers', () => {
+  const publicDir = new URL('../assets/knowledge/', import.meta.url);
+  for (const name of readdirSync(publicDir)) {
+    assert.doesNotMatch(readFileSync(new URL(name, publicDir), 'utf8'), /"(answer|explanation)"\s*:/, name);
+  }
+  assert.equal(existsSync(new URL('quiz.json', publicDir)), false);
+  assert.match(readFileSync(new URL('../.gitignore', import.meta.url), 'utf8'), /^\/private\/\r?$/m);
+});
+
+test('knowledge drafts ship 50 sourced articles and 100 quiz questions that validate', {
+  skip: !hasPrivateQuiz && 'thiếu private/knowledge/quiz.json'
+}, () => {
   assert.equal(knowledge.articles.length, 50);
   assert.equal(knowledge.quiz.length, 100);
   assert.deepEqual(validateKnowledge(knowledge), []);
@@ -68,7 +87,7 @@ test('fallback quotes a confident article and declines greetings or unrelated qu
 });
 
 test('seeding only inserts unknown drafts so admin edits and reviews survive', () => {
-  const sql = buildSeedSql([{ ...rows[0], title: "Nhà cụ O'Neil" }], quizRows(knowledge).slice(0, 1));
+  const sql = buildSeedSql([{ ...rows[0], title: "Nhà cụ O'Neil" }], quizRows({ quiz: sampleQuiz }).slice(0, 1));
   assert.match(sql, /'Nhà cụ O''Neil'/);
   assert.equal(sql.match(/on conflict \(id\) do nothing;/g).length, 2);
   assert.doesNotMatch(sql, /delete from|do update/);
@@ -78,11 +97,11 @@ test('seeding only inserts unknown drafts so admin edits and reviews survive', (
 test('quiz rounds draw distinct questions deterministically from the random source', () => {
   let seed = 7;
   const random = () => ((seed = (seed * 16807) % 2147483647) / 2147483647);
-  const round = pickQuizRound(knowledge.quiz, { random });
+  const round = pickQuizRound(sampleQuiz, { random });
   assert.equal(round.length, quizRoundSize);
   assert.equal(new Set(round.map(question => question.id)).size, quizRoundSize);
   seed = 7;
-  assert.deepEqual(pickQuizRound(knowledge.quiz, { random }), round);
+  assert.deepEqual(pickQuizRound(sampleQuiz, { random }), round);
 });
 
 test('guide content keeps https sources and drops quiz for unknown articles or answer fields', () => {

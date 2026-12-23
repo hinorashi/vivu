@@ -48,6 +48,10 @@ export default defineConfig(({ mode }) => {
   return {
     base:'./',
     plugins:[pageShellPlugin(packageMetadata.version),seoPlugin(siteUrl)],
+    server:{
+      // Giữ mặc định của Vite và chặn thư mục đáp án câu đố nháp khi dev chạy --host.
+      fs:{deny:['.env','.env.*','*.{crt,pem}','**/.git/**','**/private/**']}
+    },
     define:{
       'import.meta.env.VITE_SUPABASE_PROFILE':JSON.stringify(resolvedProfile),
       'import.meta.env.VITE_SUPABASE_SCHEMA':JSON.stringify(resolvedSchema),

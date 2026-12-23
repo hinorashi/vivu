@@ -51,7 +51,7 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 ### Security
 
 - Góp ý và bình luận không còn trả hoặc hiển thị email tài khoản; nhãn tác giả chỉ dùng tên hiển thị hoặc bí danh đã cấu hình.
-- Bundle frontend không còn chứa bản nháp tư liệu hay đáp án câu đố: hướng dẫn viên chỉ nhận mục đã duyệt qua RPC, đáp án được chấm ở server; bảng tư liệu chỉ admin đọc/sửa qua RLS và grant theo cột.
+- Bundle frontend không còn chứa bản nháp tư liệu hay đáp án câu đố: hướng dẫn viên chỉ nhận mục đã duyệt qua RPC, đáp án được chấm ở server; bảng tư liệu chỉ admin đọc/sửa qua RLS và grant theo cột. Câu đố nháp có đáp án chuyển sang `private/knowledge/quiz.json` (bị `.gitignore`, dev server trả 403) để không lọt vào repo công khai.
 
 ## [0.4.0] — 04/12/2026
 

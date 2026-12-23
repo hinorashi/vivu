@@ -1,5 +1,5 @@
 import { spawnSync } from 'node:child_process';
-import { mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -10,10 +10,23 @@ import { validateKnowledge } from '../src/knowledge-domain.js';
 const knowledgeDir = fileURLToPath(new URL('../assets/knowledge/', import.meta.url));
 const cliPath = fileURLToPath(new URL('../node_modules/supabase/dist/supabase.js', import.meta.url));
 
-const readJson = name => JSON.parse(readFileSync(join(knowledgeDir, `${name}.json`), 'utf8'));
+// The repo is public: quiz answers stay in a git-ignored file and only ever reach the DB.
+export const privateQuizPath = fileURLToPath(new URL('../private/knowledge/quiz.json', import.meta.url));
+export const quizPath = () => resolve(process.env.KNOWLEDGE_QUIZ_FILE?.trim() || privateQuizPath);
 
-export function loadKnowledge() {
-  return { sources: readJson('sources'), articles: readJson('articles'), quiz: readJson('quiz') };
+const readJson = file => JSON.parse(readFileSync(file, 'utf8'));
+
+export function loadKnowledge({ requireQuiz = true } = {}) {
+  const file = quizPath();
+  if (!existsSync(file) && requireQuiz) {
+    throw new Error(`Không thấy câu đố nháp ở ${file}. Đặt file vào private/knowledge/quiz.json `
+      + 'hoặc chỉ đường dẫn bằng KNOWLEDGE_QUIZ_FILE; file này không được commit.');
+  }
+  return {
+    sources: readJson(join(knowledgeDir, 'sources.json')),
+    articles: readJson(join(knowledgeDir, 'articles.json')),
+    quiz: existsSync(file) ? readJson(file) : []
+  };
 }
 
 export const sqlText = value => (value === null || value === undefined
@@ -87,8 +100,15 @@ order by 1, 2;
 }
 
 function check() {
-  const errors = validateKnowledge(loadKnowledge());
-  const { articles, quiz } = loadKnowledge();
+  let knowledge;
+  try {
+    knowledge = loadKnowledge();
+  } catch (error) {
+    console.error(error.message);
+    return 1;
+  }
+  const errors = validateKnowledge(knowledge);
+  const { articles, quiz } = knowledge;
   if (errors.length) {
     errors.forEach(error => console.error(`- ${error}`));
     return 1;
