@@ -22,7 +22,7 @@ import { supabaseConfig } from './supabase-config.js';
 import { supabaseErrorMessage } from './supabase-error.js';
 import { toast } from './toast.js';
 
-export function createGlobalChat({ client, session }) {
+export function createGlobalChat({ client, session, currentPlace = () => null }) {
   const $ = id => document.getElementById(`global-chat-${id}`);
   const panel = $('panel');
   const toggle = $('toggle');
@@ -673,11 +673,11 @@ export function createGlobalChat({ client, session }) {
       $('form').requestSubmit();
     }
   });
-  async function askBot(messageId, membership) {
+  async function askBot(messageId, membership, place) {
     const idleStatus = $('status').textContent;
     $('status').textContent = `${botName} đang tra tư liệu…`;
     try {
-      const { error } = await client.functions.invoke('chat-bot', { body: { message_id: messageId } });
+      const { error } = await client.functions.invoke('chat-bot', { body: { message_id: messageId, place } });
       if (error) {
         const status = error.context?.status;
         const detail = await error.context?.json?.().catch(() => null);
@@ -738,7 +738,7 @@ export function createGlobalChat({ client, session }) {
       pendingMessage = null;
       await load();
       messages.scrollTop = messages.scrollHeight;
-      if (mentionsBot(body) && sent?.message_id) void askBot(sent.message_id, membership);
+      if (mentionsBot(body) && sent?.message_id) void askBot(sent.message_id, membership, currentPlace());
     } catch (error) {
       report(error);
     } finally {

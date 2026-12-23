@@ -188,6 +188,10 @@ end;
 $$;
 
 reset role;
+set local role service_role;
+insert into vivu.knowledge_bot_misses (question, place_id) values ('Giếng Cốc sâu bao nhiêu mét?', 'model/gieng-coc');
+
+reset role;
 set local role authenticated;
 select set_config('request.jwt.claims',
   '{"sub":"fb000000-0000-4000-8000-000000000001","role":"authenticated"}', true);
@@ -195,6 +199,9 @@ do $$
 begin
   if exists (select 1 from vivu.knowledge_articles) or exists (select 1 from vivu.knowledge_quiz) then
     raise exception 'Thành viên thường không được đọc tư liệu chờ duyệt.';
+  end if;
+  if exists (select 1 from vivu.knowledge_bot_misses) then
+    raise exception 'Thành viên thường không được đọc câu hỏi Sen chưa trả lời.';
   end if;
   update vivu.knowledge_articles set review_status = 'approved' where id = 'test-sen-gieng-cho';
 end;
@@ -266,6 +273,21 @@ begin
     update vivu.knowledge_quiz set choices = array['A', 'A', 'C', 'D'] where id = 'test-sen-q-cho';
     raise exception 'Lựa chọn trùng phải bị chặn.';
   exception when check_violation then null;
+  end;
+
+  update vivu.knowledge_bot_misses set resolved_at = '2000-01-01'
+  where question = 'Giếng Cốc sâu bao nhiêu mét?';
+  if not exists (
+    select 1 from vivu.knowledge_bot_misses
+    where question = 'Giếng Cốc sâu bao nhiêu mét?'
+      and resolved_by = 'fb000000-0000-4000-8000-000000000002' and resolved_at > now() - interval '1 minute'
+  ) then
+    raise exception 'Đánh dấu xử lý câu hỏi phải ghi người và thời điểm từ server.';
+  end if;
+  begin
+    update vivu.knowledge_bot_misses set question = 'Sửa câu hỏi';
+    raise exception 'Quản trị chỉ được đánh dấu xử lý câu hỏi.';
+  exception when insufficient_privilege then null;
   end;
 end;
 $$;

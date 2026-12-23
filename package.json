@@ -29,7 +29,8 @@
     "knowledge:seed:dev": "node scripts/knowledge.mjs seed --env dev",
     "knowledge:seed:prod": "node scripts/knowledge.mjs seed --env prod",
     "functions:deploy:dev": "node scripts/deploy-functions.mjs --env dev",
-    "functions:deploy:prod": "node scripts/deploy-functions.mjs --env prod"
+    "functions:deploy:prod": "node scripts/deploy-functions.mjs --env prod",
+    "sen:eval:dev": "node scripts/sen-eval.mjs"
   },
   "dependencies": {
     "@supabase/supabase-js": "^2.120.0",

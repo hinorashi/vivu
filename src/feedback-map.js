@@ -131,7 +131,14 @@ export function createFeedbackMap({
     await loadProfile();
     onIdentityChange?.(identity());
     import('./global-chat.js')
-      .then(({ createGlobalChat }) => createGlobalChat({ client: state.client, session: state.session }))
+      .then(({ createGlobalChat }) => createGlobalChat({
+        client: state.client,
+        session: state.session,
+        // Sen only gets the place while its location pane is on screen.
+        currentPlace: () => (state.selectedPlace && $('#place-detail')?.hidden === false
+          ? { id: state.selectedPlace.id, name: state.selectedPlace.name }
+          : null)
+      }))
       .catch(error => {
         console.error('Không mở được trò chuyện chung.', error);
         toast.error('Chưa mở được trò chuyện chung. Thử tải lại trang nhé.');
@@ -1435,6 +1442,7 @@ export function createFeedbackMap({
     },
     setSelectedPlace: place => {
       $('#place-feedback-link').feedbackPlace = place;
+      state.selectedPlace = place;
     },
     cancelPick: stopPicking,
     dismiss,

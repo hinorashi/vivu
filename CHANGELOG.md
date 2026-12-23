@@ -13,6 +13,8 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 - Dashboard quản trị bổ sung thống kê ẩn danh về thời gian hoạt động, lượt dùng Đi bộ/Bay/tour 360°/Góp ý/sơ đồ vị trí và các địa điểm được giữ xem ít nhất 8 giây. Dữ liệu cập nhật theo phiên, không lưu đường đi hay sự kiện từng thao tác.
 - Hướng dẫn viên lưu lịch sử ẩn danh của từng vòng giải đố và kết quả `số câu đúng/tổng số câu` vào dashboard quản trị. Máy chủ tự chấm và chống cộng trùng; không lưu lựa chọn hay nội dung câu hỏi.
 - Dashboard quản trị theo dõi được tổng số lần từng tài khoản hỏi trợ lý @Sen, số lượt trong 30 ngày và thời điểm hỏi gần nhất; bảng tổng hợp không lưu nội dung câu hỏi.
+- Tab tư liệu trên trang quản trị có hàng chờ câu hỏi @Sen chưa trả lời được (`knowledge_bot_misses`, chỉ lưu câu hỏi, điểm đang xem và thời điểm; tự xóa sau 90 ngày) để biết nên viết thêm bài nào; bấm “Đã xử lý” để gỡ khỏi hàng chờ.
+- @Sen dùng được nhà cung cấp LLM kiểu OpenAI khác (Gemini, Groq, OpenRouter, Ollama…) qua secret `LLM_BASE_URL`/`LLM_API_KEY`/`LLM_MODEL`; mặc định vẫn là OpenAI. Thêm `npm run sen:eval:dev` chấm Sen bằng bộ câu hỏi chuẩn trên Supabase dev.
 - Góc nhìn thứ ba ở Đi bộ/Bay hỗ trợ cuộn chuột thu phóng từ khoảng cách hiện tại đến xa gấp bốn lần, giữ mức zoom khi đổi góc nhìn. Chuyển góc nhìn thứ nhất vẫn dùng nút riêng, không tự đổi khi cuộn sát.
 - Thêm bốn nhân vật GLB CC0/CC-BY và năm mẫu xe CC0/CC-BY cho xe đỗ và xe chạy; tất cả được chuẩn hóa tỷ lệ và nạp tăng dần. Nhân vật có `Idle`, `Walk`, `Run` và ba clip chạy theo hướng, nhưng hệ thống vẫn chặn mọi root-motion gây giật lùi.
 - Thêm project skill `poly-pizza-import` cùng lệnh `asset:locomotion` để tái sử dụng quy trình kiểm tra giấy phép, prune animation, tối ưu GLB, ghi credit và kiểm chứng model Poly Pizza.
@@ -42,6 +44,7 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 - Tên tác giả góp ý và bình luận được bôi đậm để dễ phân biệt trong thread.
 - Luồng deploy GitHub Pages chỉ dry-run và áp migration Supabase production khi `supabase/migrations/` có thay đổi; lỗi migration sẽ chặn deploy, còn deploy không liên quan schema vẫn tiếp tục bình thường.
 - Trang quản trị và graph nguồn quản trị được `noindex` rõ ràng để không xuất hiện trong kết quả tìm kiếm; sitemap chỉ chứa các trang công khai.
+- @Sen đọc toàn bộ tư liệu đã duyệt khi kho còn nhỏ (dưới `KNOWLEDGE_FULL_CONTEXT_CHARS`, mặc định 60.000 ký tự) thay vì chỉ 4 bài tìm được, nên ít trả lời “chưa có tư liệu” sai. Sen hiểu câu hỏi nối tiếp nhờ tối đa 3 lượt hỏi–đáp @Sen gần nhất của chính người hỏi trong 30 phút, và biết điểm đang mở ở pane địa điểm để trả lời câu kiểu “chỗ này là gì?”.
 
 ### Fixed
 

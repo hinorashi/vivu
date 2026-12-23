@@ -15,6 +15,14 @@ import {
   validateQuizDraft
 } from '../src/knowledge-domain.js';
 import { articleRows, buildSeedSql, loadKnowledge, quizPath, quizRows } from '../scripts/knowledge.mjs';
+import {
+  buildBotInput,
+  fitsFullContext,
+  followUpSearchText,
+  normalizeBotPlace,
+  parseBotAnswer,
+  prioritizePlaceArticles
+} from '../supabase/functions/_shared/knowledge-text.js';
 
 // Quiz answers live outside git, so fresh clones and CI only see the public drafts.
 const knowledge = loadKnowledge({ requireQuiz: false });
@@ -84,6 +92,56 @@ test('fallback quotes a confident article and declines greetings or unrelated qu
   assert.doesNotMatch(fallbackAnswer('giếng Cốc ở đâu?', [well]), / {2}/);
   assert.match(fallbackAnswer('chào', rows), /^Sen đây!/);
   assert.match(fallbackAnswer('thời tiết hôm nay thế nào?', rows), /chưa tìm thấy tư liệu/);
+  const linked = rows.find(row => row.place_ids.includes('model/gieng-coc'));
+  assert.match(fallbackAnswer('chỗ này là gì?', rows, { place: { id: 'model/gieng-coc' } }), new RegExp(`^Theo tư liệu “${linked.title}”`));
+  assert.match(fallbackAnswer('chỗ này là gì?', rows), /^Sen đây!/);
+  assert.match(fallbackAnswer('ai đào nó?', [well]), /chưa tìm thấy tư liệu/);
+  assert.match(fallbackAnswer('ai đào nó?', [well], { history: [{ role: 'user', text: 'giếng Cốc ở đâu?' }] }), /^Theo tư liệu “Giếng Cốc”/);
+});
+
+test('the current draft corpus fits the full-context prompt so Sen reads every article', () => {
+  assert.equal(fitsFullContext(rows, 60_000), true);
+  assert.equal(fitsFullContext(rows, 1_000), false);
+});
+
+test('follow-up questions borrow search terms from the previous question', () => {
+  const history = [
+    { role: 'user', text: 'giếng Cốc ở đâu?' },
+    { role: 'bot', text: 'Giếng Cốc ở Hoàng Trù.' }
+  ];
+  const terms = followUpSearchText('còn ai đào nó?', history).split(' ');
+  assert.ok(terms.includes('gieng') && terms.includes('coc') && terms.includes('dao'), terms.join(' '));
+  assert.equal(followUpSearchText('giếng Cốc', []), 'gieng coc');
+});
+
+test('Sen place context keeps only a short safe id and name', () => {
+  assert.deepEqual(normalizeBotPlace({ id: 'model/gieng-coc', name: '  Giếng\nCốc ' }), { id: 'model/gieng-coc', name: 'Giếng Cốc' });
+  assert.equal(normalizeBotPlace({ id: '../x y', name: 'Lạ' }), null);
+  assert.equal(normalizeBotPlace(null), null);
+  assert.equal([...normalizeBotPlace({ id: 'way/1', name: 'à'.repeat(200) }).name].length, 80);
+});
+
+test('Sen prompt lists place-linked articles first and labels history as non-source', () => {
+  const place = { id: 'model/gieng-coc', name: 'Giếng Cốc' };
+  const ordered = prioritizePlaceArticles(rows, place);
+  assert.ok(ordered[0].place_ids.includes(place.id));
+  assert.equal(ordered.length, rows.length);
+  const input = buildBotInput({
+    question: 'chỗ này có gì?',
+    articles: ordered.slice(0, 2),
+    history: [{ role: 'user', text: 'giếng Cốc ở đâu?' }],
+    place
+  });
+  assert.match(input, /^TƯ LIỆU:\n\[1\] /);
+  assert.match(input, /HỘI THOẠI TRƯỚC \(chỉ để hiểu câu hỏi, không phải tư liệu\):\nKhách: giếng Cốc ở đâu\?/);
+  assert.match(input, /ĐIỂM KHÁCH ĐANG XEM: Giếng Cốc\n\nCÂU HỎI: chỗ này có gì\?$/);
+});
+
+test('Sen accepts fenced JSON from other LLM providers and drops invalid source indexes', () => {
+  const fenced = '```json\n{"answer":" Giếng do bà con đào. ","used":[2,2,0,9,1.5]}\n```';
+  assert.deepEqual(parseBotAnswer(fenced, 3), { answer: 'Giếng do bà con đào.', used: [2] });
+  assert.equal(parseBotAnswer('Xin lỗi, mình không trả lời được.', 3), null);
+  assert.equal(parseBotAnswer('{"answer":"","used":[]}', 3), null);
 });
 
 test('seeding only inserts unknown drafts so admin edits and reviews survive', () => {

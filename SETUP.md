@@ -261,13 +261,25 @@ Secret của Edge Function `chat-bot` đặt riêng từng project, không đưa
 
 | Secret | Dev | Production | Ghi chú |
 |---|---|---|---|
-| `OPENAI_API_KEY` | Tùy chọn | Nên có | Không có key thì @Sen trích nguyên đoạn tư liệu khớp nhất |
-| `OPENAI_MODEL` | Tùy chọn | Tùy chọn | Mặc định `gpt-6-luna`; phải hỗ trợ Responses API với JSON schema |
+| `OPENAI_API_KEY` | Tùy chọn | Nên có | Dùng để viết câu trả lời (khi không đặt `LLM_API_KEY`) và tạo embedding. Không có key LLM nào thì @Sen trích nguyên đoạn tư liệu khớp nhất |
+| `OPENAI_MODEL` | Tùy chọn | Tùy chọn | Tên cũ của `LLM_MODEL`; mặc định `gpt-6-luna` khi dùng OpenAI |
+| `LLM_BASE_URL` | Tùy chọn | Tùy chọn | Endpoint kiểu OpenAI cho nhà cung cấp khác, ví dụ Gemini `https://generativelanguage.googleapis.com/v1beta/openai/`. Mặc định là OpenAI (Responses API); endpoint khác dùng Chat Completions |
+| `LLM_API_KEY` | Tùy chọn | Tùy chọn | Key của nhà cung cấp ở `LLM_BASE_URL`; mặc định lấy `OPENAI_API_KEY` |
+| `LLM_MODEL` | Tùy chọn | Bắt buộc nếu đặt `LLM_BASE_URL` | Model của nhà cung cấp, ví dụ `gemini-helium`; phải trả được JSON |
 | `KNOWLEDGE_HOURLY_LIMIT` | Tùy chọn | Tùy chọn | Số câu hỏi mỗi thành viên mỗi giờ; mặc định `5` |
+| `KNOWLEDGE_FULL_CONTEXT_CHARS` | Tùy chọn | Tùy chọn | Kho bài `approved` dưới ngưỡng này (ký tự) được gửi trọn vào prompt; mặc định `60000`, `0` để luôn dùng tìm kiếm. Tăng ngưỡng làm tăng token mỗi câu hỏi |
 
 ```powershell
 npx supabase secrets set OPENAI_API_KEY=<khóa-OpenAI> --remote=<project-ref> --yes
 ```
+
+Muốn dùng Gemini (lấy key ở Google AI Studio) thay OpenAI để viết câu trả lời:
+
+```powershell
+npx supabase secrets set LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/ LLM_MODEL=gemini-helium LLM_API_KEY=<khóa-Gemini> --remote=<project-ref> --yes
+```
+
+Hạn mức và điều kiện gói miễn phí do nhà cung cấp quyết định và hay thay đổi; kiểm tra trên dashboard của họ trước khi bật cho production, đặc biệt điều khoản dùng dữ liệu prompt của gói miễn phí. Embedding vẫn chỉ dùng OpenAI (`vector(1536)`); không có `OPENAI_API_KEY` thì tìm kiếm chỉ dùng full-text, chấp nhận được khi kho còn vừa prompt.
 
 Secret cũ `KNOWLEDGE_INCLUDE_PENDING` không còn tác dụng; nếu project nào từng đặt thì xóa đi:
 
@@ -289,14 +301,16 @@ Thứ tự triển khai cho mỗi môi trường:
    ```
 
    Seed chỉ thêm mục mới theo `id` (`on conflict do nothing`), không ghi đè hay xóa bài đã sửa/duyệt trên DB, nên chạy lại an toàn. Thiếu file câu đố riêng thì `knowledge:check`/`knowledge:seed` dừng và báo đường dẫn. `--dry-run` in cả đáp án ra terminal, đừng dán log đó công khai. Sau seed, mọi chỉnh sửa làm trên trang admin; sửa JSON không cập nhật mục đã có. Đặt `SUPABASE_DB_PASSWORD` nếu muốn seed qua Session pooler thay vì project đã `link`.
-4. Duyệt trên `admin.html?view=knowledge` (tab **Tư liệu Quê Bác**) bằng tài khoản trong allowlist quản trị góp ý. Người duyệt đọc đối chiếu nguồn, có thể sửa tiêu đề/nội dung bài và câu hỏi/lựa chọn/đáp án/lời giải, rồi bấm **Duyệt**. Câu đố chỉ duyệt được sau khi bài gốc đã duyệt. **Ngưng dùng** ẩn mục khỏi @Sen và hướng dẫn viên mà không xóa.
-5. Embedding tự bổ sung: mỗi lần @Sen được hỏi, function tạo embedding cho tối đa 16 bài `approved` còn thiếu (cần `OPENAI_API_KEY`); sửa nội dung bài sẽ xóa embedding cũ để tạo lại. Thiếu key thì bot vẫn tìm bằng full-text.
+4. Duyệt trên `admin.html?view=knowledge` (tab **Tư liệu Quê Bác**) bằng tài khoản trong allowlist quản trị góp ý. Người duyệt đọc đối chiếu nguồn, có thể sửa tiêu đề/nội dung bài và câu hỏi/lựa chọn/đáp án/lời giải, rồi bấm **Duyệt**. Câu đố chỉ duyệt được sau khi bài gốc đã duyệt. **Ngưng dùng** ẩn mục khỏi @Sen và hướng dẫn viên mà không xóa. Khối **@Sen chưa trả lời được…** ở đầu tab liệt kê câu hỏi Sen không tìm thấy tư liệu (tối đa 50 câu mới nhất, tự xóa sau 90 ngày); dùng làm gợi ý bài cần viết thêm vào `assets/knowledge/` rồi seed, xong bấm **Đã xử lý**.
+5. Embedding tự bổ sung: khi @Sen phải dùng tìm kiếm (kho vượt `KNOWLEDGE_FULL_CONTEXT_CHARS` hoặc thiếu key), function tạo embedding cho tối đa 16 bài `approved` còn thiếu mỗi lượt hỏi (cần `OPENAI_API_KEY`); sửa nội dung bài sẽ xóa embedding cũ để tạo lại. Thiếu key thì bot vẫn tìm bằng full-text.
 6. Build frontend. Hướng dẫn viên tải bài đã duyệt qua RPC khi mở trang nên cần kết nối Supabase; đáp án câu đố chỉ được chấm ở server, client không nhận trước đáp án.
 
 **Hoàn tất khi:**
 
 - [supabase/scripts/test-knowledge-bot.sql](./supabase/scripts/test-knowledge-bot.sql) chạy bằng `supabase db query --remote=<project-ref> --file <đường-dẫn> --yes` in `knowledge bot ok` (script rollback, không để lại dữ liệu).
+- `npm run sen:eval:dev` báo mọi lượt đạt. Script chỉ chạy trên project dev (đọc `.env.dev`, cần `supabase login`), hỏi bộ câu chuẩn trong [scripts/sen-eval.json](./scripts/sen-eval.json) qua function thật bằng tài khoản tạm rồi xóa tài khoản và các câu đã ghi vào hàng chờ. Chạy lại sau khi đổi model, prompt hoặc duyệt thêm bài; thêm câu vào bộ chuẩn khi phát hiện câu trả lời sai.
 - Thành viên gõ “@Sen giếng Cốc ở đâu?” trong chat: tin trả lời công khai trích câu hỏi gốc, có link nguồn; câu hỏi ngoài tư liệu được từ chối lịch sự; câu thứ `KNOWLEDGE_HOURLY_LIMIT + 1` trong giờ nhận cảnh báo hết lượt.
+- Hỏi tiếp “@Sen ai đào nó?” ngay sau câu trên: Sen hiểu “nó” là giếng Cốc. Mở pane một địa điểm có tư liệu rồi hỏi “@Sen chỗ này là gì?”: Sen trả lời về đúng điểm đó.
 - Khách chưa đăng nhập đọc được tin của @Sen trong cửa sổ lịch sử nhưng không hỏi được.
 - Không môi trường nào trả lời từ bài `pending`; RPC `knowledge_guide_content` gọi bằng anon key chỉ trả mục `approved` và không có trường `answer`; đọc thẳng bảng `knowledge_quiz` bằng anon key bị từ chối.
 - Duyệt một bài trên trang admin thì bộ đếm và bộ lọc cập nhật ngay; nút hướng dẫn viên xuất hiện khi đứng gần khu nhà trưng bày.

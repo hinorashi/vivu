@@ -14,6 +14,7 @@ const filters = [['pending', 'Chờ duyệt'], ['approved', 'Đã duyệt'], ['r
 const articleColumns = 'id,title,topic,body,place_ids,sources,review_status,reviewed_at,updated_at';
 const quizColumns = 'id,article_id,question,choices,answer,explanation,review_status,reviewed_at,updated_at';
 const letters = ['A', 'B', 'C', 'D'];
+const missLimit = 50;
 
 const icons = {
   check: '<path d="m5 12 5 5 9-10"/>',
@@ -41,6 +42,9 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
   const state = {
     articles: [],
     quiz: [],
+    misses: [],
+    missError: '',
+    missesOpen: false,
     error: '',
     status: 'pending',
     query: '',
@@ -53,14 +57,18 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
   };
 
   async function load() {
-    const [articles, quiz] = await Promise.all([
+    const [articles, quiz, misses] = await Promise.all([
       client.from('knowledge_articles').select(articleColumns).order('id'),
-      client.from('knowledge_quiz').select(quizColumns).order('id')
+      client.from('knowledge_quiz').select(quizColumns).order('id'),
+      client.from('knowledge_bot_misses').select('id,question,place_id,created_at')
+        .is('resolved_at', null).order('created_at', { ascending: false }).limit(missLimit)
     ]);
     const error = articles.error || quiz.error;
     state.error = error ? supabaseErrorMessage(error) : '';
     state.articles = articles.data ?? [];
     state.quiz = quiz.data ?? [];
+    state.misses = misses.data ?? [];
+    state.missError = misses.error ? supabaseErrorMessage(misses.error) : '';
     onChange();
     return state.error;
   }
@@ -87,13 +95,50 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
         <p class="knowledge-summary" data-knowledge-summary></p>
         <div class="knowledge-bulk-all" data-knowledge-bulk-all></div>
       </div>
+      <div data-knowledge-misses></div>
       <div data-knowledge-list></div>`;
     renderList();
+  }
+
+  function renderMisses() {
+    const box = container.querySelector('[data-knowledge-misses]');
+    if (!box) return;
+    if (state.missError || !state.misses.length) {
+      box.innerHTML = state.missError
+        ? `<p class="knowledge-summary">Chưa tải được câu hỏi @Sen chưa trả lời: ${escapeHtml(state.missError)}</p>`
+        : '';
+      return;
+    }
+    const count = state.misses.length >= missLimit ? `${missLimit}+` : state.misses.length;
+    box.innerHTML = `
+      <details class="knowledge-misses" data-knowledge-misses-details ${state.missesOpen ? 'open' : ''}>
+        <summary>@Sen chưa trả lời được ${count} câu hỏi — gợi ý bài nên viết thêm</summary>
+        <ul>
+          ${state.misses.map(miss => `<li>
+            <div>
+              <strong>${escapeHtml(miss.question)}</strong>
+              <small>${date(miss.created_at)}${miss.place_id ? ` · đang xem ${escapeHtml(miss.place_id)}` : ''}</small>
+            </div>
+            ${button('Đã xử lý', 'check', `data-knowledge-miss="${miss.id}"`, 'secondary', state.busy)}
+          </li>`).join('')}
+        </ul>
+      </details>`;
+  }
+
+  async function resolveMiss(id) {
+    await run(async () => {
+      const { error } = await client.from('knowledge_bot_misses')
+        .update({ resolved_at: new Date().toISOString() }).eq('id', id);
+      if (error) throw error;
+      state.misses = state.misses.filter(miss => miss.id !== id);
+      toast.success('Đã đánh dấu xử lý câu hỏi này.');
+    });
   }
 
   function renderList() {
     const list = container.querySelector('[data-knowledge-list]');
     if (!list) return;
+    renderMisses();
     const articleCounts = countReviewStatus(state.articles);
     const quizCounts = countReviewStatus(state.quiz);
     container.querySelector('[data-knowledge-summary]').textContent =
@@ -396,6 +441,8 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
       approveQuiz(target.dataset.knowledgeApproveQuiz);
     } else if (target.dataset.knowledgeApproveAll !== undefined) {
       approveAll();
+    } else if (target.dataset.knowledgeMiss) {
+      resolveMiss(Number(target.dataset.knowledgeMiss));
     } else if (target.dataset.knowledgeEdit) {
       state.editing = { kind: target.dataset.knowledgeEdit, id: target.dataset.id };
       renderList();
@@ -406,6 +453,10 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
     }
   });
   container.addEventListener('toggle', event => {
+    if (event.target.dataset?.knowledgeMissesDetails !== undefined) {
+      state.missesOpen = event.target.open;
+      return;
+    }
     const id = event.target.dataset?.quizDetails;
     if (!id) return;
     if (event.target.open) state.open.add(id);

@@ -1,0 +1,26 @@
+{
+  "note": "Bộ câu hỏi chuẩn cho @Sen. Mỗi mục là một cuộc hội thoại; expect là các cụm (so khớp không dấu) phải có trong câu trả lời, decline nghĩa là Sen không được trích nguồn.",
+  "cases": [
+    {
+      "name": "hỏi tiếp về Giếng Cốc",
+      "turns": [
+        { "ask": "giếng Cốc do ai đào?", "expect": ["Nguyễn Danh Cốc"] },
+        { "ask": "đào năm nào?", "expect": ["1708"] }
+      ]
+    },
+    {
+      "name": "chỗ này theo điểm đang xem",
+      "turns": [
+        { "ask": "chỗ này là gì?", "place": { "id": "model/gieng-coc", "name": "Giếng Cốc" }, "expect": ["Giếng Cốc"] }
+      ]
+    },
+    { "name": "khoảng cách tới Vinh", "turns": [{ "ask": "khu di tích cách Vinh bao xa?", "expect": ["15 km"] }] },
+    { "name": "giờ mở cửa mùa hè", "turns": [{ "ask": "mùa hè mở cửa mấy giờ?", "expect": ["7:00"] }] },
+    { "name": "tên lúc nhỏ của Bác", "turns": [{ "ask": "lúc nhỏ Bác tên là gì?", "expect": ["Nguyễn Sinh Cung"] }] },
+    { "name": "năm cưới của cha mẹ Bác", "turns": [{ "ask": "cha mẹ Bác cưới năm nào?", "expect": ["1883"] }] },
+    { "name": "năm đỗ Phó bảng", "turns": [{ "ask": "ông Nguyễn Sinh Sắc đỗ Phó bảng năm nào?", "expect": ["1901"] }] },
+    { "name": "năm xây bảo tàng", "turns": [{ "ask": "Bảo tàng Kim Liên được xây năm nào?", "expect": ["1970"] }] },
+    { "name": "câu ngoài phạm vi", "turns": [{ "ask": "giá vé máy bay đi Đà Nẵng bao nhiêu?", "decline": true }] },
+    { "name": "lời chào", "turns": [{ "ask": "xin chào", "decline": true }] }
+  ]
+}
