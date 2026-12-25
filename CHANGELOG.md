@@ -35,6 +35,7 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 
 ### Changed
 
+- Hướng dẫn trong pane **Thuộc tính** của Live Editor được ngắt thành các dòng phím tắt riêng, dễ đọc và quét nhanh hơn.
 - Function `chat-bot` chỉ còn đọc secret `LLM_API_KEY`/`LLM_BASE_URL`/`LLM_MODEL`; bỏ `OPENAI_API_KEY` và `OPENAI_MODEL`. Embedding chỉ bật khi nhà cung cấp là OpenAI. Project đang đặt secret cũ cần chuyển sang `LLM_*` theo SETUP.
 - Đi bộ và Bay có collision 3D liên tục cho actor: người chơi không xuyên nhà, nước, cây, người, xe hay người Vi Vu khác; máy bay đủ cao vẫn bay qua vật cản. Camera góc nhìn thứ ba không tham gia hitbox và giữ khoảng nhìn tự do.
 - Thay Hooded Adventurer mang kiếm bằng Business Man không mang vũ khí, tiếp tục đi trên cùng tuyến và giữ cả hai bản GLB của Hooded Adventurer trong kho để có thể dùng lại sau.

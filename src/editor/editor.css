@@ -49,6 +49,9 @@ button:focus-visible,a:focus-visible,input:focus-visible,select:focus-visible{ou
 .status-coords{font-variant-numeric:tabular-nums}
 .inspector-empty{color:#677a67;font-size:13px;line-height:1.5}
 .inspector-empty kbd{padding:1px 5px;border:1px solid #c9ccbc;border-radius:4px;background:#fff;font-size:11px}
+.inspector-guide p{margin:0 0 10px}
+.inspector-shortcuts{display:grid;gap:5px;margin:0;padding:0;list-style:none}
+.inspector-shortcuts li{padding-left:9px;border-left:2px solid #d7ddce}
 .field{display:grid;grid-template-columns:92px minmax(0,1fr);align-items:center;gap:6px;margin:6px 0;font-size:12px}
 .field>span{color:#4d604f;font-weight:650}
 .field input,.field select{width:100%;min-width:0;padding:5px 6px;border:1px solid #c3c9b6;border-radius:5px;background:#fff}

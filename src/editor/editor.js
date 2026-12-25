@@ -1110,11 +1110,19 @@ function renderInspector() {
   inspector.replaceChildren();
   const selection = state.selection;
   if (!selection) {
-    inspector.innerHTML = `<p class="inspector-empty">Chọn vật thể trên bản đồ, gõ <kbd>/</kbd> để tìm, hoặc lấy một mẫu trong Catalog.<br>
-      <kbd>V</kbd> chọn · <kbd>L</kbd> vẽ lối đi · <kbd>W</kbd>/<kbd>E</kbd>/<kbd>R</kbd> dời/xoay/co giãn ·
-      <kbd>G</kbd> bắt lưới · <kbd>B</kbd> bám đất · <kbd>F</kbd> tới vật chọn · <kbd>T</kbd> nhìn từ trên · <kbd>N</kbd> hướng Bắc ·
-      <kbd>Home</kbd> toàn khu · mũi tên dời bản đồ · <kbd>+</kbd>/<kbd>−</kbd> zoom ·
-      <kbd>Ctrl</kbd>+<kbd>D</kbd> nhân bản · <kbd>Space</kbd> chạy thử · <kbd>Ctrl</kbd>+<kbd>S</kbd> lưu.</p>`;
+    inspector.innerHTML = `<div class="inspector-empty inspector-guide">
+      <p>Chọn vật thể trên bản đồ, gõ <kbd>/</kbd> để tìm, hoặc lấy một mẫu trong Catalog.</p>
+      <ul class="inspector-shortcuts" aria-label="Phím tắt của Live Editor">
+        <li><kbd>V</kbd> chọn · <kbd>L</kbd> vẽ lối đi</li>
+        <li><kbd>W</kbd>/<kbd>E</kbd>/<kbd>R</kbd> dời/xoay/co giãn</li>
+        <li><kbd>G</kbd> bắt lưới · <kbd>B</kbd> bám đất</li>
+        <li><kbd>F</kbd> tới vật chọn · <kbd>T</kbd> nhìn từ trên</li>
+        <li><kbd>N</kbd> hướng Bắc · <kbd>Home</kbd> toàn khu</li>
+        <li>Mũi tên dời bản đồ · <kbd>+</kbd>/<kbd>−</kbd> zoom</li>
+        <li><kbd>Ctrl</kbd>+<kbd>D</kbd> nhân bản · <kbd>Space</kbd> chạy thử</li>
+        <li><kbd>Ctrl</kbd>+<kbd>S</kbd> lưu</li>
+      </ul>
+    </div>`;
     return;
   }
   const meta = document.createElement('p');
