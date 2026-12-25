@@ -9,9 +9,12 @@ import {
   getBulkApprovalCandidates,
   mentionsBot,
   normalizeGuideContent,
+  parseLocalFactBatch,
   pickQuizRound,
   quizRoundSize,
   validateKnowledge,
+  validateLocalFactBatch,
+  validateLocalFactDraft,
   validateQuizDraft
 } from '../src/knowledge-domain.js';
 import { articleRows, buildSeedSql, loadKnowledge, quizPath, quizRows } from '../scripts/knowledge.mjs';
@@ -78,6 +81,22 @@ test('quiz drafts edited on the admin page need four distinct trimmed choices an
   assert.match(validateQuizDraft({ ...draft, answer: Number.NaN }).join(), /đáp án đúng/);
 });
 
+test('local facts are single short sentences for the Sen admin', () => {
+  assert.deepEqual(validateLocalFactDraft({ body: 'Giếng Cốc trong làng gọi thân mật là giếng làng.' }), []);
+  assert.match(validateLocalFactDraft({ body: 'Dòng một.\nDòng hai.' }).join(), /không xuống dòng/);
+  assert.match(validateLocalFactDraft({ body: 'x'.repeat(501) }).join(), /5–500/);
+});
+
+test('local fact batches split each non-empty line into an independent record', () => {
+  const body = '  Giếng Cốc gọi là giếng làng.\r\n\r\nBà con ra hồ từ sớm.  ';
+  assert.deepEqual(parseLocalFactBatch(body), [
+    'Giếng Cốc gọi là giếng làng.',
+    'Bà con ra hồ từ sớm.'
+  ]);
+  assert.deepEqual(validateLocalFactBatch({ body }), []);
+  assert.match(validateLocalFactBatch({ body: 'Dòng đúng đủ dài.\nngắn' }).join(), /Dòng 2/);
+});
+
 test('Vietnamese folding matches accentless questions', () => {
   assert.equal(foldVietnamese('Giếng Cốc, Đền thờ!'), 'gieng coc den tho');
 });
@@ -103,6 +122,14 @@ test('fallback quotes a confident article and declines greetings or unrelated qu
   assert.match(fallbackAnswer('chỗ này là gì?', rows), /^Sen đây!/);
   assert.match(fallbackAnswer('ai đào nó?', [well]), /chưa tìm thấy tư liệu/);
   assert.match(fallbackAnswer('ai đào nó?', [well], { history: [{ role: 'user', text: 'giếng Cốc ở đâu?' }] }), /^Theo tư liệu “Giếng Cốc”/);
+  const localFact = {
+    id: 'local:1',
+    title: 'Thông tin bản địa',
+    body: 'Giếng Cốc được bà con trong làng gọi thân mật là giếng làng.',
+    place_ids: [],
+    sources: []
+  };
+  assert.match(fallbackAnswer('bà con gọi giếng Cốc là gì?', [localFact]), /^Theo tư liệu “Thông tin bản địa”/);
 });
 
 test('the current draft corpus fits the full-context prompt so Sen reads every article', () => {

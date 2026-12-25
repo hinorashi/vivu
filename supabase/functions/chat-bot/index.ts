@@ -176,21 +176,34 @@ async function embed(db: any, question: string) {
 // The content_hash guard skips rows edited again while the embedding was being computed.
 // deno-lint-ignore no-explicit-any
 async function backfillEmbeddings(db: any) {
-  const { data: rows, error } = await db
-    .from('knowledge_articles')
-    .select('id, title, body, content_hash')
-    .eq('review_status', 'approved')
-    .is('embedding', null)
-    .limit(16);
-  if (error) throw error;
+  const [articles, facts] = await Promise.all([
+    db.from('knowledge_articles')
+      .select('id, title, body, content_hash')
+      .eq('review_status', 'approved')
+      .is('embedding', null)
+      .limit(8),
+    db.from('knowledge_local_facts')
+      .select('id, body, content_hash')
+      .is('embedding', null)
+      .limit(8)
+  ]);
+  if (articles.error || facts.error) throw articles.error || facts.error;
+  const rows = [
+    ...(articles.data ?? []).map((row: { id: string; title: string; body: string; content_hash: string }) => ({
+      ...row, table: 'knowledge_articles'
+    })),
+    ...(facts.data ?? []).map((row: { id: number; body: string; content_hash: string }) => ({
+      ...row, title: 'Thông tin bản địa', table: 'knowledge_local_facts'
+    }))
+  ];
   if (!rows?.length) return;
   const data = await embedTexts(
     { db, kind: 'embedding' },
     rows.map((row: { title: string; body: string }) => `${row.title}\n${row.body}`)
   );
-  await Promise.all(rows.map(async (row: { id: string; content_hash: string }, index: number) => {
+  await Promise.all(rows.map(async (row: { id: string | number; content_hash: string; table: string }, index: number) => {
     const { error: updateError } = await db
-      .from('knowledge_articles')
+      .from(row.table)
       .update({ embedding: JSON.stringify(data.data[index].embedding) })
       .eq('id', row.id)
       .eq('content_hash', row.content_hash);
@@ -201,14 +214,28 @@ async function backfillEmbeddings(db: any) {
 // deno-lint-ignore no-explicit-any
 async function loadCorpus(db: any): Promise<Article[] | null> {
   if (fullContextChars <= 0) return null;
-  const { data, error } = await db
-    .from('knowledge_articles')
-    .select('id, title, body, place_ids, sources')
-    .eq('review_status', 'approved')
-    .order('id')
-    .limit(corpusRowLimit);
-  if (error) throw error;
-  const rows = (data ?? []) as Article[];
+  const [articles, facts] = await Promise.all([
+    db.from('knowledge_articles')
+      .select('id, title, body, place_ids, sources')
+      .eq('review_status', 'approved')
+      .order('id')
+      .limit(corpusRowLimit),
+    db.from('knowledge_local_facts')
+      .select('id, body')
+      .order('id')
+      .limit(corpusRowLimit)
+  ]);
+  if (articles.error || facts.error) throw articles.error || facts.error;
+  const rows = [
+    ...((articles.data ?? []) as Article[]),
+    ...((facts.data ?? []).map((fact: { id: number; body: string }) => ({
+      id: `local:${fact.id}`,
+      title: 'Thông tin bản địa',
+      body: fact.body,
+      place_ids: [],
+      sources: []
+    })))
+  ] as Article[];
   return rows.length && rows.length < corpusRowLimit && fitsFullContext(rows, fullContextChars) ? rows : null;
 }
 
