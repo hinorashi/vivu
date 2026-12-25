@@ -195,7 +195,7 @@ export function createMap2D(canvas) {
       if (feature.kind === 'building') fillRings([feature.points[0]], '#dccfb9', '#ae9b7d', 1);
     }
     for (const feature of features) {
-      if (feature.kind === 'barrier' && feature.editor) fillRings([feature.points[0]], '#f0b27a', '#c06d2b', 1.2);
+      if (feature.kind === 'barrier' && feature.editor && !feature.tree) fillRings([feature.points[0]], '#f0b27a', '#c06d2b', 1.2);
     }
     for (const ring of model.looseObjects ?? []) fillRings([ring], '#f6d2ae', '#c06d2b', 1);
     ctx.fillStyle = '#5f9e55a6';
@@ -206,6 +206,19 @@ export function createMap2D(canvas) {
       ctx.arc(sx, sy, Math.max(1.6, crown * view.scale), 0, Math.PI * 2);
       ctx.fill();
     }
+    // Cây cảnh quan đã nhổ: vòng đỏ nét đứt để còn bấm trồng lại.
+    ctx.save();
+    ctx.setLineDash([3, 3]);
+    ctx.strokeStyle = '#c0392b';
+    ctx.lineWidth = 1.4;
+    for (const [x, z, crown = 2] of model.hiddenTrees ?? []) {
+      const [sx, sy] = toScreen([x, z]);
+      if (sx < -10 || sy < -10 || sx > width + 10 || sy > height + 10) continue;
+      ctx.beginPath();
+      ctx.arc(sx, sy, Math.max(2.4, crown * view.scale), 0, Math.PI * 2);
+      ctx.stroke();
+    }
+    ctx.restore();
     for (const route of overlay.routes ?? []) {
       strokeLine(route.points, route.active ? '#7c2d99' : '#9a3fb8b0', route.active ? 3 : 2, { closed: route.closed, dash: [7, 5] });
       dot(route.points[0], route.active ? 5 : 4, '#9a3fb8', '#fff', 1.5);

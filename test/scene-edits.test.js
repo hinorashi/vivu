@@ -10,9 +10,10 @@ import { readWalkways } from '../src/walkways.js';
 import { readPlaces } from '../src/places.js';
 import { readArrival } from '../src/arrival.js';
 import {
-  applySceneEditsToFeatures, emptySceneEdits, inverseTransformPoint, moverPose, nextEditId, normalizeSceneEdits,
+  applySceneEditsToFeatures, emptySceneEdits, inverseTransformPoint, landscapeTreeHideId, moverPose, nextEditId, normalizeSceneEdits,
   parseSceneEditsSource, retransformPose, routeTrack, serializeSceneEdits, transformPoint
 } from '../src/scene-edits-domain.js';
+import { readLandscapeTrees } from '../src/landscape-trees.js';
 import * as T from 'three';
 import { createSceneEditsLayer } from '../src/scene-edits-runtime.js';
 import { editHouseEntrances, houseEntrances, housePoint } from '../src/house-access.js';
@@ -69,6 +70,25 @@ test('nextEditId tăng theo số lớn nhất của từng loại', () => {
   const edits = normalizeSceneEdits(sample());
   assert.equal(nextEditId(edits, 'object'), 'edit/object/2');
   assert.equal(nextEditId(emptySceneEdits(), 'path'), 'edit/path/1');
+});
+
+test('cây cảnh quan: trồng thêm thành vật cản, nhổ cây gốc bằng id ẩn', () => {
+  assert.throws(() => normalizeSceneEdits({ ...emptySceneEdits(), trees: [{ id: 'edit/tree/1', position: [0, 0], height: 99 }] }), /trees\[0\]\.height/);
+  const edits = normalizeSceneEdits({ ...emptySceneEdits(), trees: [{ id: 'edit/tree/2', position: [5, 5], height: 12 }] });
+  assert.equal(nextEditId(edits, 'tree'), 'edit/tree/3');
+  const barrier = applySceneEditsToFeatures([], edits).find(feature => feature.id === 'edit/tree/2');
+  assert.equal(barrier.kind, 'barrier');
+  assert.ok(barrier.tree);
+
+  const crowns = JSON.parse(readFileSync(new URL('../assets/canopy.json', import.meta.url))).crowns;
+  const all = readLandscapeTrees(readMap(data), crowns, { includeHidden: true });
+  const osm = all.find(tree => tree.source === 'osm');
+  assert.ok(osm && all.some(tree => tree.source === 'canopy'));
+  const hiddenMap = readMap(data, { edits: { ...emptySceneEdits(), hidden: [landscapeTreeHideId(osm.id)], trees: edits.trees } });
+  const visible = readLandscapeTrees(hiddenMap, crowns);
+  assert.ok(!visible.some(tree => tree.id === osm.id));
+  assert.ok(visible.some(tree => tree.id === 'edit/tree/2' && tree.source === 'edit'));
+  assert.ok(readLandscapeTrees(hiddenMap, crowns, { includeHidden: true }).find(tree => tree.id === osm.id).hidden);
 });
 
 test('applySceneEditsToFeatures ẩn, dời, vẽ lại đường và thêm vật cản', () => {

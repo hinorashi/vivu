@@ -7,12 +7,14 @@ export const moverLoops = Object.freeze(['loop', 'pingpong', 'once']);
 export const moverKinds = Object.freeze(['person', 'vehicle']);
 // Vùng cảnh quan của lớp nền (bãi cỏ, ao, sân, bãi xe, khuôn viên); cùng kind với map.js.
 export const areaKinds = Object.freeze(['garden', 'water', 'plaza', 'parking', 'yard']);
-export const editIdPrefixes = Object.freeze({ object: 'edit/object/', path: 'edit/path/', mover: 'edit/mover/', area: 'edit/area/' });
+export const editIdPrefixes = Object.freeze({ object: 'edit/object/', path: 'edit/path/', mover: 'edit/mover/', area: 'edit/area/', tree: 'edit/tree/' });
+// Cây cảnh quan sinh sẵn (OSM, tán suy luận) được nhổ bằng cách ẩn id thân cây này; trùng id vật cản thân cây OSM trong map.js.
+export const landscapeTreeHideId = id => `model/tree-trunk/${id}`;
 
 const sourceMarker = /export const sceneEdits\s*=\s*([\s\S]*?);\s*export default sceneEdits;?\s*$/;
 
 export function emptySceneEdits() {
-  return { version: sceneEditsVersion, hidden: [], transforms: {}, roads: {}, shapes: {}, paths: [], areas: [], objects: [], movers: [] };
+  return { version: sceneEditsVersion, hidden: [], transforms: {}, roads: {}, shapes: {}, paths: [], areas: [], trees: [], objects: [], movers: [] };
 }
 
 const round = value => Math.round(value * 1000) / 1000 || 0;
@@ -143,6 +145,14 @@ export function normalizeSceneEdits(raw) {
       points: ring(area.points, `${where}.points`)
     };
   });
+  const trees = list(raw.trees, 'trees').map((tree, i) => {
+    const where = `trees[${i}]`;
+    return {
+      id: editId(tree.id, editIdPrefixes.tree, `${where}.id`, seen),
+      position: vector(tree.position, 2, `${where}.position`, coordinateLimit),
+      height: number(tree.height, `${where}.height`, { min: 2, max: 30 })
+    };
+  });
   const objects = list(raw.objects, 'objects').map((object, i) => {
     const where = `objects[${i}]`;
     return {
@@ -175,19 +185,19 @@ export function normalizeSceneEdits(raw) {
       height: number(mover.height, `${where}.height`, { min: 0, max: 50 })
     };
   });
-  return { version: sceneEditsVersion, hidden, transforms, roads, shapes, paths, areas, objects, movers };
+  return { version: sceneEditsVersion, hidden, transforms, roads, shapes, paths, areas, trees, objects, movers };
 }
 
 export function isSceneEditsEmpty(edits) {
   return !edits.hidden.length && !Object.keys(edits.transforms).length && !Object.keys(edits.roads).length
     && !Object.keys(edits.shapes ?? {}).length && !edits.paths.length && !(edits.areas ?? []).length
-    && !edits.objects.length && !edits.movers.length;
+    && !(edits.trees ?? []).length && !edits.objects.length && !edits.movers.length;
 }
 
 export function nextEditId(edits, kind) {
   const prefix = editIdPrefixes[kind];
   if (!prefix) throw new Error(`Loại đối tượng Live Editor không hợp lệ: ${kind}.`);
-  const used = [...edits.paths, ...(edits.areas ?? []), ...edits.objects, ...edits.movers].map(item => item.id)
+  const used = [...edits.paths, ...(edits.areas ?? []), ...(edits.trees ?? []), ...edits.objects, ...edits.movers].map(item => item.id)
     .filter(id => id.startsWith(prefix))
     .map(id => Number.parseInt(id.slice(prefix.length), 10))
     .filter(Number.isFinite);
@@ -265,6 +275,12 @@ export function applySceneEditsToFeatures(features, edits) {
     result.push({
       id: path.id, kind: 'road', highway: path.highway, surface: path.surface, width: path.width,
       name: path.label, editor: true, points: path.points.map(point => [...point])
+    });
+  }
+  for (const tree of edits.trees ?? []) {
+    result.push({
+      id: tree.id, kind: 'barrier', editor: true, tree: true, collisionHeight: tree.height,
+      points: [orientedRect(tree.position, 0, .44, .44)]
     });
   }
   for (const object of edits.objects) {
@@ -366,7 +382,10 @@ export function parseSceneEditsSource(source) {
 }
 
 export function summarizeSceneEdits(edits) {
+  const treeHides = edits.hidden.filter(id => id.startsWith(landscapeTreeHideId(''))).length;
   return [
+    [(edits.trees ?? []).length, 'cây cảnh quan trồng thêm'],
+    [treeHides, 'cây cảnh quan nhổ bớt'],
     [edits.objects.length, 'vật thể'],
     [edits.movers.length, 'xe/người di chuyển'],
     [edits.paths.length, 'lối đi mới'],
@@ -374,6 +393,6 @@ export function summarizeSceneEdits(edits) {
     [Object.keys(edits.roads).length, 'lối gốc vẽ lại'],
     [Object.keys(edits.shapes ?? {}).length, 'vùng gốc vẽ lại'],
     [Object.keys(edits.transforms).length, 'vật thể gốc dời'],
-    [edits.hidden.length, 'đối tượng gốc ẩn']
+    [edits.hidden.length - treeHides, 'đối tượng gốc ẩn']
   ].filter(([count]) => count).map(([count, label]) => `${count} ${label}`).join(' · ') || 'chưa có thay đổi';
 }

@@ -68,22 +68,29 @@ Lệnh mở `http://127.0.0.1:5173/editor.html`. Server chỉ nghe ở loopback;
 
 Bạn có thể:
 
+- **Ba chế độ trên thanh trên cùng**, mỗi chế độ có cột công cụ riêng bên trái:
+  - **Vật thể** (**V**): cảnh 3D, cột trái là Catalog; chọn và chỉnh nhà, cây, đồ trang trí, xe, người.
+  - **Cảnh quan** (**L**): bản đồ 2D, cột trái là bộ vẽ lớp nền (lối đi, vùng, bùng binh, cây cảnh quan) và nút **Lớp phủ Vi Vu**.
+  - **Tuyến đường** (**M**): cột trái là danh sách xe/người có tuyến; nút **Xem 2D / Xem 3D** đổi góc nhìn.
+  - Tìm kiếm hay bấm lỗi Kiểm tra sẽ tự chuyển sang đúng chế độ của vật đó.
 - **Đặt vật thể từ Catalog**: nhà, cây, đồ trang trí, xe, người. Dời, xoay, co giãn bằng gizmo (**W / E / R**) hoặc nhập số; bật **Bắt lưới** (**G**) để bước 0,5 m / 15°.
 - **Biết vật đã chạm đất chưa**: khi chọn vật, vòng tròn dưới chân và chip ở thanh trạng thái báo **Chạm đất** (xanh), **Lơ lửng** (cam) hoặc **Lún** (đỏ). Bật **Bám đất** (**B**) để đáy vật luôn chạm đất khi kéo; nút **Hạ xuống đất** sửa nhanh vật đang lơ lửng.
 - **Thanh trạng thái hai phần**: bên trái là trạng thái chung của bản đồ (đồng bộ source, số thay đổi); bên phải là vật đang chọn hoặc ghim: tên, chip chạm đất và tọa độ `x · z` kèm GPS. Bấm tọa độ để mở vị trí trên Google Maps. Cạnh id trong **Thuộc tính** có nút chép nhanh.
-- **Vẽ lối đi trên bản đồ 2D** (**L** hoặc nút **Vẽ lối đi**): cảnh 3D được trải phẳng như Google Maps (nhà, mô hình thành bóng; cây thành chấm tròn; bật **Vệ tinh** nếu cần). Trên bản đồ 2D bạn sửa lớp nền ngay trên OSM:
-  - **Lối đi**: chọn loại lối (lối đi bộ, đường làng…), bấm từng điểm, **Enter** hoặc bấm đúp để xong. Lối đi bộ, đường mòn, đường nội bộ… tự thành đường đi được trong chế độ Đi bộ.
+- **Vẽ cảnh quan trên bản đồ 2D** (chế độ **Cảnh quan**): cảnh 3D được trải phẳng như Google Maps (nhà, mô hình thành bóng; cây thành chấm tròn; bật **Vệ tinh** nếu cần). Trên bản đồ 2D bạn sửa lớp nền ngay trên OSM:
+  - **Lối đi** (**P**): chọn loại lối (lối đi bộ, đường làng…), bấm từng điểm, **Enter** hoặc bấm đúp để xong. Lối đi bộ, đường mòn, đường nội bộ… tự thành đường đi được trong chế độ Đi bộ.
   - **Vùng** (**A**): bãi cỏ/vườn, ao/hồ, sân lát, bãi xe, khuôn viên. Bấm từng góc rồi bấm lại điểm đầu hoặc **Enter** để khép vùng.
   - **Bùng binh** (**O**): bấm tâm rồi bấm bán kính; tạo một lối khép vòng kèm đảo cỏ ở giữa.
+  - **Cây cảnh quan** (**C**): chọn cỡ cây rồi bấm để trồng. Cây sinh sẵn từ OSM hoặc ảnh vệ tinh (không nằm trong danh sách vật thể) bấm vào là chọn được: **Nhổ cây** để bỏ (thành vòng đỏ nét đứt, bấm lại để **Trồng lại**), **Dời cây này** để thay bằng một cây trồng thêm y hệt rồi kéo đi.
   - **Sửa ranh giới vùng gốc** (vườn, ao, sân…): chọn rồi kéo nút tròn; nút **Khôi phục ranh giới gốc** để quay lại bản OSM.
-  - Mặt đất đổi ngay; ao 3D và tán cây đi theo lối được dựng lại khi về 3D (**3** hoặc **Về 3D**).
+  - **Lớp phủ Vi Vu**: tắt để xem dữ liệu OSM gốc (chưa có lối, vùng, cây, mô hình Vi Vu thêm) và so với bản đang vẽ; bật lại để tiếp tục sửa.
+  - Mặt đất đổi ngay; ao 3D và cây cảnh quan được dựng lại khi về 3D.
 - **Sửa lối có sẵn**: chọn lối rồi kéo nút tròn, **Shift + bấm** để chèn điểm, **Delete** để xóa điểm, hoặc ẩn hẳn.
 - **Ẩn, dời, xoay nhà/cây gốc** bằng gizmo như vật mới và thấy kết quả ngay. Khung vàng là vị trí mới, nét mờ là chỗ cũ. Nhà có lối vào trong nhà cũng dời được: cửa, sàn và lối dẫn vào đi theo nhà.
-- **Tạo xe và người di chuyển**: đặt từ Catalog là có sẵn một tuyến ngắn; chọn kiểu đi rồi quay lại, vòng khép kín hoặc đi một lần; chỉnh tốc độ, thời gian nghỉ, lệch giờ. **Space** để xem thử. Nút **Vẽ tuyến** (**M**) mở bảng quản lý mọi tuyến: chọn, vẽ lại, đảo chiều. Tuyến chỉ là đường chạy hoạt cảnh, không đổi chỗ khách đi được.
+- **Tạo xe và người di chuyển**: đặt từ Catalog là có sẵn một tuyến ngắn; chọn kiểu đi rồi quay lại, vòng khép kín hoặc đi một lần; chỉnh tốc độ, thời gian nghỉ, lệch giờ. **Space** để xem thử. Chế độ **Tuyến đường** (**M**) liệt kê mọi xe/người có tuyến: chọn, vẽ lại, đảo chiều. Tuyến chỉ là đường chạy hoạt cảnh, không đổi chỗ khách đi được.
 - **Tìm và bay tới**: bấm **/** hoặc **Ctrl + K**, gõ tên có dấu hay không dấu, id như `model/nha-thay-vuong-thuc-quy`, tọa độ mét `x, z` hoặc GPS `18.67, 105.55`. Mũi tên lên/xuống để xem lướt, **Enter** để chọn.
 - **Kiểm tra** trước khi lưu: phát hiện điểm đến bị hỏng, tuyến xuyên nhà, lối đi không đi được, vật nằm ngoài bản đồ. Với lớp nền: vùng tự cắt nhau hay ao đè lên nhà là lỗi; lối mới cắt qua nước/nhà, đầu lối còn cụt hoặc vòng lối chưa nối là cảnh báo. Bấm vào lỗi để bay tới chỗ hỏng, có ghim xanh đánh dấu.
 - **Kiểm tra chạm đất** quét mọi mô hình trong cảnh, kể cả vật/người/xe vừa thêm chưa lưu: vật **lún** dưới đất là lỗi (chặn lưu), trừ vật chìm trong vùng nước như giếng, hồ; vật **lơ lửng** chỉ cảnh báo với nhà cửa, cây cối, xe cộ, con người (đồ trang trí được phép treo cao). Cây OSM sinh hàng loạt được đo theo gốc thân từng cây, không tính tán. Người/xe đang đi được dung sai 0,1 m cho dáng bước.
-- **Xem diff** rồi **Lưu vào source** (**Ctrl + S**). Hoàn tác/làm lại bằng **Ctrl + Z / Ctrl + Y**.
+- **Xem diff** rồi **Lưu vào source** (**Ctrl + S**). Hoàn tác/làm lại bằng **Ctrl + Z / Ctrl + Y**. Nút **Reset chỉnh sửa** bỏ toàn bộ thay đổi chưa lưu và quay về đúng bản trong `src/scene-edits.js`; lần reset cũng là một bước hoàn tác nên vẫn lấy lại được nếu bấm nhầm.
 
 Di chuyển bản đồ:
 
@@ -93,7 +100,7 @@ Di chuyển bản đồ:
 | Kéo chuột phải hoặc Shift/Ctrl + kéo trái | Xoay góc nhìn | Dời bản đồ |
 | Lăn chuột | Zoom về phía con trỏ | Zoom về phía con trỏ |
 
-Phím dùng chung: mũi tên dời (thêm **Shift** để xoay), **+ / −** zoom, **T** nhìn từ trên, **N** quay về hướng Bắc, **Home** xem toàn khu, **F** tới vật đang chọn, bấm đúp để bay tới điểm đó, **2 / 3** chuyển bản đồ 2D / cảnh 3D. Trên bản đồ 2D: kéo để dời, lăn chuột để zoom. Các nút góc nhìn nằm ở mép trên khung cảnh; lựa chọn kiểu chuột được nhớ cho lần sau.
+Phím dùng chung: mũi tên dời (thêm **Shift** để xoay), **+ / −** zoom, **T** nhìn từ trên, **N** quay về hướng Bắc, **Home** xem toàn khu, **F** tới vật đang chọn, bấm đúp để bay tới điểm đó, **V / L / M** đổi chế độ Vật thể / Cảnh quan / Tuyến đường (**2 / 3** cũng chuyển sang Cảnh quan / Vật thể; trong Tuyến đường thì đổi bản đồ 2D / cảnh 3D). Trên bản đồ 2D: kéo để dời, lăn chuột để zoom. Các nút góc nhìn nằm ở mép trên khung cảnh; lựa chọn kiểu chuột được nhớ cho lần sau.
 
 Mọi chỉnh sửa được ghi vào một tệp duy nhất `src/scene-edits.js`, không cần database. Tệp này đi cùng mã nguồn: commit lên là bản build mang theo. Trang chính đang mở ở chế độ dev sẽ tự tải lại sau khi lưu.
 

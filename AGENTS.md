@@ -27,6 +27,7 @@
 - **Hành trình**: bản ghi hoàn thành của một phiên, gồm thời gian, quãng đường, chế độ và loại danh tính; không lưu tọa độ hay đường đi.
 - **Lối / lối đi (road)**: một phần của bản đồ (`kind:'road'`; trong Live Editor là `edits.paths` hoặc `edits.roads`). Lối đi quyết định chỗ khách đi bộ được và vẽ lên mặt đất.
 - **Tuyến / tuyến đường (route)**: đường chạy hoạt cảnh của một xe/người do Live Editor thêm (`mover.route`). Tuyến không đổi bản đồ hay chỗ đi được; muốn khách đi được thì vẽ lối đi.
+- **Chế độ Live Editor**: **Vật thể** (`object`, nhà/cây/xe/người có trong Catalog), **Cảnh quan** (`landscape`, lớp nền 2D: lối, vùng, bùng binh, cây cảnh quan chung) và **Tuyến đường** (`route`, tuyến của xe/người). **Cây cảnh quan** là cây OSM/tán suy luận sinh hàng loạt, không phải vật thể Catalog.
 
 ## Mã hóa
 

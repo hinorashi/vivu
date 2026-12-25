@@ -1,9 +1,9 @@
 import * as T from 'three';
-import { readTreeSites, roadWidth, selectCanopy } from './map.js';
+import { roadWidth } from './map.js';
+import { readLandscapeTrees as readTreeList } from './landscape-trees.js';
 import canopy from '../assets/canopy.json';
 import { paintArrival } from './arrival.js';
 import { readWalkways } from './walkways.js';
-import { entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, stadiumSite } from './village-layout.js';
 
 function randomSource(seed) {
   return () => ((seed = (Math.imul(seed, 1664525) + 1013904223) >>> 0) / 4294967296);
@@ -116,15 +116,14 @@ function drawSkeletonBuildings(scene,features) {
   return group;
 }
 
+// Cây cảnh quan chung (không phải vật thể bố trí): cây OSM, tán suy luận từ ảnh vệ tinh và cây Live Editor trồng thêm.
+// Cây OSM/tán có id ổn định để Live Editor nhổ (ẩn `landscapeTreeHideId(id)`) mà không xáo trộn cây khác.
+export function readLandscapeTrees(map,walkways=readWalkways(map),{includeHidden=false}={}) {
+  return readTreeList(map,canopy.crowns,{walkways,includeHidden});
+}
+
 function drawTrees(scene,map,walkways,rand) {
-  const {features}=map;
-  const trees=readTreeSites(features).map(tree=>[...tree.position,tree.height]);
-  const mappedTrees=trees.concat(gardenPlants.map(p=>[...p.position,p.height]));
-  const fountainTrees=fountainSite.trees.concat(entranceGarden.trees,memorialGarden.trees,lotusSite.trees)
-    .map(tree=>[...tree.position,tree.height]);
-  fountainTrees.push([...stadiumSite.banyan,16]);
-  trees.push(...selectCanopy({...map,canWalk:(x,z)=>map.canWalk(x,z)&&!walkways.contains(x,z)},
-    canopy.crowns,mappedTrees.concat(fountainTrees)));
+  const sites=readLandscapeTrees(map,walkways),trees=sites.map(tree=>[...tree.position,tree.height]);
   const trunks=new T.InstancedMesh(new T.CylinderGeometry(.13,.22,1,6),
     new T.MeshLambertMaterial({color:'#846b4e'}),trees.length);
   const leaves=new T.InstancedMesh(new T.IcosahedronGeometry(1,1),
@@ -142,6 +141,7 @@ function drawTrees(scene,map,walkways,rand) {
   });
   leaves.castShadow=trunks.castShadow=true;
   trunks.name='tree-trunks';leaves.name='tree-crowns';
+  trunks.userData.treeIds=sites.map(tree=>tree.id);
   scene.add(trunks,leaves);
 }
 

@@ -209,11 +209,16 @@ export function readMap(data, { edits } = {}) {
     });
   }
   const heightAt=(x,z)=>Math.max(0,...entrances.map(h=>houseHeightAt(h,x,z)));
-  return { bbox: data.bbox, left, right, top, bottom, features, canWalk, canOccupy, heightAt, houseEntrances: entrances };
+  return { bbox: data.bbox, left, right, top, bottom, features, canWalk, canOccupy, heightAt, houseEntrances: entrances, edits: normalized };
 }
 
 // Keep OSM trees; do not place a second inferred trunk there or in a mapped obstacle.
 export function selectCanopy(map, candidates, mappedTrees) {
+  return selectCanopyIndices(map, candidates, mappedTrees).map(i => [...project(candidates[i]), candidates[i][2]]);
+}
+
+// Chỉ số ứng viên tán được giữ: là id ổn định của cây tán suy luận (Live Editor nhổ/trồng lại theo id này).
+export function selectCanopyIndices(map, candidates, mappedTrees) {
   const hardscape = map.features.filter(f => ['parking', 'plaza'].includes(f.kind));
   const segments = map.features.filter(f => f.kind === 'road').flatMap(f =>
     f.points.slice(1).map(([x, z], i) => {
@@ -221,7 +226,7 @@ export function selectCanopy(map, candidates, mappedTrees) {
       return { a, b, dx, dz, len2: dx * dx + dz * dz, radius: (Number.parseFloat(f.width) || roadWidth(f.highway)) / 2 + .5 };
     }));
   const trees = [];
-  for (const [lon, lat, h] of candidates) {
+  for (const [index, [lon, lat]] of candidates.entries()) {
     const p = project([lon, lat]), [x, z] = p;
     if (!map.canWalk(x, z) || hardscape.some(f => inside(p, f.points[0]) && !f.points.slice(1).some(r => inside(p, r)))) continue;
     if (mappedTrees.some(([a, b]) => (x - a)**2 + (z - b)**2 < 9)) continue;
@@ -229,7 +234,7 @@ export function selectCanopy(map, candidates, mappedTrees) {
       const t = len2 ? Math.max(0, Math.min(1, ((x - a) * dx + (z - b) * dz) / len2)) : 0;
       return (x - a - t * dx)**2 + (z - b - t * dz)**2 < radius**2;
     })) continue;
-    trees.push([x, z, h]);
+    trees.push(index);
   }
   return trees;
 }
