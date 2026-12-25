@@ -2,8 +2,12 @@ import { paginateItems } from './admin-domain.js';
 import {
   countReviewStatus,
   filterKnowledgeAdmin,
+  foldVietnamese,
   getBulkApprovalCandidates,
+  parseLocalFactBatch,
   validateArticleDraft,
+  validateLocalFactBatch,
+  validateLocalFactDraft,
   validateQuizDraft
 } from './knowledge-domain.js';
 import { supabaseConfig } from './supabase-config.js';
@@ -49,6 +53,13 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
   const state = {
     articles: [],
     quiz: [],
+    localFacts: [],
+    localFactError: '',
+    factQuery: '',
+    factDraft: '',
+    factPage: 1,
+    factPageSize: 8,
+    editingFact: null,
     misses: [],
     missError: '',
     missesOpen: false,
@@ -72,9 +83,11 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
   };
 
   async function load() {
-    const [articles, quiz, misses, notes] = await Promise.all([
+    const [articles, quiz, localFacts, misses, notes] = await Promise.all([
       client.from('knowledge_articles').select(articleColumns).order('id'),
       client.from('knowledge_quiz').select(quizColumns).order('id'),
+      client.from('knowledge_local_facts').select('id,body,created_at,updated_at')
+        .order('created_at', { ascending: false }).limit(500),
       client.from('knowledge_bot_misses').select('id,question,place_id,created_at')
         .is('resolved_at', null).order('created_at', { ascending: false }).limit(missLimit),
       client.from('knowledge_bot_notes').select('id,body,created_at')
@@ -84,6 +97,8 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
     state.error = error ? supabaseErrorMessage(error) : '';
     state.articles = articles.data ?? [];
     state.quiz = quiz.data ?? [];
+    state.localFacts = localFacts.data ?? [];
+    state.localFactError = localFacts.error ? supabaseErrorMessage(localFacts.error) : '';
     state.misses = misses.data ?? [];
     state.missError = misses.error ? supabaseErrorMessage(misses.error) : '';
     const openIds = new Set(state.misses.map(miss => miss.id));
@@ -117,6 +132,7 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
         <div class="knowledge-bulk-all" data-knowledge-bulk-all></div>
       </div>
       <div class="knowledge-llm-check" data-knowledge-llm></div>
+      <div data-knowledge-local-facts></div>
       <div data-knowledge-misses></div>
       <div data-knowledge-list></div>`;
     renderLlmCheck();
@@ -307,9 +323,88 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
     });
   }
 
+  function renderLocalFacts() {
+    const box = container.querySelector('[data-knowledge-local-facts]');
+    if (!box) return;
+    if (state.localFactError) {
+      box.innerHTML = `<p class="knowledge-summary knowledge-local-error">Chưa tải được thông tin bản địa: ${escapeHtml(state.localFactError)}</p>`;
+      return;
+    }
+    box.innerHTML = `
+      <section class="knowledge-local-section" aria-labelledby="knowledge-local-title">
+        <div class="knowledge-local-heading">
+          <div>
+            <strong id="knowledge-local-title">Thông tin bản địa cho @Sen</strong>
+            <p>Mỗi dòng được lưu thành một câu riêng. Thêm, sửa hay xóa xong thì Sen dùng thay đổi ở câu hỏi kế tiếp.</p>
+          </div>
+          <label class="knowledge-search">
+            ${icon('search')}
+            <span class="visually-hidden">Tìm thông tin bản địa</span>
+            <input type="search" data-knowledge-local-search placeholder="Tìm câu bản địa…"
+              value="${escapeHtml(state.factQuery)}">
+          </label>
+        </div>
+        <form class="knowledge-local-add" data-knowledge-local-add>
+          <label>
+            <span class="visually-hidden">Thông tin bản địa mới</span>
+            <textarea name="body" rows="3" required minlength="5" data-knowledge-fact-draft
+              placeholder="Mỗi dòng một câu, có thể dán nhiều dòng.&#10;Ví dụ: Giếng Cốc trong làng gọi thân mật là giếng làng.&#10;Mùa sen nở, bà con thường ra hồ từ rất sớm.">${escapeHtml(state.factDraft)}</textarea>
+          </label>
+          <button type="submit" class="ui-button ui-button--primary ui-button--small"
+            ${state.busy ? 'disabled' : ''}>${icon('note')}Lưu câu cho Sen</button>
+        </form>
+        <div data-knowledge-local-results></div>
+      </section>`;
+    renderLocalFactResults();
+  }
+
+  function renderLocalFactResults() {
+    const box = container.querySelector('[data-knowledge-local-results]');
+    if (!box) return;
+    const needle = foldVietnamese(state.factQuery);
+    const facts = state.localFacts.filter(fact => foldVietnamese(fact.body).includes(needle));
+    const paged = paginateItems(facts, state.factPage, state.factPageSize);
+    state.factPage = paged.page;
+    box.innerHTML = `
+      <div class="knowledge-local-list">
+        ${paged.items.map(factMarkup).join('') || '<p class="empty">Chưa có câu bản địa nào phù hợp.</p>'}
+      </div>
+      ${paged.pageCount > 1 ? `
+        <nav class="review-pagination" aria-label="Phân trang thông tin bản địa">
+          <button type="button" data-knowledge-fact-page="${paged.page - 1}" ${paged.page === 1 ? 'disabled' : ''}>Trước</button>
+          <span>${facts.length} câu · Trang ${paged.page} / ${paged.pageCount}</span>
+          <button type="button" data-knowledge-fact-page="${paged.page + 1}" ${paged.page === paged.pageCount ? 'disabled' : ''}>Sau</button>
+        </nav>` : `<p class="knowledge-local-count">${facts.length} câu bản địa</p>`}`;
+  }
+
+  function factMarkup(fact) {
+    if (state.editingFact === fact.id) {
+      return `
+        <form class="knowledge-local-fact is-editing" data-knowledge-local-fact-form data-id="${fact.id}">
+          <textarea name="body" rows="3" required minlength="5" maxlength="500">${escapeHtml(fact.body)}</textarea>
+          <div class="knowledge-actions">
+            <button type="submit" class="ui-button ui-button--primary ui-button--small">${icon('check')}Lưu câu</button>
+            <button type="button" class="ui-button ui-button--ghost ui-button--small" data-knowledge-fact-cancel>Hủy</button>
+          </div>
+        </form>`;
+    }
+    return `
+      <article class="knowledge-local-fact">
+        <p>${escapeHtml(fact.body)}</p>
+        <div>
+          <small>${date(fact.updated_at || fact.created_at)}</small>
+          <div class="knowledge-actions">
+            ${button('Sửa', 'edit', `data-knowledge-fact-edit="${fact.id}"`, 'ghost')}
+            ${button('Xóa', 'trash', `data-knowledge-fact-delete="${fact.id}"`, 'danger')}
+          </div>
+        </div>
+      </article>`;
+  }
+
   function renderList() {
     const list = container.querySelector('[data-knowledge-list]');
     if (!list) return;
+    renderLocalFacts();
     renderMisses();
     const articleCounts = countReviewStatus(state.articles);
     const quizCounts = countReviewStatus(state.quiz);
@@ -328,6 +423,7 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
       list.innerHTML = `<p class="empty">Không tải được tư liệu: ${escapeHtml(state.error)}</p>`;
       return;
     }
+
     const groups = filterKnowledgeAdmin(state.articles, state.quiz, { status: state.status, query: state.query });
     const paged = paginateItems(groups, state.page, state.pageSize);
     state.page = paged.page;
@@ -587,10 +683,60 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
       toast.warning(errors.join(' '));
       return;
     }
+
     await run(async () => {
       await update(kind, id, values);
       state.editing = null;
       toast.success('Đã lưu thay đổi.');
+    });
+  }
+
+  async function addLocalFact(form) {
+    const body = String(new FormData(form).get('body') ?? '');
+    const errors = validateLocalFactBatch({ body });
+    if (errors.length) {
+      toast.warning(errors.join(' '));
+      return;
+    }
+    await run(async () => {
+      const facts = parseLocalFactBatch(body);
+      const { data, error } = await client.from('knowledge_local_facts')
+        .insert(facts.map(fact => ({ body: fact }))).select('id,body,created_at,updated_at');
+      if (error) throw error;
+      state.localFacts = [...(data ?? []), ...state.localFacts];
+      state.factDraft = '';
+      state.factPage = 1;
+      toast.success(`Đã lưu ${data?.length ?? facts.length} câu bản địa. Sen dùng từ câu hỏi kế tiếp.`);
+    });
+  }
+
+  async function updateLocalFact(form) {
+    const id = Number(form.dataset.id);
+    const body = String(new FormData(form).get('body') ?? '').trim();
+    const errors = validateLocalFactDraft({ body });
+    if (errors.length) {
+      toast.warning(errors.join(' '));
+      return;
+    }
+    await run(async () => {
+      const { data, error } = await client.from('knowledge_local_facts')
+        .update({ body }).eq('id', id).select('id,body,created_at,updated_at').single();
+      if (error) throw error;
+      const index = state.localFacts.findIndex(fact => fact.id === id);
+      if (index >= 0) state.localFacts[index] = data;
+      state.editingFact = null;
+      toast.success('Đã cập nhật câu bản địa cho Sen.');
+    });
+  }
+
+  async function deleteLocalFact(id) {
+    if (!(await toast.confirmDelete('câu bản địa này của Sen'))) return;
+    await run(async () => {
+      const { error } = await client.from('knowledge_local_facts').delete().eq('id', id);
+      if (error) throw error;
+      state.localFacts = state.localFacts.filter(fact => fact.id !== id);
+      if (state.editingFact === id) state.editingFact = null;
+      toast.success('Đã xóa câu bản địa. Sen không dùng nó nữa.');
     });
   }
 
@@ -626,6 +772,18 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
     } else if (target.dataset.knowledgeCancel !== undefined) {
       state.editing = null;
       renderList();
+    } else if (target.dataset.knowledgeFactPage) {
+      state.factPage = Number(target.dataset.knowledgeFactPage);
+      renderFactsPage();
+    } else if (target.dataset.knowledgeFactEdit) {
+      state.editingFact = Number(target.dataset.knowledgeFactEdit);
+      renderLocalFactResults();
+      container.querySelector('[data-knowledge-local-fact-form] textarea')?.focus();
+    } else if (target.dataset.knowledgeFactDelete) {
+      deleteLocalFact(Number(target.dataset.knowledgeFactDelete));
+    } else if (target.dataset.knowledgeFactCancel !== undefined) {
+      state.editingFact = null;
+      renderLocalFactResults();
     }
   });
   container.addEventListener('toggle', event => {
@@ -655,6 +813,16 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
       else toast.warning('Viết vài chữ cho ghi chú đã nhé.');
       return;
     }
+    if (event.target.matches('[data-knowledge-local-add]')) {
+      event.preventDefault();
+      addLocalFact(event.target);
+      return;
+    }
+    if (event.target.matches('[data-knowledge-local-fact-form]')) {
+      event.preventDefault();
+      updateLocalFact(event.target);
+      return;
+    }
     const form = event.target.closest('[data-knowledge-form]');
     if (!form) return;
     event.preventDefault();
@@ -673,6 +841,16 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
     syncMissSelection();
   });
   container.addEventListener('input', event => {
+    if (event.target.matches('[data-knowledge-fact-draft]')) {
+      state.factDraft = event.target.value;
+      return;
+    }
+    if (event.target.matches('[data-knowledge-local-search]')) {
+      state.factQuery = event.target.value;
+      state.factPage = 1;
+      renderLocalFactResults();
+      return;
+    }
     if (event.target.matches('[data-knowledge-miss-note]')) {
       state.missNote = event.target.value;
       return;
@@ -686,6 +864,11 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
     state.page = 1;
     renderList();
   });
+
+  function renderFactsPage() {
+    renderLocalFactResults();
+    container.querySelector('[data-knowledge-local-facts]')?.scrollIntoView({ block: 'nearest' });
+  }
 
   return { load, render, pendingCount };
 }

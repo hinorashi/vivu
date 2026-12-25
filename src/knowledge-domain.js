@@ -36,6 +36,32 @@ export function validateQuizDraft({ question, choices, answer, explanation }) {
   return errors;
 }
 
+export function validateLocalFactDraft({ body }) {
+  if (!text(body, 5, 500) || /[\r\n]/.test(String(body))) {
+    return ['Mỗi thông tin bản địa cần một câu 5–500 ký tự, không xuống dòng.'];
+  }
+  return [];
+}
+
+export const localFactBatchLimit = 50;
+
+export function parseLocalFactBatch(value) {
+  return String(value ?? '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+}
+
+export function validateLocalFactBatch({ body }) {
+  const facts = parseLocalFactBatch(body);
+  if (!facts.length) return ['Nhập ít nhất một câu thông tin bản địa.'];
+  if (facts.length > localFactBatchLimit) {
+    return [`Mỗi lần thêm tối đa ${localFactBatchLimit} câu bản địa.`];
+  }
+  for (const [index, fact] of facts.entries()) {
+    const errors = validateLocalFactDraft({ body: fact });
+    if (errors.length) return [`Dòng ${index + 1}: ${errors[0]}`];
+  }
+  return [];
+}
+
 export function validateKnowledge({ sources, articles, quiz }) {
   const errors = [];
   const sourceIds = new Set(sources.map(source => source.id));

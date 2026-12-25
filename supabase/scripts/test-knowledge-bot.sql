@@ -30,6 +30,8 @@ values
     array['A', 'B', 'C', 'D'], 1, 'Chưa được công khai.', 'pending'),
   ('test-sen-q-bai-cho', 'test-sen-gieng-cho', 'Câu của bài chờ duyệt?',
     array['A', 'B', 'C', 'D'], 2, 'Bài gốc chưa duyệt.', 'pending');
+insert into vivu.knowledge_local_facts (body)
+values ('Giếng làng được bà con gọi thân mật là giếng Cốc trong câu chuyện ngày thường.');
 insert into vivu.visit_sessions (session_id, visitor_id, day)
 values (
   'fb000000-0000-4000-8000-000000000010',
@@ -54,6 +56,12 @@ begin
   end if;
   if exists (select 1 from vivu.knowledge_search('', null, 4)) then
     raise exception 'Câu hỏi rỗng không được trả kết quả.';
+  end if;
+  if not exists (
+    select 1 from vivu.knowledge_search('gieng lang', null, 20)
+    where id like 'local:%' and body like '%gọi thân mật%'
+  ) then
+    raise exception 'Tìm kiếm Sen phải thấy câu bản địa đã thêm.';
   end if;
 
   for i in 1..5 loop
@@ -184,6 +192,11 @@ begin
     raise exception 'Khách không được đọc lịch sử giải đố.';
   exception when insufficient_privilege then null;
   end;
+  begin
+    perform 1 from vivu.knowledge_local_facts;
+    raise exception 'Khách không được đọc câu bản địa dành riêng cho admin.';
+  exception when insufficient_privilege then null;
+  end;
 end;
 $$;
 
@@ -213,6 +226,14 @@ begin
   if exists (select 1 from vivu.knowledge_bot_notes) then
     raise exception 'Thành viên thường không được đọc ghi chú của Sen.';
   end if;
+  if exists (select 1 from vivu.knowledge_local_facts) then
+    raise exception 'Thành viên thường không được đọc câu bản địa của Sen.';
+  end if;
+  begin
+    insert into vivu.knowledge_local_facts (body) values ('Thành viên lạ không được thêm câu này.');
+    raise exception 'Thành viên thường không được thêm câu bản địa.';
+  exception when insufficient_privilege then null;
+  end;
 end;
 $$;
 
@@ -228,6 +249,8 @@ declare
   quiz_stats record;
   sen_stats record;
   quiz_attempts bigint;
+  local_fact_id bigint;
+  local_fact vivu.knowledge_local_facts;
 begin
   select * into sen_stats
   from vivu.admin_sen_question_users(30)
@@ -283,6 +306,36 @@ begin
     raise exception 'Lựa chọn trùng phải bị chặn.';
   exception when check_violation then null;
   end;
+
+  insert into vivu.knowledge_local_facts (body)
+  values ('  Mỗi nhà ở Hoàng Trù có cách gọi riêng cho giếng làng.  ')
+  returning id into local_fact_id;
+  select * into local_fact from vivu.knowledge_local_facts where id = local_fact_id;
+  if local_fact.body <> 'Mỗi nhà ở Hoàng Trù có cách gọi riêng cho giếng làng.'
+    or local_fact.created_by <> 'fb000000-0000-4000-8000-000000000002'
+    or local_fact.search_text not like '%moi nha o hoang tru%' then
+    raise exception 'Thêm câu bản địa không chuẩn hóa hoặc không lưu admin đúng: %', row_to_json(local_fact);
+  end if;
+  update vivu.knowledge_local_facts
+  set body = 'Bà con Hoàng Trù gọi giếng chung theo nhiều tên thân mật.'
+  where id = local_fact_id
+  returning * into local_fact;
+  if local_fact.updated_by <> 'fb000000-0000-4000-8000-000000000002'
+    or local_fact.embedding is not null or local_fact.search_text not like '%ba con hoang tru%' then
+    raise exception 'Sửa câu bản địa không làm mới người sửa và tìm kiếm: %', row_to_json(local_fact);
+  end if;
+  begin
+    insert into vivu.knowledge_local_facts (body) values ('Câu một.
+Câu hai.');
+    raise exception 'Câu bản địa không được chứa xuống dòng.';
+  exception when check_violation then null;
+  end;
+  delete from vivu.knowledge_local_facts where id = local_fact_id;
+  if found then
+    null;
+  else
+    raise exception 'Admin phải xóa được câu bản địa.';
+  end if;
 
   update vivu.knowledge_bot_misses set resolved_at = '2000-01-01'
   where question = 'Giếng Cốc sâu bao nhiêu mét?';
