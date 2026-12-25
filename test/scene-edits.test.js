@@ -19,7 +19,7 @@ import { createSceneEditsLayer } from '../src/scene-edits-runtime.js';
 import { editHouseEntrances, houseEntrances, housePoint } from '../src/house-access.js';
 import {
   convexHull, foldText, groundContact, groundIssue, parseCoordinates, polylineRingCrossing, rankSearch, ringSelfIntersection,
-  roundaboutShapes, sceneGroup, segmentIntersection
+  resizeRectangleCorner, resizeRingEdge, roundaboutShapes, rotateScaleRing, sceneGroup, segmentIntersection, shapePrimitive
 } from '../src/editor/editor-helpers.js';
 import { sceneEdits } from '../src/scene-edits.js';
 import { handleSceneEditsRequest, sourceHash } from '../scripts/vite-scene-editor.mjs';
@@ -74,7 +74,10 @@ test('nextEditId tăng theo số lớn nhất của từng loại', () => {
 
 test('cây cảnh quan: trồng thêm thành vật cản, nhổ cây gốc bằng id ẩn', () => {
   assert.throws(() => normalizeSceneEdits({ ...emptySceneEdits(), trees: [{ id: 'edit/tree/1', position: [0, 0], height: 99 }] }), /trees\[0\]\.height/);
-  const edits = normalizeSceneEdits({ ...emptySceneEdits(), trees: [{ id: 'edit/tree/2', position: [5, 5], height: 12 }] });
+  const edits = normalizeSceneEdits({ ...emptySceneEdits(), trees: [{ id: 'edit/tree/2', position: [5, 5], height: 12, variant: 'broad' }] });
+  assert.equal(edits.trees[0].variant, 'broad');
+  assert.equal(normalizeSceneEdits({ ...emptySceneEdits(), trees: [{ id: 'edit/tree/3', position: [0, 0], height: 8 }] }).trees[0].variant, 'round');
+  assert.throws(() => normalizeSceneEdits({ ...emptySceneEdits(), trees: [{ id: 'edit/tree/4', position: [0, 0], height: 8, variant: 'palm' }] }), /variant/);
   assert.equal(nextEditId(edits, 'tree'), 'edit/tree/3');
   const barrier = applySceneEditsToFeatures([], edits).find(feature => feature.id === 'edit/tree/2');
   assert.equal(barrier.kind, 'barrier');
@@ -122,7 +125,10 @@ test('vùng cảnh quan và ranh giới vẽ lại: chuẩn hóa vòng rồi áp
   const edits = normalizeSceneEdits({
     ...emptySceneEdits(),
     areas: [{ id: 'edit/area/1', kind: 'water', label: 'Ao cá', points: [...square, [0, 0]] }],
-    shapes: { 'way/9': { points: [[0, 0], [4, 0], [4, 4], [0, 4], [0, 0]] } }
+    shapes: {
+      'way/9': { points: [[0, 0], [4, 0], [4, 4], [0, 4], [0, 0]] },
+      'way/10': { points: [[10, 10], [16, 10], [16, 16], [10, 16]] }
+    }
   });
   assert.deepEqual(edits.areas[0].points, square, 'bỏ điểm khép vòng trùng điểm đầu');
   assert.deepEqual(edits.shapes['way/9'].points, [[0, 0], [4, 0], [4, 4], [0, 4]]);
@@ -132,13 +138,16 @@ test('vùng cảnh quan và ranh giới vẽ lại: chuẩn hóa vòng rồi áp
   assert.throws(() => normalizeSceneEdits({ ...area(square), areas: [{ id: 'edit/area/1', kind: 'lava', points: square }] }));
   assert.throws(() => normalizeSceneEdits({ ...emptySceneEdits(), shapes: { 'edit/area/1': { points: square } } }));
   const result = applySceneEditsToFeatures([
-    { id: 'way/9', kind: 'garden', points: [[[0, 0], [2, 0], [2, 2], [0, 0]], [[.5, .5], [1, .5], [1, 1], [.5, .5]]] }
+    { id: 'way/9', kind: 'garden', points: [[[0, 0], [2, 0], [2, 2], [0, 0]], [[.5, .5], [1, .5], [1, 1], [.5, .5]]] },
+    { id: 'way/10', kind: 'building', points: [[[10, 10], [14, 10], [14, 14], [10, 10]]] }
   ], edits);
   const garden = result.find(feature => feature.id === 'way/9');
   assert.deepEqual(garden.points[0], [[0, 0], [4, 0], [4, 4], [0, 4], [0, 0]], 'ranh giới mới khép vòng');
   assert.equal(garden.points.length, 2, 'giữ các lỗ bên trong');
   assert.deepEqual(result.find(feature => feature.id === 'edit/area/1'),
     { id: 'edit/area/1', kind: 'water', name: 'Ao cá', editor: true, points: [[...square, [0, 0]]] });
+  assert.deepEqual(result.find(feature => feature.id === 'way/10').points[0],
+    [[10, 10], [16, 10], [16, 16], [10, 16], [10, 10]], 'nhà OSM cũng sửa footprint qua shapes');
 });
 
 test('hình học của bản đồ 2D: giao cắt, tự cắt, bùng binh và bao lồi', () => {
@@ -159,6 +168,22 @@ test('hình học của bản đồ 2D: giao cắt, tự cắt, bùng binh và b
   const hull = convexHull([[0, 0], [4, 0], [2, 1], [4, 4], [0, 4], [2, 2]]);
   assert.equal(hull.length, 4);
   assert.deepEqual([...hull].sort(), [[0, 0], [0, 4], [4, 0], [4, 4]]);
+});
+
+test('nhận hình và kéo cạnh/đỉnh giữ footprint hộp hoặc tròn có thể đoán được', () => {
+  const rectangle = [[0, 0], [10, 0], [10, 5], [0, 5]];
+  assert.equal(shapePrimitive(rectangle).type, 'rectangle');
+  assert.deepEqual(resizeRingEdge(rectangle, 0, [5, -2]), [[0, -2], [10, -2], [10, 5], [0, 5]]);
+  assert.deepEqual(resizeRingEdge(rectangle, 0, [5, -2], { symmetric: true }), [[0, -2], [10, -2], [10, 7], [0, 7]]);
+  assert.deepEqual(resizeRectangleCorner(rectangle, 2, [15, 7.5], { keepAspect: true }), [[0, 0], [15, 0], [15, 7.5], [0, 7.5]]);
+  const circle = Array.from({ length: 24 }, (_, i) => {
+    const angle = i / 24 * Math.PI * 2;
+    return [5 + Math.cos(angle) * 4, 3 + Math.sin(angle) * 4];
+  });
+  assert.equal(shapePrimitive(circle).type, 'circle');
+  const scaled = rotateScaleRing(circle, [5, 3], Math.PI / 2, 1.5);
+  assert.ok(Math.abs(scaled[0][0] - 5) < 1e-6);
+  assert.ok(Math.abs(scaled[0][1] - 9) < 1e-6);
 });
 
 test('transformPoint xoay cùng chiều rotation.y của Three.js', () => {

@@ -5,6 +5,7 @@ export const pathHighways = Object.freeze(['footway', 'path', 'pedestrian', 'ser
 export const pathSurfaces = Object.freeze(['paving_stones', 'concrete', 'asphalt', 'ground', 'sett']);
 export const moverLoops = Object.freeze(['loop', 'pingpong', 'once']);
 export const moverKinds = Object.freeze(['person', 'vehicle']);
+export const landscapeTreeVariants = Object.freeze(['round', 'broad', 'slim']);
 // Vùng cảnh quan của lớp nền (bãi cỏ, ao, sân, bãi xe, khuôn viên); cùng kind với map.js.
 export const areaKinds = Object.freeze(['garden', 'water', 'plaza', 'parking', 'yard']);
 export const editIdPrefixes = Object.freeze({ object: 'edit/object/', path: 'edit/path/', mover: 'edit/mover/', area: 'edit/area/', tree: 'edit/tree/' });
@@ -150,7 +151,8 @@ export function normalizeSceneEdits(raw) {
     return {
       id: editId(tree.id, editIdPrefixes.tree, `${where}.id`, seen),
       position: vector(tree.position, 2, `${where}.position`, coordinateLimit),
-      height: number(tree.height, `${where}.height`, { min: 2, max: 30 })
+      height: number(tree.height, `${where}.height`, { min: 2, max: 30 }),
+      variant: oneOf(tree.variant ?? 'round', landscapeTreeVariants, `${where}.variant`)
     };
   });
   const objects = list(raw.objects, 'objects').map((object, i) => {
@@ -391,7 +393,7 @@ export function summarizeSceneEdits(edits) {
     [edits.paths.length, 'lối đi mới'],
     [(edits.areas ?? []).length, 'vùng cảnh quan mới'],
     [Object.keys(edits.roads).length, 'lối gốc vẽ lại'],
-    [Object.keys(edits.shapes ?? {}).length, 'vùng gốc vẽ lại'],
+    [Object.keys(edits.shapes ?? {}).length, 'footprint gốc vẽ lại'],
     [Object.keys(edits.transforms).length, 'vật thể gốc dời'],
     [edits.hidden.length - treeHides, 'đối tượng gốc ẩn']
   ].filter(([count]) => count).map(([count, label]) => `${count} ${label}`).join(' · ') || 'chưa có thay đổi';

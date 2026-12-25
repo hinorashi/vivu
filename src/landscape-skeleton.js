@@ -131,10 +131,20 @@ function drawTrees(scene,map,walkways,rand) {
   const object=new T.Object3D(),greens=['#76965e','#87a361','#648b66','#a2ad6b'];
   trees.forEach(([x,z,h],i)=>{
     object.position.set(x,h*.25,z);object.scale.set(1,h*.5,1);object.updateMatrix();trunks.setMatrixAt(i,object.matrix);
+    const variant=sites[i].variant??'round';
     for(let k=0;k<2;k++){
-      object.position.set(x+(k?h*.15:0),h*(k?.8:.59),z);
+      if(variant==='broad'){
+        object.position.set(x+(k?h*.2:-h*.18),h*(k?.61:.56),z);
+        object.scale.set(h*(k?.4:.43),h*.22,h*(k?.28:.32));
+      }else if(variant==='slim'){
+        object.position.set(x+(k?h*.05:0),h*(k?.76:.53),z);
+        object.scale.set(h*(k?.17:.2),h*(k?.3:.38),h*(k?.17:.2));
+      }else{
+        object.position.set(x+(k?h*.15:0),h*(k?.8:.59),z);
+        object.scale.set(h*(k?.24:.34),h*(k?.22:.32),h*.3);
+      }
       object.rotation.y=rand()*Math.PI;
-      object.scale.set(h*(k?.24:.34),h*(k?.22:.32),h*.3);object.updateMatrix();
+      object.updateMatrix();
       leaves.setMatrixAt(i*2+k,object.matrix);
       leaves.setColorAt(i*2+k,new T.Color(greens[Math.floor(rand()*greens.length)]));
     }

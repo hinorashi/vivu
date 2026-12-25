@@ -114,6 +114,137 @@ export function distanceToPolyline(point, points) {
   return points.length === 1 ? Math.hypot(point[0] - points[0][0], point[1] - points[0][1]) : best;
 }
 
+const samePoint = (a, b) => !!a && !!b && Math.hypot(a[0] - b[0], a[1] - b[1]) < 1e-6;
+const dot = (a, b) => a[0] * b[0] + a[1] * b[1];
+const normalize = value => {
+  const length = Math.hypot(...value);
+  return length > 1e-9 ? [value[0] / length, value[1] / length] : [1, 0];
+};
+const subtract = (a, b) => [a[0] - b[0], a[1] - b[1]];
+const localPoint = (point, center, u, v) => {
+  const delta = subtract(point, center);
+  return [dot(delta, u), dot(delta, v)];
+};
+const worldPoint = ([x, z], center, u, v) => [center[0] + u[0] * x + v[0] * z, center[1] + u[1] * x + v[1] * z];
+
+export function openRing(points) {
+  if (!Array.isArray(points)) return [];
+  return points.length > 1 && samePoint(points[0], points.at(-1)) ? points.slice(0, -1) : points;
+}
+
+export function ringCentroid(points) {
+  const ring = openRing(points);
+  if (!ring.length) return [0, 0];
+  return ring.reduce((sum, point) => [sum[0] + point[0] / ring.length, sum[1] + point[1] / ring.length], [0, 0]);
+}
+
+// Nhận diện hình nguyên thuỷ chỉ để quyết định handle; không đổi dữ liệu đang lưu.
+export function shapePrimitive(points) {
+  const ring = openRing(points);
+  const center = ringCentroid(ring);
+  if (ring.length >= 12) {
+    const radii = ring.map(point => Math.hypot(point[0] - center[0], point[1] - center[1]));
+    const radius = radii.reduce((sum, value) => sum + value, 0) / radii.length;
+    const spread = Math.max(...radii) - Math.min(...radii);
+    if (radius > .5 && spread / radius < .08) return { type: 'circle', center, radius };
+  }
+  if (ring.length === 4) {
+    const edges = ring.map((point, i) => subtract(ring[(i + 1) % 4], point));
+    const lengths = edges.map(edge => Math.hypot(...edge));
+    if (lengths.every(length => length > .1)
+      && Math.abs(dot(edges[0], edges[1])) <= lengths[0] * lengths[1] * .03
+      && Math.abs(lengths[0] - lengths[2]) / Math.max(lengths[0], lengths[2]) < .05
+      && Math.abs(lengths[1] - lengths[3]) / Math.max(lengths[1], lengths[3]) < .05) {
+      const u = normalize(edges[0]), v = normalize(edges[1]);
+      return { type: 'rectangle', center, u, v, width: (lengths[0] + lengths[2]) / 2, depth: (lengths[1] + lengths[3]) / 2 };
+    }
+  }
+  return { type: 'polygon', center };
+}
+
+export function translateRing(points, [dx, dz]) {
+  const ring = openRing(points);
+  const moved = ring.map(([x, z]) => [x + dx, z + dz]);
+  return samePoint(points[0], points.at(-1)) ? [...moved, [...moved[0]]] : moved;
+}
+
+export function rotateScaleRing(points, pivot, angle = 0, scale = 1) {
+  const ring = openRing(points);
+  const cos = Math.cos(angle), sin = Math.sin(angle);
+  const transformed = ring.map(([x, z]) => {
+    const dx = (x - pivot[0]) * scale, dz = (z - pivot[1]) * scale;
+    return [pivot[0] + dx * cos - dz * sin, pivot[1] + dx * sin + dz * cos];
+  });
+  return samePoint(points[0], points.at(-1)) ? [...transformed, [...transformed[0]]] : transformed;
+}
+
+// Kéo cạnh chữ nhật song song cạnh gốc; Alt làm đối xứng quanh tâm. Đa giác chỉ dời hai đỉnh của cạnh.
+export function resizeRingEdge(points, edgeIndex, target, { symmetric = false } = {}) {
+  const ring = openRing(points);
+  const primitive = shapePrimitive(ring);
+  const closed = ring.length + 1 === points.length;
+  if (primitive.type !== 'rectangle') {
+    const result = ring.map(point => [...point]);
+    const a = edgeIndex % ring.length, b = (a + 1) % ring.length;
+    const midpoint = [(ring[a][0] + ring[b][0]) / 2, (ring[a][1] + ring[b][1]) / 2];
+    result[a] = [result[a][0] + target[0] - midpoint[0], result[a][1] + target[1] - midpoint[1]];
+    result[b] = [result[b][0] + target[0] - midpoint[0], result[b][1] + target[1] - midpoint[1]];
+    return closed ? [...result, [...result[0]]] : result;
+  }
+  const { center, u, v } = primitive;
+  const locals = ring.map(point => localPoint(point, center, u, v));
+  const a = edgeIndex % 4, b = (a + 1) % 4;
+  const horizontal = Math.abs(locals[a][0] - locals[b][0]) > Math.abs(locals[a][1] - locals[b][1]);
+  const axis = horizontal ? 1 : 0;
+  const side = locals[a][axis];
+  const targetLocal = localPoint(target, center, u, v)[axis];
+  if (Math.abs(targetLocal) < .25) return [...points.map(point => [...point])];
+  const values = locals.map(point => point[axis]);
+  const min = Math.min(...values), max = Math.max(...values);
+  const nextMin = side < 0 ? targetLocal : min;
+  const nextMax = side > 0 ? targetLocal : max;
+  const extent = Math.abs(targetLocal);
+  const fixed = symmetric
+    ? { min: -extent, max: extent }
+    : { min: nextMin, max: nextMax };
+  if (fixed.max - fixed.min < .5) return [...points.map(point => [...point])];
+  const next = locals.map(point => {
+    const value = point.map(item => item);
+    value[axis] = point[axis] < 0 ? fixed.min : fixed.max;
+    return worldPoint(value, center, u, v);
+  });
+  return closed ? [...next, [...next[0]]] : next;
+}
+
+// Kéo đỉnh chữ nhật giữ bốn góc vuông; Shift giữ tỉ lệ cạnh ban đầu.
+export function resizeRectangleCorner(points, cornerIndex, target, { keepAspect = false } = {}) {
+  const ring = openRing(points);
+  const primitive = shapePrimitive(ring);
+  if (primitive.type !== 'rectangle') {
+    const next = ring.map(point => [...point]);
+    next[cornerIndex % ring.length] = [...target];
+    return samePoint(points[0], points.at(-1)) ? [...next, [...next[0]]] : next;
+  }
+  const { center, u, v, width, depth } = primitive;
+  const selected = localPoint(ring[cornerIndex % 4], center, u, v);
+  const anchor = localPoint(ring[(cornerIndex + 2) % 4], center, u, v);
+  let end = localPoint(target, center, u, v);
+  const signX = Math.sign(end[0] - anchor[0]) || Math.sign(selected[0] - anchor[0]) || 1;
+  const signZ = Math.sign(end[1] - anchor[1]) || Math.sign(selected[1] - anchor[1]) || 1;
+  if (keepAspect) {
+    const factor = Math.max(Math.abs(end[0] - anchor[0]) / width, Math.abs(end[1] - anchor[1]) / depth);
+    end = [anchor[0] + signX * width * factor, anchor[1] + signZ * depth * factor];
+  }
+  if (Math.abs(end[0] - anchor[0]) < .5 || Math.abs(end[1] - anchor[1]) < .5) return points.map(point => [...point]);
+  const next = ring.map(point => {
+    const local = localPoint(point, center, u, v);
+    const x = Math.abs(local[0] - selected[0]) < 1e-6 ? end[0] : anchor[0];
+    const z = Math.abs(local[1] - selected[1]) < 1e-6 ? end[1] : anchor[1];
+    return worldPoint([x, z], center, u, v);
+  });
+  return samePoint(points[0], points.at(-1)) ? [...next, [...next[0]]] : next;
+}
+
 // Bao lồi (monotone chain) của tập điểm, trả về vòng mở.
 export function convexHull(points) {
   const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);

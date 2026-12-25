@@ -249,8 +249,30 @@ export function createMap2D(canvas) {
       strokeLine(highlight.points, '#1d2b22', 5, { closed: highlight.closed });
       strokeLine(highlight.points, '#ffd23f', 3, { closed: highlight.closed });
     }
-    for (const [index, point] of (overlay.handles ?? []).entries()) {
-      dot(point, index === overlay.activeHandle ? 6.5 : 5, index === overlay.activeHandle ? '#ffcf3a' : '#ffffff');
+    if (overlay.hoverEdge) {
+      strokeLine(overlay.hoverEdge, '#1f7ae0', 7, { cap: 'round' });
+      strokeLine(overlay.hoverEdge, '#ffffff', 3, { cap: 'round' });
+    }
+    for (const line of overlay.controlLines ?? []) {
+      strokeLine(line, '#647968', 1.2, { dash: [3, 4] });
+    }
+    for (const [index, handle] of (overlay.handles ?? []).entries()) {
+      const point = Array.isArray(handle) ? handle : handle.point, kind = Array.isArray(handle) ? 'vertex' : handle.kind;
+      const active = index === overlay.activeHandle, fill = active ? '#ffcf3a'
+        : kind === 'edge' ? '#dff2ff' : kind === 'scale' ? '#dff5d9' : kind === 'radius' ? '#ccecff'
+          : kind === 'rotate' ? '#f3d5ff' : '#ffffff';
+      if (['edge', 'scale'].includes(kind)) {
+        const [sx, sy] = toScreen(point), size = active ? 7 : 5.5;
+        ctx.beginPath();
+        ctx.moveTo(sx, sy - size); ctx.lineTo(sx + size, sy); ctx.lineTo(sx, sy + size); ctx.lineTo(sx - size, sy); ctx.closePath();
+        ctx.fillStyle = fill; ctx.fill(); ctx.strokeStyle = '#294636'; ctx.lineWidth = 1.5; ctx.stroke();
+      } else if (kind === 'move') {
+        const [sx, sy] = toScreen(point), size = active ? 7 : 5;
+        ctx.fillStyle = fill; ctx.fillRect(sx - size, sy - size, size * 2, size * 2);
+        ctx.strokeStyle = '#294636'; ctx.lineWidth = 1.5; ctx.strokeRect(sx - size, sy - size, size * 2, size * 2);
+      } else {
+        dot(point, active ? 6.5 : kind === 'rotate' ? 6 : 5, fill);
+      }
     }
     const draft = overlay.draft;
     if (draft) {

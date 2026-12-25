@@ -80,17 +80,20 @@ Bạn có thể:
   - **Lối đi** (**P**): chọn loại lối (lối đi bộ, đường làng…), bấm từng điểm, **Enter** hoặc bấm đúp để xong. Lối đi bộ, đường mòn, đường nội bộ… tự thành đường đi được trong chế độ Đi bộ.
   - **Vùng** (**A**): bãi cỏ/vườn, ao/hồ, sân lát, bãi xe, khuôn viên. Bấm từng góc rồi bấm lại điểm đầu hoặc **Enter** để khép vùng.
   - **Bùng binh** (**O**): bấm tâm rồi bấm bán kính; tạo một lối khép vòng kèm đảo cỏ ở giữa.
-  - **Cây cảnh quan** (**C**): chọn cỡ cây rồi bấm để trồng. Cây sinh sẵn từ OSM hoặc ảnh vệ tinh (không nằm trong danh sách vật thể) bấm vào là chọn được: **Nhổ cây** để bỏ (thành vòng đỏ nét đứt, bấm lại để **Trồng lại**), **Dời cây này** để thay bằng một cây trồng thêm y hệt rồi kéo đi.
-  - **Sửa ranh giới vùng gốc** (vườn, ao, sân…): chọn rồi kéo nút tròn; nút **Khôi phục ranh giới gốc** để quay lại bản OSM.
+  - **Sửa footprint nhà**: bấm nhà để thấy polygon. Nhà chữ nhật có tay nắm cạnh, góc, núm dời/scale/xoay; kéo cạnh để rộng hẹp, không phải lần lượt nhấc từng góc. Nhà đa giác giữ các đỉnh để sửa chính xác. Chỉ sửa footprint khi nhà chưa bị dời/xoay/co giãn trong chế độ Vật thể; hai kiểu biến đổi không chồng lên nhau.
+  - **Hình tròn và hình chữ nhật**: hình gần tròn hiện núm tâm và bán kính thay cho hàng chục đỉnh. Hình chữ nhật giữ góc vuông khi kéo cạnh/góc; đa giác bất thường vẫn kéo từng cạnh hoặc góc.
+  - **Phím thao tác nhanh**: **Shift + kéo góc** giữ tỉ lệ hình chữ nhật; **Alt + kéo cạnh** thay đổi đối xứng quanh tâm; **Shift + kéo núm xoay** chụm từng 15°; giữ **Ctrl** để bỏ bắt lưới và kéo chính xác hơn. **Shift + bấm** vẫn chèn góc cho đa giác phức tạp.
+  - **Cây cảnh quan** (**C**): chọn cỡ và dáng tán (tròn, rộng, thon cao) rồi bấm để trồng. Cây sinh sẵn từ OSM hoặc ảnh vệ tinh (không nằm trong danh sách vật thể) bấm vào là chọn được: **Nhổ cây** để bỏ, **Trồng lại**, **Dời cây này**, hoặc đổi loại/dáng tán ngay trong **Thuộc tính**; cây cũ sẽ được nhổ và thay bằng bản editable tại chỗ.
+  - **Sửa ranh giới vùng gốc** (vườn, ao, sân…): chọn rồi kéo nút tròn/cạnh; nút **Khôi phục footprint gốc** để quay lại bản OSM.
   - **Lớp phủ Vi Vu**: tắt để xem dữ liệu OSM gốc (chưa có lối, vùng, cây, mô hình Vi Vu thêm) và so với bản đang vẽ; bật lại để tiếp tục sửa.
-  - Mặt đất đổi ngay; ao 3D và cây cảnh quan được dựng lại khi về 3D.
+  - Mặt đất đổi ngay; ao 3D, footprint nhà và cây cảnh quan được dựng lại khi về 3D.
 - **Sửa lối có sẵn**: chọn lối rồi kéo nút tròn, **Shift + bấm** để chèn điểm, **Delete** để xóa điểm, hoặc ẩn hẳn.
 - **Ẩn, dời, xoay nhà/cây gốc** bằng gizmo như vật mới và thấy kết quả ngay. Khung vàng là vị trí mới, nét mờ là chỗ cũ. Nhà có lối vào trong nhà cũng dời được: cửa, sàn và lối dẫn vào đi theo nhà.
 - **Tạo xe và người di chuyển**: đặt từ Catalog là có sẵn một tuyến ngắn; chọn kiểu đi rồi quay lại, vòng khép kín hoặc đi một lần; chỉnh tốc độ, thời gian nghỉ, lệch giờ. **Space** để xem thử. Chế độ **Tuyến đường** (**M**) liệt kê mọi xe/người có tuyến: chọn, vẽ lại, đảo chiều. Tuyến chỉ là đường chạy hoạt cảnh, không đổi chỗ khách đi được.
 - **Tìm và bay tới**: bấm **/** hoặc **Ctrl + K**, gõ tên có dấu hay không dấu, id như `model/nha-thay-vuong-thuc-quy`, tọa độ mét `x, z` hoặc GPS `18.67, 105.55`. Mũi tên lên/xuống để xem lướt, **Enter** để chọn.
-- **Kiểm tra** trước khi lưu: phát hiện điểm đến bị hỏng, tuyến xuyên nhà, lối đi không đi được, vật nằm ngoài bản đồ. Với lớp nền: vùng tự cắt nhau hay ao đè lên nhà là lỗi; lối mới cắt qua nước/nhà, đầu lối còn cụt hoặc vòng lối chưa nối là cảnh báo. Bấm vào lỗi để bay tới chỗ hỏng, có ghim xanh đánh dấu.
+- **Kiểm tra** trước khi lưu: phát hiện điểm đến bị hỏng, tuyến xuyên nhà, lối đi không đi được, vật nằm ngoài bản đồ. Với lớp nền: vùng/footprint tự cắt hay ao đè lên nhà là lỗi; footprint nhà mới chồng nhà khác, không còn ôm lối vào, hoặc đè mặt nước là lỗi; nhà mở qua lối, lối cắt nước/nhà, đầu lối còn cụt hoặc vòng lối chưa nối là cảnh báo. Bấm vào lỗi để bay tới chỗ hỏng, có ghim xanh đánh dấu.
 - **Kiểm tra chạm đất** quét mọi mô hình trong cảnh, kể cả vật/người/xe vừa thêm chưa lưu: vật **lún** dưới đất là lỗi (chặn lưu), trừ vật chìm trong vùng nước như giếng, hồ; vật **lơ lửng** chỉ cảnh báo với nhà cửa, cây cối, xe cộ, con người (đồ trang trí được phép treo cao). Cây OSM sinh hàng loạt được đo theo gốc thân từng cây, không tính tán. Người/xe đang đi được dung sai 0,1 m cho dáng bước.
-- **Xem diff** rồi **Lưu vào source** (**Ctrl + S**). Hoàn tác/làm lại bằng **Ctrl + Z / Ctrl + Y**. Nút **Reset chỉnh sửa** bỏ toàn bộ thay đổi chưa lưu và quay về đúng bản trong `src/scene-edits.js`; lần reset cũng là một bước hoàn tác nên vẫn lấy lại được nếu bấm nhầm.
+- **Xem diff** rồi **Lưu vào source** (**Ctrl + S**). Hoàn tác/làm lại bằng **Ctrl + Z / Ctrl + Y**. Nút **Reset** bỏ toàn bộ thay đổi chưa lưu và quay về đúng bản trong `src/scene-edits.js`; lần reset cũng là một bước hoàn tác nên vẫn lấy lại được nếu bấm nhầm.
 
 Di chuyển bản đồ:
 

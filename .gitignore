@@ -1,6 +1,6 @@
 node_modules/
 dist/
-DONT_COMMIT.md
+DONT_README.md
 .playwright-mcp/
 .env.local
 # các file env ko chứa secret nên đẩy lên git ko vde gì

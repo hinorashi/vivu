@@ -67,7 +67,7 @@
         <button type="button" class="ui-button ui-button--secondary ui-button--small" id="rebuild" title="Dựng lại toàn bộ cảnh (tự chạy khi hiện lại nhà đã ẩn)"><svg><use href="#i-reset"/></svg><span>Dựng lại cảnh</span></button>
         <button type="button" class="ui-button ui-button--secondary ui-button--small" id="check"><svg><use href="#i-check"/></svg><span>Kiểm tra</span></button>
         <button type="button" class="ui-button ui-button--secondary ui-button--small" id="diff"><svg><use href="#i-diff"/></svg><span>Xem diff</span></button>
-        <button type="button" class="ui-button ui-button--danger ui-button--small" id="reset-edits" title="Bỏ toàn bộ thay đổi chưa lưu và trở về bản trong src/scene-edits.js; vẫn có thể hoàn tác lần reset" disabled><svg><use href="#i-reset"/></svg><span>Reset chỉnh sửa</span></button>
+        <button type="button" class="ui-button ui-button--danger ui-button--small" id="reset-edits" title="Bỏ toàn bộ thay đổi chưa lưu và trở về bản trong src/scene-edits.js; vẫn có thể hoàn tác lần reset" disabled><svg><use href="#i-reset"/></svg><span>Reset</span></button>
         <button type="button" class="ui-button ui-button--primary ui-button--small" id="save" title="Ghi vào src/scene-edits.js (Ctrl+S)" disabled><svg><use href="#i-save"/></svg><span>Lưu vào source</span></button>
         <a class="ui-button ui-button--ghost ui-button--small" href="./" target="_blank" rel="noopener"><svg><use href="#i-home"/></svg><span>Mở bản đồ</span></a>
       </div>
@@ -106,6 +106,11 @@
           <option value="5">Cây nhỏ · 5 m</option>
           <option value="8" selected>Cây vừa · 8 m</option>
           <option value="12">Cây lớn · 12 m</option>
+        </select></label>
+        <label class="editor-field" title="Dáng tán của cây khi trồng mới hoặc đổi cây hiện có">Dáng tán <select id="tree-variant">
+          <option value="round">Tán tròn</option>
+          <option value="broad">Tán rộng</option>
+          <option value="slim">Thon cao</option>
         </select></label>
         <div class="layer-toggles">
           <button type="button" class="ui-button ui-button--secondary ui-button--small" id="map2d-overlay" aria-pressed="true" title="Ẩn lớp phủ Vi Vu để xem OSM gốc bên dưới"><svg><use href="#i-layers"/></svg><span>Lớp phủ Vi Vu</span></button>
