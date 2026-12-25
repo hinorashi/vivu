@@ -29,6 +29,7 @@ import {
   mergeSources,
   normalizeBotPlace,
   parseBotAnswer,
+  parseLocalFactRewrite,
   parseMarkedAnswer,
   prioritizePlaceArticles,
   searchSuggestions
@@ -181,6 +182,13 @@ test('Sen accepts fenced JSON from other LLM providers and drops invalid source 
   assert.deepEqual(parseBotAnswer(fenced, 3), { answer: 'Giếng do bà con đào.', used: [2] });
   assert.equal(parseBotAnswer('Xin lỗi, mình không trả lời được.', 3), null);
   assert.equal(parseBotAnswer('{"answer":"","used":[]}', 3), null);
+});
+
+test('local fact rewrites accept one safe sentence from LLM JSON', () => {
+  assert.equal(parseLocalFactRewrite('```json\n{"rewrite":"Bà con gọi thân mật là giếng làng."}\n```'),
+    'Bà con gọi thân mật là giếng làng.');
+  assert.equal(parseLocalFactRewrite('{"rewrite":"Dòng một.\\nDòng hai."}'), null);
+  assert.equal(parseLocalFactRewrite('{"rewrite":""}'), null);
 });
 
 test('Gemini answers drop [T]/[GC] markers and keep only valid article indexes', () => {

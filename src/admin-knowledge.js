@@ -36,6 +36,7 @@ const icons = {
   pulse: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
   copy: '<rect x="8" y="8" width="11" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2"/>',
+  spark: '<path d="m12 3 1.7 5.3L19 10l-5.3 1.7L12 17l-1.7-5.3L5 10l5.3-1.7L12 3Z"/><path d="m19 16 .7 2.3L22 19l-2.3.7L19 22l-.7-2.3L16 19l2.3-.7L19 16Z"/>',
   note: '<path d="M5 4h14v12l-4 4H5Z"/><path d="M15 20v-4h4M8 9h8M8 13h5"/>'
 };
 const icon = name => `<svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true">${icons[name]}</svg>`;
@@ -62,6 +63,7 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
     factPage: 1,
     factPageSize: 8,
     editingFact: null,
+    factRewrites: new Map(),
     misses: [],
     missError: '',
     missesOpen: false,
@@ -407,6 +409,7 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
           </div>
         </form>`;
     }
+    const rewrite = state.factRewrites.get(fact.id);
     return `
       <article class="knowledge-local-fact">
         <p>${escapeHtml(fact.body)}</p>
@@ -414,10 +417,32 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
           <small>${date(fact.updated_at || fact.created_at)}</small>
           <div class="knowledge-actions">
             ${button('Chép', 'copy', `data-knowledge-local-copy="${fact.id}"`, 'secondary')}
+            ${button(rewrite?.loading ? 'Đang viết lại…' : 'Viết lại AI', 'spark',
+              `data-knowledge-fact-rewrite="${fact.id}"`, 'secondary', rewrite?.loading)}
             ${button('Sửa', 'edit', `data-knowledge-fact-edit="${fact.id}"`, 'ghost')}
             ${button('Xóa', 'trash', `data-knowledge-fact-delete="${fact.id}"`, 'danger')}
           </div>
         </div>
+        ${rewrite ? `
+          <section class="knowledge-local-rewrite" aria-live="polite" aria-label="So sánh câu gốc và câu AI viết lại">
+            <div>
+              <span>Câu hiện tại</span>
+              <p>${escapeHtml(rewrite.original)}</p>
+            </div>
+            <div class="is-suggestion">
+              <span>Đề xuất của AI</span>
+              <p>${rewrite.rewrite ? escapeHtml(rewrite.rewrite)
+                : rewrite.loading ? 'Sen đang thử diễn đạt lại…' : 'Chưa có phương án mới.'}</p>
+            </div>
+            ${rewrite.error ? `<p class="knowledge-local-rewrite-error">${escapeHtml(rewrite.error)}</p>` : ''}
+            <div class="knowledge-local-rewrite-actions">
+              ${button('Lưu câu mới', 'check', `data-knowledge-fact-rewrite-save="${fact.id}"`,
+                'primary', rewrite.loading || !rewrite.rewrite)}
+              ${button('Viết lại tiếp', 'spark', `data-knowledge-fact-rewrite-retry="${fact.id}"`,
+                'secondary', rewrite.loading || !rewrite.rewrite)}
+              ${button('Hủy', 'undo', `data-knowledge-fact-rewrite-cancel="${fact.id}"`, 'ghost', rewrite.loading)}
+            </div>
+          </section>` : ''}
       </article>`;
   }
 
@@ -739,14 +764,20 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
       return;
     }
     await run(async () => {
-      const { data, error } = await client.from('knowledge_local_facts')
-        .update({ body }).eq('id', id).select('id,body,created_at,updated_at').single();
-      if (error) throw error;
-      const index = state.localFacts.findIndex(fact => fact.id === id);
-      if (index >= 0) state.localFacts[index] = data;
-      state.editingFact = null;
+      await updateLocalFactBody(id, body);
       toast.success('Đã cập nhật câu bản địa cho Sen.');
     });
+  }
+
+  async function updateLocalFactBody(id, body) {
+    const { data, error } = await client.from('knowledge_local_facts')
+      .update({ body }).eq('id', id).select('id,body,created_at,updated_at').single();
+    if (error) throw error;
+    const index = state.localFacts.findIndex(fact => fact.id === id);
+    if (index >= 0) state.localFacts[index] = data;
+    state.editingFact = null;
+    state.factRewrites.delete(id);
+    return data;
   }
 
   async function deleteLocalFact(id) {
@@ -756,6 +787,7 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
       if (error) throw error;
       state.localFacts = state.localFacts.filter(fact => fact.id !== id);
       if (state.editingFact === id) state.editingFact = null;
+      state.factRewrites.delete(id);
       toast.success('Đã xóa câu bản địa. Sen không dùng nó nữa.');
     });
   }
@@ -772,6 +804,61 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
       console.error('Không chép được thông tin bản địa.', error);
       toast.error('Trình duyệt chưa cho chép vào clipboard. Bạn bôi đen nội dung rồi Ctrl + C nhé.');
     }
+  }
+
+  async function requestLocalFactRewrite(id) {
+    const fact = state.localFacts.find(item => item.id === id);
+    if (!fact) return;
+    const current = state.factRewrites.get(id);
+    const previous = current?.rewrite ?? '';
+    state.factRewrites.set(id, {
+      original: fact.body,
+      rewrite: previous,
+      error: '',
+      loading: true
+    });
+    renderLocalFactResults();
+    const { data, error } = await client.functions.invoke('chat-bot', {
+      body: {
+        action: 'rewrite-local-fact',
+        body: fact.body,
+        previous
+      }
+    });
+    const active = state.factRewrites.get(id);
+    if (!active) return;
+    if (error) {
+      const message = await readFunctionError(error);
+      active.error = message;
+      active.loading = false;
+      renderLocalFactResults();
+      toast.error(`Chưa viết lại được câu: ${message}`);
+      return;
+    }
+    if (typeof data?.rewrite !== 'string' || !data.rewrite.trim()) {
+      active.error = 'LLM chưa trả phương án hợp lệ.';
+      active.loading = false;
+      renderLocalFactResults();
+      toast.error(active.error);
+      return;
+    }
+    active.rewrite = data.rewrite.trim();
+    active.loading = false;
+    renderLocalFactResults();
+    toast.success('Có bản viết lại để bạn đối chiếu rồi.');
+  }
+
+  async function saveLocalFactRewrite(id) {
+    const rewrite = state.factRewrites.get(id)?.rewrite;
+    const errors = validateLocalFactDraft({ body: rewrite });
+    if (errors.length) {
+      toast.warning(errors.join(' '));
+      return;
+    }
+    await run(async () => {
+      await updateLocalFactBody(id, rewrite);
+      toast.success('Đã lưu câu viết lại. Sen dùng nội dung mới từ câu hỏi kế tiếp.');
+    });
   }
 
   container.addEventListener('click', event => {
@@ -826,6 +913,15 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
     } else if (target.dataset.knowledgeLocalCopy) {
       const fact = state.localFacts.find(item => item.id === Number(target.dataset.knowledgeLocalCopy));
       if (fact) copyLocalFacts(fact.body, 'Đã chép câu bản địa.');
+    } else if (target.dataset.knowledgeFactRewrite) {
+      requestLocalFactRewrite(Number(target.dataset.knowledgeFactRewrite));
+    } else if (target.dataset.knowledgeFactRewriteRetry) {
+      requestLocalFactRewrite(Number(target.dataset.knowledgeFactRewriteRetry));
+    } else if (target.dataset.knowledgeFactRewriteSave) {
+      saveLocalFactRewrite(Number(target.dataset.knowledgeFactRewriteSave));
+    } else if (target.dataset.knowledgeFactRewriteCancel !== undefined) {
+      state.factRewrites.delete(Number(target.dataset.knowledgeFactRewriteCancel));
+      renderLocalFactResults();
     }
   });
   container.addEventListener('toggle', event => {
