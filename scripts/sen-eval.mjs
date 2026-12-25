@@ -14,7 +14,9 @@ const { cases } = JSON.parse(readFileSync(new URL('./sen-eval.json', import.meta
 
 export function gradeTurn(turn, reply) {
   if (!reply) return 'không có trả lời';
-  if (turn.decline) return reply.sources?.length ? 'lẽ ra phải từ chối nhưng lại trích nguồn' : '';
+  if (turn.decline) {
+    return reply.sources?.some(source => source?.url) ? 'lẽ ra phải từ chối nhưng lại trích nguồn' : '';
+  }
   const answer = foldVietnamese(reply.body);
   const missing = (turn.expect ?? []).filter(phrase => !answer.includes(foldVietnamese(phrase)));
   return missing.length ? `thiếu “${missing.join('”, “')}”` : '';

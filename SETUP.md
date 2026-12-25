@@ -70,7 +70,7 @@ Supabase Branch là bản clone cô lập có instance/API credentials riêng v�
 1. Bật Branching hoặc mở Branches trong Supabase Dashboard.
 ### Trợ lý @Sen và hướng dẫn viên
 
-Trợ lý @Sen là bot trong chat chung, trả lời câu hỏi dựa trên kho tư liệu đã duyệt. Hướng dẫn viên tại khu nhà trưng bày cung cấp hai mục **Nghe kể** và **Giải đố**.
+Trợ lý @Sen là bot trong chat chung, trả lời câu hỏi bằng Gemini dựa trên kho tư liệu đã duyệt, ghi chú của ban quản trị và tra cứu Google. Hướng dẫn viên tại khu nhà trưng bày cung cấp hai mục **Nghe kể** và **Giải đố**.
 2. Tạo persistent branch nếu cần môi trường dev lâu dài; tạo preview branch cho PR/test ngắn hạn.
 3. Chỉ bật **Include data** khi đã đánh giá dữ liệu production được sao chép và bảo vệ đúng.
 4. Cấu hình lại:
@@ -261,25 +261,60 @@ Secret của Edge Function `chat-bot` đặt riêng từng project, không đưa
 
 | Secret | Dev | Production | Ghi chú |
 |---|---|---|---|
-| `OPENAI_API_KEY` | Tùy chọn | Nên có | Dùng để viết câu trả lời (khi không đặt `LLM_API_KEY`) và tạo embedding. Không có key LLM nào thì @Sen trích nguyên đoạn tư liệu khớp nhất |
-| `OPENAI_MODEL` | Tùy chọn | Tùy chọn | Tên cũ của `LLM_MODEL`; mặc định `gpt-6-luna` khi dùng OpenAI |
-| `LLM_BASE_URL` | Tùy chọn | Tùy chọn | Endpoint kiểu OpenAI cho nhà cung cấp khác, ví dụ Gemini `https://generativelanguage.googleapis.com/v1beta/openai/`. Mặc định là OpenAI (Responses API); endpoint khác dùng Chat Completions |
-| `LLM_API_KEY` | Tùy chọn | Tùy chọn | Key của nhà cung cấp ở `LLM_BASE_URL`; mặc định lấy `OPENAI_API_KEY` |
-| `LLM_MODEL` | Tùy chọn | Bắt buộc nếu đặt `LLM_BASE_URL` | Model của nhà cung cấp, ví dụ `gemini-helium`; phải trả được JSON |
+| `LLM_API_KEY` | Tùy chọn | Nên có | Key của nhà cung cấp ở `LLM_BASE_URL` (mặc định OpenAI; Gemini thì lấy ở Google AI Studio). Không có key thì @Sen trích nguyên đoạn tư liệu khớp nhất. Khi dùng OpenAI, key này cũng tạo embedding |
+| `LLM_BASE_URL` | Tùy chọn | Tùy chọn | Endpoint kiểu OpenAI. Trỏ tới `https://generativelanguage.googleapis.com/v1beta/openai/` thì bật **chế độ Gemini** (API gốc `generateContent`). Để trống là OpenAI (Responses API); endpoint khác dùng Chat Completions |
+| `LLM_MODEL` | Tùy chọn | Bắt buộc với nhà cung cấp khác OpenAI/Gemini | Model của nhà cung cấp; phải trả được JSON. Mặc định `gpt-6-luna` (OpenAI) hoặc `gemini-helium` (Gemini) |
 | `KNOWLEDGE_HOURLY_LIMIT` | Tùy chọn | Tùy chọn | Số câu hỏi mỗi thành viên mỗi giờ; mặc định `5` |
 | `KNOWLEDGE_FULL_CONTEXT_CHARS` | Tùy chọn | Tùy chọn | Kho bài `approved` dưới ngưỡng này (ký tự) được gửi trọn vào prompt; mặc định `60000`, `0` để luôn dùng tìm kiếm. Tăng ngưỡng làm tăng token mỗi câu hỏi |
+| `GEMINI_GROUNDING` | Tùy chọn | Tùy chọn | Chỉ có tác dụng ở chế độ Gemini: `off` để tắt tra cứu Google Search; mặc định bật |
+| `KNOWLEDGE_HISTORY_TURNS` | Tùy chọn | Tùy chọn | Số lượt hỏi đáp trước đó của chính người hỏi trong phiên chat được gửi kèm; mặc định `5`, trong khoảng `0`–`10` |
 
 ```powershell
-npx supabase secrets set OPENAI_API_KEY=<khóa-OpenAI> --remote=<project-ref> --yes
+npx supabase secrets set LLM_API_KEY=<khóa-OpenAI> --remote=<project-ref> --yes
 ```
 
-Muốn dùng Gemini (lấy key ở Google AI Studio) thay OpenAI để viết câu trả lời:
+Chế độ Gemini (khuyên dùng). Lấy key ở Google AI Studio rồi đặt:
 
 ```powershell
 npx supabase secrets set LLM_BASE_URL=https://generativelanguage.googleapis.com/v1beta/openai/ LLM_MODEL=gemini-helium LLM_API_KEY=<khóa-Gemini> --remote=<project-ref> --yes
 ```
 
-Hạn mức và điều kiện gói miễn phí do nhà cung cấp quyết định và hay thay đổi; kiểm tra trên dashboard của họ trước khi bật cho production, đặc biệt điều khoản dùng dữ liệu prompt của gói miễn phí. Embedding vẫn chỉ dùng OpenAI (`vector(1536)`); không có `OPENAI_API_KEY` thì tìm kiếm chỉ dùng full-text, chấp nhận được khi kho còn vừa prompt.
+`GEMINI_API_KEY`/`GEMINI_MODEL` không còn được đọc; project nào từng đặt thì chuyển giá trị sang `LLM_API_KEY`/`LLM_MODEL` rồi `npx supabase secrets unset GEMINI_API_KEY GEMINI_MODEL --remote=<project-ref>`. Ở chế độ Gemini, mỗi câu hỏi (kể cả lời chào) được gửi kèm toàn bộ bài `approved` (hoặc kết quả `knowledge_search` khi kho vượt ngưỡng), ghi chú của ban quản trị, lịch sử hỏi đáp trong phiên và công cụ Google Search. Gemini lỗi hoặc trả sai định dạng thì function thử lại qua endpoint Chat Completions của Gemini rồi mới quay về trích đoạn tư liệu.
+
+Trước khi bật Gemini cho production, kiểm tra lại [điều khoản Gemini API](https://ai.google.dev/gemini-api/terms) và trang pricing. Những điểm đã đối chiếu khi triển khai:
+
+- **Grounding với Google Search**: điều khoản yêu cầu chỉ hiển thị kết quả cho chính người hỏi, kèm khối Search Suggestions và không chèn nội dung khác vào kết quả. @Sen đăng câu trả lời **công khai** trong chat chung, nên cách dùng này **chưa đúng điều khoản**; chủ dự án đã chấp nhận rủi ro này. Muốn tuân thủ chặt thì đặt `GEMINI_GROUNDING=off`. Khi có grounding, UI luôn hiện Search Suggestions dưới câu trả lời.
+- **Dữ liệu**: gói miễn phí cho phép Google dùng prompt và câu trả lời để cải thiện sản phẩm, người duyệt của Google có thể đọc. Grounding lưu prompt 30 ngày. Người dùng ở EEA, Anh hoặc Thụy Sĩ chỉ được phục vụ bằng gói trả phí. Đừng đưa dữ liệu cá nhân vào tư liệu hay ghi chú.
+- **Độ tuổi**: điều khoản yêu cầu ứng dụng không hướng tới người dưới 18 tuổi.
+- **Chi phí**: token được ghi vào thống kê chi phí bên dưới. Lượt tra Google Search tính phí riêng theo trang pricing và hiện chưa được đếm, nên theo dõi thêm trên Google AI Studio.
+
+Muốn dùng nhà cung cấp kiểu OpenAI khác (Groq, OpenRouter…) thì đặt `LLM_BASE_URL`, `LLM_MODEL`, `LLM_API_KEY` của nhà cung cấp đó; chế độ Gemini tự tắt.
+
+Hạn mức và điều kiện gói miễn phí do nhà cung cấp quyết định và hay thay đổi; kiểm tra trên dashboard của họ trước khi bật cho production, đặc biệt điều khoản dùng dữ liệu prompt của gói miễn phí. Embedding chỉ chạy khi nhà cung cấp là OpenAI (`LLM_BASE_URL` trống) vì cột cố định `vector(1536)` của `text-embedding-3-small`; dùng nhà cung cấp khác thì tìm kiếm chỉ dùng full-text, chấp nhận được khi kho còn vừa prompt.
+
+Secret cũ `OPENAI_API_KEY`, `OPENAI_MODEL` không còn được đọc. Project nào từng đặt thì chuyển giá trị sang `LLM_API_KEY`/`LLM_MODEL` rồi xóa:
+
+```powershell
+npx supabase secrets unset OPENAI_API_KEY OPENAI_MODEL --remote=<project-ref>
+```
+
+Sau khi đặt secret và deploy function, mở `admin.html?view=knowledge` và bấm **Kiểm tra kết nối LLM**: function gửi một câu hỏi mẫu qua đúng prompt/JSON schema của @Sen (kèm một embedding nếu dùng OpenAI), rồi báo nhà cung cấp, model, thời gian phản hồi hoặc lỗi gốc. Chỉ tài khoản trong `vivu.admins` gọi được; mỗi lần bấm tốn một lượt gọi LLM.
+
+Mọi lượt gọi LLM (trả lời, embedding, kiểm tra kết nối) được cộng dồn theo ngày vào `vivu.llm_usage_daily` (migration `20261225102000_llm_usage_daily.sql`) và hiện ở khối **Chi phí gọi LLM** trên dashboard admin. Token lấy từ trường `usage` nhà cung cấp trả về; chi phí là **ước tính** theo giá USD trên 1 triệu token đặt bằng secret tùy chọn:
+
+| Secret | Ghi chú |
+|---|---|
+| `LLM_PRICE_INPUT_PER_M` | Giá token vào của `LLM_MODEL`, ví dụ `0.30` |
+| `LLM_PRICE_OUTPUT_PER_M` | Giá token ra (gồm token suy nghĩ), ví dụ `2.50` |
+| `LLM_EMBEDDING_PRICE_PER_M` | Giá `text-embedding-3-small`, chỉ cần khi dùng OpenAI |
+
+Lấy giá trên trang pricing của nhà cung cấp cho đúng model rồi đặt, ví dụ:
+
+```powershell
+npx supabase secrets set LLM_PRICE_INPUT_PER_M=0.30 LLM_PRICE_OUTPUT_PER_M=2.50 --remote=<project-ref> --yes
+```
+
+Chưa đặt giá thì vẫn đếm lượt gọi và token, chi phí ghi `$0` kèm số “lượt chưa có giá”. Giá được chốt lúc gọi, đổi model/giá sau đó không tính lại lịch sử. Gói miễn phí hoặc giảm giá theo hạn mức không được trừ, nên con số chỉ để theo dõi xu hướng, không thay hóa đơn. Thứ tự áp dụng: `npm run db:push:<env> -- --yes` rồi `npm run functions:deploy:<env>`; function vẫn trả lời bình thường nếu migration chưa có, chỉ bỏ qua bước ghi thống kê.
 
 Secret cũ `KNOWLEDGE_INCLUDE_PENDING` không còn tác dụng; nếu project nào từng đặt thì xóa đi:
 
@@ -301,8 +336,8 @@ Thứ tự triển khai cho mỗi môi trường:
    ```
 
    Seed chỉ thêm mục mới theo `id` (`on conflict do nothing`), không ghi đè hay xóa bài đã sửa/duyệt trên DB, nên chạy lại an toàn. Thiếu file câu đố riêng thì `knowledge:check`/`knowledge:seed` dừng và báo đường dẫn. `--dry-run` in cả đáp án ra terminal, đừng dán log đó công khai. Sau seed, mọi chỉnh sửa làm trên trang admin; sửa JSON không cập nhật mục đã có. Đặt `SUPABASE_DB_PASSWORD` nếu muốn seed qua Session pooler thay vì project đã `link`.
-4. Duyệt trên `admin.html?view=knowledge` (tab **Tư liệu Quê Bác**) bằng tài khoản trong allowlist quản trị góp ý. Người duyệt đọc đối chiếu nguồn, có thể sửa tiêu đề/nội dung bài và câu hỏi/lựa chọn/đáp án/lời giải, rồi bấm **Duyệt**. Câu đố chỉ duyệt được sau khi bài gốc đã duyệt. **Ngưng dùng** ẩn mục khỏi @Sen và hướng dẫn viên mà không xóa. Khối **@Sen chưa trả lời được…** ở đầu tab liệt kê câu hỏi Sen không tìm thấy tư liệu (tối đa 50 câu mới nhất, tự xóa sau 90 ngày); dùng làm gợi ý bài cần viết thêm vào `assets/knowledge/` rồi seed, xong bấm **Đã xử lý**.
-5. Embedding tự bổ sung: khi @Sen phải dùng tìm kiếm (kho vượt `KNOWLEDGE_FULL_CONTEXT_CHARS` hoặc thiếu key), function tạo embedding cho tối đa 16 bài `approved` còn thiếu mỗi lượt hỏi (cần `OPENAI_API_KEY`); sửa nội dung bài sẽ xóa embedding cũ để tạo lại. Thiếu key thì bot vẫn tìm bằng full-text.
+4. Duyệt trên `admin.html?view=knowledge` (tab **Tư liệu Quê Bác**) bằng tài khoản trong allowlist quản trị góp ý. Người duyệt đọc đối chiếu nguồn, có thể sửa tiêu đề/nội dung bài và câu hỏi/lựa chọn/đáp án/lời giải, rồi bấm **Duyệt**. Câu đố chỉ duyệt được sau khi bài gốc đã duyệt. **Ngưng dùng** ẩn mục khỏi @Sen và hướng dẫn viên mà không xóa. Khối **@Sen chưa trả lời được…** ở đầu tab liệt kê câu hỏi Sen chưa trả lời được (tối đa 50 câu mới nhất, tự xóa sau 90 ngày). Đánh dấu một hoặc nhiều câu (hoặc **Chọn tất cả**), tùy chọn viết **ghi chú cho Sen** rồi bấm **Xử lý N câu đã chọn**. Ghi chú (≤ 1000 ký tự) được lưu ở `vivu.knowledge_bot_notes` và gửi kèm mọi câu hỏi sau đó như chỉ dẫn của ban quản trị, ví dụ cách đáp câu trêu đùa hay thông tin thực tế còn thiếu. Viết bằng lời của mình, không dán nguyên văn câu hỏi của khách vào ghi chú, vì ghi chú được model coi là chỉ dẫn đáng tin. Mục **Ghi chú cho Sen** liệt kê, thêm và xóa ghi chú; tổng ghi chú vượt khoảng 8.000 ký tự thì ghi chú cũ nhất bị bỏ khỏi prompt. Thông tin cần dẫn nguồn thì vẫn nên viết bài trong `assets/knowledge/` rồi seed.
+5. Embedding tự bổ sung: khi @Sen phải dùng tìm kiếm (kho vượt `KNOWLEDGE_FULL_CONTEXT_CHARS` hoặc thiếu key), function tạo embedding cho tối đa 16 bài `approved` còn thiếu mỗi lượt hỏi (cần `LLM_API_KEY` của OpenAI); sửa nội dung bài sẽ xóa embedding cũ để tạo lại. Thiếu key thì bot vẫn tìm bằng full-text.
 6. Build frontend. Hướng dẫn viên tải bài đã duyệt qua RPC khi mở trang nên cần kết nối Supabase; đáp án câu đố chỉ được chấm ở server, client không nhận trước đáp án.
 
 **Hoàn tất khi:**
@@ -311,6 +346,7 @@ Thứ tự triển khai cho mỗi môi trường:
 - `npm run sen:eval:dev` báo mọi lượt đạt. Script chỉ chạy trên project dev (đọc `.env.dev`, cần `supabase login`), hỏi bộ câu chuẩn trong [scripts/sen-eval.json](./scripts/sen-eval.json) qua function thật bằng tài khoản tạm rồi xóa tài khoản và các câu đã ghi vào hàng chờ. Chạy lại sau khi đổi model, prompt hoặc duyệt thêm bài; thêm câu vào bộ chuẩn khi phát hiện câu trả lời sai.
 - Thành viên gõ “@Sen giếng Cốc ở đâu?” trong chat: tin trả lời công khai trích câu hỏi gốc, có link nguồn; câu hỏi ngoài tư liệu được từ chối lịch sự; câu thứ `KNOWLEDGE_HOURLY_LIMIT + 1` trong giờ nhận cảnh báo hết lượt.
 - Hỏi tiếp “@Sen ai đào nó?” ngay sau câu trên: Sen hiểu “nó” là giếng Cốc. Mở pane một địa điểm có tư liệu rồi hỏi “@Sen chỗ này là gì?”: Sen trả lời về đúng điểm đó.
+- Ở chế độ Gemini: câu ngoài tư liệu nhưng thuộc chủ đề (ví dụ người đi cùng Bác trong lần về quê) được trả lời kèm tên nguồn web và khối Search Suggestions; bấm gợi ý mở Google ở tab mới. Thêm một ghi chú thử trên admin thì câu hỏi tương ứng ngay sau đó đi theo ghi chú; xóa ghi chú thử sau khi kiểm tra.
 - Khách chưa đăng nhập đọc được tin của @Sen trong cửa sổ lịch sử nhưng không hỏi được.
 - Không môi trường nào trả lời từ bài `pending`; RPC `knowledge_guide_content` gọi bằng anon key chỉ trả mục `approved` và không có trường `answer`; đọc thẳng bảng `knowledge_quiz` bằng anon key bị từ chối.
 - Duyệt một bài trên trang admin thì bộ đếm và bộ lọc cập nhật ngay; nút hướng dẫn viên xuất hiện khi đứng gần khu nhà trưng bày.
@@ -425,7 +461,7 @@ Không dùng `supabase migration repair` để che lịch sử lệch, sửa sch
 - [ ] Khi có migration mới, deploy Pages chỉ chạy sau job migration production thành công; khi không có migration, job migration được bỏ qua mà deploy vẫn tiếp tục.
 - [ ] RLS/GRANT/profile policy đã smoke test bằng `anon` và `authenticated`.
 - [ ] Realtime cho public Presence/Broadcast và `tour_sessions` insert-only đã smoke test ở hai trình duyệt.
-- [ ] Function `chat-bot` đã deploy, có `OPENAI_API_KEY`; đã chạy `knowledge:seed:prod` và duyệt tư liệu trên `admin.html?view=knowledge`.
+- [ ] Function `chat-bot` đã deploy, có bộ `LLM_*` (chế độ Gemini hoặc nhà cung cấp khác) và **Kiểm tra kết nối LLM** báo ✓; đã chạy `knowledge:seed:prod` và duyệt tư liệu trên `admin.html?view=knowledge`.
 - [ ] Security Advisor không còn finding `ERROR`.
 - [ ] Backup/restore hoặc rollback đã xác định.
 - [ ] Google login đã test ở map/admin.

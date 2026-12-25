@@ -97,6 +97,48 @@ export function normalizeSenQuestionUsers(data = []) {
   );
 }
 
+const llmNumber = value => {
+  const number = Number(value);
+  return Number.isFinite(number) && number > 0 ? number : 0;
+};
+
+// Rows come from admin_llm_usage (day × kind × provider × model); `today` is a YYYY-MM-DD in Asia/Ho_Chi_Minh.
+export function summarizeLlmUsage(data = [], today = '') {
+  const totals = { calls: 0, failures: 0, inputTokens: 0, outputTokens: 0, costUsd: 0, todayCostUsd: 0, unpricedCalls: 0 };
+  const groups = new Map();
+  for (const row of data) {
+    const item = {
+      calls: llmNumber(row.call_count),
+      failures: llmNumber(row.failure_count),
+      inputTokens: llmNumber(row.input_tokens),
+      outputTokens: llmNumber(row.output_tokens),
+      costUsd: llmNumber(row.cost_usd),
+      unpricedCalls: llmNumber(row.unpriced_call_count)
+    };
+    const key = `${row.provider}\u0000${row.model}\u0000${row.kind}`;
+    const group = groups.get(key) ?? {
+      provider: String(row.provider ?? ''),
+      model: String(row.model ?? ''),
+      kind: String(row.kind ?? ''),
+      calls: 0, failures: 0, inputTokens: 0, outputTokens: 0, costUsd: 0, unpricedCalls: 0,
+      lastCalledAt: ''
+    };
+    for (const field of Object.keys(item)) {
+      group[field] += item[field];
+      totals[field] += item[field];
+    }
+    if (String(row.day) === today) totals.todayCostUsd += item.costUsd;
+    const last = String(row.last_called_at ?? '');
+    if (last > group.lastCalledAt) group.lastCalledAt = last;
+    groups.set(key, group);
+  }
+  const rows = [...groups.values()].sort((a, b) => b.costUsd - a.costUsd || b.calls - a.calls);
+  return { totals, rows };
+}
+
+const usdFormatter = new Intl.NumberFormat('en-US', { style: 'currency', currency: 'USD', maximumFractionDigits: 4 });
+export const formatUsd = value => usdFormatter.format(llmNumber(value));
+
 export function visitCounterAutoCloseDelay(rawSeconds) {
   if (rawSeconds === undefined || rawSeconds === null || String(rawSeconds).trim() === '') return 3000;
   const seconds = Number(rawSeconds);

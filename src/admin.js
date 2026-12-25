@@ -33,7 +33,9 @@ import {
   normalizeVisitFeatures,
   normalizeVisitPlaces,
   normalizeVisitSeries,
-  normalizeVisitStats
+  normalizeVisitStats,
+  formatUsd,
+  summarizeLlmUsage
 } from './visitor-domain.js';
 
 const $ = selector => document.querySelector(selector);
@@ -66,6 +68,8 @@ const state = {
   quizError: '',
   senQuestionUsers: [],
   senQuestionError: '',
+  llmUsage: null,
+  llmUsageError: '',
   tourStats: null,
   tourSeries: [],
   tourUsers: [],
@@ -274,6 +278,7 @@ async function load() {
     quizStats,
     quizAttempts,
     senQuestionUsers,
+    llmUsage,
     tourStats,
     tourSeries,
     tourUsers,
@@ -304,6 +309,7 @@ async function load() {
     state.client.rpc('admin_guide_quiz_stats', { day_count: 30 }),
     state.client.rpc('admin_guide_quiz_attempts', { day_count: 30 }),
     state.client.rpc('admin_sen_question_users', { day_count: 30 }),
+    state.client.rpc('admin_llm_usage', { day_count: 30 }),
     state.client.rpc('admin_tour_stats'),
     state.client.rpc('admin_tour_series', { day_count: 30 }),
     state.client.rpc('admin_tour_users', { day_count: null }),
@@ -348,6 +354,8 @@ async function load() {
   state.senQuestionUsers = senQuestionUsers.error
     ? []
     : normalizeSenQuestionUsers(senQuestionUsers.data);
+  state.llmUsageError = llmUsage.error ? supabaseErrorMessage(llmUsage.error) : '';
+  state.llmUsage = llmUsage.error ? null : summarizeLlmUsage(llmUsage.data ?? [], vietnamToday());
   state.tourError = tourStats.error
     ? supabaseErrorMessage(tourStats.error)
     : tourSeries.error
@@ -367,6 +375,7 @@ async function load() {
   if (state.visitError) warnings.push(`không tải được thống kê truy cập: ${state.visitError}`);
   if (state.quizError) warnings.push(`không tải được thống kê giải đố: ${state.quizError}`);
   if (state.senQuestionError) warnings.push(`không tải được thống kê hỏi Sen: ${state.senQuestionError}`);
+  if (state.llmUsageError) warnings.push(`không tải được chi phí LLM: ${state.llmUsageError}`);
   if (state.tourError) warnings.push(`không tải được thống kê vi vu online: ${state.tourError}`);
   if (state.tourUserError) warnings.push(`không tải được thống kê theo người: ${state.tourUserError}`);
   if (knowledgeError) warnings.push(`không tải được tư liệu Quê Bác: ${knowledgeError}`);
@@ -1000,6 +1009,7 @@ function renderVisitDashboard() {
       <p class="visit-privacy-note">Chỉ lưu số câu đúng/tổng số câu; không lưu câu hỏi, lựa chọn, đáp án hay tài khoản đã chơi.</p>
     </div>`;
   const senQuestions = renderSenQuestionDashboard();
+  const llmUsage = renderLlmUsageDashboard();
   return `<section class="visit-overview">
       <div class="visit-heading"><div><small>THỐNG KÊ TRUY CẬP</small><h2>Mọi người đang vi vu ghé thăm</h2></div><p>“Người dùng” là ước tính theo ID trình duyệt ngẫu nhiên.</p></div>
       <div class="metric-grid visit-metric-grid">
@@ -1014,6 +1024,7 @@ function renderVisitDashboard() {
       ${activity}
       ${quiz}
       ${senQuestions}
+      ${llmUsage}
     </section>`;
 }
 
@@ -1063,6 +1074,47 @@ function renderSenQuestionDashboard() {
     </div>
     ${senQuestionPaginationMarkup(paged)}
     <p class="visit-privacy-note">Chỉ gộp số câu hỏi theo tài khoản đã đăng nhập kể từ khi bật theo dõi; dashboard không nhận nội dung câu hỏi.</p>
+  </div>`;
+}
+
+const llmKindLabels = { answer: 'Trả lời @Sen', embedding: 'Embedding', check: 'Kiểm tra kết nối' };
+const vietnamToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
+
+function renderLlmUsageDashboard() {
+  if (state.llmUsageError || !state.llmUsage) {
+    return `<p class="visit-activity-error">${escapeHtml(state.llmUsageError || 'Chưa tải được chi phí LLM.')}</p>`;
+  }
+  const { totals, rows } = state.llmUsage;
+  const tokens = value => formatVisitCount(Math.round(value));
+  const body = rows.map(item => `<tr>
+      <td><strong>${escapeHtml(item.model)}</strong><span>${escapeHtml(item.provider)} · ${escapeHtml(llmKindLabels[item.kind] ?? item.kind)}</span></td>
+      <td>${tokens(item.calls)}${item.failures ? ` <span>(${tokens(item.failures)} lỗi)</span>` : ''}</td>
+      <td>${tokens(item.inputTokens)} / ${tokens(item.outputTokens)}</td>
+      <td>${formatUsd(item.costUsd)}${item.unpricedCalls ? ` <span>+${tokens(item.unpricedCalls)} lượt chưa có giá</span>` : ''}</td>
+    </tr>`).join('');
+  return `<div class="tour-user-list llm-usage-list">
+    <div class="visit-chart-title">
+      <div><small>TRỢ LÝ SEN</small><h3>Chi phí gọi LLM</h3></div>
+      <span>30 ngày · ước tính</span>
+    </div>
+    <div class="metric-grid llm-usage-metrics">
+      <article><small>Chi phí 30 ngày</small><strong>${formatUsd(totals.costUsd)}</strong></article>
+      <article><small>Hôm nay</small><strong>${formatUsd(totals.todayCostUsd)}</strong></article>
+      <article><small>Lượt gọi</small><strong>${tokens(totals.calls)}</strong></article>
+      <article><small>Token vào / ra</small><strong>${tokens(totals.inputTokens)} / ${tokens(totals.outputTokens)}</strong></article>
+    </div>
+    <div class="tour-user-table-wrap">
+      <table class="tour-user-table">
+        <thead><tr>
+          <th scope="col">Model</th>
+          <th scope="col">Lượt gọi</th>
+          <th scope="col">Token vào / ra</th>
+          <th scope="col">Chi phí</th>
+        </tr></thead>
+        <tbody>${body || '<tr><td colspan="4">Chưa có lượt gọi LLM nào trong 30 ngày.</td></tr>'}</tbody>
+      </table>
+    </div>
+    <p class="visit-privacy-note">Token do nhà cung cấp báo về; chi phí tính theo giá đặt trong secret <code>LLM_PRICE_*</code> lúc gọi, có thể lệch hóa đơn thật.${totals.unpricedCalls ? ' Có lượt gọi chưa được tính tiền vì chưa đặt giá.' : ''}</p>
   </div>`;
 }
 

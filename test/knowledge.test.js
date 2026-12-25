@@ -17,11 +17,17 @@ import {
 import { articleRows, buildSeedSql, loadKnowledge, quizPath, quizRows } from '../scripts/knowledge.mjs';
 import {
   buildBotInput,
+  buildGeminiRequest,
+  fitNotes,
   fitsFullContext,
   followUpSearchText,
+  groundingSources,
+  mergeSources,
   normalizeBotPlace,
   parseBotAnswer,
-  prioritizePlaceArticles
+  parseMarkedAnswer,
+  prioritizePlaceArticles,
+  searchSuggestions
 } from '../supabase/functions/_shared/knowledge-text.js';
 
 // Quiz answers live outside git, so fresh clones and CI only see the public drafts.
@@ -142,6 +148,57 @@ test('Sen accepts fenced JSON from other LLM providers and drops invalid source 
   assert.deepEqual(parseBotAnswer(fenced, 3), { answer: 'Giếng do bà con đào.', used: [2] });
   assert.equal(parseBotAnswer('Xin lỗi, mình không trả lời được.', 3), null);
   assert.equal(parseBotAnswer('{"answer":"","used":[]}', 3), null);
+});
+
+test('Gemini answers drop [T]/[GC] markers and keep only valid article indexes', () => {
+  const text = 'Giếng Cốc do bà con đào chung [T2]. Sen là trợ lý ảo nên chưa ăn cơm đâu [GC]! '
+    + 'Nhà cụ Sắc ở Làng Sen [T1, T9; T2] .';
+  assert.deepEqual(parseMarkedAnswer(text, 2), {
+    answer: 'Giếng Cốc do bà con đào chung. Sen là trợ lý ảo nên chưa ăn cơm đâu! Nhà cụ Sắc ở Làng Sen.',
+    used: [1, 2],
+    usedNotes: true
+  });
+  assert.equal(parseMarkedAnswer(' [T1] ', 1), null);
+  assert.deepEqual(parseMarkedAnswer('**Xin chào** bạn!', 0), { answer: 'Xin chào bạn!', used: [], usedNotes: false });
+});
+
+test('Gemini request keeps notes and articles in system text and the asker turns alternating', () => {
+  const request = buildGeminiRequest({
+    question: 'còn chỗ này?',
+    articles: [{ title: 'Giếng Cốc', body: 'Giếng do bà con đào.' }],
+    history: [
+      { role: 'bot', text: 'mồ côi' },
+      { role: 'user', text: 'giếng Cốc ở đâu?' },
+      { role: 'bot', text: 'Ở Hoàng Trù.' },
+      { role: 'user', text: 'sâu không?' }
+    ],
+    place: { id: 'model/gieng-coc', name: 'Giếng Cốc' },
+    notes: fitNotes(['Mới nhất', 'x'.repeat(50), 'Cũ'], 20)
+  });
+  const system = request.systemInstruction.parts[0].text;
+  assert.match(system, /GHI CHÚ CỦA BAN QUẢN TRỊ:\n- Mới nhất\n\nTƯ LIỆU ĐÃ DUYỆT:\n\[T1\] Giếng Cốc/);
+  assert.doesNotMatch(system, /Cũ/);
+  assert.deepEqual(request.contents.map(turn => turn.role), ['user', 'model', 'user']);
+  assert.equal(request.contents[2].parts[0].text, 'sâu không?\n(ĐIỂM KHÁCH ĐANG XEM: Giếng Cốc)\ncòn chỗ này?');
+});
+
+test('grounding sources prefer cited https chunks and merge without duplicates', () => {
+  const metadata = {
+    groundingChunks: [
+      { web: { uri: 'https://a.example/1', title: 'a.example' } },
+      { web: { uri: 'http://insecure.example', title: 'insecure' } },
+      { web: { uri: 'https://b.example/2', title: 'b.example', domain: 'b.example' } }
+    ],
+    groundingSupports: [{ groundingChunkIndices: [2] }],
+    searchEntryPoint: { renderedContent: '<div class="chip">Làng Sen</div>' }
+  };
+  const web = groundingSources(metadata, 4);
+  assert.deepEqual(web.map(source => source.url), ['https://b.example/2', 'https://a.example/1']);
+  assert.equal(web[1].publisher, 'a.example');
+  assert.deepEqual(searchSuggestions(metadata), { kind: 'search_suggestions', html: '<div class="chip">Làng Sen</div>' });
+  assert.equal(searchSuggestions({}), null);
+  assert.deepEqual(mergeSources([[{ url: 'https://a.example/1', title: 'Tư liệu' }], web], 2)
+    .map(source => source.title), ['Tư liệu', 'b.example']);
 });
 
 test('seeding only inserts unknown drafts so admin edits and reviews survive', () => {

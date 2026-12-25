@@ -2,17 +2,24 @@ import { withSupabase } from 'npm:@supabase/server@1';
 import {
   botQuestion,
   buildBotInput,
+  buildGeminiRequest,
   fallbackAnswer,
+  fitNotes,
   fitsFullContext,
   followUpSearchText,
   foldVietnamese,
+  groundingSources,
   mentionsBot,
+  mergeSources,
   normalizeBotPlace,
   parseBotAnswer,
+  parseMarkedAnswer,
   prioritizePlaceArticles,
+  searchSuggestions,
   searchTerms,
   uniqueSources
 } from '../_shared/knowledge-text.js';
+import { estimateCostUsd, parsePrice, readTokenUsage } from '../_shared/llm-usage.js';
 
 type Article = {
   id: string;
@@ -24,23 +31,38 @@ type Article = {
 type Turn = { role: 'user' | 'bot'; text: string };
 type Place = { id: string; name: string } | null;
 
-const openAiKey = Deno.env.get('OPENAI_API_KEY')?.trim();
 const openAiBase = 'https://api.openai.com/v1';
-// Any OpenAI-compatible chat endpoint (Gemini, Groq, OpenRouter, Ollama…) can write answers;
-// embeddings stay on OpenAI because the vector column is fixed at 1536 dimensions.
-const llmKey = Deno.env.get('LLM_API_KEY')?.trim() || openAiKey;
+// Any OpenAI-compatible chat endpoint (Gemini, Groq, OpenRouter, Ollama…) can write answers.
+// Embeddings only run when the provider is OpenAI: the vector column is fixed at 1536 dimensions
+// of text-embedding-3-small, so other providers' vectors would not be comparable.
+const llmKey = Deno.env.get('LLM_API_KEY')?.trim();
 const llmBase = (Deno.env.get('LLM_BASE_URL')?.trim() || openAiBase).replace(/\/+$/, '');
 const llmIsOpenAi = llmBase === openAiBase;
-const model = Deno.env.get('LLM_MODEL')?.trim() || Deno.env.get('OPENAI_MODEL')?.trim()
-  || (llmIsOpenAi ? 'gpt-6-luna' : '');
+// Gemini's native API answers directly (with Google Search grounding) instead of quoting retrieval only.
+// It is selected by pointing LLM_BASE_URL at Gemini and shares LLM_API_KEY/LLM_MODEL.
+const geminiBase = 'https://generativelanguage.googleapis.com/v1beta';
+const llmIsGemini = new URL(llmBase).host === new URL(geminiBase).host;
+const model = (Deno.env.get('LLM_MODEL')?.trim()
+  || (llmIsOpenAi ? 'gpt-6-luna' : llmIsGemini ? 'gemini-helium' : '')).replace(/^models\//, '');
 const llmReady = Boolean(llmKey && model);
+const embeddingReady = Boolean(llmKey && llmIsOpenAi);
+// USD per 1M tokens, only used to estimate cost on the admin dashboard; empty means "unpriced".
+const inputPrice = parsePrice(Deno.env.get('LLM_PRICE_INPUT_PER_M'));
+const outputPrice = parsePrice(Deno.env.get('LLM_PRICE_OUTPUT_PER_M'));
+const embeddingPrice = parsePrice(Deno.env.get('LLM_EMBEDDING_PRICE_PER_M'));
 const hourlyLimit = Number(Deno.env.get('KNOWLEDGE_HOURLY_LIMIT') ?? 5) || 5;
 const fullContextChars = Number(Deno.env.get('KNOWLEDGE_FULL_CONTEXT_CHARS') ?? 60_000) || 0;
 const corpusRowLimit = 500;
 const questionMaxAgeMs = 2 * 60 * 1000;
+// Fallback window when the asker has no open chat session row (should not happen in normal use).
 const historyWindowMs = 30 * 60 * 1000;
-const historyTurns = 3;
+const historyTurns = Math.min(Math.max(Math.trunc(Number(Deno.env.get('KNOWLEDGE_HISTORY_TURNS') ?? 5)) || 0, 0), 10);
 const missRetentionMs = 90 * 24 * 60 * 60 * 1000;
+
+const geminiReady = Boolean(llmKey && llmIsGemini);
+const groundingEnabled = Deno.env.get('GEMINI_GROUNDING')?.trim().toLowerCase() !== 'off';
+const notesMaxChars = 8_000;
+const sourceLimit = 5;
 
 const instructions = `Bạn là Sen, trợ lý tham quan của ứng dụng Vi Vu Làng Sen (Khu di tích Kim Liên, Nghệ An).
 - Chỉ trả lời dựa trên các TƯ LIỆU được cung cấp; không dùng kiến thức bên ngoài, không suy đoán.
@@ -62,10 +84,10 @@ const answerSchema = {
   }
 };
 
-async function postJson(base: string, key: string, path: string, body: unknown) {
+async function postJson(base: string, key: string, path: string, body: unknown, headers?: Record<string, string>) {
   const response = await fetch(`${base}/${path}`, {
     method: 'POST',
-    headers: { Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    headers: { ...(headers ?? { Authorization: `Bearer ${key}` }), 'Content-Type': 'application/json' },
     body: JSON.stringify(body),
     signal: AbortSignal.timeout(25_000)
   });
@@ -73,11 +95,55 @@ async function postJson(base: string, key: string, path: string, body: unknown) 
   return response.json();
 }
 
-const openAi = (path: string, body: unknown) => postJson(openAiBase, openAiKey!, path, body);
+// deno-lint-ignore no-explicit-any
+type Meter = { db: any; kind: 'answer' | 'embedding' | 'check' };
 
-async function generate(input: string): Promise<string | undefined> {
+// Every provider call is counted, failures included; a broken usage log must never break an answer.
+async function meteredPost(
+  meter: Meter,
+  base: string,
+  path: string,
+  body: { model?: string; [key: string]: unknown },
+  options: { model?: string; headers?: Record<string, string> } = {}
+) {
+  const embedding = path === 'embeddings';
+  let data: unknown = null;
+  let succeeded = false;
+  try {
+    data = await postJson(base, llmKey!, path, body, options.headers);
+    succeeded = true;
+    return data;
+  } finally {
+    const usage = readTokenUsage(data);
+    const cost = succeeded
+      ? estimateCostUsd(usage, embedding ? { input: embeddingPrice } : { input: inputPrice, output: outputPrice })
+      : 0;
+    try {
+      const { error } = await meter.db.rpc('record_llm_usage', {
+        usage_kind: embedding && meter.kind !== 'check' ? 'embedding' : meter.kind,
+        usage_provider: new URL(base).host,
+        usage_model: options.model ?? body.model,
+        succeeded,
+        used_input_tokens: usage.inputTokens,
+        used_output_tokens: usage.outputTokens,
+        estimated_cost_usd: cost
+      });
+      if (error) throw error;
+    } catch (error) {
+      console.error('LLM usage logging failed', error);
+    }
+  }
+}
+
+const embeddingModel = 'text-embedding-3-small';
+// deno-lint-ignore no-explicit-any
+const embedTexts = (meter: Meter, input: string | string[]): Promise<any> =>
+  meteredPost(meter, openAiBase, 'embeddings', { model: embeddingModel, input });
+
+async function generate(meter: Meter, input: string): Promise<string | undefined> {
   if (llmIsOpenAi) {
-    const data = await postJson(llmBase, llmKey!, 'responses', {
+    // deno-lint-ignore no-explicit-any
+    const data: any = await meteredPost(meter, llmBase, 'responses', {
       model,
       store: false,
       instructions,
@@ -90,7 +156,8 @@ async function generate(input: string): Promise<string | undefined> {
       .find((part: { type: string }) => part.type === 'output_text')?.text;
   }
   // Thinking models count reasoning against max_tokens, so leave room beyond the short answer.
-  const data = await postJson(llmBase, llmKey!, 'chat/completions', {
+  // deno-lint-ignore no-explicit-any
+  const data: any = await meteredPost(meter, llmBase, 'chat/completions', {
     model,
     messages: [{ role: 'system', content: instructions }, { role: 'user', content: input }],
     max_tokens: 4096,
@@ -99,8 +166,9 @@ async function generate(input: string): Promise<string | undefined> {
   return data.choices?.[0]?.message?.content;
 }
 
-async function embed(question: string) {
-  const data = await openAi('embeddings', { model: 'text-embedding-3-small', input: question });
+// deno-lint-ignore no-explicit-any
+async function embed(db: any, question: string) {
+  const data = await embedTexts({ db, kind: 'embedding' }, question);
   return JSON.stringify(data.data[0].embedding);
 }
 
@@ -116,10 +184,10 @@ async function backfillEmbeddings(db: any) {
     .limit(16);
   if (error) throw error;
   if (!rows?.length) return;
-  const data = await openAi('embeddings', {
-    model: 'text-embedding-3-small',
-    input: rows.map((row: { title: string; body: string }) => `${row.title}\n${row.body}`)
-  });
+  const data = await embedTexts(
+    { db, kind: 'embedding' },
+    rows.map((row: { title: string; body: string }) => `${row.title}\n${row.body}`)
+  );
   await Promise.all(rows.map(async (row: { id: string; content_hash: string }, index: number) => {
     const { error: updateError } = await db
       .from('knowledge_articles')
@@ -144,10 +212,22 @@ async function loadCorpus(db: any): Promise<Article[] | null> {
   return rows.length && rows.length < corpusRowLimit && fitsFullContext(rows, fullContextChars) ? rows : null;
 }
 
-// Only the asker's own recent @Sen questions and Sen's replies to them; other people's chat stays out.
+// Only the asker's own @Sen questions (and Sen's replies) since they joined the current chat session.
 // deno-lint-ignore no-explicit-any
 async function loadHistory(db: any, userId: string, messageId: number, askedAt: string): Promise<Turn[]> {
-  const since = new Date(Date.parse(askedAt) - historyWindowMs).toISOString();
+  if (!historyTurns) return [];
+  askedAt = new Date(askedAt).toISOString();
+  const { data: session, error: sessionError } = await db
+    .from('global_chat_sessions')
+    .select('joined_at')
+    .eq('user_id', userId)
+    .lte('joined_at', askedAt)
+    .or(`left_at.is.null,left_at.gte.${askedAt}`)
+    .order('joined_at', { ascending: false })
+    .limit(1)
+    .maybeSingle();
+  if (sessionError) console.error('Chat session lookup failed', sessionError);
+  const since = session?.joined_at ?? new Date(Date.parse(askedAt) - historyWindowMs).toISOString();
   const { data: asked, error } = await db
     .from('global_chat_messages')
     .select('id, body')
@@ -156,7 +236,7 @@ async function loadHistory(db: any, userId: string, messageId: number, askedAt: 
     .lt('id', messageId)
     .gte('created_at', since)
     .order('id', { ascending: false })
-    .limit(12);
+    .limit(60);
   if (error) throw error;
   const questions = (asked ?? [])
     .filter((row: { body: string }) => mentionsBot(row.body))
@@ -181,10 +261,10 @@ async function loadHistory(db: any, userId: string, messageId: number, askedAt: 
 // deno-lint-ignore no-explicit-any
 async function retrieve(db: any, question: string, history: Turn[], place: Place): Promise<Article[]> {
   let embedding: string | null = null;
-  if (openAiKey) {
+  if (embeddingReady) {
     await backfillEmbeddings(db).catch(error => console.error('Embedding backfill failed', error));
     const previous = [...history].reverse().find(turn => turn.role === 'user')?.text;
-    embedding = await embed(previous ? `${previous}\n${question}` : question).catch(error => {
+    embedding = await embed(db, previous ? `${previous}\n${question}` : question).catch(error => {
       console.error('Embedding failed', error);
       return null;
     });
@@ -211,10 +291,55 @@ async function retrieve(db: any, question: string, history: Turn[], place: Place
   return prioritizePlaceArticles(found, place);
 }
 
-async function compose(question: string, articles: Article[], history: Turn[], place: Place) {
-  const parsed = parseBotAnswer(await generate(buildBotInput({ question, articles, history, place })), articles.length);
+// deno-lint-ignore no-explicit-any
+async function compose(db: any, question: string, articles: Article[], history: Turn[], place: Place) {
+  const parsed = parseBotAnswer(await generate({ db, kind: 'answer' }, buildBotInput({ question, articles, history, place })), articles.length);
   if (!parsed) throw new Error('LLM answer is not the expected JSON');
   return { answer: parsed.answer, used: parsed.used.map(index => articles[index - 1]) };
+}
+
+// Admin notes are trusted instructions written on admin.html; newest first within the budget.
+// deno-lint-ignore no-explicit-any
+async function loadNotes(db: any): Promise<string[]> {
+  const { data, error } = await db
+    .from('knowledge_bot_notes')
+    .select('body')
+    .order('created_at', { ascending: false })
+    .limit(100);
+  if (error) throw error;
+  return fitNotes((data ?? []).map((row: { body: string }) => row.body), notesMaxChars);
+}
+
+type GeminiAnswer = { answer: string; sources: unknown[]; answered: boolean; webSources: number };
+
+async function askGemini(
+  meter: Meter,
+  input: { question: string; articles: Article[]; history?: Turn[]; place?: Place; notes?: string[] }
+): Promise<GeminiAnswer> {
+  // deno-lint-ignore no-explicit-any
+  const data: any = await meteredPost(meter, geminiBase, `models/${model}:generateContent`, {
+    ...buildGeminiRequest(input),
+    ...(groundingEnabled ? { tools: [{ google_search: {} }] } : {}),
+    generationConfig: { maxOutputTokens: 4096 }
+  }, { model, headers: { 'x-goog-api-key': llmKey! } });
+  const candidate = data.candidates?.[0];
+  const text = (candidate?.content?.parts ?? [])
+    .filter((part: { thought?: boolean; text?: string }) => !part.thought && typeof part.text === 'string')
+    .map((part: { text: string }) => part.text)
+    .join('');
+  const parsed = parseMarkedAnswer(text, input.articles.length);
+  if (!parsed) throw new Error(`Gemini returned no answer (${candidate?.finishReason ?? data.promptFeedback?.blockReason ?? 'empty'})`);
+  const used = parsed.used.map(index => input.articles[index - 1]);
+  const web = groundingSources(candidate.groundingMetadata, sourceLimit);
+  const suggestions = searchSuggestions(candidate.groundingMetadata);
+  const sources: unknown[] = mergeSources([uniqueSources(used, 3), web], sourceLimit);
+  if (suggestions) sources.push(suggestions);
+  return {
+    answer: parsed.answer,
+    sources,
+    answered: used.length > 0 || web.length > 0 || parsed.usedNotes,
+    webSources: web.length
+  };
 }
 // Unanswered questions become a writing queue for admins; nothing identifies the asker.
 async function recordMiss(db: any, question: string, place: Place) {
@@ -227,6 +352,64 @@ async function recordMiss(db: any, question: string, place: Place) {
     .lt('created_at', new Date(Date.now() - missRetentionMs).toISOString());
 }
 
+const probeArticle = {
+  id: 'llm-check',
+  title: 'Làng Sen',
+  body: 'Làng Sen thuộc xã Kim Liên, Nghệ An, là quê nội của Chủ tịch Hồ Chí Minh.',
+  sources: []
+};
+const describeError = (error: unknown) => String((error as Error)?.message ?? error).slice(0, 400);
+
+// Admin-only smoke test: one real answer through the same prompt/schema path plus one embedding.
+// deno-lint-ignore no-explicit-any
+async function checkLlm(db: any) {
+  const config = geminiReady
+    ? {
+        provider: new URL(geminiBase).host,
+        model,
+        api: groundingEnabled ? 'generateContent + google_search' : 'generateContent'
+      }
+    : { provider: new URL(llmBase).host, model: model || null, api: llmIsOpenAi ? 'responses' : 'chat/completions' };
+  const llm = { ok: false, ms: 0, answer: '', error: '', webSources: 0 };
+  const embedding = { enabled: embeddingReady, ok: false, ms: 0, error: '' };
+  if (!llmKey) llm.error = 'Chưa đặt secret LLM_API_KEY.';
+  else if (!model) llm.error = 'Chưa đặt secret LLM_MODEL (bắt buộc khi có LLM_BASE_URL).';
+  await Promise.all([
+    (geminiReady || llmReady) && (async () => {
+      const started = Date.now();
+      try {
+        if (geminiReady) {
+          const result = await askGemini({ db, kind: 'check' }, { question: 'Làng Sen ở đâu?', articles: [probeArticle] });
+          llm.answer = result.answer.slice(0, 300);
+          llm.webSources = result.webSources;
+        } else {
+          const input = buildBotInput({ question: 'Làng Sen ở đâu?', articles: [probeArticle] });
+          const parsed = parseBotAnswer(await generate({ db, kind: 'check' }, input), 1);
+          if (!parsed) throw new Error('Model trả lời nhưng không đúng JSON {answer, used}.');
+          llm.answer = parsed.answer.slice(0, 300);
+        }
+        llm.ok = true;
+      } catch (error) {
+        llm.error = describeError(error);
+      }
+      llm.ms = Date.now() - started;
+    })(),
+    embeddingReady && (async () => {
+      const started = Date.now();
+      try {
+        const data = await embedTexts({ db, kind: 'check' }, 'Làng Sen');
+        const size = data?.data?.[0]?.embedding?.length;
+        if (size !== 1536) throw new Error(`Embedding có ${size ?? 0} chiều, cần 1536.`);
+        embedding.ok = true;
+      } catch (error) {
+        embedding.error = describeError(error);
+      }
+      embedding.ms = Date.now() - started;
+    })()
+  ]);
+  return { ...config, llm, embedding };
+}
+
 export default {
   fetch: withSupabase({ auth: 'user' }, async (req, ctx) => {
     if (req.method !== 'POST') return Response.json({ error: 'method' }, { status: 405 });
@@ -234,12 +417,19 @@ export default {
     if (!userId || ctx.jwtClaims?.is_anonymous) {
       return Response.json({ error: 'Hãy đăng nhập để hỏi Sen nhé.' }, { status: 403 });
     }
-    const { message_id: messageId, place: rawPlace } = await req.json().catch(() => ({}));
+    const { message_id: messageId, place: rawPlace, action } = await req.json().catch(() => ({}));
+    const db = ctx.supabaseAdmin.schema('vivu');
+    if (action === 'llm-check') {
+      const { data: admin, error: adminError } = await db
+        .from('admins').select('user_id').eq('user_id', userId).maybeSingle();
+      if (adminError) throw adminError;
+      if (!admin) return Response.json({ error: 'Chỉ admin mới kiểm tra được kết nối LLM.' }, { status: 403 });
+      return Response.json(await checkLlm(db));
+    }
     if (!Number.isSafeInteger(messageId)) {
       return Response.json({ error: 'Thiếu tin nhắn cần trả lời.' }, { status: 400 });
     }
 
-    const db = ctx.supabaseAdmin.schema('vivu');
     const { data: message, error: messageError } = await db
       .from('global_chat_messages')
       .select('id, user_id, kind, body, created_at')
@@ -262,38 +452,64 @@ export default {
 
     const question = botQuestion(message.body);
     const place: Place = normalizeBotPlace(rawPlace);
+    const hasTopic = searchTerms(question).length > 0 || Boolean(place);
     let articles: Article[] = [];
     let answer = fallbackAnswer(question, articles);
     let used: Article[] = [];
-    if (searchTerms(question).length || place) {
+    let sources: unknown[] | null = null;
+    let answered = false;
+    let generated = false;
+    let viaGemini = false;
+    if (geminiReady || hasTopic) {
       const history = await loadHistory(db, userId, messageId, message.created_at).catch(error => {
         console.error('History lookup failed', error);
         return [] as Turn[];
       });
-      const corpus = llmReady ? await loadCorpus(db).catch(error => {
+      const corpus = geminiReady || llmReady ? await loadCorpus(db).catch(error => {
         console.error('Corpus load failed', error);
         return null;
       }) : null;
-      let composed = false;
-      if (corpus) {
+      if (geminiReady) {
+        const notes = await loadNotes(db).catch(error => {
+          console.error('Notes load failed', error);
+          return [] as string[];
+        });
         try {
-          ({ answer, used } = await compose(question, prioritizePlaceArticles(corpus, place), history, place));
-          composed = true;
+          articles = corpus
+            ? prioritizePlaceArticles(corpus, place)
+            : hasTopic ? await retrieve(db, question, history, place) : [];
+          const result = await askGemini({ db, kind: 'answer' }, { question, articles, history, place, notes });
+          ({ answer, answered } = result);
+          sources = result.sources.length ? result.sources : null;
+          generated = true;
+          viaGemini = true;
         } catch (error) {
-          console.error('Full-context answer failed', error);
+          console.error('Gemini answer failed', error);
         }
       }
-      if (!composed) {
-        articles = await retrieve(db, question, history, place);
-        answer = fallbackAnswer(question, articles, { place, history });
-        used = articles.filter(article => answer.includes(`“${article.title}”`));
-        if (llmReady && articles.length && !corpus) {
+      if (!generated && hasTopic) {
+        if (corpus && llmReady) {
           try {
-            ({ answer, used } = await compose(question, articles, history, place));
+            ({ answer, used } = await compose(db, question, prioritizePlaceArticles(corpus, place), history, place));
+            generated = true;
           } catch (error) {
-            console.error('Answer generation failed', error);
+            console.error('Full-context answer failed', error);
           }
         }
+        if (!generated) {
+          if (!articles.length) articles = await retrieve(db, question, history, place);
+          answer = fallbackAnswer(question, articles, { place, history });
+          used = articles.filter(article => answer.includes(`“${article.title}”`));
+          if (llmReady && articles.length && !corpus) {
+            try {
+              ({ answer, used } = await compose(db, question, articles, history, place));
+            } catch (error) {
+              console.error('Answer generation failed', error);
+            }
+          }
+        }
+        answered = used.length > 0;
+        sources = used.length ? uniqueSources(used) : null;
       }
     }
 
@@ -301,10 +517,12 @@ export default {
       kind: 'bot',
       body: answer.slice(0, 2000),
       reply_to: messageId,
-      sources: used.length ? uniqueSources(used) : null
+      sources
     });
     if (insertError && insertError.code !== '23505') throw insertError;
-    if (!insertError && !used.length && (searchTerms(question).length || place)) {
+    // Gemini also answers greetings/small talk; only questions with real search terms count as misses there.
+    const missWorthy = viaGemini ? searchTerms(question).length > 0 : hasTopic;
+    if (!insertError && !answered && missWorthy) {
       await recordMiss(db, question, place).catch(error => console.error('Miss logging failed', error));
     }
     return Response.json({ status: 'answered', remaining: claim.remaining });

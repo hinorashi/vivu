@@ -6,6 +6,7 @@ import {
   validateArticleDraft,
   validateQuizDraft
 } from './knowledge-domain.js';
+import { supabaseConfig } from './supabase-config.js';
 import { supabaseErrorMessage } from './supabase-error.js';
 import { toast } from './toast.js';
 
@@ -15,6 +16,9 @@ const articleColumns = 'id,title,topic,body,place_ids,sources,review_status,revi
 const quizColumns = 'id,article_id,question,choices,answer,explanation,review_status,reviewed_at,updated_at';
 const letters = ['A', 'B', 'C', 'D'];
 const missLimit = 50;
+const noteMaxLength = 1000;
+// Mirrors notesMaxChars in supabase/functions/chat-bot: older notes beyond this stop reaching the prompt.
+const notesPromptBudget = 8000;
 
 const icons = {
   check: '<path d="m5 12 5 5 9-10"/>',
@@ -23,7 +27,10 @@ const icons = {
   edit: '<path d="M4 20h4L19 9l-4-4L4 16v4Z"/><path d="m13 7 4 4"/>',
   checks: '<path d="m2 12 5 5 9-10M12 16l1 1 9-10"/>',
   link: '<path d="M10 14a4 4 0 0 0 5.7 0l3-3a4 4 0 0 0-5.7-5.7l-1 1"/><path d="M14 10a4 4 0 0 0-5.7 0l-3 3a4 4 0 0 0 5.7 5.7l1-1"/>',
-  search: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>'
+  search: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>',
+  pulse: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
+  trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  note: '<path d="M5 4h14v12l-4 4H5Z"/><path d="M15 20v-4h4M8 9h8M8 13h5"/>'
 };
 const icon = name => `<svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true">${icons[name]}</svg>`;
 const escapeHtml = value => String(value ?? '')
@@ -45,6 +52,12 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
     misses: [],
     missError: '',
     missesOpen: false,
+    selectedMisses: new Set(),
+    missNote: '',
+    notes: [],
+    noteError: '',
+    notesOpen: false,
+    noteDraft: '',
     error: '',
     status: 'pending',
     query: '',
@@ -53,15 +66,19 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
     open: new Set(),
     editing: null,
     busy: false,
-    bulkConfirming: false
+    bulkConfirming: false,
+    llmChecking: false,
+    llmCheck: null
   };
 
   async function load() {
-    const [articles, quiz, misses] = await Promise.all([
+    const [articles, quiz, misses, notes] = await Promise.all([
       client.from('knowledge_articles').select(articleColumns).order('id'),
       client.from('knowledge_quiz').select(quizColumns).order('id'),
       client.from('knowledge_bot_misses').select('id,question,place_id,created_at')
-        .is('resolved_at', null).order('created_at', { ascending: false }).limit(missLimit)
+        .is('resolved_at', null).order('created_at', { ascending: false }).limit(missLimit),
+      client.from('knowledge_bot_notes').select('id,body,created_at')
+        .order('created_at', { ascending: false }).limit(100)
     ]);
     const error = articles.error || quiz.error;
     state.error = error ? supabaseErrorMessage(error) : '';
@@ -69,6 +86,10 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
     state.quiz = quiz.data ?? [];
     state.misses = misses.data ?? [];
     state.missError = misses.error ? supabaseErrorMessage(misses.error) : '';
+    const openIds = new Set(state.misses.map(miss => miss.id));
+    state.selectedMisses = new Set([...state.selectedMisses].filter(id => openIds.has(id)));
+    state.notes = notes.data ?? [];
+    state.noteError = notes.error ? supabaseErrorMessage(notes.error) : '';
     onChange();
     return state.error;
   }
@@ -95,34 +116,184 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
         <p class="knowledge-summary" data-knowledge-summary></p>
         <div class="knowledge-bulk-all" data-knowledge-bulk-all></div>
       </div>
+      <div class="knowledge-llm-check" data-knowledge-llm></div>
       <div data-knowledge-misses></div>
       <div data-knowledge-list></div>`;
+    renderLlmCheck();
     renderList();
+  }
+
+  function renderLlmCheck() {
+    const box = container.querySelector('[data-knowledge-llm]');
+    if (!box) return;
+    const result = state.llmCheck;
+    const line = (ok, label, detail) =>
+      `<li class="${ok ? 'is-ok' : 'is-error'}"><strong>${ok ? '✓' : '✕'} ${escapeHtml(label)}</strong> ${escapeHtml(detail)}</li>`;
+    let details = '';
+    if (result?.error) details = `<ul>${line(false, 'Lỗi', result.error)}</ul>`;
+    else if (result) {
+      const { llm, embedding } = result;
+      details = `<ul>
+        ${line(llm.ok, `LLM · ${result.provider} · ${result.model ?? 'chưa có model'}${result.api ? ` · ${result.api}` : ''}`,
+          llm.ok
+            ? `${llm.ms} ms${llm.webSources ? ` · ${llm.webSources} nguồn web` : ''} — “${llm.answer}”`
+            : llm.error)}
+        ${embedding.enabled
+          ? line(embedding.ok, 'Embedding OpenAI', embedding.ok ? `${embedding.ms} ms` : embedding.error)
+          : '<li><strong>– Embedding</strong> tắt (chỉ bật khi dùng OpenAI); @Sen tìm bằng full-text.</li>'}
+      </ul>`;
+    }
+    box.innerHTML = `
+      ${button(state.llmChecking ? 'Đang gọi LLM…' : 'Kiểm tra kết nối LLM', 'pulse',
+        'data-knowledge-llm-check', 'secondary', state.llmChecking)}
+      ${details}`;
+  }
+
+  async function readFunctionError(error) {
+    const body = await error?.context?.json?.().catch(() => null);
+    return body?.error || error?.message || 'Không gọi được function chat-bot.';
+  }
+
+  async function checkLlm() {
+    if (state.llmChecking) return;
+    state.llmChecking = true;
+    renderLlmCheck();
+    try {
+      const { data, error } = await client.functions.invoke('chat-bot', { body: { action: 'llm-check' } });
+      state.llmCheck = error ? { error: await readFunctionError(error) } : data;
+    } catch (error) {
+      state.llmCheck = { error: error?.message || String(error) };
+    } finally {
+      state.llmChecking = false;
+      renderLlmCheck();
+    }
+    const result = state.llmCheck;
+    if (result.error) toast.error(`Chưa kiểm tra được LLM: ${result.error}`);
+    else if (result.llm.ok && (!result.embedding.enabled || result.embedding.ok)) {
+      toast.success(`Kết nối LLM ổn rồi (${result.llm.ms} ms). Sen sẵn sàng!`);
+    } else toast.warning('Kết nối LLM chưa ổn, xem chi tiết ngay dưới nút.');
   }
 
   function renderMisses() {
     const box = container.querySelector('[data-knowledge-misses]');
     if (!box) return;
-    if (state.missError || !state.misses.length) {
-      box.innerHTML = state.missError
-        ? `<p class="knowledge-summary">Chưa tải được câu hỏi @Sen chưa trả lời: ${escapeHtml(state.missError)}</p>`
-        : '';
-      return;
+    box.innerHTML = `${missesMarkup()}${notesMarkup()}`;
+    syncMissSelection();
+  }
+
+  function missesMarkup() {
+    if (state.missError) {
+      return `<p class="knowledge-summary">Chưa tải được câu hỏi @Sen chưa trả lời: ${escapeHtml(state.missError)}</p>`;
     }
+    if (!state.misses.length) return '';
     const count = state.misses.length >= missLimit ? `${missLimit}+` : state.misses.length;
-    box.innerHTML = `
+    return `
       <details class="knowledge-misses" data-knowledge-misses-details ${state.missesOpen ? 'open' : ''}>
-        <summary>@Sen chưa trả lời được ${count} câu hỏi — gợi ý bài nên viết thêm</summary>
+        <summary>@Sen chưa trả lời được ${count} câu hỏi — viết thêm bài hoặc ghi chú cho Sen</summary>
+        <label class="knowledge-miss-all">
+          <input type="checkbox" data-knowledge-miss-all> Chọn tất cả
+        </label>
         <ul>
           ${state.misses.map(miss => `<li>
-            <div>
-              <strong>${escapeHtml(miss.question)}</strong>
-              <small>${date(miss.created_at)}${miss.place_id ? ` · đang xem ${escapeHtml(miss.place_id)}` : ''}</small>
-            </div>
+            <label>
+              <input type="checkbox" data-knowledge-miss-select="${miss.id}"
+                ${state.selectedMisses.has(miss.id) ? 'checked' : ''}>
+              <span>
+                <strong>${escapeHtml(miss.question)}</strong>
+                <small>${date(miss.created_at)}${miss.place_id ? ` · đang xem ${escapeHtml(miss.place_id)}` : ''}</small>
+              </span>
+            </label>
             ${button('Đã xử lý', 'check', `data-knowledge-miss="${miss.id}"`, 'secondary', state.busy)}
           </li>`).join('')}
         </ul>
+        <form class="knowledge-note-form" data-knowledge-resolve-form>
+          <label>
+            <span>Ghi chú cho Sen (tùy chọn) — áp dụng cho mọi câu hỏi sau này, không chỉ các câu đã chọn</span>
+            <textarea name="note" rows="2" maxlength="${noteMaxLength}" data-knowledge-miss-note
+              placeholder="Ví dụ: Câu hỏi trêu đùa về đời tư của Sen thì đáp vui rằng Sen là trợ lý ảo, rồi gợi ý một điểm tham quan.">${escapeHtml(state.missNote)}</textarea>
+          </label>
+          <button type="submit" class="ui-button ui-button--primary ui-button--small" data-knowledge-resolve-selected
+            disabled>${icon('checks')}<span data-knowledge-resolve-label>Xử lý câu đã chọn</span></button>
+        </form>
       </details>`;
+  }
+
+  function notesMarkup() {
+    if (state.noteError) {
+      return `<p class="knowledge-summary">Chưa tải được ghi chú của Sen: ${escapeHtml(state.noteError)}</p>`;
+    }
+    const total = state.notes.reduce((sum, note) => sum + note.body.length, 0);
+    return `
+      <details class="knowledge-misses knowledge-notes" data-knowledge-notes-details ${state.notesOpen ? 'open' : ''}>
+        <summary>Ghi chú chung cho @Sen (${state.notes.length}) — có hiệu lực ngay ở câu hỏi kế tiếp</summary>
+        <p class="knowledge-note-hint">Sen đọc ghi chú như chỉ dẫn của ban quản trị. Đừng dán nguyên văn câu hỏi của khách vào đây.
+          ${total > notesPromptBudget ? `Tổng ${total} ký tự, vượt ${notesPromptBudget}: ghi chú cũ nhất sẽ không tới được Sen.` : ''}</p>
+        ${state.notes.length ? `<ul>
+          ${state.notes.map(note => `<li>
+            <span>
+              <strong>${escapeHtml(note.body)}</strong>
+              <small>${date(note.created_at)}</small>
+            </span>
+            ${button('Xóa', 'trash', `data-knowledge-note-delete="${note.id}"`, 'danger', state.busy)}
+          </li>`).join('')}
+        </ul>` : ''}
+        <form class="knowledge-note-form" data-knowledge-note-form>
+          <label>
+            <span class="visually-hidden">Ghi chú mới</span>
+            <textarea name="note" rows="2" maxlength="${noteMaxLength}" required data-knowledge-note-draft
+              placeholder="Thêm ghi chú mới cho Sen…">${escapeHtml(state.noteDraft)}</textarea>
+          </label>
+          <button type="submit" class="ui-button ui-button--secondary ui-button--small"
+            ${state.busy ? 'disabled' : ''}>${icon('note')}Thêm ghi chú</button>
+        </form>
+      </details>`;
+  }
+
+  function syncMissSelection() {
+    const count = state.selectedMisses.size;
+    const submit = container.querySelector('[data-knowledge-resolve-selected]');
+    if (submit) submit.disabled = state.busy || !count;
+    const label = container.querySelector('[data-knowledge-resolve-label]');
+    if (label) label.textContent = count ? `Xử lý ${count} câu đã chọn` : 'Xử lý câu đã chọn';
+    const all = container.querySelector('[data-knowledge-miss-all]');
+    if (all) {
+      all.checked = count > 0 && count === state.misses.length;
+      all.indeterminate = count > 0 && count < state.misses.length;
+    }
+  }
+
+  async function resolveMisses(ids, note) {
+    await run(async () => {
+      const { data, error } = await client.rpc('resolve_bot_misses', { miss_ids: ids, note_body: note || null });
+      if (error) throw error;
+      const result = Array.isArray(data) ? data[0] : data;
+      const resolved = new Set(ids);
+      state.misses = state.misses.filter(miss => !resolved.has(miss.id));
+      for (const id of ids) state.selectedMisses.delete(id);
+      if (note) {
+        state.missNote = '';
+        state.noteDraft = '';
+        if (result?.note_id) {
+          state.notes = [{ id: result.note_id, body: note, created_at: new Date().toISOString() }, ...state.notes];
+        }
+      }
+      const done = [];
+      if (ids.length) done.push(`Đã xử lý ${result?.resolved_count ?? 0} câu hỏi`);
+      if (result?.note_id) {
+        done.push(ids.length ? 'Sen đọc ghi chú mới từ câu hỏi kế tiếp' : 'Đã thêm ghi chú, Sen đọc từ câu hỏi kế tiếp');
+      }
+      toast.success(`${done.join('. ')}.`);
+    });
+  }
+
+  async function deleteNote(id) {
+    if (!(await toast.confirmDelete('ghi chú này của Sen'))) return;
+    await run(async () => {
+      const { error } = await client.from('knowledge_bot_notes').delete().eq('id', id);
+      if (error) throw error;
+      state.notes = state.notes.filter(note => note.id !== id);
+      toast.success('Đã xóa ghi chú. Sen không dùng nó nữa.');
+    });
   }
 
   async function resolveMiss(id) {
@@ -131,6 +302,7 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
         .update({ resolved_at: new Date().toISOString() }).eq('id', id);
       if (error) throw error;
       state.misses = state.misses.filter(miss => miss.id !== id);
+      state.selectedMisses.delete(id);
       toast.success('Đã đánh dấu xử lý câu hỏi này.');
     });
   }
@@ -165,7 +337,7 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
         ${paged.items.map(articleMarkup).join('')
           || `<p class="empty">${state.articles.length
             ? 'Không có tư liệu phù hợp bộ lọc.'
-            : 'Chưa có tư liệu. Chạy npm run knowledge:seed:dev để nạp bản nháp.'}</p>`}
+            : `Chưa có tư liệu. Chạy npm run knowledge:seed:${supabaseConfig.profile} để nạp bản nháp.`}</p>`}
       </div>
       ${paged.pageCount > 1 ? `
         <nav class="review-pagination" aria-label="Phân trang tư liệu">
@@ -441,8 +613,12 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
       approveQuiz(target.dataset.knowledgeApproveQuiz);
     } else if (target.dataset.knowledgeApproveAll !== undefined) {
       approveAll();
+    } else if (target.dataset.knowledgeLlmCheck !== undefined) {
+      checkLlm();
     } else if (target.dataset.knowledgeMiss) {
       resolveMiss(Number(target.dataset.knowledgeMiss));
+    } else if (target.dataset.knowledgeNoteDelete) {
+      deleteNote(Number(target.dataset.knowledgeNoteDelete));
     } else if (target.dataset.knowledgeEdit) {
       state.editing = { kind: target.dataset.knowledgeEdit, id: target.dataset.id };
       renderList();
@@ -457,18 +633,54 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
       state.missesOpen = event.target.open;
       return;
     }
+    if (event.target.dataset?.knowledgeNotesDetails !== undefined) {
+      state.notesOpen = event.target.open;
+      return;
+    }
     const id = event.target.dataset?.quizDetails;
     if (!id) return;
     if (event.target.open) state.open.add(id);
     else state.open.delete(id);
   }, true);
   container.addEventListener('submit', event => {
+    if (event.target.matches('[data-knowledge-resolve-form]')) {
+      event.preventDefault();
+      if (state.selectedMisses.size) resolveMisses([...state.selectedMisses], state.missNote.trim());
+      return;
+    }
+    if (event.target.matches('[data-knowledge-note-form]')) {
+      event.preventDefault();
+      const note = state.noteDraft.trim();
+      if (note) resolveMisses([], note);
+      else toast.warning('Viết vài chữ cho ghi chú đã nhé.');
+      return;
+    }
     const form = event.target.closest('[data-knowledge-form]');
     if (!form) return;
     event.preventDefault();
     save(form);
   });
+  container.addEventListener('change', event => {
+    const input = event.target;
+    if (input.matches('[data-knowledge-miss-select]')) {
+      const id = Number(input.dataset.knowledgeMissSelect);
+      if (input.checked) state.selectedMisses.add(id);
+      else state.selectedMisses.delete(id);
+    } else if (input.matches('[data-knowledge-miss-all]')) {
+      state.selectedMisses = new Set(input.checked ? state.misses.map(miss => miss.id) : []);
+      container.querySelectorAll('[data-knowledge-miss-select]').forEach(box => { box.checked = input.checked; });
+    } else return;
+    syncMissSelection();
+  });
   container.addEventListener('input', event => {
+    if (event.target.matches('[data-knowledge-miss-note]')) {
+      state.missNote = event.target.value;
+      return;
+    }
+    if (event.target.matches('[data-knowledge-note-draft]')) {
+      state.noteDraft = event.target.value;
+      return;
+    }
     if (!event.target.matches('[data-knowledge-search]')) return;
     state.query = event.target.value;
     state.page = 1;

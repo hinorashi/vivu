@@ -190,6 +190,7 @@ $$;
 reset role;
 set local role service_role;
 insert into vivu.knowledge_bot_misses (question, place_id) values ('Giếng Cốc sâu bao nhiêu mét?', 'model/gieng-coc');
+insert into vivu.knowledge_bot_misses (question) values ('Sen ơi Sen có ăn cơm chưa?'), ('Sen có người yêu chưa?');
 
 reset role;
 set local role authenticated;
@@ -204,6 +205,14 @@ begin
     raise exception 'Thành viên thường không được đọc câu hỏi Sen chưa trả lời.';
   end if;
   update vivu.knowledge_articles set review_status = 'approved' where id = 'test-sen-gieng-cho';
+  begin
+    perform vivu.resolve_bot_misses(array[]::bigint[], 'Ghi chú lạ');
+    raise exception 'Thành viên thường không được thêm ghi chú cho Sen.';
+  exception when insufficient_privilege then null;
+  end;
+  if exists (select 1 from vivu.knowledge_bot_notes) then
+    raise exception 'Thành viên thường không được đọc ghi chú của Sen.';
+  end if;
 end;
 $$;
 
@@ -289,6 +298,57 @@ begin
     raise exception 'Quản trị chỉ được đánh dấu xử lý câu hỏi.';
   exception when insufficient_privilege then null;
   end;
+end;
+$$;
+
+do $$
+declare
+  ids bigint[];
+  result record;
+  first_note bigint;
+begin
+  select array_agg(id) into ids from vivu.knowledge_bot_misses
+  where question in ('Sen ơi Sen có ăn cơm chưa?', 'Sen có người yêu chưa?');
+  select * into result from vivu.resolve_bot_misses(ids, '  Câu hỏi đời tư về Sen: đáp vui rằng Sen là trợ lý ảo.  ');
+  first_note := result.note_id;
+  if result.resolved_count <> 2 or result.note_id is null then
+    raise exception 'Xử lý nhiều câu phải đánh dấu đủ và tạo ghi chú: %', row_to_json(result);
+  end if;
+  if (select count(*) from vivu.knowledge_bot_misses
+      where id = any (ids) and resolved_note_id = result.note_id
+        and resolved_by = 'fb000000-0000-4000-8000-000000000002') <> 2 then
+    raise exception 'Câu đã xử lý phải gắn ghi chú và người xử lý.';
+  end if;
+  if not exists (select 1 from vivu.knowledge_bot_notes where id = result.note_id
+      and body = 'Câu hỏi đời tư về Sen: đáp vui rằng Sen là trợ lý ảo.'
+      and created_by = 'fb000000-0000-4000-8000-000000000002') then
+    raise exception 'Ghi chú phải được cắt khoảng trắng và ghi người tạo.';
+  end if;
+  select * into result from vivu.resolve_bot_misses(ids, null);
+  if result.resolved_count <> 0 or result.note_id is not null then
+    raise exception 'Xử lý lại câu đã xong không được đổi gì.';
+  end if;
+  begin
+    insert into vivu.knowledge_bot_notes (body, created_by)
+    values ('Giả mạo', 'fb000000-0000-4000-8000-000000000001');
+    raise exception 'Không được tự đặt người tạo ghi chú.';
+  exception when insufficient_privilege then null;
+  end;
+  insert into vivu.knowledge_bot_notes (body) values ('Ghi chú tạm') returning id into first_note;
+  delete from vivu.knowledge_bot_notes where id = first_note;
+  if not found then
+    raise exception 'Admin phải xóa được ghi chú.';
+  end if;
+end;
+$$;
+
+reset role;
+set local role service_role;
+do $$
+begin
+  if not exists (select 1 from vivu.knowledge_bot_notes) then
+    raise exception 'Function chat-bot (service_role) phải đọc được ghi chú.';
+  end if;
 end;
 $$;
 

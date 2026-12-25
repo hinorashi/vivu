@@ -271,7 +271,18 @@ export function createGlobalChat({ client, session, currentPlace = () => null })
         itemElement.append(link);
         list.append(itemElement);
       }
-      parts.push(list);
+      if (list.childElementCount) parts.push(list);
+      const suggestions = row.sources.find(source => source?.kind === 'search_suggestions');
+      if (typeof suggestions?.html === 'string') {
+        // Google's Search Suggestions must be shown as-is; no scripts, links open in a new tab.
+        const frame = document.createElement('iframe');
+        frame.className = 'global-chat-search-suggestions';
+        frame.title = 'Gợi ý tìm kiếm Google';
+        frame.setAttribute('sandbox', 'allow-popups allow-popups-to-escape-sandbox');
+        frame.setAttribute('referrerpolicy', 'no-referrer');
+        frame.srcdoc = `<!doctype html><meta charset="utf-8"><base target="_blank"><style>body{margin:0}</style>${suggestions.html}`;
+        parts.push(frame);
+      }
     }
     return parts;
   }
