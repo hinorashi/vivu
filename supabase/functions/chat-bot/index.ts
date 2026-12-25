@@ -8,6 +8,7 @@ import {
   fitsFullContext,
   followUpSearchText,
   foldVietnamese,
+  geminiCandidateText,
   groundingSources,
   mentionsBot,
   mergeSources,
@@ -16,6 +17,7 @@ import {
   parseLocalFactRewrite,
   parseMarkedAnswer,
   prioritizePlaceArticles,
+  rewriteModelForProvider,
   rewriteLocalFactInstructions,
   searchSuggestions,
   searchTerms,
@@ -46,12 +48,15 @@ const geminiBase = 'https://generativelanguage.googleapis.com/v1beta';
 const llmIsGemini = new URL(llmBase).host === new URL(geminiBase).host;
 const model = (Deno.env.get('LLM_MODEL')?.trim()
   || (llmIsOpenAi ? 'gpt-6-luna' : llmIsGemini ? 'gemini-helium' : '')).replace(/^models\//, '');
+const rewriteModel = rewriteModelForProvider(model, llmIsGemini);
 const llmReady = Boolean(llmKey && model);
 const embeddingReady = Boolean(llmKey && llmIsOpenAi);
 // USD per 1M tokens, only used to estimate cost on the admin dashboard; empty means "unpriced".
 const inputPrice = parsePrice(Deno.env.get('LLM_PRICE_INPUT_PER_M'));
 const outputPrice = parsePrice(Deno.env.get('LLM_PRICE_OUTPUT_PER_M'));
 const embeddingPrice = parsePrice(Deno.env.get('LLM_EMBEDDING_PRICE_PER_M'));
+const rewriteInputPrice = parsePrice(Deno.env.get('LLM_REWRITE_PRICE_INPUT_PER_M')) ?? inputPrice;
+const rewriteOutputPrice = parsePrice(Deno.env.get('LLM_REWRITE_PRICE_OUTPUT_PER_M')) ?? outputPrice;
 const hourlyLimit = Number(Deno.env.get('KNOWLEDGE_HOURLY_LIMIT') ?? 5) || 5;
 const fullContextChars = Number(Deno.env.get('KNOWLEDGE_FULL_CONTEXT_CHARS') ?? 60_000) || 0;
 const corpusRowLimit = 500;
@@ -117,8 +122,13 @@ async function meteredPost(
     return data;
   } finally {
     const usage = readTokenUsage(data);
+    const prices = embedding
+      ? { input: embeddingPrice }
+      : meter.kind === 'rewrite'
+        ? { input: rewriteInputPrice, output: rewriteOutputPrice }
+        : { input: inputPrice, output: outputPrice };
     const cost = succeeded
-      ? estimateCostUsd(usage, embedding ? { input: embeddingPrice } : { input: inputPrice, output: outputPrice })
+      ? estimateCostUsd(usage, prices)
       : 0;
     try {
       const { error } = await meter.db.rpc('record_llm_usage', {
@@ -202,19 +212,24 @@ async function rewriteLocalFact(db: any, original: string, previous: string) {
   let text: string | undefined;
   if (geminiReady) {
     // deno-lint-ignore no-explicit-any
-    const data: any = await meteredPost({ db, kind: 'rewrite' }, geminiBase, `models/${model}:generateContent`, {
+    const data: any = await meteredPost({ db, kind: 'rewrite' }, geminiBase, `models/${rewriteModel}:generateContent`, {
       systemInstruction: { parts: [{ text: instruction }] },
       contents: [{ role: 'user', parts: [{ text: input }] }],
       generationConfig: {
-        maxOutputTokens: 300,
+        maxOutputTokens: 4096,
         responseMimeType: 'application/json',
         responseSchema: geminiRewriteSchema
       }
-    }, { model, headers: { 'x-goog-api-key': llmKey! } });
-    text = (data.candidates?.[0]?.content?.parts ?? [])
-      .filter((part: { thought?: boolean; text?: string }) => !part.thought && typeof part.text === 'string')
-      .map((part: { text: string }) => part.text)
-      .join('');
+    }, { model: rewriteModel, headers: { 'x-goog-api-key': llmKey! } });
+    const candidate = geminiCandidateText(data);
+    text = candidate.text;
+    if (!parseLocalFactRewrite(text)) {
+      const usage = data.usageMetadata;
+      const tokens = usage
+        ? `; tokens=${Number(usage.thoughtsTokenCount ?? 0) + Number(usage.candidatesTokenCount ?? 0)}`
+        : '';
+      throw new Error(`Gemini không trả câu viết lại hợp lệ (${candidate.finishReason}${tokens}).`);
+    }
   } else if (llmIsOpenAi) {
     // deno-lint-ignore no-explicit-any
     const data: any = await meteredPost({ db, kind: 'rewrite' }, llmBase, 'responses', {
@@ -222,7 +237,7 @@ async function rewriteLocalFact(db: any, original: string, previous: string) {
       store: false,
       instructions: instruction,
       input,
-      max_output_tokens: 300,
+      max_output_tokens: 4096,
       text: { format: { type: 'json_schema', name: 'local_fact_rewrite', strict: true, schema: rewriteSchema } }
     });
     text = data.output
@@ -233,7 +248,7 @@ async function rewriteLocalFact(db: any, original: string, previous: string) {
     const data: any = await meteredPost({ db, kind: 'rewrite' }, llmBase, 'chat/completions', {
       model,
       messages: [{ role: 'system', content: instruction }, { role: 'user', content: input }],
-      max_tokens: 300,
+      max_tokens: 4096,
       response_format: { type: 'json_schema', json_schema: { name: 'local_fact_rewrite', strict: true, schema: rewriteSchema } }
     });
     text = data.choices?.[0]?.message?.content;
@@ -424,10 +439,7 @@ async function askGemini(
     generationConfig: { maxOutputTokens: 4096 }
   }, { model, headers: { 'x-goog-api-key': llmKey! } });
   const candidate = data.candidates?.[0];
-  const text = (candidate?.content?.parts ?? [])
-    .filter((part: { thought?: boolean; text?: string }) => !part.thought && typeof part.text === 'string')
-    .map((part: { text: string }) => part.text)
-    .join('');
+  const { text } = geminiCandidateText(data);
   const parsed = parseMarkedAnswer(text, input.articles.length);
   if (!parsed) throw new Error(`Gemini returned no answer (${candidate?.finishReason ?? data.promptFeedback?.blockReason ?? 'empty'})`);
   const used = parsed.used.map(index => input.articles[index - 1]);

@@ -56,6 +56,7 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 
 ### Fixed
 
+- Nút **Viết lại AI** trong tab tư liệu dùng riêng model nhẹ `gemini-3.5-flash-lite`, không còn lỗi `502` vì model dùng hết ngân sách ngắn cho suy luận nội bộ. Luồng viết lại có đủ token cho phần suy nghĩ và JSON kết quả, đồng thời báo rõ lý do nếu nhà cung cấp vẫn chặn hoặc trả phản hồi rỗng.
 - Khôi phục đồng bộ thống kê hoạt động theo phiên: RPC kiểm tra số khóa JSON bằng hàm có sẵn trong PostgreSQL, thay vì trả lỗi `404/42883`. Chỉ cần áp migration Supabase, không cần thay đổi frontend.
 - Đồng bộ lại checkpoint hành trình không còn lỗi `409/23505` hay `401/42501` trên `tour_sessions`: client ghi qua RPC `record_tour_session`, phiên đã lưu được trả về thành công mà không sửa số liệu cũ hay mở quyền đọc bảng; các lần gửi trùng trong một tab được gộp. Cần áp migration `20261206061223_tour_sessions_idempotent_insert.sql` trước khi deploy frontend.
 - Xoay camera khi Đi bộ/Bay không còn xoay nhân vật hoặc máy bay đang đứng yên; góc nhìn thứ ba quan sát được nhiều phía của actor. Hướng actor được đồng bộ riêng, giữ nguyên khi chỉ đổi độ cao và theo đích khi Tự vi vu dù camera nhìn quanh.

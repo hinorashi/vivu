@@ -25,6 +25,7 @@ import {
   fitNotes,
   fitsFullContext,
   followUpSearchText,
+  geminiCandidateText,
   groundingSources,
   mergeSources,
   normalizeBotPlace,
@@ -32,6 +33,7 @@ import {
   parseLocalFactRewrite,
   parseMarkedAnswer,
   prioritizePlaceArticles,
+  rewriteModelForProvider,
   searchSuggestions
 } from '../supabase/functions/_shared/knowledge-text.js';
 
@@ -185,10 +187,28 @@ test('Sen accepts fenced JSON from other LLM providers and drops invalid source 
 });
 
 test('local fact rewrites accept one safe sentence from LLM JSON', () => {
+  assert.equal(rewriteModelForProvider('gemini-helium', true), 'gemini-3.5-flash-lite');
+  assert.equal(rewriteModelForProvider('gpt-6-luna', false), 'gpt-6-luna');
   assert.equal(parseLocalFactRewrite('```json\n{"rewrite":"Bà con gọi thân mật là giếng làng."}\n```'),
     'Bà con gọi thân mật là giếng làng.');
   assert.equal(parseLocalFactRewrite('{"rewrite":"Dòng một.\\nDòng hai."}'), null);
   assert.equal(parseLocalFactRewrite('{"rewrite":""}'), null);
+  assert.deepEqual(geminiCandidateText({
+    candidates: [{
+      finishReason: 'STOP',
+      content: { parts: [
+        { thought: true, text: 'suy luận nội bộ' },
+        { text: '{"rewrite":"Bà con gọi thân mật là giếng làng."}' }
+      ] }
+    }]
+  }), {
+    text: '{"rewrite":"Bà con gọi thân mật là giếng làng."}',
+    finishReason: 'STOP'
+  });
+  assert.deepEqual(geminiCandidateText({
+    candidates: [{ finishReason: 'MAX_TOKENS', content: { parts: [{ thought: true, text: 'suy luận' }] } }],
+    promptFeedback: { blockReason: 'OTHER' }
+  }), { text: '', finishReason: 'MAX_TOKENS' });
 });
 
 test('Gemini answers drop [T]/[GC] markers and keep only valid article indexes', () => {
