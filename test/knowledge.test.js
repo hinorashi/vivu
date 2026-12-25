@@ -8,6 +8,7 @@ import {
   foldVietnamese,
   getBulkApprovalCandidates,
   mentionsBot,
+  localFactsCopyText,
   normalizeGuideContent,
   parseLocalFactBatch,
   pickQuizRound,
@@ -95,6 +96,11 @@ test('local fact batches split each non-empty line into an independent record', 
   ]);
   assert.deepEqual(validateLocalFactBatch({ body }), []);
   assert.match(validateLocalFactBatch({ body: 'Dòng đúng đủ dài.\nngắn' }).join(), /Dòng 2/);
+  assert.equal(localFactsCopyText([
+    { body: ' Câu thứ nhất. ' },
+    { body: '' },
+    { body: 'Câu thứ hai.' }
+  ]), 'Câu thứ nhất.\nCâu thứ hai.');
 });
 
 test('Vietnamese folding matches accentless questions', () => {
