@@ -640,16 +640,26 @@ export default {
       }
     }
 
-    const { error: insertError } = await db.from('global_chat_messages').insert({
-      kind: 'bot',
-      body: answer.slice(0, 2000),
-      reply_to: messageId,
-      sources
+    const interactionId = Number(claim.interaction_id);
+    if (!Number.isSafeInteger(interactionId)) {
+      throw new Error('Nhật ký câu hỏi Sen không được tạo.');
+    }
+    const { error: completeError } = await db.rpc('knowledge_bot_complete', {
+      interaction_id: interactionId,
+      question_id: messageId,
+      interaction_question: question,
+      answer_text: answer.slice(0, 2000),
+      answer_sources: sources,
+      context_place_id: place?.id ?? null,
+      context_place_name: place?.name ?? null,
+      used_corpus: answered,
+      generated_answer: generated,
+      used_gemini: viaGemini
     });
-    if (insertError && insertError.code !== '23505') throw insertError;
+    if (completeError) throw completeError;
     // Gemini also answers greetings/small talk; only questions with real search terms count as misses there.
     const missWorthy = viaGemini ? searchTerms(question).length > 0 : hasTopic;
-    if (!insertError && !answered && missWorthy) {
+    if (!answered && missWorthy) {
       await recordMiss(db, question, place).catch(error => console.error('Miss logging failed', error));
     }
     return Response.json({ status: 'answered', remaining: claim.remaining });

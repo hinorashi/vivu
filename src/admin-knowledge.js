@@ -73,6 +73,14 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
     noteError: '',
     notesOpen: false,
     noteDraft: '',
+    interactions: [],
+    interactionError: '',
+    interactionLoading: false,
+    interactionFilter: 'all',
+    interactionDays: 30,
+    interactionCursors: [null],
+    interactionHasMore: false,
+    interactionTotal: 0,
     error: '',
     status: 'pending',
     query: '',
@@ -87,14 +95,15 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
   };
 
   async function load() {
-    const [articles, quiz, localFacts, misses, notes] = await Promise.all([
+    const [articles, quiz, localFacts, misses, notes, interactionError] = await Promise.all([
       client.from('knowledge_articles').select(articleColumns).order('id'),
       client.from('knowledge_quiz').select(quizColumns).order('id'),
       loadAllLocalFacts(),
       client.from('knowledge_bot_misses').select('id,question,place_id,created_at')
         .is('resolved_at', null).order('created_at', { ascending: false }).limit(missLimit),
       client.from('knowledge_bot_notes').select('id,body,created_at')
-        .order('created_at', { ascending: false }).limit(100)
+        .order('created_at', { ascending: false }).limit(100),
+      loadInteractionPage({ reset: true, render: false })
     ]);
     const error = articles.error || quiz.error;
     state.error = error ? supabaseErrorMessage(error) : '';
@@ -109,7 +118,38 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
     state.notes = notes.data ?? [];
     state.noteError = notes.error ? supabaseErrorMessage(notes.error) : '';
     onChange();
-    return state.error;
+    return [state.error, interactionError].filter(Boolean).join(' · ');
+  }
+
+  async function loadInteractionPage({ reset = false, next = false, previous = false, render = true } = {}) {
+    if (state.interactionLoading) return '';
+    let cursors = [...state.interactionCursors];
+    if (reset) cursors = [null];
+    else if (next) {
+      const last = state.interactions.at(-1);
+      if (!last) return '';
+      cursors.push(last.id);
+    } else if (previous && cursors.length > 1) cursors.pop();
+    else if (previous) return '';
+
+    state.interactionLoading = true;
+    if (render) renderInteractions();
+    const result = await client.rpc('admin_sen_interactions', {
+      day_count: state.interactionDays,
+      before_interaction_id: cursors.at(-1),
+      page_size: 20,
+      answer_filter: state.interactionFilter
+    });
+    state.interactionLoading = false;
+    state.interactionCursors = cursors;
+    state.interactionError = result.error ? supabaseErrorMessage(result.error) : '';
+    if (!result.error) {
+      state.interactions = result.data ?? [];
+      state.interactionHasMore = Boolean(state.interactions[0]?.has_more);
+      if (cursors.length === 1) state.interactionTotal = state.interactions[0]?.total_count ?? 0;
+    }
+    if (render) renderInteractions();
+    return state.interactionError;
   }
 
   async function loadAllLocalFacts() {
@@ -149,6 +189,7 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
         <div class="knowledge-bulk-all" data-knowledge-bulk-all></div>
       </div>
       <div class="knowledge-llm-check" data-knowledge-llm></div>
+      <div data-knowledge-interactions></div>
       <div data-knowledge-local-facts></div>
       <div data-knowledge-misses></div>
       <div data-knowledge-list></div>`;
@@ -212,6 +253,97 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
     if (!box) return;
     box.innerHTML = `${missesMarkup()}${notesMarkup()}`;
     syncMissSelection();
+  }
+
+  function renderInteractions() {
+    const box = container.querySelector('[data-knowledge-interactions]');
+    if (!box) return;
+    const page = state.interactionCursors.length;
+    const countLabel = state.interactionTotal
+      ? `${state.interactionTotal} câu phù hợp · Trang ${page}`
+      : `Trang ${page}`;
+    const sourceLinks = sources => (Array.isArray(sources) ? sources : [])
+      .filter(source => /^https:\/\//.test(source?.url ?? ''))
+      .slice(0, 5)
+      .map(source => `<a href="${escapeHtml(source.url)}" target="_blank" rel="noopener noreferrer">
+        ${escapeHtml(source.publisher || source.title || 'Nguồn đối chiếu')}</a>`)
+      .join('');
+    const rows = state.interactions.map(item => {
+      const status = !item.answer
+        ? ['pending', 'Chưa hoàn tất']
+        : item.answered
+          ? ['sourced', 'Có tư liệu']
+          : ['fallback', 'Cần tối ưu'];
+      const method = [
+        item.via_gemini ? 'Gemini' : item.generated ? 'LLM' : 'Trả lời dự phòng',
+        item.generated ? 'AI sinh nội dung' : null
+      ].filter(Boolean).join(' · ');
+      const links = sourceLinks(item.sources);
+      const who = item.email && item.email !== item.display_name
+        ? `${item.display_name} · ${item.email}`
+        : item.display_name;
+      return `
+        <article class="knowledge-interaction">
+          <div class="knowledge-interaction-head">
+            <div>
+              <strong>${escapeHtml(item.question)}</strong>
+              <small>${escapeHtml(who)} · ${date(item.created_at)}${item.place_name
+                ? ` · Đang xem ${escapeHtml(item.place_name)}` : ''}</small>
+            </div>
+            <span class="knowledge-interaction-status is-${status[0]}">${status[1]}</span>
+          </div>
+          ${item.answer
+            ? `<div class="knowledge-interaction-answer">
+                <span>Sen trả lời</span>
+                <p>${escapeHtml(item.answer)}</p>
+              </div>`
+            : '<p class="knowledge-interaction-pending">Nhật ký đã nhận câu hỏi nhưng chưa lưu được câu trả lời.</p>'}
+          <div class="knowledge-interaction-meta">
+            <span>${escapeHtml(method)}</span>
+            ${links ? `<span class="knowledge-interaction-sources">${links}</span>` : ''}
+          </div>
+        </article>`;
+    }).join('');
+    box.innerHTML = `
+      <section class="knowledge-interactions" aria-labelledby="knowledge-interactions-title">
+        <div class="knowledge-interaction-toolbar">
+          <div>
+            <strong id="knowledge-interactions-title">Câu hỏi khách gửi @Sen</strong>
+            <p>Đọc lại câu hỏi và câu trả lời để biết Sen nên bổ sung tư liệu hay ghi chú ở đâu.</p>
+          </div>
+          <div class="knowledge-interaction-filters">
+            <label>Thời gian
+              <select data-sen-interaction-days ${state.interactionLoading ? 'disabled' : ''}>
+                ${[[30, '30 ngày'], [90, '90 ngày'], [365, '1 năm'], [3660, 'Toàn bộ']]
+                  .map(([value, label]) => `<option value="${value}" ${state.interactionDays === value ? 'selected' : ''}>${label}</option>`).join('')}
+              </select>
+            </label>
+            <label>Câu trả lời
+              <select data-sen-interaction-filter ${state.interactionLoading ? 'disabled' : ''}>
+                ${[
+                  ['all', 'Tất cả'],
+                  ['sourced', 'Có tư liệu'],
+                  ['fallback', 'Cần tối ưu'],
+                  ['pending', 'Chưa hoàn tất']
+                ].map(([value, label]) => `<option value="${value}" ${state.interactionFilter === value ? 'selected' : ''}>${label}</option>`).join('')}
+              </select>
+            </label>
+          </div>
+        </div>
+        ${state.interactionLoading ? '<p class="knowledge-summary">Đang tải câu hỏi…</p>'
+          : state.interactionError
+            ? `<p class="knowledge-local-error">Chưa tải được nhật ký Sen: ${escapeHtml(state.interactionError)}</p>`
+            : `<div class="knowledge-interaction-list">${rows || '<p class="empty">Chưa có câu hỏi phù hợp.</p>'}</div>
+              <div class="knowledge-interaction-pagination">
+                <span>${countLabel}</span>
+                <div>
+                  ${button('Trước', 'undo', 'data-sen-interaction-prev', 'secondary',
+                    state.interactionCursors.length <= 1)}
+                  ${button('Câu cũ hơn', 'search', 'data-sen-interaction-next', 'secondary',
+                    !state.interactionHasMore)}
+                </div>
+              </div>`}
+      </section>`;
   }
 
   function missesMarkup() {
@@ -449,6 +581,7 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
   function renderList() {
     const list = container.querySelector('[data-knowledge-list]');
     if (!list) return;
+    renderInteractions();
     renderLocalFacts();
     renderMisses();
     const articleCounts = countReviewStatus(state.articles);
@@ -882,6 +1015,10 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
       approveAll();
     } else if (target.dataset.knowledgeLlmCheck !== undefined) {
       checkLlm();
+    } else if (target.dataset.senInteractionPrev !== undefined) {
+      loadInteractionPage({ previous: true });
+    } else if (target.dataset.senInteractionNext !== undefined) {
+      loadInteractionPage({ next: true });
     } else if (target.dataset.knowledgeMiss) {
       resolveMiss(Number(target.dataset.knowledgeMiss));
     } else if (target.dataset.knowledgeNoteDelete) {
@@ -968,6 +1105,16 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
   });
   container.addEventListener('change', event => {
     const input = event.target;
+    if (input.matches('[data-sen-interaction-days]')) {
+      state.interactionDays = Number(input.value);
+      loadInteractionPage({ reset: true });
+      return;
+    }
+    if (input.matches('[data-sen-interaction-filter]')) {
+      state.interactionFilter = input.value;
+      loadInteractionPage({ reset: true });
+      return;
+    }
     if (input.matches('[data-knowledge-miss-select]')) {
       const id = Number(input.dataset.knowledgeMissSelect);
       if (input.checked) state.selectedMisses.add(id);

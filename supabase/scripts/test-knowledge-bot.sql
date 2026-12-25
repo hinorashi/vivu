@@ -88,8 +88,35 @@ begin
     raise exception 'Số lượt hỏi Sen theo ngày phải chỉ tăng 5 lần được nhận.';
   end if;
 
-  insert into vivu.global_chat_messages (kind, body, reply_to, sources)
-  values ('bot', 'Giếng Cốc nằm ở làng Hoàng Trù.', -9101, '[]');
+  result := vivu.knowledge_bot_complete(
+    (select id from vivu.knowledge_bot_interactions where question_message_id = -9101),
+    -9101,
+    'giếng Cốc ở đâu?',
+    'Giếng Cốc nằm ở làng Hoàng Trù.',
+    '[]',
+    'model/gieng-coc',
+    'Giếng Cốc',
+    true,
+    true,
+    true
+  );
+  if result ->> 'answer_message_id' is null then
+    raise exception 'Hoàn tất câu hỏi Sen phải trả id tin trả lời: %', result;
+  end if;
+  if not exists (
+    select 1
+    from vivu.knowledge_bot_interactions
+    where question_message_id = -9101
+      and question = 'giếng Cốc ở đâu?'
+      and answer = 'Giếng Cốc nằm ở làng Hoàng Trù.'
+      and place_id = 'model/gieng-coc'
+      and answered
+      and generated
+      and via_gemini
+      and answered_at is not null
+  ) then
+    raise exception 'Nhật ký Sen phải giữ đủ câu hỏi, câu trả lời và ngữ cảnh.';
+  end if;
   begin
     insert into vivu.global_chat_messages (kind, body, reply_to)
     values ('bot', 'Trả lời lặp', -9101);
@@ -125,6 +152,21 @@ begin
   begin
     perform vivu.knowledge_bot_claim('fb000000-0000-4000-8000-000000000001', -9102);
     raise exception 'Khách không được tự cấp lượt hỏi Sen.';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform * from vivu.knowledge_bot_interactions;
+    raise exception 'Khách không được đọc nội dung nhật ký câu hỏi Sen.';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform vivu.knowledge_bot_complete(-1, -1, null, null);
+    raise exception 'Khách không được hoàn tất nhật ký câu hỏi Sen.';
+  exception when insufficient_privilege then null;
+  end;
+  begin
+    perform * from vivu.admin_sen_interactions();
+    raise exception 'Khách chưa đăng nhập không được đọc câu hỏi Sen.';
   exception when insufficient_privilege then null;
   end;
 
@@ -229,6 +271,9 @@ begin
   if exists (select 1 from vivu.knowledge_local_facts) then
     raise exception 'Thành viên thường không được đọc câu bản địa của Sen.';
   end if;
+  if exists (select 1 from vivu.knowledge_bot_interactions) then
+    raise exception 'Thành viên thường không được đọc nhật ký tương tác Sen.';
+  end if;
   begin
     insert into vivu.knowledge_local_facts (body) values ('Thành viên lạ không được thêm câu này.');
     raise exception 'Thành viên thường không được thêm câu bản địa.';
@@ -248,6 +293,7 @@ declare
   article vivu.knowledge_articles;
   quiz_stats record;
   sen_stats record;
+  sen_interaction record;
   quiz_attempts bigint;
   local_fact_id bigint;
   local_fact vivu.knowledge_local_facts;
@@ -260,6 +306,17 @@ begin
     or sen_stats.recent_question_count <> 5
     or sen_stats.last_asked_at is null then
     raise exception 'Dashboard hỏi Sen không tổng hợp đúng tài khoản: %', row_to_json(sen_stats);
+  end if;
+  select * into sen_interaction
+  from vivu.admin_sen_interactions(30, null, 20, 'all')
+  where question_message_id = -9101;
+  if sen_interaction.id is null
+    or sen_interaction.question <> 'giếng Cốc ở đâu?'
+    or sen_interaction.answer <> 'Giếng Cốc nằm ở làng Hoàng Trù.'
+    or not sen_interaction.answered
+    or sen_interaction.place_id <> 'model/gieng-coc'
+    or sen_interaction.answer_message_id is null then
+    raise exception 'Admin không đọc đúng nhật ký tương tác Sen: %', row_to_json(sen_interaction);
   end if;
   select * into quiz_stats from vivu.admin_guide_quiz_stats(30);
   if quiz_stats.total_attempts <> 1

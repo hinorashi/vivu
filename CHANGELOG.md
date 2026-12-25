@@ -16,6 +16,7 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 - Dashboard quản trị bổ sung thống kê ẩn danh về thời gian hoạt động, lượt dùng Đi bộ/Bay/tour 360°/Góp ý/sơ đồ vị trí và các địa điểm được giữ xem ít nhất 8 giây. Dữ liệu cập nhật theo phiên, không lưu đường đi hay sự kiện từng thao tác.
 - Hướng dẫn viên lưu lịch sử ẩn danh của từng vòng giải đố và kết quả `số câu đúng/tổng số câu` vào dashboard quản trị. Máy chủ tự chấm và chống cộng trùng; không lưu lựa chọn hay nội dung câu hỏi.
 - Dashboard quản trị theo dõi được tổng số lần từng tài khoản hỏi trợ lý @Sen, số lượt trong 30 ngày và thời điểm hỏi gần nhất; bảng tổng hợp không lưu nội dung câu hỏi.
+- Tab **Tư liệu Quê Bác** lưu và cho quản trị viên rà soát từng câu hỏi gửi @Sen cùng câu trả lời, điểm đang xem, nguồn và trạng thái có tư liệu hay cần tối ưu. Nhật ký được ghi cùng giao dịch với tin bot, chỉ admin đọc qua RLS/RPC, có lọc theo thời gian/trạng thái và phân trang để đọc lại câu cũ; áp toàn bộ các migration Sen mới trước khi deploy `chat-bot`.
 - Tab tư liệu trên trang quản trị có hàng chờ câu hỏi @Sen chưa trả lời được (`knowledge_bot_misses`, chỉ lưu câu hỏi, điểm đang xem và thời điểm; tự xóa sau 90 ngày) để biết nên viết thêm bài nào. Admin chọn nhiều câu (hoặc chọn tất cả) để xử lý một lần qua RPC `resolve_bot_misses`, có thể kèm **ghi chú cho Sen** lưu ở `vivu.knowledge_bot_notes`; ghi chú được gửi kèm mọi câu hỏi sau đó như chỉ dẫn của ban quản trị (ví dụ cách đáp câu trêu đùa) và quản lý/xóa được ngay trong tab. Cần push migration `20261225120000_knowledge_bot_notes.sql`.
 - @Sen dùng được nhà cung cấp LLM kiểu OpenAI khác (Gemini, Groq, OpenRouter, Ollama…) qua secret `LLM_BASE_URL`/`LLM_API_KEY`/`LLM_MODEL`; mặc định vẫn là OpenAI. Thêm `npm run sen:eval:dev` chấm Sen bằng bộ câu hỏi chuẩn trên Supabase dev.
 - Tab tư liệu trên trang quản trị có nút **Kiểm tra kết nối LLM**: gửi một câu hỏi mẫu qua đúng đường trả lời của @Sen (kèm embedding khi dùng OpenAI) và báo nhà cung cấp, model, thời gian phản hồi hoặc lỗi gốc. Chỉ admin gọi được.
@@ -56,6 +57,7 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 
 ### Fixed
 
+- Sen không còn gặp lỗi chọn nhầm overload `knowledge_search`: migration mới bỏ định nghĩa 3 tham số cũ, giữ đúng hàm 4 tham số đang hợp nhất bài đã duyệt và câu bản địa, để tìm kiếm bằng tên hoặc RPC được ổn định.
 - Nút **Viết lại AI** trong tab tư liệu dùng riêng model nhẹ `gemini-3.5-flash-lite`, không còn lỗi `502` vì model dùng hết ngân sách ngắn cho suy luận nội bộ. Luồng viết lại có đủ token cho phần suy nghĩ và JSON kết quả, đồng thời báo rõ lý do nếu nhà cung cấp vẫn chặn hoặc trả phản hồi rỗng.
 - Khôi phục đồng bộ thống kê hoạt động theo phiên: RPC kiểm tra số khóa JSON bằng hàm có sẵn trong PostgreSQL, thay vì trả lỗi `404/42883`. Chỉ cần áp migration Supabase, không cần thay đổi frontend.
 - Đồng bộ lại checkpoint hành trình không còn lỗi `409/23505` hay `401/42501` trên `tour_sessions`: client ghi qua RPC `record_tour_session`, phiên đã lưu được trả về thành công mà không sửa số liệu cũ hay mở quyền đọc bảng; các lần gửi trùng trong một tab được gộp. Cần áp migration `20261206061223_tour_sessions_idempotent_insert.sql` trước khi deploy frontend.
@@ -69,7 +71,7 @@ Bản dành cho người dùng ở [changelog.html](./changelog.html) dùng ngô
 
 ### Security
 
-- Thống kê tham quan, giải đố và @Sen không thu IP, User-Agent, tọa độ camera, đường đi hay lựa chọn câu hỏi; dashboard hỏi Sen chỉ trả tổng hợp theo tài khoản cho quản trị viên và bảng gốc không mở quyền đọc/ghi trực tiếp cho client.
+- Thống kê tham quan, giải đố và @Sen không thu IP, User-Agent, tọa độ camera, đường đi hay lựa chọn câu hỏi; dashboard chỉ trả tổng hợp, còn nhật ký nội dung hỏi–đáp @Sen chỉ dành cho quản trị viên qua RLS/RPC và tự xóa khi tài khoản bị xóa. Client không có quyền ghi vào các bảng nhật ký.
 - Góp ý và bình luận không còn trả hoặc hiển thị email tài khoản; nhãn tác giả chỉ dùng tên hiển thị hoặc bí danh đã cấu hình.
 - Bundle frontend không còn chứa bản nháp tư liệu hay đáp án câu đố: hướng dẫn viên chỉ nhận mục đã duyệt qua RPC, đáp án được chấm ở server; bảng tư liệu chỉ admin đọc/sửa qua RLS và grant theo cột. Câu đố nháp có đáp án chuyển sang `private/knowledge/quiz.json` (bị `.gitignore`, dev server trả 403) để không lọt vào repo công khai.
 

@@ -43,6 +43,7 @@
             <li>Dashboard quản trị biết thêm mọi người thường ở lại bao lâu, hay dùng tính năng nào và ghé điểm nào lâu hơn 8 giây. Thống kê được gộp theo phiên ẩn danh, không lưu đường đi hoặc từng thao tác riêng lẻ.</li>
             <li>Dashboard giờ hiện lịch sử các vòng giải đố cùng hướng dẫn viên và kết quả dạng “đúng mấy trên tổng số câu”. Điểm được chấm ở máy chủ, không lưu lựa chọn hay nội dung câu hỏi.</li>
             <li>Quản trị viên biết từng thành viên đã hỏi @Sen bao nhiêu lần, gồm tổng trọn đời, 30 ngày gần nhất và lần hỏi gần nhất. Bảng thống kê chỉ giữ số đếm, không sao chép nội dung câu hỏi.</li>
+            <li>Trong tab <strong>Tư liệu Quê Bác</strong>, quản trị viên đọc lại được từng câu hỏi gửi @Sen cùng câu trả lời, điểm đang xem và nguồn. Mỗi lượt được đánh dấu rõ là <strong>Có tư liệu</strong>, <strong>Cần tối ưu</strong> hay <strong>Chưa hoàn tất</strong>, có lọc thời gian và phân trang để biết Sen nên được bổ sung gì tiếp theo.</li>
             <li>Câu nào @Sen chưa trả lời được sẽ vào một danh sách riêng cho quản trị viên, không kèm tên người hỏi. Nhờ vậy nhóm biết nên viết thêm tư liệu gì để Sen ngày càng hiểu Quê Bác hơn. Quản trị viên còn chọn nhiều câu một lúc và “dặn” Sen vài lời, để lần sau gặp câu tương tự Sen đáp khéo hơn.</li>
             <li>Quản trị viên có nút <strong>Kiểm tra kết nối LLM</strong> để hỏi thử Sen một câu, biết ngay “bộ não” của Sen đang khỏe hay cần xem lại cấu hình.</li>
             <li>Dashboard quản trị tự ghi sổ “tiền điện” cho bộ não của Sen: bao nhiêu lượt gọi, bao nhiêu token và chi phí ước tính theo ngày, theo model. Chỉ đếm số, không giữ nội dung câu hỏi.</li>
@@ -85,6 +86,7 @@
         <div class="change-group">
           <h3>Fixed</h3>
           <ul>
+            <li>Sen tìm lại chuyện trong bài đã duyệt và câu bản địa ổn định hơn, không còn vướng hai phiên bản hàm tìm kiếm trùng nhau trong dữ liệu.</li>
             <li>Nút <strong>Viết lại AI</strong> của Sen dùng riêng model nhẹ <strong>gemini-3.5-flash-lite</strong>, đủ “hơi thở” để suy nghĩ rồi trả về câu gọn hoàn chỉnh, không còn hay gặp lỗi <strong>502</strong>. Nếu lần sau nhà cung cấp vẫn trả rỗng, hệ thống sẽ báo đúng lý do thay vì chỉ nói “không đúng JSON”.</li>
             <li>Thời gian hoạt động, lượt dùng tính năng và các điểm ghé thăm lại được đồng bộ vào thống kê quản trị.</li>
             <li>Gửi lại hành trình đã lưu không còn báo lỗi trùng phiên hay cộng thêm số liệu. Nếu mạng lỗi, hành trình vẫn được giữ trên thiết bị để thử lại.</li>
@@ -99,7 +101,7 @@
         <div class="change-group">
           <h3>Security</h3>
           <ul>
-            <li>Thống kê tham quan, giải đố và @Sen không thu IP, User-Agent, tọa độ camera, đường đi hay lựa chọn câu hỏi. Số lượt hỏi Sen chỉ tổng hợp theo tài khoản cho quản trị viên; các bảng gốc không cho trình duyệt đọc trực tiếp.</li>
+            <li>Thống kê tham quan, giải đố và @Sen không thu IP, User-Agent, tọa độ camera, đường đi hay lựa chọn câu hỏi. Nội dung hỏi–đáp chỉ quản trị viên đọc được để cải thiện Sen và sẽ xóa khi tài khoản bị xóa; trình duyệt không đọc trực tiếp các bảng gốc.</li>
             <li>Góp ý và bình luận không hiện email tài khoản nữa; chỉ hiện tên hoặc bí danh bạn đã chọn.</li>
             <li>Câu đố hết “lộ bài”: đáp án được chấm ở máy chủ, không nằm trong ứng dụng hay mã nguồn công khai, và chuyện chưa duyệt cũng không còn nằm sẵn trong ứng dụng.</li>
           </ul>
