@@ -25,6 +25,8 @@
 - **Tour lobby**: kênh Realtime chung cho người Vi Vu và khách vãng lai; chỉ Presence/Broadcast tạm thời, không phải nơi lưu thống kê.
 - **System notice**: toast ở cạnh trên giữa dùng cho chào/biệt Vi Vu và số lượng online; phân biệt với toast tác vụ ở góc dưới.
 - **Hành trình**: bản ghi hoàn thành của một phiên, gồm thời gian, quãng đường, chế độ và loại danh tính; không lưu tọa độ hay đường đi.
+- **Lối / lối đi (road)**: một phần của bản đồ (`kind:'road'`; trong Live Editor là `edits.paths` hoặc `edits.roads`). Lối đi quyết định chỗ khách đi bộ được và vẽ lên mặt đất.
+- **Tuyến / tuyến đường (route)**: đường chạy hoạt cảnh của một xe/người do Live Editor thêm (`mover.route`). Tuyến không đổi bản đồ hay chỗ đi được; muốn khách đi được thì vẽ lối đi.
 
 ## Mã hóa
 

@@ -16,7 +16,10 @@ import {
 import * as T from 'three';
 import { createSceneEditsLayer } from '../src/scene-edits-runtime.js';
 import { editHouseEntrances, houseEntrances, housePoint } from '../src/house-access.js';
-import { foldText, groundContact, groundIssue, parseCoordinates, rankSearch, sceneGroup } from '../src/editor/editor-helpers.js';
+import {
+  convexHull, foldText, groundContact, groundIssue, parseCoordinates, polylineRingCrossing, rankSearch, ringSelfIntersection,
+  roundaboutShapes, sceneGroup, segmentIntersection
+} from '../src/editor/editor-helpers.js';
 import { sceneEdits } from '../src/scene-edits.js';
 import { handleSceneEditsRequest, sourceHash } from '../scripts/vite-scene-editor.mjs';
 
@@ -92,6 +95,50 @@ test('applySceneEditsToFeatures ẩn, dời, vẽ lại đường và thêm vậ
   assert.equal(barrier.collisionHeight, 1);
   const xs = barrier.points[0].map(p => p[0]);
   assert.ok(Math.max(...xs) - Math.min(...xs) < 1.01, 'ghế xoay 90° nên bề ngang theo X còn 1 m');
+});
+
+test('vùng cảnh quan và ranh giới vẽ lại: chuẩn hóa vòng rồi áp vào bản đồ', () => {
+  const square = [[0, 0], [10, 0], [10, 10], [0, 10]];
+  const edits = normalizeSceneEdits({
+    ...emptySceneEdits(),
+    areas: [{ id: 'edit/area/1', kind: 'water', label: 'Ao cá', points: [...square, [0, 0]] }],
+    shapes: { 'way/9': { points: [[0, 0], [4, 0], [4, 4], [0, 4], [0, 0]] } }
+  });
+  assert.deepEqual(edits.areas[0].points, square, 'bỏ điểm khép vòng trùng điểm đầu');
+  assert.deepEqual(edits.shapes['way/9'].points, [[0, 0], [4, 0], [4, 4], [0, 4]]);
+  assert.equal(nextEditId(edits, 'area'), 'edit/area/2');
+  const area = points => ({ ...emptySceneEdits(), areas: [{ id: 'edit/area/1', kind: 'garden', points }] });
+  assert.throws(() => normalizeSceneEdits(area([[0, 0], [.5, 0], [.5, .5]])), /quá nhỏ/);
+  assert.throws(() => normalizeSceneEdits({ ...area(square), areas: [{ id: 'edit/area/1', kind: 'lava', points: square }] }));
+  assert.throws(() => normalizeSceneEdits({ ...emptySceneEdits(), shapes: { 'edit/area/1': { points: square } } }));
+  const result = applySceneEditsToFeatures([
+    { id: 'way/9', kind: 'garden', points: [[[0, 0], [2, 0], [2, 2], [0, 0]], [[.5, .5], [1, .5], [1, 1], [.5, .5]]] }
+  ], edits);
+  const garden = result.find(feature => feature.id === 'way/9');
+  assert.deepEqual(garden.points[0], [[0, 0], [4, 0], [4, 4], [0, 4], [0, 0]], 'ranh giới mới khép vòng');
+  assert.equal(garden.points.length, 2, 'giữ các lỗ bên trong');
+  assert.deepEqual(result.find(feature => feature.id === 'edit/area/1'),
+    { id: 'edit/area/1', kind: 'water', name: 'Ao cá', editor: true, points: [[...square, [0, 0]]] });
+});
+
+test('hình học của bản đồ 2D: giao cắt, tự cắt, bùng binh và bao lồi', () => {
+  const contains = (point, ring) => point[0] > Math.min(...ring.map(p => p[0])) && point[0] < Math.max(...ring.map(p => p[0]))
+    && point[1] > Math.min(...ring.map(p => p[1])) && point[1] < Math.max(...ring.map(p => p[1]));
+  assert.deepEqual(segmentIntersection([0, 0], [10, 10], [0, 10], [10, 0]), [5, 5]);
+  assert.equal(segmentIntersection([0, 0], [1, 0], [0, 1], [1, 1]), null);
+  assert.ok(ringSelfIntersection([[0, 0], [10, 10], [10, 0], [0, 10]]), 'hình nơ tự cắt');
+  assert.equal(ringSelfIntersection([[0, 0], [10, 0], [10, 10], [0, 10]]), null);
+  const box = [[0, 0], [10, 0], [10, 10], [0, 10]];
+  const crossing = polylineRingCrossing([[-5, 5], [15, 5]], box, contains);
+  assert.ok(crossing && [0, 10].includes(crossing[0]) && crossing[1] === 5);
+  assert.equal(polylineRingCrossing([[-5, -5], [-5, 15]], box, contains), null);
+  const { road, island } = roundaboutShapes([0, 0], 8, 4);
+  assert.deepEqual(road[0], road.at(-1), 'lối bùng binh khép vòng');
+  assert.ok(Math.abs(Math.hypot(...island[0]) - 5.7) < 1e-6, 'đảo cách mép trong của lối .3 m');
+  assert.equal(roundaboutShapes([0, 0], 3, 4).island, null);
+  const hull = convexHull([[0, 0], [4, 0], [2, 1], [4, 4], [0, 4], [2, 2]]);
+  assert.equal(hull.length, 4);
+  assert.deepEqual([...hull].sort(), [[0, 0], [0, 4], [4, 0], [4, 4]]);
 });
 
 test('transformPoint xoay cùng chiều rotation.y của Three.js', () => {

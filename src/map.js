@@ -218,7 +218,7 @@ export function selectCanopy(map, candidates, mappedTrees) {
   const segments = map.features.filter(f => f.kind === 'road').flatMap(f =>
     f.points.slice(1).map(([x, z], i) => {
       const [a, b] = f.points[i], dx = x - a, dz = z - b;
-      return { a, b, dx, dz, len2: dx * dx + dz * dz, radius: roadWidth(f.highway) / 2 + .5 };
+      return { a, b, dx, dz, len2: dx * dx + dz * dz, radius: (Number.parseFloat(f.width) || roadWidth(f.highway)) / 2 + .5 };
     }));
   const trees = [];
   for (const [lon, lat, h] of candidates) {

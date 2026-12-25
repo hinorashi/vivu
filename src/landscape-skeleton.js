@@ -57,7 +57,7 @@ function paintMap(canvas, map, satellite, arrival) {
     const foot = ['footway', 'track'].includes(f.highway);
     c.beginPath(); path(f.points);
     c.strokeStyle = outline ? '#aaa990' : foot ? '#e5d6b3' : '#e3ddc9';
-    c.lineWidth = roadWidth(f.highway) + (outline ? .7 : 0);
+    c.lineWidth = (Number.parseFloat(f.width) || roadWidth(f.highway)) + (outline ? .7 : 0);
     c.stroke();
   }
   for (const f of features.filter(f => f.kind === 'building')) {

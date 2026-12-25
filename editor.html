@@ -37,13 +37,16 @@
       <symbol id="i-overview" viewBox="0 0 24 24"><path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/></symbol>
       <symbol id="i-upright" viewBox="0 0 24 24"><path d="M12 4v14M8 8l4-4 4 4M5 20h14"/></symbol>
       <symbol id="i-map-pin" viewBox="0 0 24 24"><path d="M12 21s-6-5.6-6-11a6 6 0 0 1 12 0c0 5.4-6 11-6 11z"/><circle cx="12" cy="10" r="2.2"/></symbol>
+      <symbol id="i-area" viewBox="0 0 24 24"><path d="M4 7l7-3 9 4-2 10-11 2z"/><circle cx="4" cy="7" r="1.4"/><circle cx="18" cy="18" r="1.4"/></symbol>
+      <symbol id="i-roundabout" viewBox="0 0 24 24"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="2"/><path d="M12 2v4M12 18v4M2 12h4M18 12h4"/></symbol>
+      <symbol id="i-cube" viewBox="0 0 24 24"><path d="M12 3l8 4.5v9L12 21l-8-4.5v-9z"/><path d="M4 7.5l8 4.5 8-4.5M12 12v9"/></symbol>
     </svg>
     <header class="editor-bar">
       <strong class="editor-brand">Live Editor <small>chỉ chạy ở máy bạn</small></strong>
       <div class="editor-tools" role="toolbar" aria-label="Công cụ chỉnh sửa">
         <button type="button" class="ui-button ui-button--secondary ui-button--small" data-tool="select" title="Chọn và chỉnh (V)"><svg><use href="#i-select"/></svg><span>Chọn</span></button>
-        <button type="button" class="ui-button ui-button--secondary ui-button--small" data-tool="path" title="Vẽ lối đi mới (L)"><svg><use href="#i-path"/></svg><span>Vẽ lối đi</span></button>
-        <button type="button" class="ui-button ui-button--secondary ui-button--small" data-tool="route" title="Vẽ tuyến cho xe/người đang chọn (M)" disabled><svg><use href="#i-route"/></svg><span>Vẽ tuyến</span></button>
+        <button type="button" class="ui-button ui-button--secondary ui-button--small" id="map2d-toggle" aria-pressed="false" title="Mở bản đồ 2D để vẽ lối đi và cảnh quan (L)"><svg><use href="#i-path"/></svg><span>Vẽ lối đi</span></button>
+        <button type="button" class="ui-button ui-button--secondary ui-button--small" data-tool="route" title="Quản lý mọi tuyến xe/người (M)"><svg><use href="#i-route"/></svg><span>Vẽ tuyến</span></button>
       </div>
       <div class="editor-search" role="search">
         <svg><use href="#i-search"/></svg>
@@ -73,6 +76,30 @@
     </aside>
     <main class="editor-stage">
       <canvas id="editor-scene" aria-label="Cảnh 3D để chỉnh sửa"></canvas>
+      <canvas id="editor-map2d" hidden aria-label="Bản đồ 2D để vẽ lối đi và cảnh quan"></canvas>
+      <div class="map2d-tools" role="toolbar" aria-label="Công cụ bản đồ 2D">
+        <button type="button" class="ui-button ui-button--secondary ui-button--small" data-tool="select" title="Chọn và kéo nút tròn để sửa (V)"><svg><use href="#i-select"/></svg><span>Chọn</span></button>
+        <button type="button" class="ui-button ui-button--secondary ui-button--small" data-tool="path" title="Vẽ lối đi mới (L)"><svg><use href="#i-path"/></svg><span>Lối đi</span></button>
+        <button type="button" class="ui-button ui-button--secondary ui-button--small" data-tool="area" title="Vẽ bãi cỏ, ao, sân… (A)"><svg><use href="#i-area"/></svg><span>Vùng</span></button>
+        <button type="button" class="ui-button ui-button--secondary ui-button--small" data-tool="roundabout" title="Đặt bùng binh: bấm tâm rồi bấm bán kính (O)"><svg><use href="#i-roundabout"/></svg><span>Bùng binh</span></button>
+        <label class="editor-toggle" title="Loại lối đi khi vẽ lối hoặc bùng binh">Lối <select id="road-preset">
+          <option value="footway">Lối đi bộ · 2 m</option>
+          <option value="path">Đường mòn · 1,5 m</option>
+          <option value="pedestrian">Phố đi bộ · 4 m</option>
+          <option value="service">Đường nội bộ · 4 m</option>
+          <option value="residential">Đường làng · 6 m</option>
+          <option value="track">Đường đất · 3 m</option>
+        </select></label>
+        <label class="editor-toggle" title="Loại vùng khi vẽ vùng">Vùng <select id="area-kind">
+          <option value="garden">Bãi cỏ, vườn</option>
+          <option value="water">Ao, hồ</option>
+          <option value="plaza">Sân lát</option>
+          <option value="parking">Bãi xe</option>
+          <option value="yard">Khuôn viên</option>
+        </select></label>
+        <label class="editor-toggle" title="Hiện ảnh vệ tinh dưới bản đồ"><input type="checkbox" id="map2d-satellite"> Vệ tinh</label>
+        <button type="button" class="ui-button ui-button--primary ui-button--small" id="map2d-exit" title="Về cảnh 3D (3)"><svg><use href="#i-cube"/></svg><span>Về 3D</span></button>
+      </div>
       <div class="editor-views" role="toolbar" aria-label="Góc nhìn">
         <button type="button" class="ui-button ui-button--secondary ui-button--small" id="view-top" title="Nhìn thẳng từ trên xuống (T)"><svg><use href="#i-top"/></svg><span>Từ trên</span></button>
         <button type="button" class="ui-button ui-button--secondary ui-button--small" id="view-north" title="Quay về hướng Bắc (N)"><svg><use href="#i-north"/></svg><span>Hướng Bắc</span></button>

@@ -63,3 +63,81 @@ export function groundIssue(bottom, { group, submerged = false, tolerance } = {}
   if (contact.tone === 'sink') return submerged ? null : contact;
   return groundedGroups.has(group) ? contact : null;
 }
+
+// ---- Hình học 2D cho lớp nền (đơn vị mét, điểm [x, z]) ----
+
+// Giao điểm thật sự của hai đoạn thẳng (không tính chạm ở đầu mút).
+export function segmentIntersection([ax, az], [bx, bz], [cx, cz], [dx, dz]) {
+  const rx = bx - ax, rz = bz - az, sx = dx - cx, sz = dz - cz;
+  const cross = rx * sz - rz * sx;
+  if (Math.abs(cross) < 1e-9) return null;
+  const t = ((cx - ax) * sz - (cz - az) * sx) / cross, u = ((cx - ax) * rz - (cz - az) * rx) / cross;
+  const e = 1e-6;
+  return t > e && t < 1 - e && u > e && u < 1 - e ? [ax + t * rx, az + t * rz] : null;
+}
+
+const ringEdges = ring => ring.map((point, i) => [point, ring[(i + 1) % ring.length]])
+  .filter(([a, b]) => Math.hypot(a[0] - b[0], a[1] - b[1]) > 1e-9);
+
+// Vòng mở hoặc đóng đều được; trả về điểm tự cắt đầu tiên.
+export function ringSelfIntersection(ring) {
+  const edges = ringEdges(ring);
+  for (let i = 0; i < edges.length; i++) for (let j = i + 2; j < edges.length; j++) {
+    if (i === 0 && j === edges.length - 1) continue;
+    const hit = segmentIntersection(...edges[i], ...edges[j]);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+// Điểm đầu tiên mà đường gấp khúc cắt qua cạnh vòng, hoặc điểm nằm trong vòng.
+export function polylineRingCrossing(points, ring, contains) {
+  const inner = points.find(point => contains(point, ring));
+  if (inner) return inner;
+  const edges = ringEdges(ring);
+  for (let i = 1; i < points.length; i++) for (const edge of edges) {
+    const hit = segmentIntersection(points[i - 1], points[i], ...edge);
+    if (hit) return hit;
+  }
+  return null;
+}
+
+export function distanceToSegment([x, z], [ax, az], [bx, bz]) {
+  const dx = bx - ax, dz = bz - az, length = dx * dx + dz * dz;
+  const t = length ? Math.max(0, Math.min(1, ((x - ax) * dx + (z - az) * dz) / length)) : 0;
+  return Math.hypot(x - ax - t * dx, z - az - t * dz);
+}
+
+export function distanceToPolyline(point, points) {
+  let best = Infinity;
+  for (let i = 1; i < points.length; i++) best = Math.min(best, distanceToSegment(point, points[i - 1], points[i]));
+  return points.length === 1 ? Math.hypot(point[0] - points[0][0], point[1] - points[0][1]) : best;
+}
+
+// Bao lồi (monotone chain) của tập điểm, trả về vòng mở.
+export function convexHull(points) {
+  const sorted = [...points].sort((a, b) => a[0] - b[0] || a[1] - b[1]);
+  if (sorted.length < 3) return sorted;
+  const cross = (o, a, b) => (a[0] - o[0]) * (b[1] - o[1]) - (a[1] - o[1]) * (b[0] - o[0]);
+  const half = list => {
+    const out = [];
+    for (const point of list) {
+      while (out.length >= 2 && cross(out.at(-2), out.at(-1), point) <= 0) out.pop();
+      out.push(point);
+    }
+    out.pop();
+    return out;
+  };
+  return [...half(sorted), ...half(sorted.toReversed())];
+}
+
+// Bùng binh: vòng lối đi (khép kín) và đảo cỏ ở giữa, cùng tâm.
+export function roundaboutShapes(center, radius, roadWidth, segments = 24) {
+  const circle = r => Array.from({ length: segments }, (_, i) => {
+    const angle = i / segments * Math.PI * 2;
+    return [Math.round((center[0] + Math.cos(angle) * r) * 1000) / 1000, Math.round((center[1] + Math.sin(angle) * r) * 1000) / 1000];
+  });
+  const road = circle(radius);
+  const island = radius - roadWidth / 2 - .3;
+  return { road: [...road, [...road[0]]], island: island >= 1 ? circle(island) : null };
+}

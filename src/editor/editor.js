@@ -13,10 +13,14 @@ import { createLandscapeSkeleton } from '../landscape-skeleton.js';
 import { catalogEntry, catalogGroups, createCatalogInstance, measureCatalogInstance, sceneCatalog } from '../scene-catalog.js';
 import { createSceneEditsLayer } from '../scene-edits-runtime.js';
 import {
-  emptySceneEdits, moverLoops, nextEditId, normalizeSceneEdits, pathHighways, pathSurfaces,
-  routeTrack, serializeSceneEdits, summarizeSceneEdits, transformPoint
+  areaKinds, emptySceneEdits, moverLoops, nextEditId, normalizeSceneEdits, orientedRect, pathHighways, pathSurfaces,
+  ringArea, routeTrack, serializeSceneEdits, summarizeSceneEdits, transformPoint
 } from '../scene-edits-domain.js';
-import { groundContact, groundIssue, parseCoordinates, rankSearch, sceneGroup } from './editor-helpers.js';
+import {
+  convexHull, distanceToPolyline, groundContact, groundIssue, parseCoordinates, polylineRingCrossing, rankSearch,
+  ringSelfIntersection, roundaboutShapes, sceneGroup
+} from './editor-helpers.js';
+import { createMap2D, roadWidthOf } from './map2d.js';
 import { toast } from '../toast.js';
 import './editor.css';
 
@@ -25,11 +29,24 @@ const degrees = Math.PI / 180;
 const $ = selector => document.querySelector(selector);
 const canvas = $('#editor-scene'), stage = $('.editor-stage'), hint = $('#editor-hint'), statusBar = $('#editor-status');
 const inspector = $('#inspector'), issuesList = $('#issues');
+const map2dCanvas = $('#editor-map2d'), map2d = createMap2D(map2dCanvas);
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const highwayLabels = { footway: 'Lối đi bộ', path: 'Đường mòn', pedestrian: 'Phố đi bộ', service: 'Đường nội bộ', residential: 'Đường làng', track: 'Đường đất' };
 const surfaceLabels = { paving_stones: 'Đá lát', concrete: 'Bê tông', asphalt: 'Nhựa', ground: 'Đất', sett: 'Đá hộc' };
 const loopLabels = { pingpong: 'Đi rồi quay lại', loop: 'Vòng khép kín', once: 'Đi một lần' };
-const kindLabels = { building: 'Nhà', water: 'Mặt nước', barrier: 'Vật cản', garden: 'Vườn', plaza: 'Sân', parking: 'Bãi xe', road: 'Đường' };
+const kindLabels = { building: 'Nhà', water: 'Mặt nước', barrier: 'Vật cản', garden: 'Vườn', plaza: 'Sân', parking: 'Bãi xe', yard: 'Khuôn viên', road: 'Lối đi' };
+const areaKindLabels = { garden: 'Bãi cỏ, vườn', water: 'Ao, hồ', plaza: 'Sân lát', parking: 'Bãi xe', yard: 'Khuôn viên' };
+// Mẫu lối đi khi vẽ trên bản đồ 2D: loại lối quyết định mặt lối và bề rộng mặc định.
+const roadPresets = {
+  footway: { surface: 'paving_stones', width: 2 },
+  path: { surface: 'ground', width: 1.5 },
+  pedestrian: { surface: 'paving_stones', width: 4 },
+  service: { surface: 'concrete', width: 4 },
+  residential: { surface: 'asphalt', width: 6 },
+  track: { surface: 'ground', width: 3 }
+};
+const planKinds = ['building', 'water', 'barrier', 'garden', 'plaza', 'parking', 'yard'];
+const drawTools = ['path', 'area', 'roundabout'];
 
 const clone = value => structuredClone(value);
 const same = (a, b) => JSON.stringify(a) === JSON.stringify(b);
@@ -45,7 +62,8 @@ const state = {
   undo: [], redo: [],
   tool: 'select', selection: null, handle: -1,
   draft: null, ghost: null, playing: false, pin: null,
-  live: null, builtHidden: [], building: false
+  live: null, builtHidden: [], builtBase: '', building: false,
+  view: '3d', flat: null
 };
 
 const renderer = new T.WebGLRenderer({ canvas, antialias: true });
@@ -76,6 +94,7 @@ const lineMaterials = {
   road: new T.LineBasicMaterial({ color: '#d3742f', depthTest: false, transparent: true }),
   roadBase: new T.LineBasicMaterial({ color: '#8d8d80', depthTest: false, transparent: true, opacity: .7 }),
   route: new T.LineBasicMaterial({ color: '#9a3fb8', depthTest: false, transparent: true }),
+  area: new T.LineBasicMaterial({ color: '#2f9e5b', depthTest: false, transparent: true }),
   hidden: new T.LineBasicMaterial({ color: '#d0342c', depthTest: false, transparent: true }),
   moved: new T.LineBasicMaterial({ color: '#e0a21c', depthTest: false, transparent: true }),
   draft: new T.LineBasicMaterial({ color: '#ffffff', depthTest: false, transparent: true }),
@@ -111,15 +130,32 @@ function baseFeature(id) {
 function selectionLabel(selection) {
   if (!selection) return '';
   const item = findEditItem(selection);
-  if (item) return item.label || catalogEntry(item.catalog)?.label || selection.id;
+  if (item) return item.label || catalogEntry(item.catalog)?.label || areaKindLabels[item.kind] || selection.id;
   const feature = baseFeature(selection.id);
   return feature?.name || selection.id;
 }
 
+function editList(edits, type) {
+  return { object: edits.objects, mover: edits.movers, path: edits.paths, area: edits.areas }[type];
+}
+
 function findEditItem(selection) {
   if (!selection) return null;
-  const list = { object: state.edits.objects, mover: state.edits.movers, path: state.edits.paths }[selection.type];
-  return list?.find(item => item.id === selection.id) ?? null;
+  return editList(state.edits, selection.type)?.find(item => item.id === selection.id) ?? null;
+}
+
+const openRing = ring => samePoint(ring[0], ring.at(-1)) ? ring.slice(0, -1) : ring;
+
+// Vùng cảnh quan gốc chỉ sửa ranh giới trên bản đồ 2D, khi chưa bị dời/xoay (tránh hai phép biến đổi chồng nhau).
+function shapeEditable(id) {
+  const feature = baseFeature(id);
+  return !!feature && areaKinds.includes(feature.kind) && !!ringOf(feature)
+    && !Object.keys(state.edits.transforms).some(owner => ownsId(owner, id))
+    && !state.edits.hidden.some(owner => ownsId(owner, id));
+}
+
+function isRingSelection(selection) {
+  return selection?.type === 'area' || selection?.type === 'feature';
 }
 
 // ---- Lịch sử và áp dụng thay đổi ----
@@ -170,7 +206,7 @@ function travel(from, to) {
   if (!from.length) return;
   to.push(clone(state.edits));
   state.edits = from.pop();
-  if (state.selection && !findEditItem(state.selection) && ['object', 'mover', 'path'].includes(state.selection.type)) {
+  if (state.selection && !findEditItem(state.selection) && ['object', 'mover', 'path', 'area'].includes(state.selection.type)) {
     state.selection = null;
   }
   apply();
@@ -200,6 +236,15 @@ function needsRebuild() {
   return state.builtHidden.some(id => !state.edits.hidden.includes(id));
 }
 
+// Mặt đất vẽ lại ngay, nhưng ao 3D và tán cây suy luận theo lối đi chỉ đổi khi dựng lại cảnh.
+function baseSignature(edits = state.edits) {
+  return JSON.stringify([edits.roads, edits.paths, edits.areas, edits.shapes]);
+}
+
+function baseStale() {
+  return !!state.builtBase && state.builtBase !== baseSignature();
+}
+
 function scheduleRebuild() {
   clearTimeout(rebuildTimer);
   rebuildTimer = setTimeout(() => {
@@ -220,11 +265,11 @@ function updateChrome() {
   $('#undo').disabled = !state.undo.length;
   $('#redo').disabled = !state.redo.length;
   $('#save').disabled = !dirty;
-  $('[data-tool="route"]').disabled = state.selection?.type !== 'mover';
   $('#view-focus').disabled = !state.selection;
-  const stale = needsRebuild();
-  $('#rebuild').classList.toggle('ui-button--primary', stale);
-  $('#rebuild').classList.toggle('ui-button--secondary', !stale);
+  $('#map2d-toggle').setAttribute('aria-pressed', String(state.view === '2d'));
+  const stale = needsRebuild(), oldBase = baseStale();
+  $('#rebuild').classList.toggle('ui-button--primary', stale || oldBase);
+  $('#rebuild').classList.toggle('ui-button--secondary', !stale && !oldBase);
   for (const button of document.querySelectorAll('[data-tool]')) {
     button.setAttribute('aria-pressed', String(button.dataset.tool === state.tool));
   }
@@ -233,6 +278,7 @@ function updateChrome() {
     dirty ? '<b>● Chưa lưu</b>' : 'Đã đồng bộ với src/scene-edits.js',
     summarizeSceneEdits(state.edits),
     stale ? '<b>Đang dựng lại để hiện nhà vừa bỏ ẩn…</b>' : '',
+    oldBase && state.view === '3d' && !state.building ? '<b>Lớp nền đã đổi: bấm “Dựng lại cảnh” để cập nhật ao và cây</b>' : '',
     state.building ? 'Đang dựng cảnh…' : ''
   ].filter(Boolean);
   statusBar.innerHTML = parts.map(part => `<span>${part}</span>`).join('');
@@ -274,6 +320,7 @@ async function buildScene() {
     return;
   }
   state.building = true;
+  state.builtBase = baseSignature();
   updateChrome();
   const next = new T.Scene();
   addLights(next);
@@ -305,9 +352,11 @@ async function buildScene() {
   if (token !== buildToken) return;
   renderer.shadowMap.needsUpdate = true;
   state.building = false;
+  state.flat = null;
   nextLayer.sync(state.edits);
   setToolHint();
   updateChrome();
+  refresh2d();
 }
 
 // ---- Lớp phủ: đường, tuyến, đối tượng ẩn và điểm điều khiển ----
@@ -330,7 +379,18 @@ function polylineOf(selection) {
   if (!selection) return null;
   if (selection.type === 'path') return findEditItem(selection)?.points ?? null;
   if (selection.type === 'mover') return findEditItem(selection)?.route ?? null;
+  if (selection.type === 'area') return findEditItem(selection)?.points ?? null;
   if (selection.type === 'road') return state.edits.roads[selection.id]?.points ?? baseFeature(selection.id)?.points ?? null;
+  if (selection.type === 'feature' && state.view === '2d' && shapeEditable(selection.id)) {
+    return state.edits.shapes[selection.id]?.points ?? openRing(ringOf(baseFeature(selection.id)));
+  }
+  return null;
+}
+
+// Tay nắm hiện ở công cụ Chọn; ở công cụ Vẽ tuyến chỉ hiện cho xe/người.
+function handlePoints() {
+  if (state.draft) return null;
+  if (state.tool === 'select' || state.tool === 'route' && state.selection?.type === 'mover') return selectedPolyline();
   return null;
 }
 
@@ -340,6 +400,8 @@ function drawOverlay() {
     child.geometry?.dispose?.();
   }
   for (const path of state.edits.paths) overlay.add(line(path.points, lineMaterials.path));
+  for (const area of state.edits.areas) overlay.add(line(area.points, lineMaterials.area, .3, true));
+  for (const shape of Object.values(state.edits.shapes)) overlay.add(line(shape.points, lineMaterials.area, .3, true));
   for (const [id, road] of Object.entries(state.edits.roads)) {
     const original = baseFeature(id);
     if (original) overlay.add(line(original.points, lineMaterials.roadBase, .3));
@@ -371,8 +433,11 @@ function drawOverlay() {
   if (state.selection?.type === 'road' && !state.edits.roads[state.selection.id]) {
     overlay.add(line(baseFeature(state.selection.id).points, lineMaterials.pick, .5));
   }
-  const points = state.tool === 'select' ? selectedPolyline() : null;
-  points?.forEach(([x, z], index) => {
+  if (state.selection?.type === 'area') {
+    const area = findEditItem(state.selection);
+    if (area) overlay.add(line(area.points, lineMaterials.pick, .5, true));
+  }
+  handlePoints()?.forEach(([x, z], index) => {
     const handle = new T.Mesh(handleGeometry, index === state.handle ? handleActive : handleMaterial);
     handle.position.set(x, .5, z);
     handle.renderOrder = 30;
@@ -402,6 +467,7 @@ function drawOverlay() {
     overlay.add(pole, head, line(circlePoints([x, z], 1.6), lineMaterials.pin, .2));
   }
   updateSelectionStatus();
+  refresh2d();
 }
 
 function circlePoints([x, z], radius, segments = 40) {
@@ -563,7 +629,7 @@ function updateSelectionStatus() {
 function attachTransform() {
   transform.detach();
   const selection = state.selection;
-  if (!selection || state.tool !== 'select' || state.building && !layer) return;
+  if (!selection || state.tool !== 'select' || state.view === '2d' || state.building && !layer) return;
   transform.showX = transform.showY = transform.showZ = true;
   if (selection.type === 'object') {
     const root = layer?.objectRoot(selection.id);
@@ -684,23 +750,55 @@ function sceneRoot(object) {
   return { named };
 }
 
-function pickFeatureAt([x, z]) {
-  const polygons = state.baseMap.features
-    .filter(feature => ['building', 'water', 'barrier', 'garden', 'plaza', 'parking'].includes(feature.kind))
-    .map(feature => ({ feature, ring: ringOf(feature) }))
-    .filter(({ ring }) => ring && inside([x, z], ring))
-    .sort((a, b) => polygonArea(a.ring) - polygonArea(b.ring));
-  if (polygons.length) return { type: 'feature', id: polygons[0].feature.id };
-  let best = null;
-  for (const feature of state.baseMap.features.filter(f => f.kind === 'road')) {
-    const points = state.edits.roads[feature.id]?.points ?? feature.points;
-    const limit = (Number.parseFloat(feature.width) || roadWidth(feature.highway)) / 2 + 1.5;
-    for (let i = 1; i < points.length; i++) {
-      const distance = segmentDistance([x, z], points[i - 1], points[i]);
-      if (distance < limit && (!best || distance < best.distance)) best = { distance, id: feature.id };
+// Id trên bản đồ → loại chọn trong editor. Vật cản/vùng/lối do editor thêm trỏ về mục tương ứng trong edits.
+function planSelection(id, kind) {
+  if (id.startsWith('edit/')) {
+    for (const type of ['area', 'path', 'object', 'mover']) {
+      const item = editList(state.edits, type).find(entry => ownsId(entry.id, id));
+      if (item) return { type, id: item.id };
     }
+    return null;
   }
-  return best ? { type: 'road', id: best.id } : null;
+  return { type: kind === 'road' ? 'road' : 'feature', id };
+}
+
+// Lối đi nằm trên cùng nên xét trước, rồi tới vùng nhỏ nhất chứa điểm. Đối tượng đã ẩn vẫn chọn được để hiện lại.
+function pickPlanAt(point, tolerance = 1.5) {
+  const pick = features => {
+    let road = null;
+    for (const feature of features) {
+      if (feature.kind !== 'road') continue;
+      const distance = distanceToPolyline(point, feature.points);
+      if (distance <= roadWidthOf(feature) / 2 + tolerance && (!road || distance < road.distance)) road = { distance, feature };
+    }
+    if (road) return planSelection(road.feature.id, 'road');
+    const polygon = features
+      .filter(feature => planKinds.includes(feature.kind))
+      .map(feature => ({ feature, ring: ringOf(feature) }))
+      .filter(({ ring }) => ring && inside(point, ring))
+      .sort((a, b) => polygonArea(a.ring) - polygonArea(b.ring))[0];
+    return polygon ? planSelection(polygon.feature.id, polygon.feature.kind) : null;
+  };
+  return pick(state.map.features)
+    ?? pick(state.baseMap.features.filter(feature => state.edits.hidden.some(id => ownsId(id, feature.id))));
+}
+
+const objectRect = item => orientedRect(item.position, item.rotation[1] * degrees, item.footprint[0] * item.scale[0], item.footprint[1] * item.scale[2]);
+
+// Bản đồ 2D: tuyến xe/người, vật thể thêm, bóng mô hình rồi mới tới mặt bằng — đúng thứ tự vẽ từ trên xuống.
+function pick2d(point, tolerance, { moversOnly = false } = {}) {
+  let best = null;
+  for (const mover of state.edits.movers) {
+    const distance = distanceToPolyline(point, mover.route);
+    if (distance <= tolerance && (!best || distance < best.distance)) best = { distance, id: mover.id };
+  }
+  if (best) return { type: 'mover', id: best.id };
+  if (moversOnly) return null;
+  const object = state.edits.objects.findLast(item => inside(point, objectRect(item)));
+  if (object) return { type: 'object', id: object.id };
+  const model = state.flat?.footprints.findLast(item => inside(point, item.ring));
+  if (model) return { type: 'feature', id: model.id };
+  return pickPlanAt(point, tolerance);
 }
 
 function segmentDistance([x, z], [ax, az], [bx, bz]) {
@@ -720,12 +818,12 @@ function pickAt(event) {
     if (named && (named.name.includes('/') || state.baseMap.features.some(f => f.id === named.name))) {
       return { type: 'feature', id: named.name };
     }
-    const feature = pickFeatureAt([hit.point.x, hit.point.z]);
+    const feature = pickPlanAt([hit.point.x, hit.point.z]);
     if (feature) return feature;
     break;
   }
   const point = groundPoint(event);
-  return point ? pickFeatureAt(point) : null;
+  return point ? pickPlanAt(point) : null;
 }
 
 function select(selection) {
@@ -739,7 +837,7 @@ let press = null;
 canvas.addEventListener('pointerdown', event => {
   if (event.button !== 0 || transform.axis) return;
   press = { x: event.clientX, y: event.clientY, handle: -1 };
-  if (state.tool === 'select') {
+  if (handlePoints()) {
     const handle = pickHandle(event);
     if (handle >= 0) {
       press.handle = handle;
@@ -802,15 +900,255 @@ canvas.addEventListener('dblclick', event => {
   if (hit) flyTo(new T.Vector3(hit.x, 0, hit.z), { distance: Math.min(camera.position.distanceTo(orbit.target), 60) });
 });
 
-// Lấy mảng điểm có thể sửa trực tiếp trong state.edits (tạo override cho đường gốc nếu cần).
+// ---- Bản đồ 2D (Vẽ lối đi) ----
+
+const cornerPoint = new T.Vector3();
+
+// Chiếu mọi mô hình không thuộc mặt bằng (cổng, giếng, cây GLB…) thành bóng lồi trên mặt đất.
+function flattenScene() {
+  const owned = name => state.map.features.some(feature => ownsId(feature.id, name));
+  const skeleton = scene.getObjectByName('landscape-skeleton');
+  const footprints = [];
+  for (const root of [...scene.children, ...(skeleton?.children ?? [])]) {
+    if (!root.name?.includes('/') || root.userData.editId || !root.visible || owned(root.name)) continue;
+    root.updateWorldMatrix(true, true);
+    const points = [];
+    root.traverse(mesh => {
+      if (!mesh.isMesh || !mesh.visible || !mesh.geometry) return;
+      if (!mesh.geometry.boundingBox) mesh.geometry.computeBoundingBox();
+      const box = mesh.geometry.boundingBox;
+      const count = mesh.isInstancedMesh ? Math.min(mesh.count, 64) : 1;
+      for (let i = 0; i < count; i++) {
+        if (mesh.isInstancedMesh) mesh.getMatrixAt(i, instanceMatrix).premultiply(mesh.matrixWorld);
+        else instanceMatrix.copy(mesh.matrixWorld);
+        for (let corner = 0; corner < 8; corner++) {
+          cornerPoint.set(corner & 1 ? box.max.x : box.min.x, corner & 2 ? box.max.y : box.min.y, corner & 4 ? box.max.z : box.min.z)
+            .applyMatrix4(instanceMatrix);
+          points.push([cornerPoint.x, cornerPoint.z]);
+        }
+      }
+    });
+    const ring = points.length >= 3 ? convexHull(points) : null;
+    if (ring?.length >= 3 && ringArea(ring) < 20000) footprints.push({ id: root.name, ring });
+  }
+  const trees = [];
+  const trunks = scene.getObjectByName('tree-trunks');
+  if (trunks?.isInstancedMesh && trunks.visible) {
+    for (let i = 0; i < trunks.count; i++) {
+      trunks.getMatrixAt(i, instanceMatrix);
+      const e = instanceMatrix.elements;
+      trees.push([e[12], e[14], Math.max(.8, .34 * 2 * Math.hypot(e[4], e[5], e[6]))]);
+    }
+  }
+  return { footprints, trees };
+}
+
+function refresh2d() {
+  if (state.view !== '2d' || !state.map) return;
+  state.flat ??= flattenScene();
+  const selection = state.selection;
+  const highlights = [];
+  const ringHighlight = points => ({ points, closed: true, ring: points });
+  const selected = polylineOf(selection);
+  if (selected) highlights.push(isRingSelection(selection) ? ringHighlight(selected) : { points: selected, closed: false });
+  else if (selection?.type === 'feature') {
+    for (const feature of state.map.features.filter(item => ownsId(selection.id, item.id))) {
+      const ring = ringOf(feature);
+      if (ring) highlights.push(ringHighlight(ring));
+    }
+    const model = state.flat.footprints.find(item => item.id === selection.id);
+    if (model) highlights.push(ringHighlight(model.ring));
+  } else if (selection?.type === 'object') {
+    const item = findEditItem(selection);
+    if (item) highlights.push(ringHighlight(objectRect(item)));
+  } else if (selection?.type === 'road') {
+    const road = state.map.features.find(item => item.id === selection.id);
+    if (road) highlights.push({ points: road.points, closed: false });
+  }
+  const draft = state.draft;
+  let draftModel = null;
+  if (draft) {
+    const center = draft.center;
+    draftModel = {
+      points: draft.points, cursor: draft.cursor, closed: draft.target.type === 'area',
+      kind: draft.target.type === 'area' ? $('#area-kind').value : draft.target.type === 'mover' ? 'route' : 'road',
+      circle: center && draft.cursor ? {
+        center, width: roadPresets[roadPreset()].width,
+        radius: Math.hypot(draft.cursor[0] - center[0], draft.cursor[1] - center[1])
+      } : null
+    };
+    if (center) draftModel.points = [center];
+  }
+  map2d.setModel({
+    features: state.map.features,
+    bounds: state.map,
+    satellite: state.satellite,
+    showSatellite: $('#map2d-satellite').checked,
+    footprints: state.flat.footprints.map(item => item.ring),
+    trees: state.flat.trees,
+    looseObjects: state.edits.objects.filter(item => !item.collision).map(objectRect),
+    overlay: {
+      routes: state.edits.movers.map(mover => ({ points: mover.route, closed: mover.loop === 'loop', active: mover.id === selection?.id })),
+      highlights,
+      handles: handlePoints(),
+      activeHandle: state.handle,
+      draft: draftModel,
+      pin: state.pin
+    }
+  });
+}
+
+function setView(view, { quiet = false } = {}) {
+  if (view === state.view) return;
+  const offset = camera.position.clone().sub(orbit.target);
+  if (view === '2d') {
+    if (state.tool === 'place') setTool('select');
+    setPlaying(false);
+    flight = null;
+    transform.detach();
+    state.view = '2d';
+    stage.classList.add('is-2d');
+    map2dCanvas.hidden = false;
+    map2d.resize();
+    map2d.centerOn([orbit.target.x, orbit.target.z], map2dCanvas.clientHeight / Math.max(20, offset.length()));
+  } else {
+    if (!['select', 'route'].includes(state.tool)) {
+      state.tool = 'select';
+      state.draft = null;
+      stage.classList.remove('is-drawing');
+    }
+    state.view = '3d';
+    stage.classList.remove('is-2d');
+    map2dCanvas.hidden = true;
+    const { x, z } = map2d.view;
+    orbit.target.set(x, 0, z);
+    camera.position.copy(orbit.target).add(offset);
+  }
+  if (!quiet) {
+    setToolHint();
+    apply({ repaint: false });
+  }
+  if (view === '3d' && baseStale() && !state.building) buildScene();
+}
+
+let press2d = null;
+
+function map2dPoint(event) {
+  const [x, z] = map2d.toWorld(event.clientX, event.clientY);
+  return [snap(x), snap(z)];
+}
+
+map2dCanvas.addEventListener('pointerdown', event => {
+  map2dCanvas.setPointerCapture(event.pointerId);
+  press2d = { x: event.clientX, y: event.clientY, button: event.button, handle: -1, panning: event.button !== 0 };
+  const points = event.button === 0 ? handlePoints() : null;
+  if (!points) return;
+  let best = 9;
+  points.forEach((point, index) => {
+    const [sx, sy] = map2d.toScreen(point);
+    const rect = map2dCanvas.getBoundingClientRect();
+    const distance = Math.hypot(sx + rect.left - event.clientX, sy + rect.top - event.clientY);
+    if (distance <= best) { best = distance; press2d.handle = index; }
+  });
+  if (press2d.handle >= 0) {
+    state.handle = press2d.handle;
+    beginLive();
+    refresh2d();
+  }
+});
+
+map2dCanvas.addEventListener('pointermove', event => {
+  if (press2d?.handle >= 0) {
+    const points = livePolyline();
+    if (points) {
+      points[press2d.handle] = map2dPoint(event);
+      layer?.sync(state.edits);
+      refresh2d();
+    }
+    return;
+  }
+  if (press2d) {
+    if (!press2d.panning && Math.hypot(event.clientX - press2d.x, event.clientY - press2d.y) > 4) press2d.panning = true;
+    if (press2d.panning) {
+      map2d.panBy(event.movementX, event.movementY);
+      map2dCanvas.classList.add('is-panning');
+      return;
+    }
+  }
+  if (state.draft) {
+    state.draft.cursor = map2dPoint(event);
+    refresh2d();
+  }
+});
+
+map2dCanvas.addEventListener('pointerup', event => {
+  if (!press2d) return;
+  const { handle, panning, button } = press2d;
+  press2d = null;
+  map2dCanvas.classList.remove('is-panning');
+  if (map2dCanvas.hasPointerCapture(event.pointerId)) map2dCanvas.releasePointerCapture(event.pointerId);
+  if (handle >= 0) return endLive();
+  if (!panning && button === 0) onClick2d(event);
+});
+
+map2dCanvas.addEventListener('pointercancel', () => {
+  if (press2d?.handle >= 0) endLive();
+  press2d = null;
+  map2dCanvas.classList.remove('is-panning');
+});
+
+map2dCanvas.addEventListener('wheel', event => {
+  event.preventDefault();
+  map2d.zoomAt(Math.exp(-event.deltaY * .0015), event.clientX, event.clientY);
+}, { passive: false });
+
+map2dCanvas.addEventListener('dblclick', event => {
+  event.preventDefault();
+  if (state.draft && state.draft.target.type !== 'roundabout') finishDraft();
+  else if (!state.draft) map2d.zoomAt(2, event.clientX, event.clientY);
+});
+
+map2dCanvas.addEventListener('contextmenu', event => event.preventDefault());
+
+function onClick2d(event) {
+  const point = map2dPoint(event);
+  const draft = state.draft;
+  if (draft) {
+    if (draft.target.type === 'roundabout') {
+      if (!draft.center) draft.center = point;
+      else placeRoundabout(draft.center, point);
+      refresh2d();
+      return;
+    }
+    if (draft.target.type === 'area' && draft.points.length >= 3) {
+      const [sx, sy] = map2d.toScreen(draft.points[0]);
+      const rect = map2dCanvas.getBoundingClientRect();
+      if (Math.hypot(sx + rect.left - event.clientX, sy + rect.top - event.clientY) <= 10) return finishDraft();
+    }
+    if (!samePoint(point, draft.points.at(-1))) draft.points.push(point);
+    refresh2d();
+    return;
+  }
+  if (event.shiftKey && handlePoints()) return insertPoint(point);
+  const tolerance = 8 / map2d.view.scale;
+  if (state.tool === 'route') return select(pick2d(point, tolerance, { moversOnly: true }));
+  select(pick2d(point, tolerance));
+}
+
+// Lấy mảng điểm có thể sửa trực tiếp trong state.edits (tạo override cho lối/vùng gốc nếu cần).
 function livePolyline() {
   const selection = state.selection;
   if (!selection) return null;
   if (selection.type === 'path') return findEditItem(selection)?.points;
   if (selection.type === 'mover') return findEditItem(selection)?.route;
+  if (selection.type === 'area') return findEditItem(selection)?.points;
   if (selection.type === 'road') {
     state.edits.roads[selection.id] ??= { points: clone(baseFeature(selection.id).points) };
     return state.edits.roads[selection.id].points;
+  }
+  if (selection.type === 'feature' && polylineOf(selection)) {
+    state.edits.shapes[selection.id] ??= { points: clone(polylineOf(selection)) };
+    return state.edits.shapes[selection.id].points;
   }
   return null;
 }
@@ -823,7 +1161,11 @@ function onClick(event) {
     drawOverlay();
     return;
   }
-  if (event.shiftKey && point && selectedPolyline()) return insertPoint(point);
+  if (event.shiftKey && point && handlePoints()) return insertPoint(point);
+  if (state.tool === 'route') {
+    const hit = pickAt(event);
+    return select(hit?.type === 'mover' ? hit : point && pick2d(point, 2, { moversOnly: true }));
+  }
   select(pickAt(event));
 }
 
@@ -831,9 +1173,11 @@ function samePoint(a, b) {
   return !!a && !!b && Math.hypot(a[0] - b[0], a[1] - b[1]) < .05;
 }
 
+// Chèn vào đoạn gần nhất; với vòng ranh giới có thêm cạnh khép từ điểm cuối về điểm đầu.
 function insertPoint(point) {
   const points = selectedPolyline();
-  let index = points.length, best = Infinity;
+  const ring = isRingSelection(state.selection);
+  let index = points.length, best = ring ? segmentDistance(point, points.at(-1), points[0]) : Infinity;
   for (let i = 1; i < points.length; i++) {
     const distance = segmentDistance(point, points[i - 1], points[i]);
     if (distance < best) { best = distance; index = i; }
@@ -850,15 +1194,22 @@ function polylineIn(draft) {
   const selection = state.selection;
   if (selection.type === 'path') return draft.paths.find(item => item.id === selection.id).points;
   if (selection.type === 'mover') return draft.movers.find(item => item.id === selection.id).route;
+  if (selection.type === 'area') return draft.areas.find(item => item.id === selection.id).points;
+  if (selection.type === 'feature') {
+    draft.shapes[selection.id] ??= { points: clone(polylineOf(selection)) };
+    return draft.shapes[selection.id].points;
+  }
   draft.roads[selection.id] ??= { points: clone(baseFeature(selection.id).points) };
   return draft.roads[selection.id].points;
 }
 
 function removeHandle() {
-  const points = selectedPolyline();
+  const points = handlePoints();
   if (!points || state.handle < 0) return false;
-  if (points.length <= 2) {
-    toast.warning('Đường cần ít nhất hai điểm. Muốn bỏ hẳn thì xóa cả đường nhé.');
+  const ring = isRingSelection(state.selection);
+  if (points.length <= (ring ? 3 : 2)) {
+    toast.warning(ring ? 'Vùng cần ít nhất ba góc. Muốn bỏ hẳn thì xóa cả vùng nhé.'
+      : state.selection.type === 'mover' ? 'Tuyến cần ít nhất hai điểm.' : 'Lối đi cần ít nhất hai điểm. Muốn bỏ hẳn thì xóa cả lối nhé.');
     return true;
   }
   const index = state.handle;
@@ -870,16 +1221,34 @@ function removeHandle() {
 // ---- Công cụ ----
 
 function setToolHint() {
+  if (state.building) return;
+  if (state.view === '2d') {
+    const hints2d = {
+      select: 'Bấm để chọn · kéo để dời bản đồ · lăn để zoom · kéo nút tròn để sửa lối/ranh giới · Shift+bấm thêm điểm · 3 về 3D',
+      path: 'Bấm từng điểm của lối đi · kéo để dời bản đồ · bấm đúp hoặc Enter để xong · Backspace xóa điểm cuối · Esc hủy',
+      area: 'Bấm từng góc của vùng · bấm lại điểm đầu hoặc Enter để khép vùng · Backspace xóa điểm cuối · Esc hủy',
+      roundabout: 'Bấm vào tâm bùng binh, rồi bấm lần nữa để chọn bán kính · Esc hủy',
+      route: 'Quản lý tuyến: bấm tuyến tím để chọn · kéo nút tròn để sửa · Shift+bấm thêm điểm'
+    };
+    const target = state.draft?.target?.type;
+    setHint(target === 'road' ? 'Vẽ lại lối gốc: bấm từng điểm · Enter để xong · Esc hủy'
+      : target === 'mover' ? 'Vẽ lại tuyến: bấm từng điểm · Enter hoặc bấm đúp để xong · Esc hủy'
+        : hints2d[state.tool]);
+    return;
+  }
   const mouse = navScheme === 'map'
     ? 'kéo trái: dời bản đồ · kéo phải/Shift+kéo: xoay'
     : 'kéo trái: xoay · kéo phải: dời bản đồ';
   const hints = {
     select: `Bấm để chọn · ${mouse} · lăn: zoom theo con trỏ · bấm đúp: bay tới · mũi tên: dời, Shift+mũi tên: xoay · / tìm`,
     place: `Bấm lên bản đồ để đặt · giữ Shift để đặt liên tục · ${mouse} · Esc để thôi`,
-    path: 'Bấm từng điểm của lối đi · Enter hoặc bấm đúp để xong · Backspace xóa điểm cuối · Esc hủy',
-    route: 'Bấm từng điểm của tuyến mới · Enter hoặc bấm đúp để xong · Esc hủy'
+    path: 'Bấm từng điểm · Enter hoặc bấm đúp để xong · Backspace xóa điểm cuối · Esc hủy',
+    route: `Quản lý tuyến: bấm xe/người hoặc tuyến tím để chọn · kéo nút tròn để sửa · Shift+bấm thêm điểm · ${mouse}`
   };
-  if (!state.building) setHint(state.draft?.target?.type === 'road' ? 'Vẽ lại đường gốc: bấm từng điểm · Enter để xong · Esc hủy' : hints[state.tool]);
+  const target = state.draft?.target?.type;
+  setHint(target === 'road' ? 'Vẽ lại lối gốc: bấm từng điểm · Enter để xong · Esc hủy'
+    : target === 'mover' ? 'Vẽ lại tuyến: bấm từng điểm trên bản đồ · Enter hoặc bấm đúp để xong · Esc hủy'
+      : hints[state.tool]);
 }
 
 function setTool(tool, options = {}) {
@@ -887,6 +1256,8 @@ function setTool(tool, options = {}) {
     state.ghost.root.parent?.remove(state.ghost.root);
     state.ghost = null;
   }
+  if ((drawTools.includes(tool) || tool === 'road') && state.view !== '2d') setView('2d', { quiet: true });
+  if (tool === 'place' && state.view === '2d') setView('3d', { quiet: true });
   state.draft = null;
   state.tool = tool;
   if (tool === 'place') {
@@ -905,14 +1276,12 @@ function setTool(tool, options = {}) {
     }
   }
   if (tool === 'path') state.draft = { points: [], target: { type: 'path' } };
+  if (tool === 'area') state.draft = { points: [], target: { type: 'area' } };
+  if (tool === 'roundabout') state.draft = { points: [], target: { type: 'roundabout' } };
   if (tool === 'route') {
-    if (state.selection?.type !== 'mover') {
-      toast.info('Chọn một xe hoặc người trước, rồi vẽ tuyến cho bạn ấy nhé.');
-      state.tool = 'select';
-    } else {
-      setPlaying(false);
-      state.draft = { points: [], target: { type: 'mover', id: state.selection.id } };
-    }
+    if (state.selection?.type !== 'mover') state.selection = null;
+    setPlaying(false);
+    if (options.redraw && state.selection) state.draft = { points: [], target: { type: 'mover', id: state.selection.id } };
   }
   if (tool === 'road') {
     state.tool = 'path';
@@ -926,18 +1295,26 @@ function setTool(tool, options = {}) {
 function finishDraft() {
   const draft = state.draft;
   if (!draft) return;
-  if (draft.points.length < 2) {
-    toast.warning('Cần ít nhất hai điểm mới thành đường được.');
+  const target = draft.target;
+  if (target.type === 'roundabout') return;
+  const ring = target.type === 'area';
+  if (draft.points.length < (ring ? 3 : 2)) {
+    toast.warning(ring ? 'Vùng cần ít nhất ba góc nhé.' : 'Cần ít nhất hai điểm mới thành lối/tuyến được.');
     return;
   }
   const points = draft.points;
-  const target = draft.target;
   state.draft = null;
   if (target.type === 'path') {
     const id = nextEditId(state.edits, 'path');
+    const preset = roadPresets[roadPreset()];
     commit(next => {
-      next.paths.push({ id, highway: 'footway', surface: 'paving_stones', width: 2, points });
+      next.paths.push({ id, highway: roadPreset(), surface: preset.surface, width: preset.width, points });
     }, { select: { type: 'path', id } });
+  } else if (target.type === 'area') {
+    const id = nextEditId(state.edits, 'area');
+    commit(next => {
+      next.areas.push({ id, kind: $('#area-kind').value, points });
+    }, { select: { type: 'area', id } });
   } else if (target.type === 'mover') {
     commit(next => { next.movers.find(item => item.id === target.id).route = points; });
   } else if (target.type === 'road') {
@@ -945,6 +1322,28 @@ function finishDraft() {
       next.roads[target.id] = { ...next.roads[target.id], points };
     }, { select: { type: 'road', id: target.id } });
   }
+  setTool(target.type === 'mover' ? 'route' : 'select');
+}
+
+function roadPreset() {
+  return roadPresets[$('#road-preset').value] ? $('#road-preset').value : 'footway';
+}
+
+// Bùng binh = một lối đi khép vòng + đảo cỏ ở giữa; hai mục tách rời để sửa riêng được.
+function placeRoundabout(center, edge) {
+  const radius = Math.hypot(edge[0] - center[0], edge[1] - center[1]);
+  const preset = roadPresets[roadPreset()];
+  if (radius < Math.max(2, preset.width)) {
+    toast.warning('Bùng binh nhỏ quá, kéo bán kính rộng hơn bề rộng lối chút nhé.');
+    return;
+  }
+  const { road, island } = roundaboutShapes(center, round(radius), preset.width);
+  const pathId = nextEditId(state.edits, 'path'), areaId = nextEditId(state.edits, 'area');
+  state.draft = null;
+  commit(next => {
+    next.paths.push({ id: pathId, label: 'Bùng binh', highway: roadPreset(), surface: preset.surface, width: preset.width, points: road });
+    if (island) next.areas.push({ id: areaId, kind: 'garden', label: 'Đảo bùng binh', points: island });
+  }, { select: { type: 'path', id: pathId } });
   setTool('select');
 }
 
@@ -971,7 +1370,7 @@ function placeFromCatalog(point, keep) {
         footprint: size.footprint, height: size.height
       });
     }, { select: { type: 'mover', id } });
-    toast.info('Đã thêm. Bấm “Vẽ tuyến” hoặc kéo các nút tròn để chỉnh đường đi.');
+    toast.info('Đã thêm, kèm một tuyến ngắn. Kéo nút tròn để chỉnh, hoặc mở “Vẽ tuyến” để quản lý mọi tuyến.');
   }
   if (!keep) setTool('select');
 }
@@ -1071,17 +1470,16 @@ function isPlaceAnchor(id) {
 function updateItem(mutate) {
   const selection = state.selection;
   commit(draft => {
-    const list = { object: draft.objects, mover: draft.movers, path: draft.paths }[selection.type];
-    mutate(list.find(item => item.id === selection.id), draft);
+    mutate(editList(draft, selection.type).find(item => item.id === selection.id), draft);
   });
 }
 
 async function deleteSelection() {
   const selection = state.selection;
-  if (!['object', 'mover', 'path'].includes(selection?.type)) return;
+  if (!['object', 'mover', 'path', 'area'].includes(selection?.type)) return;
   if (!await toast.confirmDelete(`“${selectionLabel(selection)}”`)) return;
   commit(draft => {
-    const key = { object: 'objects', mover: 'movers', path: 'paths' }[selection.type];
+    const key = { object: 'objects', mover: 'movers', path: 'paths', area: 'areas' }[selection.type];
     draft[key] = draft[key].filter(item => item.id !== selection.id);
   }, { select: null });
 }
@@ -1094,9 +1492,9 @@ function duplicateSelection() {
   commit(draft => {
     const copy = { ...clone(item), id };
     if (selection.type === 'object') copy.position = [item.position[0] + 3, item.position[1] + 3];
-    if (selection.type === 'path') copy.points = shift(item.points);
+    if (selection.type === 'path' || selection.type === 'area') copy.points = shift(item.points);
     if (selection.type === 'mover') copy.route = shift(item.route);
-    ({ object: draft.objects, mover: draft.movers, path: draft.paths })[selection.type].push(copy);
+    editList(draft, selection.type).push(copy);
   }, { select: { type: selection.type, id } });
 }
 
@@ -1109,11 +1507,17 @@ function toggleHidden(id) {
 function renderInspector() {
   inspector.replaceChildren();
   const selection = state.selection;
+  if (state.tool === 'route' && !state.draft) {
+    renderRouteManager();
+    return;
+  }
   if (!selection) {
     inspector.innerHTML = `<div class="inspector-empty inspector-guide">
       <p>Chọn vật thể trên bản đồ, gõ <kbd>/</kbd> để tìm, hoặc lấy một mẫu trong Catalog.</p>
       <ul class="inspector-shortcuts" aria-label="Phím tắt của Live Editor">
-        <li><kbd>V</kbd> chọn · <kbd>L</kbd> vẽ lối đi</li>
+        <li><kbd>V</kbd> chọn · <kbd>L</kbd> vẽ lối đi (2D) · <kbd>M</kbd> tuyến</li>
+        <li><kbd>2</kbd>/<kbd>3</kbd> bản đồ 2D/cảnh 3D</li>
+        <li>2D: <kbd>A</kbd> vùng · <kbd>O</kbd> bùng binh</li>
         <li><kbd>W</kbd>/<kbd>E</kbd>/<kbd>R</kbd> dời/xoay/co giãn</li>
         <li><kbd>G</kbd> bắt lưới · <kbd>B</kbd> bám đất</li>
         <li><kbd>F</kbd> tới vật chọn · <kbd>T</kbd> nhìn từ trên</li>
@@ -1167,17 +1571,26 @@ function renderInspector() {
       field('Tỉ lệ', numberInput(item.scale, value => updateItem(target => { target.scale = value; }), { step: .1, min: .1 })),
       note(`Tuyến ${item.route.length} điểm · dài ${track.length.toFixed(1)} m · một lượt ${(track.length / item.speed).toFixed(1)} giây. Kéo nút tròn để sửa, Shift+bấm để chèn điểm.`));
     actions.append(
-      button('Vẽ lại tuyến', 'i-route', () => setTool('route')),
+      button('Vẽ lại tuyến', 'i-route', () => setTool('route', { redraw: true })),
       button('Đảo chiều', 'i-swap', () => updateItem(target => { target.route = target.route.toReversed(); })),
       button('Nhân bản', 'i-copy', duplicateSelection),
       button('Xóa', 'i-trash', deleteSelection, 'danger'));
   } else if (selection.type === 'path') {
     inspector.append(meta,
-      field('Tên đường', textInput(item.label, value => updateItem(target => { target.label = value || undefined; }), 'Lối đi mới')),
-      field('Loại đường', selectInput(item.highway, Object.fromEntries(pathHighways.map(key => [key, highwayLabels[key]])), value => updateItem(target => { target.highway = value; }))),
-      field('Mặt đường', selectInput(item.surface, Object.fromEntries(pathSurfaces.map(key => [key, surfaceLabels[key]])), value => updateItem(target => { target.surface = value; }))),
+      field('Tên lối', textInput(item.label, value => updateItem(target => { target.label = value || undefined; }), 'Lối đi mới')),
+      field('Loại lối', selectInput(item.highway, Object.fromEntries(pathHighways.map(key => [key, highwayLabels[key]])), value => updateItem(target => { target.highway = value; }))),
+      field('Mặt lối', selectInput(item.surface, Object.fromEntries(pathSurfaces.map(key => [key, surfaceLabels[key]])), value => updateItem(target => { target.surface = value; }))),
       field('Rộng (m)', numberInput(item.width, value => updateItem(target => { target.width = value; }), { step: .5, min: .3 })),
-      note(`${item.points.length} điểm. Đường loại “Lối đi bộ”, “Phố đi bộ”, “Đường mòn”, “Đường nội bộ”, “Đường làng” sẽ cho khách đi bộ.`));
+      note(`${item.points.length} điểm. Lối loại “Lối đi bộ”, “Phố đi bộ”, “Đường mòn”, “Đường nội bộ”, “Đường làng” sẽ cho khách đi bộ.`));
+    actions.append(
+      button('Nhân bản', 'i-copy', duplicateSelection),
+      button('Xóa', 'i-trash', deleteSelection, 'danger'));
+  } else if (selection.type === 'area') {
+    inspector.append(meta,
+      field('Tên vùng', textInput(item.label, value => updateItem(target => { target.label = value || undefined; }), areaKindLabels[item.kind])),
+      field('Loại vùng', selectInput(item.kind, areaKindLabels, value => updateItem(target => { target.kind = value; }))),
+      note(`${item.points.length} góc · rộng khoảng ${Math.round(ringArea(item.points)).toLocaleString('vi')} m². Kéo nút tròn để sửa ranh giới, Shift+bấm để thêm góc.`));
+    if (item.kind === 'water') inspector.append(note('Ao/hồ chặn lối đi bộ. Mặt nước 3D hiện ra sau khi “Dựng lại cảnh” (tự chạy khi về 3D).'));
     actions.append(
       button('Nhân bản', 'i-copy', duplicateSelection),
       button('Xóa', 'i-trash', deleteSelection, 'danger'));
@@ -1185,15 +1598,15 @@ function renderInspector() {
     const feature = baseFeature(selection.id), override = state.edits.roads[selection.id];
     const hidden = state.edits.hidden.includes(selection.id);
     inspector.append(meta,
-      field('Tên', Object.assign(document.createElement('span'), { textContent: feature?.name || highwayLabels[feature?.highway] || 'Đường OSM' })),
+      field('Tên', Object.assign(document.createElement('span'), { textContent: feature?.name || highwayLabels[feature?.highway] || 'Lối đi OSM' })),
       field('Loại', Object.assign(document.createElement('span'), { textContent: feature?.highway ?? '' })),
       field('Rộng (m)', numberInput(override?.width ?? (Number.parseFloat(feature?.width) || roadWidth(feature?.highway)), value => commit(draft => {
         draft.roads[selection.id] = { points: clone(draft.roads[selection.id]?.points ?? feature.points), width: value };
       }), { step: .5, min: .3 })));
-    if (override) inspector.append(note('Đường này đã được vẽ lại. Kéo nút tròn để chỉnh tiếp.'));
+    if (override) inspector.append(note('Lối này đã được vẽ lại. Kéo nút tròn để chỉnh tiếp.'));
     actions.append(
       button('Vẽ lại từ đầu', 'i-path', () => setTool('road', { id: selection.id })),
-      button(hidden ? 'Hiện lại' : 'Ẩn đường', hidden ? 'i-eye' : 'i-eye-off', () => toggleHidden(selection.id)));
+      button(hidden ? 'Hiện lại' : 'Ẩn lối', hidden ? 'i-eye' : 'i-eye-off', () => toggleHidden(selection.id)));
     if (override) actions.append(button('Khôi phục gốc', 'i-reset', () => commit(draft => { delete draft.roads[selection.id]; })));
   } else if (selection.type === 'feature') {
     const feature = baseFeature(selection.id) ?? state.baseMap.features.find(f => f.id.startsWith(`${selection.id}/`));
@@ -1216,8 +1629,61 @@ function renderInspector() {
     }
     actions.append(button(hidden ? 'Hiện lại' : 'Ẩn đi', hidden ? 'i-eye' : 'i-eye-off', () => toggleHidden(selection.id)));
     if (moved) actions.append(button('Bỏ dời', 'i-reset', () => commit(draft => { delete draft.transforms[selection.id]; })));
+    if (areaKinds.includes(feature?.kind) && feature.id === selection.id) {
+      const shaped = state.edits.shapes[selection.id];
+      if (moved) inspector.append(note('Vùng đang được dời/xoay. Bấm “Bỏ dời” trước nếu muốn vẽ lại ranh giới.'));
+      else if (state.view === '2d') inspector.append(note('Kéo nút tròn để vẽ lại ranh giới · Shift+bấm thêm góc · chọn góc rồi Delete để bỏ góc.'));
+      else inspector.append(note('Muốn vẽ lại ranh giới vùng này? Bấm “Vẽ lối đi” để mở bản đồ 2D nhé.'));
+      if (shaped) actions.append(button('Khôi phục ranh giới gốc', 'i-reset', () => commit(draft => { delete draft.shapes[selection.id]; })));
+    }
   }
   inspector.append(actions);
+}
+
+// Bảng quản lý mọi tuyến (xe/người) — mở bằng nút “Vẽ tuyến”.
+function renderRouteManager() {
+  const heading = document.createElement('p');
+  heading.className = 'inspector-meta';
+  heading.textContent = `Quản lý tuyến · ${state.edits.movers.length} tuyến`;
+  inspector.append(heading);
+  if (!state.edits.movers.length) {
+    inspector.append(note('Chưa có xe hay người nào. Lấy một mẫu “có tuyến di chuyển” trong Catalog, tuyến sẽ được tạo kèm.'));
+    return;
+  }
+  const list = document.createElement('ul');
+  list.className = 'route-list';
+  for (const mover of state.edits.movers) {
+    const selection = { type: 'mover', id: mover.id };
+    const active = state.selection?.id === mover.id;
+    const track = routeTrack(mover.route, mover.loop);
+    const item = document.createElement('li');
+    item.classList.toggle('is-active', active);
+    const pick = button(selectionLabel(selection), mover.kind === 'vehicle' ? 'i-route' : 'i-path', () => {
+      select(selection);
+      focusSelection(selection);
+    }, 'ghost');
+    pick.classList.add('route-pick');
+    pick.setAttribute('aria-pressed', String(active));
+    const detail = document.createElement('small');
+    detail.textContent = `${mover.kind === 'vehicle' ? 'Xe' : 'Người'} · ${track.length.toFixed(0)} m · ${loopLabels[mover.loop]}`;
+    pick.querySelector('span').append(document.createElement('br'), detail);
+    item.append(pick);
+    if (active) {
+      const tools = document.createElement('div');
+      tools.className = 'inspector-actions';
+      const loop = selectInput(mover.loop, loopLabels, value => updateItem(target => { target.loop = value; }));
+      loop.setAttribute('aria-label', 'Kiểu tuyến');
+      tools.append(
+        loop,
+        button('Vẽ lại', 'i-route', () => setTool('route', { redraw: true })),
+        button('Đảo chiều', 'i-swap', () => updateItem(target => { target.route = target.route.toReversed(); })),
+        button('Chi tiết', 'i-select', () => setTool('select')));
+      item.append(tools);
+    }
+    list.append(item);
+  }
+  inspector.append(list,
+    note('Kéo nút tròn để sửa tuyến đang chọn · Shift+bấm để chèn điểm · chọn điểm rồi Delete để bỏ.'));
 }
 
 async function copyText(text, message) {
@@ -1404,6 +1870,7 @@ function runChecks() {
         warnings.push({ text: `${object.label || object.id}: nằm ngoài khung bản đồ.`, target: { selection: { type: 'object', id: object.id } } });
       }
     }
+    checkBaseLayer(map, errors, warnings);
     checkGround(map, errors, warnings);
   }
   issuesList.replaceChildren();
@@ -1428,8 +1895,63 @@ function runChecks() {
   return { errors, warnings };
 }
 
+// Lớp nền đã sửa: ranh giới tự cắt, ao đè nhà, lối mới cắt qua nước/nhà, đầu lối còn cụt.
+function checkBaseLayer(map, errors, warnings) {
+  const at = point => point.map(round);
+  const nameOf = feature => feature.name || (feature.kind === 'road' ? 'Lối đi' : kindLabels[feature.kind] ?? feature.id);
+  const rings = [
+    ...state.edits.areas.map(area => ({ points: area.points, label: area.label || areaKindLabels[area.kind], selection: { type: 'area', id: area.id } })),
+    ...Object.entries(state.edits.shapes).map(([id, shape]) => ({ points: shape.points, label: baseFeature(id)?.name || id, selection: { type: 'feature', id } }))
+  ];
+  for (const { points, label, selection } of rings) {
+    const hit = ringSelfIntersection(points);
+    if (hit) errors.push({ text: `${label}: ranh giới tự cắt nhau, kéo lại các góc cho gọn nhé.`, target: { selection, point: at(hit) } });
+  }
+  const edited = feature => feature.id.startsWith('edit/') || !!state.edits.shapes[feature.id] || !!state.edits.roads[feature.id];
+  const water = map.features.filter(feature => feature.kind === 'water');
+  const buildings = map.features.filter(feature => feature.kind === 'building');
+  for (const pond of water.filter(edited)) {
+    const building = buildings.find(item => polylineRingCrossing(item.points[0], pond.points[0], inside));
+    if (!building) continue;
+    errors.push({
+      text: `${nameOf(pond)} đè lên ${building.name || 'một ngôi nhà'}: nhà không đứng giữa ao được.`,
+      target: { selection: planSelection(pond.id, pond.kind), point: at(polylineRingCrossing(building.points[0], pond.points[0], inside)) }
+    });
+  }
+  const roads = map.features.filter(feature => feature.kind === 'road');
+  for (const road of roads.filter(edited)) {
+    for (const block of [...water, ...buildings]) {
+      const hit = polylineRingCrossing(road.points, block.points[0], inside);
+      if (!hit) continue;
+      warnings.push({
+        text: `${nameOf(road)}: lối cắt qua ${block.kind === 'water' ? 'mặt nước' : 'nhà'}${block.name ? ` “${block.name}”` : ''}, khách sẽ không đi qua được đoạn này.`,
+        target: { selection: planSelection(road.id, 'road'), point: at(hit) }
+      });
+      break;
+    }
+  }
+  const surfaces = map.features.filter(feature => feature.kind === 'plaza' || feature.kind === 'parking');
+  for (const path of state.edits.paths) {
+    const others = roads.filter(road => road.id !== path.id);
+    const reach = road => roadWidthOf(road) / 2 + path.width / 2 + .5;
+    const touches = point => others.some(road => distanceToPolyline(point, road.points) <= reach(road))
+      || surfaces.some(surface => inside(point, surface.points[0]));
+    const label = path.label || highwayLabels[path.highway] || path.id;
+    const selection = { type: 'path', id: path.id };
+    if (samePoint(path.points[0], path.points.at(-1))) {
+      const linked = others.some(road => road.points.some(point => distanceToPolyline(point, path.points) <= reach(road))
+        || polylineRingCrossing(road.points, path.points.slice(0, -1), () => false));
+      if (!linked) warnings.push({ text: `${label}: vòng lối đi chưa nối với lối nào khác.`, target: { selection, point: at(path.points[0]) } });
+      continue;
+    }
+    for (const end of [path.points[0], path.points.at(-1)]) {
+      if (!touches(end)) warnings.push({ text: `${label}: đầu lối còn cụt, chưa nối vào lối hay sân nào.`, target: { selection, point: at(end) } });
+    }
+  }
+}
+
 function goToIssue({ selection, point }) {
-  const exists = selection && (['object', 'mover', 'path'].includes(selection.type) ? findEditItem(selection) : true);
+  const exists = selection && (['object', 'mover', 'path', 'area'].includes(selection.type) ? findEditItem(selection) : true);
   if (exists) select(selection);
   state.pin = point ?? null;
   drawOverlay();
@@ -1562,6 +2084,14 @@ function bind() {
   $('#view-north').addEventListener('click', viewNorth);
   $('#view-all').addEventListener('click', viewAll);
   $('#view-focus').addEventListener('click', () => focusSelection());
+  $('#map2d-toggle').addEventListener('click', () => {
+    if (state.view === '2d') setView('3d');
+    else setTool('path');
+  });
+  $('#map2d-exit').addEventListener('click', () => setView('3d'));
+  $('#map2d-satellite').addEventListener('change', refresh2d);
+  $('#road-preset').addEventListener('change', refresh2d);
+  $('#area-kind').addEventListener('change', refresh2d);
   $('#catalog-search').addEventListener('input', renderCatalog);
   bindSearch();
   let savedScheme = 'map';
@@ -1590,8 +2120,13 @@ function bind() {
     if (key === '/') { event.preventDefault(); searchInput.focus(); searchInput.select(); return; }
     if (state.draft) {
       if (key === 'enter') { event.preventDefault(); finishDraft(); }
-      else if (key === 'backspace') { event.preventDefault(); state.draft.points.pop(); drawOverlay(); }
-      else if (key === 'escape') setTool('select');
+      else if (key === 'backspace') {
+        event.preventDefault();
+        if (state.draft.center) state.draft.center = null;
+        else state.draft.points.pop();
+        drawOverlay();
+      }
+      else if (key === 'escape') setTool(state.draft.target.type === 'mover' ? 'route' : 'select');
       return;
     }
     if (key === 'escape') {
@@ -1602,7 +2137,12 @@ function bind() {
       if (!removeHandle()) deleteSelection();
     } else if (key === 'v') setTool('select');
     else if (key === 'l') setTool('path');
+    else if (key === 'a') setTool('area');
+    else if (key === 'o') setTool('roundabout');
     else if (key === 'm') setTool('route');
+    else if (key === '2') setView('2d');
+    else if (key === '3') setView('3d');
+    else if (state.view === '2d' && ['w', 'e', 'r', 't', 'n'].includes(key)) return;
     else if (['w', 'e', 'r'].includes(key)) {
       transform.setMode({ w: 'translate', e: 'rotate', r: 'scale' }[key]);
       attachTransform();
@@ -1646,6 +2186,12 @@ function applyNavScheme(scheme) {
 }
 
 function flyTo(target, { distance, offset } = {}) {
+  if (state.view === '2d') {
+    flight = null;
+    orbit.target.set(target.x, 0, target.z);
+    map2d.centerOn([target.x, target.z], distance ? map2dCanvas.clientHeight / (distance * 1.4) : map2d.view.scale);
+    return;
+  }
   const direction = (offset ?? camera.position.clone().sub(orbit.target)).clone();
   if (distance) direction.setLength(Math.min(orbit.maxDistance, Math.max(orbit.minDistance, distance)));
   const toPosition = target.clone().add(direction);
@@ -1682,6 +2228,7 @@ function viewNorth() {
 }
 
 function viewAll() {
+  if (state.view === '2d') return map2d.fit(state.baseMap);
   const { left, right, top, bottom } = state.baseMap;
   const center = new T.Vector3((left + right) / 2, 0, (top + bottom) / 2);
   flyTo(center, { offset: new T.Vector3().setFromSpherical(new T.Spherical(Math.max(right - left, bottom - top) * .85, .75, 0)) });
@@ -1689,6 +2236,11 @@ function viewAll() {
 
 function nudgeCamera(key, rotate) {
   flight = null;
+  if (state.view === '2d') {
+    const step = 120;
+    map2d.panBy(...{ arrowup: [0, step], arrowdown: [0, -step], arrowleft: [step, 0], arrowright: [-step, 0] }[key]);
+    return;
+  }
   const offset = camera.position.clone().sub(orbit.target);
   if (rotate) {
     const spherical = new T.Spherical().setFromVector3(offset);
@@ -1713,6 +2265,11 @@ function nudgeCamera(key, rotate) {
 
 function zoomCamera(factor) {
   flight = null;
+  if (state.view === '2d') {
+    const rect = map2dCanvas.getBoundingClientRect();
+    map2d.zoomAt(1 / factor, rect.left + rect.width / 2, rect.top + rect.height / 2);
+    return;
+  }
   const offset = camera.position.clone().sub(orbit.target);
   offset.setLength(Math.min(orbit.maxDistance, Math.max(orbit.minDistance, offset.length() * factor)));
   camera.position.copy(orbit.target).add(offset);
@@ -1763,6 +2320,8 @@ function searchEntries() {
     label: item.label || catalogEntry(item.catalog)?.label || item.id, detail: `${item.kind === 'vehicle' ? 'Xe' : 'Người'} có tuyến · ${item.catalog}`, selection: { type: 'mover', id: item.id } });
   for (const item of state.edits.paths) add({ key: `path:${item.id}`, id: item.id,
     label: item.label || 'Lối đi mới', detail: 'Lối đi vẽ thêm', selection: { type: 'path', id: item.id } });
+  for (const item of state.edits.areas) add({ key: `area:${item.id}`, id: item.id,
+    label: item.label || areaKindLabels[item.kind], detail: `Vùng cảnh quan vẽ thêm · ${areaKindLabels[item.kind]}`, selection: { type: 'area', id: item.id } });
   let places = [];
   for (const map of [state.map, state.baseMap]) {
     try {
@@ -1782,7 +2341,7 @@ function searchEntries() {
     const road = feature.kind === 'road';
     add({ key: `feature:${feature.id}`, id: feature.id,
       label: feature.name || (road ? highwayLabels[feature.highway] : kindLabels[feature.kind]) || feature.id,
-      detail: road ? `Đường ${feature.highway ?? ''}`.trim() : kindLabels[feature.kind] ?? feature.kind,
+      detail: road ? `Lối đi ${feature.highway ?? ''}`.trim() : kindLabels[feature.kind] ?? feature.kind,
       selection: { type: road ? 'road' : 'feature', id: feature.id } });
   }
   const skeleton = scene.getObjectByName('landscape-skeleton');
@@ -1847,7 +2406,7 @@ function markSearch(scroll = false) {
 }
 
 function selectable(selection) {
-  return !!selection && (!['object', 'mover', 'path'].includes(selection.type) || !!findEditItem(selection));
+  return !!selection && (!['object', 'mover', 'path', 'area'].includes(selection.type) || !!findEditItem(selection));
 }
 
 // Lướt bằng ↑/↓: camera bay tới kết quả nhưng chưa đổi vật đang chọn.
@@ -1922,10 +2481,14 @@ async function start() {
   renderer.setAnimationLoop(time => {
     const dt = Math.min(.1, (time - last) / 1000);
     last = time;
+    if (state.playing) layer?.update(dt);
+    if (state.view === '2d') {
+      map2d.frame();
+      return;
+    }
     resize();
     stepFlight(time);
     orbit.update();
-    if (state.playing) layer?.update(dt);
     if (state.selection && time - groundCheckedAt > (state.playing ? 150 : 600)) updateGround();
     for (const child of overlay.children) {
       if (child.userData.dot) child.scale.setScalar(Math.max(.6, camera.position.distanceTo(child.position) * .012));

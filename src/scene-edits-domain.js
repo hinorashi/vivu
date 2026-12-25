@@ -5,12 +5,14 @@ export const pathHighways = Object.freeze(['footway', 'path', 'pedestrian', 'ser
 export const pathSurfaces = Object.freeze(['paving_stones', 'concrete', 'asphalt', 'ground', 'sett']);
 export const moverLoops = Object.freeze(['loop', 'pingpong', 'once']);
 export const moverKinds = Object.freeze(['person', 'vehicle']);
-export const editIdPrefixes = Object.freeze({ object: 'edit/object/', path: 'edit/path/', mover: 'edit/mover/' });
+// Vùng cảnh quan của lớp nền (bãi cỏ, ao, sân, bãi xe, khuôn viên); cùng kind với map.js.
+export const areaKinds = Object.freeze(['garden', 'water', 'plaza', 'parking', 'yard']);
+export const editIdPrefixes = Object.freeze({ object: 'edit/object/', path: 'edit/path/', mover: 'edit/mover/', area: 'edit/area/' });
 
 const sourceMarker = /export const sceneEdits\s*=\s*([\s\S]*?);\s*export default sceneEdits;?\s*$/;
 
 export function emptySceneEdits() {
-  return { version: sceneEditsVersion, hidden: [], transforms: {}, roads: {}, paths: [], objects: [], movers: [] };
+  return { version: sceneEditsVersion, hidden: [], transforms: {}, roads: {}, shapes: {}, paths: [], areas: [], objects: [], movers: [] };
 }
 
 const round = value => Math.round(value * 1000) / 1000 || 0;
@@ -51,6 +53,22 @@ function polyline(value, where, minPoints = 2) {
   points.slice(1).forEach((point, i) => {
     if (Math.hypot(point[0] - points[i][0], point[1] - points[i][1]) < .05) fail(`${where}[${i + 1}]`, 'trùng điểm liền trước.');
   });
+  return points;
+}
+
+export function ringArea(ring) {
+  return Math.abs(ring.reduce((sum, [x, z], i) => {
+    const [nx, nz] = ring[(i + 1) % ring.length];
+    return sum + x * nz - nx * z;
+  }, 0) / 2);
+}
+
+// Vòng ranh giới lưu dạng mở (không lặp điểm đầu ở cuối); vòng đóng sẵn được bỏ điểm cuối.
+function ring(value, where) {
+  const closed = Array.isArray(value) && value.length > 3 && [value[0], value.at(-1)].every(point => Array.isArray(point) && point.length === 2)
+    && Math.hypot(value[0][0] - value.at(-1)[0], value[0][1] - value.at(-1)[1]) < .05;
+  const points = polyline(closed ? value.slice(0, -1) : value, where, 3);
+  if (ringArea(points) < 1) fail(where, 'vùng quá nhỏ (dưới 1 m²).');
   return points;
 }
 
@@ -100,6 +118,11 @@ export function normalizeSceneEdits(raw) {
     if (value.width !== undefined) road.width = number(value.width, `${where}.width`, { min: .3, max: 30 });
     return [id, road];
   }));
+  const shapes = Object.fromEntries(Object.entries(record(raw.shapes, 'shapes')).sort(([a], [b]) => a.localeCompare(b)).map(([id, value]) => {
+    const where = `shapes["${id}"]`;
+    featureId(id, where);
+    return [id, { points: ring(value?.points, `${where}.points`) }];
+  }));
   const paths = list(raw.paths, 'paths').map((path, i) => {
     const where = `paths[${i}]`;
     return {
@@ -109,6 +132,15 @@ export function normalizeSceneEdits(raw) {
       surface: oneOf(path.surface, pathSurfaces, `${where}.surface`),
       width: number(path.width, `${where}.width`, { min: .3, max: 30 }),
       points: polyline(path.points, `${where}.points`)
+    };
+  });
+  const areas = list(raw.areas, 'areas').map((area, i) => {
+    const where = `areas[${i}]`;
+    return {
+      id: editId(area.id, editIdPrefixes.area, `${where}.id`, seen),
+      kind: oneOf(area.kind, areaKinds, `${where}.kind`),
+      ...(area.label ? { label: text(area.label, `${where}.label`) } : {}),
+      points: ring(area.points, `${where}.points`)
     };
   });
   const objects = list(raw.objects, 'objects').map((object, i) => {
@@ -143,18 +175,19 @@ export function normalizeSceneEdits(raw) {
       height: number(mover.height, `${where}.height`, { min: 0, max: 50 })
     };
   });
-  return { version: sceneEditsVersion, hidden, transforms, roads, paths, objects, movers };
+  return { version: sceneEditsVersion, hidden, transforms, roads, shapes, paths, areas, objects, movers };
 }
 
 export function isSceneEditsEmpty(edits) {
   return !edits.hidden.length && !Object.keys(edits.transforms).length && !Object.keys(edits.roads).length
-    && !edits.paths.length && !edits.objects.length && !edits.movers.length;
+    && !Object.keys(edits.shapes ?? {}).length && !edits.paths.length && !(edits.areas ?? []).length
+    && !edits.objects.length && !edits.movers.length;
 }
 
 export function nextEditId(edits, kind) {
   const prefix = editIdPrefixes[kind];
   if (!prefix) throw new Error(`Loại đối tượng Live Editor không hợp lệ: ${kind}.`);
-  const used = [...edits.paths, ...edits.objects, ...edits.movers].map(item => item.id)
+  const used = [...edits.paths, ...(edits.areas ?? []), ...edits.objects, ...edits.movers].map(item => item.id)
     .filter(id => id.startsWith(prefix))
     .map(id => Number.parseInt(id.slice(prefix.length), 10))
     .filter(Number.isFinite);
@@ -197,6 +230,8 @@ function transformGeometry(points, transform) {
   return points.map(item => transformGeometry(item, transform));
 }
 
+export const closeRing = points => [...points.map(point => [...point]), [...points[0]]];
+
 // Áp thay đổi lên danh sách feature đã chiếu sang mét. Trả về mảng mới; feature được sửa là bản sao.
 export function applySceneEditsToFeatures(features, edits) {
   if (!edits || isSceneEditsEmpty(edits)) return features;
@@ -210,6 +245,10 @@ export function applySceneEditsToFeatures(features, edits) {
       next = { ...next, points: road.points.map(point => [...point]) };
       if (road.width !== undefined) next.width = road.width;
     }
+    const shape = edits.shapes?.[feature.id];
+    if (shape && Array.isArray(feature.points?.[0]?.[0])) {
+      next = { ...next, points: [closeRing(shape.points), ...feature.points.slice(1)] };
+    }
     const transform = transforms.find(([id]) => ownsId(id, feature.id))?.[1];
     if (transform) {
       next = { ...next, points: transformGeometry(next.points, transform) };
@@ -218,6 +257,9 @@ export function applySceneEditsToFeatures(features, edits) {
       if (feature.center) next.center = transformPoint(feature.center, transform);
     }
     result.push(next);
+  }
+  for (const area of edits.areas ?? []) {
+    result.push({ id: area.id, kind: area.kind, name: area.label, editor: true, points: [closeRing(area.points)] });
   }
   for (const path of edits.paths) {
     result.push({
@@ -328,7 +370,9 @@ export function summarizeSceneEdits(edits) {
     [edits.objects.length, 'vật thể'],
     [edits.movers.length, 'xe/người di chuyển'],
     [edits.paths.length, 'lối đi mới'],
-    [Object.keys(edits.roads).length, 'đường gốc vẽ lại'],
+    [(edits.areas ?? []).length, 'vùng cảnh quan mới'],
+    [Object.keys(edits.roads).length, 'lối gốc vẽ lại'],
+    [Object.keys(edits.shapes ?? {}).length, 'vùng gốc vẽ lại'],
     [Object.keys(edits.transforms).length, 'vật thể gốc dời'],
     [edits.hidden.length, 'đối tượng gốc ẩn']
   ].filter(([count]) => count).map(([count, label]) => `${count} ${label}`).join(' · ') || 'chưa có thay đổi';
