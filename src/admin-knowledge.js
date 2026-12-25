@@ -4,6 +4,7 @@ import {
   filterKnowledgeAdmin,
   foldVietnamese,
   getBulkApprovalCandidates,
+  localFactsCopyText,
   parseLocalFactBatch,
   validateArticleDraft,
   validateLocalFactBatch,
@@ -34,6 +35,7 @@ const icons = {
   search: '<circle cx="11" cy="11" r="6"/><path d="m20 20-4.5-4.5"/>',
   pulse: '<path d="M3 12h4l3-7 4 14 3-7h4"/>',
   trash: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+  copy: '<rect x="8" y="8" width="11" height="12" rx="2"/><path d="M16 8V6a2 2 0 0 0-2-2H6a2 2 0 0 0-2 2v10a2 2 0 0 0 2 2h2"/>',
   note: '<path d="M5 4h14v12l-4 4H5Z"/><path d="M15 20v-4h4M8 9h8M8 13h5"/>'
 };
 const icon = name => `<svg class="admin-icon" viewBox="0 0 24 24" aria-hidden="true">${icons[name]}</svg>`;
@@ -86,8 +88,7 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
     const [articles, quiz, localFacts, misses, notes] = await Promise.all([
       client.from('knowledge_articles').select(articleColumns).order('id'),
       client.from('knowledge_quiz').select(quizColumns).order('id'),
-      client.from('knowledge_local_facts').select('id,body,created_at,updated_at')
-        .order('created_at', { ascending: false }).limit(500),
+      loadAllLocalFacts(),
       client.from('knowledge_bot_misses').select('id,question,place_id,created_at')
         .is('resolved_at', null).order('created_at', { ascending: false }).limit(missLimit),
       client.from('knowledge_bot_notes').select('id,body,created_at')
@@ -107,6 +108,20 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
     state.noteError = notes.error ? supabaseErrorMessage(notes.error) : '';
     onChange();
     return state.error;
+  }
+
+  async function loadAllLocalFacts() {
+    const rows = [];
+    const pageSize = 500;
+    for (let offset = 0; ; offset += pageSize) {
+      const result = await client.from('knowledge_local_facts')
+        .select('id,body,created_at,updated_at')
+        .order('created_at', { ascending: false })
+        .range(offset, offset + pageSize - 1);
+      if (result.error) return { data: rows, error: result.error };
+      rows.push(...(result.data ?? []));
+      if ((result.data ?? []).length < pageSize) return { data: rows, error: null };
+    }
   }
 
   const pendingCount = () => [...state.articles, ...state.quiz]
@@ -337,12 +352,16 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
             <strong id="knowledge-local-title">Thông tin bản địa cho @Sen</strong>
             <p>Mỗi dòng được lưu thành một câu riêng. Thêm, sửa hay xóa xong thì Sen dùng thay đổi ở câu hỏi kế tiếp.</p>
           </div>
-          <label class="knowledge-search">
-            ${icon('search')}
-            <span class="visually-hidden">Tìm thông tin bản địa</span>
-            <input type="search" data-knowledge-local-search placeholder="Tìm câu bản địa…"
-              value="${escapeHtml(state.factQuery)}">
-          </label>
+          <div class="knowledge-local-tools">
+            ${button('Chép tất cả', 'copy', 'data-knowledge-local-copy-all', 'secondary',
+              !state.localFacts.length)}
+            <label class="knowledge-search">
+              ${icon('search')}
+              <span class="visually-hidden">Tìm thông tin bản địa</span>
+              <input type="search" data-knowledge-local-search placeholder="Tìm câu bản địa…"
+                value="${escapeHtml(state.factQuery)}">
+            </label>
+          </div>
         </div>
         <form class="knowledge-local-add" data-knowledge-local-add>
           <label>
@@ -394,6 +413,7 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
         <div>
           <small>${date(fact.updated_at || fact.created_at)}</small>
           <div class="knowledge-actions">
+            ${button('Chép', 'copy', `data-knowledge-local-copy="${fact.id}"`, 'secondary')}
             ${button('Sửa', 'edit', `data-knowledge-fact-edit="${fact.id}"`, 'ghost')}
             ${button('Xóa', 'trash', `data-knowledge-fact-delete="${fact.id}"`, 'danger')}
           </div>
@@ -740,6 +760,20 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
     });
   }
 
+  async function copyLocalFacts(text, successMessage) {
+    if (!text) {
+      toast.warning('Chưa có câu bản địa để chép.');
+      return;
+    }
+    try {
+      await navigator.clipboard.writeText(text);
+      toast.success(successMessage);
+    } catch (error) {
+      console.error('Không chép được thông tin bản địa.', error);
+      toast.error('Trình duyệt chưa cho chép vào clipboard. Bạn bôi đen nội dung rồi Ctrl + C nhé.');
+    }
+  }
+
   container.addEventListener('click', event => {
     const target = event.target.closest('button, summary');
     if (!target || !container.contains(target)) return;
@@ -784,6 +818,14 @@ export function createKnowledgeAdmin({ client, container, onChange = () => {} })
     } else if (target.dataset.knowledgeFactCancel !== undefined) {
       state.editingFact = null;
       renderLocalFactResults();
+    } else if (target.dataset.knowledgeLocalCopyAll !== undefined) {
+      copyLocalFacts(
+        localFactsCopyText(state.localFacts),
+        `Đã chép ${state.localFacts.length} câu bản địa, sẵn sàng dán vào môi trường khác.`
+      );
+    } else if (target.dataset.knowledgeLocalCopy) {
+      const fact = state.localFacts.find(item => item.id === Number(target.dataset.knowledgeLocalCopy));
+      if (fact) copyLocalFacts(fact.body, 'Đã chép câu bản địa.');
     }
   });
   container.addEventListener('toggle', event => {

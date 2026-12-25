@@ -43,18 +43,17 @@ export function validateLocalFactDraft({ body }) {
   return [];
 }
 
-export const localFactBatchLimit = 50;
-
 export function parseLocalFactBatch(value) {
   return String(value ?? '').split(/\r?\n/).map(line => line.trim()).filter(Boolean);
+}
+
+export function localFactsCopyText(facts) {
+  return facts.map(fact => String(fact?.body ?? '').trim()).filter(Boolean).join('\n');
 }
 
 export function validateLocalFactBatch({ body }) {
   const facts = parseLocalFactBatch(body);
   if (!facts.length) return ['Nhập ít nhất một câu thông tin bản địa.'];
-  if (facts.length > localFactBatchLimit) {
-    return [`Mỗi lần thêm tối đa ${localFactBatchLimit} câu bản địa.`];
-  }
   for (const [index, fact] of facts.entries()) {
     const errors = validateLocalFactDraft({ body: fact });
     if (errors.length) return [`Dòng ${index + 1}: ${errors[0]}`];
