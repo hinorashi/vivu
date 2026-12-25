@@ -125,8 +125,9 @@ export function readWalkways(map) {
     }
   }
   for(const lawn of lotusSite.lawns) {
+    const edited=map.features.find(feature=>feature.id===lawn.id)?.points;
     const c=Math.cos(lawn.yaw),s=Math.sin(lawn.yaw);
-    lawns.push([[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([x,z])=>[
+    lawns.push(edited ?? [[[-1,-1],[1,-1],[1,1],[-1,1],[-1,-1]].map(([x,z])=>[
       lawn.center[0]+x*lawn.width/2*c+z*lawn.depth/2*s,
       lawn.center[1]-x*lawn.width/2*s+z*lawn.depth/2*c])]);
   }

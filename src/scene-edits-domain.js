@@ -244,6 +244,33 @@ function transformGeometry(points, transform) {
 
 export const closeRing = points => [...points.map(point => [...point]), [...points[0]]];
 
+export function ringCentroid(points) {
+  const ring = points.length > 1 && Math.hypot(points[0][0] - points.at(-1)[0], points[0][1] - points.at(-1)[1]) < .05
+    ? points.slice(0, -1) : points;
+  if (!ring.length) return [0, 0];
+  return ring.reduce((sum, point) => [sum[0] + point[0] / ring.length, sum[1] + point[1] / ring.length], [0, 0]);
+}
+
+export function readRingRectangle(points) {
+  const ring = points.length > 4 && Math.hypot(points[0][0] - points.at(-1)[0], points[0][1] - points.at(-1)[1]) < .05
+    ? points.slice(0, -1) : points;
+  if (ring.length !== 4) return null;
+  const [a, b, c] = ring, width = Math.hypot(b[0] - a[0], b[1] - a[1]), depth = Math.hypot(c[0] - b[0], c[1] - b[1]);
+  if (width <= 0 || depth <= 0) return null;
+  return { center: ringCentroid(ring), width, depth, yaw: Math.atan2(a[1] - b[1], b[0] - a[0]) };
+}
+
+export function readRingCircle(points) {
+  const center = ringCentroid(points);
+  const closed = points.length > 1 && Math.hypot(points[0][0] - points.at(-1)[0], points[0][1] - points.at(-1)[1]) < .05;
+  const ring = closed ? points.slice(0, -1) : points;
+  if (ring.length < 12) return null;
+  const radii = ring.map(point => Math.hypot(point[0] - center[0], point[1] - center[1]));
+  const radius = radii.reduce((sum, value) => sum + value, 0) / radii.length;
+  const spread = Math.max(...radii) - Math.min(...radii);
+  return radius > 0 && spread / radius < .08 ? { center, radius } : null;
+}
+
 // Áp thay đổi lên danh sách feature đã chiếu sang mét. Trả về mảng mới; feature được sửa là bản sao.
 export function applySceneEditsToFeatures(features, edits) {
   if (!edits || isSceneEditsEmpty(edits)) return features;

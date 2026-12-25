@@ -25,6 +25,7 @@ import { drawHeritage, drawVillage, drawVillageStages } from '../src/heritage.js
 import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, langSenParkingSite, lotusSite, memorialGarden, neighborhoodGardens, onAxis, parkingSites, sacGarden, sacHouse, shopPlacement, shopSites, stadiumSite, villageHouses, wellSite, westParkingSite } from '../src/village-layout.js';
 import { houseEntrances, housePoint, thatchDoorway } from '../src/house-access.js';
 import { createSceneGrowth } from '../src/scene-growth.js';
+import { emptySceneEdits } from '../src/scene-edits-domain.js';
 import { drawLandscapeBuilding } from '../src/landscape-buildings.js';
 import { createVehicle, vehicleSizes, vehicleVariants } from '../src/models/vehicles.js';
 import { createParkingBay } from '../src/models/parking-bay.js';
@@ -32,6 +33,49 @@ import { createToyPlane, planeVariants } from '../src/models/toy-plane.js';
 import { createImportedPerson, createImportedStaticPerson, createImportedVehicle, selectLocomotionAnimations, selectWalkingAnimation } from '../src/models/imported-assets.js';
 
 const map=readMap(JSON.parse(readFileSync(new URL('../lang-sen.geo.json',import.meta.url))));
+
+test('Live Editor rebuilds layout roots from editable landscape footprints',()=>{
+  const edits={...emptySceneEdits(),shapes:{
+    'model/san-van-dong':{points:[[-330,-380],[-280,-380],[-280,-350],[-330,-350]]},
+    'model/lotus-lawn/0':{points:[[-192,-90],[-172,-90],[-172,-50],[-192,-50]]},
+    'model/sac-garden/fence/front-west':{points:[[-175,-132],[-160,-132],[-160,-130.8],[-175,-130.8]]},
+    'model/west-parking/coach-29-a':{points:[[-212,-80],[-208,-80],[-208,-70],[-212,-70]]},
+    'model/cay-da':{points:Array.from({length:32},(_,i)=>{
+      const angle=i/32*Math.PI*2;
+      return [-270+Math.cos(angle)*8,-320+Math.sin(angle)*8];
+    })}
+  }};
+  const data=JSON.parse(readFileSync(new URL('../lang-sen.geo.json',import.meta.url)));
+  const edited=readMap(data,{edits}),scene=new T.Scene();
+  const oldDocument=globalThis.document;
+  globalThis.document={createElement:()=>({getContext:()=>({
+    fillRect(){},fillText(){},beginPath(){},moveTo(){},lineTo(){},closePath(){},fill(){}
+  })})};
+  try {
+    drawVillage(scene,edited,assets());scene.updateMatrixWorld(true);
+    const pitch=new T.Box3().setFromObject(scene.getObjectByName('model/san-van-dong'));
+    assert.ok(Math.abs((pitch.max.x-pitch.min.x)-50)<.2,'pitch length follows edited footprint');
+    assert.ok(Math.abs((pitch.max.z-pitch.min.z)-30)<.2,'pitch width follows edited footprint');
+    const lawn=scene.getObjectByName('model/lotus-lawn/0');
+    assert.ok(Math.abs(lawn.position.x+182)<.01&&Math.abs(lawn.position.z+70)<.01,'lawn follows edited center');
+    const vehicle=scene.getObjectByName('model/west-parking/coach-29-a');
+    assert.ok(Math.abs(vehicle.position.x+210)<.01&&Math.abs(vehicle.position.z+75)<.01,'parked vehicle follows edited center');
+    const fence=scene.getObjectByName('model/sac-garden/fence/front-west');
+    const fenceBox=new T.Box3().setFromObject(fence),fenceSize=fenceBox.getSize(new T.Vector3());
+    assert.ok(Math.abs(fence.position.x+167.5)<.01&&Math.abs(fence.position.z+131.4)<.01,'fence follows edited center');
+    assert.ok(Math.max(fenceSize.x,fenceSize.z)>14.5,'fence length follows edited footprint');
+    const banyan=scene.getObjectByName('model/cay-da');
+    assert.ok(Math.abs(banyan.position.x+270)<.01&&Math.abs(banyan.position.z+320)<.01,'banyan follows edited circle center');
+    assert.ok(banyan.scale.x>1.4&&banyan.scale.z>1.4,'banyan grows with edited circle');
+    const hidden=readMap(data,{edits:{...emptySceneEdits(),hidden:['model/san-van-dong','model/sac-garden/fence/front-west']}});
+    const hiddenScene=new T.Scene();
+    drawVillage(hiddenScene,hidden,assets());
+    assert.ok(hiddenScene.getObjectByName('model/san-van-dong'),'hidden pitch still has a root for runtime visibility toggling');
+    assert.ok(hiddenScene.getObjectByName('model/sac-garden/fence/front-west'),'hidden fence still has a root for runtime visibility toggling');
+  } finally {
+    if(oldDocument===undefined)delete globalThis.document;else globalThis.document=oldDocument;
+  }
+});
 test('online toy planes have distinct compact silhouettes and a spinning propeller',()=>{
   const silhouettes=new Set();
   for(const variant of planeVariants) {

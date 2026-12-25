@@ -35,7 +35,7 @@ const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)');
 const highwayLabels = { footway: 'Lối đi bộ', path: 'Đường mòn', pedestrian: 'Phố đi bộ', service: 'Đường nội bộ', residential: 'Đường làng', track: 'Đường đất' };
 const surfaceLabels = { paving_stones: 'Đá lát', concrete: 'Bê tông', asphalt: 'Nhựa', ground: 'Đất', sett: 'Đá hộc' };
 const loopLabels = { pingpong: 'Đi rồi quay lại', loop: 'Vòng khép kín', once: 'Đi một lần' };
-const kindLabels = { building: 'Nhà', water: 'Mặt nước', barrier: 'Vật cản', garden: 'Vườn', plaza: 'Sân', parking: 'Bãi xe', yard: 'Khuôn viên', road: 'Lối đi' };
+const kindLabels = { building: 'Nhà', water: 'Mặt nước', barrier: 'Vật cản', garden: 'Vườn', lawn: 'Bãi cỏ', plaza: 'Sân', parking: 'Bãi xe', yard: 'Khuôn viên', road: 'Lối đi' };
 const areaKindLabels = { garden: 'Bãi cỏ, vườn', water: 'Ao, hồ', plaza: 'Sân lát', parking: 'Bãi xe', yard: 'Khuôn viên' };
 // Mẫu lối đi khi vẽ trên bản đồ 2D: loại lối quyết định mặt lối và bề rộng mặc định.
 const roadPresets = {
@@ -139,6 +139,7 @@ function selectionLabel(selection) {
   const item = findEditItem(selection);
   if (item) return item.label || catalogEntry(item.catalog)?.label || areaKindLabels[item.kind] || selection.id;
   const feature = baseFeature(selection.id);
+  if (feature?.landscapeShape && feature.kind === 'barrier') return landscapeFeatureLabel(feature);
   return feature?.name || selection.id;
 }
 
@@ -184,7 +185,7 @@ const treeHidden = id => state.edits.hidden.includes(landscapeTreeHideId(id));
 // Vùng hoặc nhà gốc chỉ sửa footprint 2D khi chưa bị dời/xoay, để không chồng hai phép biến đổi.
 function shapeEditable(id) {
   const feature = baseFeature(id);
-  return !!feature && (areaKinds.includes(feature.kind) || feature.kind === 'building') && !!ringOf(feature)
+  return !!feature && (areaKinds.includes(feature.kind) || feature.kind === 'building' || feature.landscapeShape) && !!ringOf(feature)
     && !Object.keys(state.edits.transforms).some(owner => ownsId(owner, id))
     && !state.edits.hidden.some(owner => ownsId(owner, id));
 }
@@ -958,14 +959,27 @@ function pickLandscape(point, tolerance) {
     if (distance <= reach && (!tree || distance < tree.distance)) tree = { distance, id: item.id };
   }
   if (tree) return { type: 'tree', id: tree.id };
-  const hit = pickPlanAt(point, tolerance, [...areaKinds, 'building']);
-  return hit && fitsMode(hit, 'landscape') ? hit : null;
+  const hit = pickPlanAt(point, tolerance, [...areaKinds, 'building', 'barrier', 'lawn']);
+  return hit ?? null;
 }
 
 // ---- Chế độ: Vật thể · Cảnh quan · Tuyến đường ----
 
 function isLandscapeFeature(id) {
-  return [...areaKinds, 'building'].includes(baseFeature(id)?.kind);
+  const feature = baseFeature(id);
+  return [...areaKinds, 'building'].includes(feature?.kind) || !!feature?.landscapeShape;
+}
+
+function landscapeFeatureLabel(feature) {
+  if (!feature) return 'Đối tượng cảnh quan';
+  if (feature.id === 'model/cay-da') return 'Cây đa sân vận động';
+  if (feature.id === 'model/courtyard-banyan') return 'Cây đa sân tưởng niệm';
+  if (feature.id.includes('/tree/') || feature.id.includes('/trunk/')) return 'Cây cảnh quan cố định';
+  if (feature.id.includes('-fence/') || feature.id.includes('/fence/')) return 'Hàng rào';
+  if (feature.id.includes('parking/') && !feature.id.includes('/lawn/')) return 'Xe đang đỗ';
+  if (feature.id === 'model/san-van-dong') return 'Sân vận động';
+  if (feature.id.includes('lotus-rail/')) return 'Lan can hồ sen';
+  return feature.name || 'Vật cản cảnh quan';
 }
 
 function fitsMode(selection, mode) {
@@ -1405,7 +1419,15 @@ function onClick2d(event) {
   const tolerance = 8 / map2d.view.scale;
   if (state.tool === 'tree') return plantTree(point);
   if (state.mode === 'route') return select(pickMover(point, tolerance));
-  select(pickLandscape(point, tolerance));
+  const hit = pickLandscape(point, tolerance);
+  if (!hit) return select(null);
+  if (fitsMode(hit, 'landscape')) return select(hit);
+  const feature = baseFeature(hit.id);
+  if (/^model\/tree-trunk\//.test(hit.id) || /\/block-\d+$/.test(hit.id)) {
+    toast.info('Ô này chỉ là footprint va chạm nội bộ, không phải mô hình riêng. Cây OSM/điều khiển cổng được quản lý bằng đối tượng gốc ở bên trên.');
+    return select(null);
+  }
+  select(hit, { switchMode: true });
 }
 
 function plantTree(point) {
@@ -1456,6 +1478,10 @@ function samePoint(a, b) {
 
 // Chèn vào đoạn gần nhất; với vòng ranh giới có thêm cạnh khép từ điểm cuối về điểm đầu.
 function insertPoint(point) {
+  if (layoutPrimitiveSelection()) {
+    toast.info('Footprint của mô hình sẵn giữ dạng hộp/tròn để mô hình và vùng chặn không lệch nhau. Kéo cạnh, góc, bán kính hoặc núm co giãn/xoay thay vì chèn điểm.');
+    return;
+  }
   const points = selectedPolyline();
   const ring = isRingSelection(state.selection);
   let index = points.length, best = ring ? segmentDistance(point, points.at(-1), points[0]) : Infinity;
@@ -1488,11 +1514,19 @@ function removeHandle() {
   const items = handleItems(), item = items[state.handle];
   const points = selectedPolyline();
   if (!points || !item || item.kind !== 'vertex' || state.selection.type === 'tree') return false;
+  if (layoutPrimitiveSelection()) {
+    toast.info('Shape của mô hình sẵn phải còn là hộp/tròn. Dùng Khôi phục footprint gốc nếu cần quay lại.');
+    return true;
+  }
   const ring = isRingSelection(state.selection);
   if (points.length <= (ring ? 3 : 2)) {
     toast.warning(ring ? 'Vùng cần ít nhất ba góc. Muốn bỏ hẳn thì xóa cả vùng nhé.'
       : state.selection.type === 'mover' ? 'Tuyến cần ít nhất hai điểm.' : 'Lối đi cần ít nhất hai điểm. Muốn bỏ hẳn thì xóa cả lối nhé.');
     return true;
+  }
+
+  function layoutPrimitiveSelection() {
+    return state.selection?.type === 'feature' && !!baseFeature(state.selection.id)?.landscapeShape;
   }
   const index = item.vertexIndex;
   state.handle = -1;
@@ -1916,10 +1950,15 @@ function renderInspector() {
     const feature = baseFeature(selection.id) ?? state.baseMap.features.find(f => f.id.startsWith(`${selection.id}/`));
     const hidden = state.edits.hidden.includes(selection.id);
     const moved = state.edits.transforms[selection.id];
-    const shapeCapable = !!feature && (areaKinds.includes(feature.kind) || feature.kind === 'building') && feature.id === selection.id;
+    const shapeCapable = !!feature && (areaKinds.includes(feature.kind) || feature.kind === 'building' || feature.landscapeShape)
+      && feature.id === selection.id;
     const shaped = state.edits.shapes[selection.id];
     inspector.append(meta,
-      field('Loại', Object.assign(document.createElement('span'), { textContent: kindLabels[feature?.kind] ?? 'Mô hình có sẵn' })));
+      field('Loại', Object.assign(document.createElement('span'), {
+        textContent: feature?.landscapeShape && feature.kind === 'barrier'
+          ? landscapeFeatureLabel(feature)
+          : kindLabels[feature?.kind] ?? 'Mô hình có sẵn'
+      })));
     if (feature?.name) inspector.append(field('Tên', Object.assign(document.createElement('span'), { textContent: feature.name })));
     if (isPlaceAnchor(selection.id)) inspector.append(note('Đây là điểm đến trong tour, ẩn đi sẽ làm hỏng điểm đến nên không lưu được. Dời hoặc xoay thì vẫn ổn.', 'warning'));
     const current = moved ?? { offset: [0, 0], yaw: 0, scale: 1 };
@@ -2785,11 +2824,14 @@ function searchEntries() {
       selection: feature ? { type: feature.kind === 'road' ? 'road' : 'feature', id: feature.id } : null });
   }
   for (const feature of state.baseMap.features) {
-    if (/\/(tree|garden)-trunk\//.test(feature.id) || seen.has(`place:${feature.id}`)) continue;
+    if (/\/tree-trunk\//.test(feature.id) || seen.has(`place:${feature.id}`)) continue;
     const road = feature.kind === 'road';
     add({ key: `feature:${feature.id}`, id: feature.id,
-      label: feature.name || (road ? highwayLabels[feature.highway] : kindLabels[feature.kind]) || feature.id,
-      detail: road ? `Lối đi ${feature.highway ?? ''}`.trim() : kindLabels[feature.kind] ?? feature.kind,
+      label: feature.name || (feature.landscapeShape && feature.kind === 'barrier' ? landscapeFeatureLabel(feature)
+        : road ? highwayLabels[feature.highway] : kindLabels[feature.kind]) || feature.id,
+      detail: road ? `Lối đi ${feature.highway ?? ''}`.trim()
+        : feature.landscapeShape && feature.kind === 'barrier' ? 'Mô hình cảnh quan có footprint sửa được'
+          : kindLabels[feature.kind] ?? feature.kind,
       selection: { type: road ? 'road' : 'feature', id: feature.id } });
   }
   const skeleton = scene.getObjectByName('landscape-skeleton');

@@ -7,9 +7,10 @@ const areaStyles = {
   plaza: { fill: '#f1e6c9', stroke: '#d9c89c' },
   parking: { fill: '#e0ddd2', stroke: '#c3beb0' },
   garden: { fill: '#c5e3ab', stroke: '#9cc684' },
+  lawn: { fill: '#b8d79b', stroke: '#91b975' },
   water: { fill: '#a9d3ef', stroke: '#79b2dc' }
 };
-const areaOrder = ['yard', 'plaza', 'parking', 'garden', 'water'];
+const areaOrder = ['yard', 'plaza', 'parking', 'garden', 'lawn', 'water'];
 const majorRoads = new Set(['trunk', 'primary', 'secondary', 'tertiary']);
 const footRoads = new Set(['footway', 'path', 'pedestrian', 'track', 'steps']);
 

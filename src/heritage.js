@@ -2,18 +2,19 @@ import { createBuilding, createFootprintBuilding } from './models/buildings.js';
 import { createBamboo, createKiosk, createPalm, createPitch, createSign, createVillageWell } from './models/scenery.js';
 import { createBanyanV2 } from './models/banyan-v2.js';
 import { createCourtyardBanyan } from './models/courtyard-banyan.js';
-import { createCourtLamp, createCourtPlanter, createGardenBorder, createMemorialFence, createMemorialFlowerBed, createMemorialGate } from './models/memorial-garden.js';
+import { createCourtLamp, createCourtPlanter, createGardenBorder, createMemorialFence, createMemorialFlowerBed, createMemorialGate, memorialFenceDepth } from './models/memorial-garden.js';
 import { createFountainGarden } from './models/fountain-garden.js';
 import { createGardenTree } from './models/garden-trees.js';
 import { createEntranceProp } from './models/entrance-garden.js';
 import { createCourtyardDetail } from './models/courtyard-details.js';
 import { createPond } from './models/water.js';
 import { createLitterBin, createPondLawn, createPondRail } from './models/pond-garden.js';
-import { createVillageFence, createVillageSign } from './models/village-garden.js';
+import { createVillageFence, createVillageSign, villageFenceDepth } from './models/village-garden.js';
 import { createWalkwayPaving } from './models/paving.js';
-import { createVehicle } from './models/vehicles.js';
+import { createVehicle, vehicleSizes } from './models/vehicles.js';
 import { readWalkways } from './walkways.js';
 import { inside } from './polygon.js';
+import { readRingCircle, readRingRectangle } from './scene-edits-domain.js';
 import { centerSite, courtyardBanyan, entranceGarden, fountainSite, gardenPlants, lotusSite, memorialGarden, neighborhoodGardens, onAxis, parkingSites, sacHouse, shopPlacement, shopSites, stadiumSite, villageHouses, wellSite } from './village-layout.js';
 
 // [style, eyeX, eyeZ]: the facade turns toward the eye point.
@@ -54,6 +55,23 @@ function place(model,id,scene,x,z,yaw=0) {
   scene.add(model);
 }
 
+function featureRect(map,id,fallback) {
+  const feature=map.features.find(item=>item.id===id);
+  return feature ? readRingRectangle(feature.points[0]) ?? fallback : fallback;
+}
+
+function treeRect(map,tree,fallbackDiameter) {
+  const fallback={center:tree.position,width:fallbackDiameter,depth:fallbackDiameter,yaw:0};
+  return featureRect(map,tree.id,fallback);
+}
+
+function placeTree(model,map,tree,diameter,scene) {
+  const rect=treeRect(map,tree,diameter),factor=(rect.width+rect.depth)/2/diameter;
+  model.scale.x*=factor;
+  model.scale.z*=factor;
+  place(model,tree.id,scene,...rect.center,tree.yaw??rect.yaw);
+}
+
 export function drawHeritage(f, scene, assets) {
   const shop=shopSites.find(s=>s.id===f.id), hall=halls[f.id];
   const footprintStyle=footprintHalls[f.id];
@@ -88,13 +106,19 @@ export function* drawVillageStages(scene,map,assets) {
   scene.add(createWalkwayPaving(walkways));
   for(const [siteIndex,site] of parkingSites.entries()){
     for(const lawn of site.lawns) {
-      place(createPondLawn(lawn.width,lawn.depth,lawn.seed),lawn.id,scene,...lawn.center,lawn.yaw);
+      const rect=featureRect(map,lawn.id,lawn);
+      place(createPondLawn(rect.width,rect.depth,lawn.seed),lawn.id,scene,...rect.center,rect.yaw);
     }
     for(const tree of site.trees) {
-      place(createGardenTree(tree.species,tree.height,tree.seed),tree.id,scene,...tree.position,tree.yaw);
+      placeTree(createGardenTree(tree.species,tree.height,tree.seed),map,tree,.9,scene);
     }
     for(const vehicle of site.parked) {
-      place(createVehicle(vehicle.variant,assets),vehicle.id,scene,...vehicle.center,vehicle.yaw);
+      const fallback={center:vehicle.center,yaw:vehicle.yaw,
+        width:vehicleSizes[vehicle.variant][0]+.8,depth:vehicleSizes[vehicle.variant][1]+.4};
+      const rect=featureRect(map,vehicle.id,fallback),model=createVehicle(vehicle.variant,assets);
+      model.scale.x*=Math.max(.1,(rect.width-.8)/vehicleSizes[vehicle.variant][0]);
+      model.scale.z*=Math.max(.1,(rect.depth-.4)/vehicleSizes[vehicle.variant][1]);
+      place(model,vehicle.id,scene,...rect.center,rect.yaw);
     }
     if(siteIndex===0)yield 'Bãi gửi xe phía tây, xe đỗ và thảm cỏ';
     else yield 'Bãi xe Làng Sen, hàng cây và các ô đỗ';
@@ -102,11 +126,13 @@ export function* drawVillageStages(scene,map,assets) {
   const {gate,flowerBed}=centerSite;
   place(createMemorialGate(),gate.id,scene,...gate.center,gate.yaw);
   place(createMemorialFlowerBed(flowerBed.width,flowerBed.depth),flowerBed.id,scene,...flowerBed.center,flowerBed.yaw);
-  place(createCourtyardBanyan(courtyardBanyan.size,courtyardBanyan.seed),
-    courtyardBanyan.id,scene,...courtyardBanyan.center,courtyardBanyan.yaw);
+  const courtyardRect=featureRect(map,courtyardBanyan.id,{...courtyardBanyan,width:courtyardBanyan.size,depth:courtyardBanyan.size});
+  const courtyardModel=createCourtyardBanyan((courtyardRect.width+courtyardRect.depth)/2,courtyardBanyan.seed);
+  place(courtyardModel,courtyardBanyan.id,scene,...courtyardRect.center,courtyardRect.yaw);
   yield 'Cổng, sân tưởng niệm và cây đa';
   for (const fence of memorialGarden.fences) {
-    place(createMemorialFence(fence.length),fence.id,scene,...fence.center,fence.yaw);
+    const rect=featureRect(map,fence.id,{...fence,width:fence.length,depth:memorialFenceDepth});
+    place(createMemorialFence(rect.width),fence.id,scene,...rect.center,rect.yaw);
   }
   for (const border of map.features.filter(f=>f.id.startsWith('model/court-border/'))) {
     place(createGardenBorder(border.length),border.id,scene,...border.center,border.yaw);
@@ -136,12 +162,14 @@ export function* drawVillageStages(scene,map,assets) {
     place(createPond(rings,{lotus,lotusStyle:meadow?'meadow':lotus?'detailed':'classic'}),`${f.id}/pond`,scene,cx,cz);
   }
   for(const rail of map.features.filter(f=>f.id.startsWith('model/lotus-rail/'))){
-    place(createPondRail(rail.length),rail.id,scene,...rail.center,rail.yaw);
+    const rect=readRingRectangle(rail.points[0]);
+    place(createPondRail(Math.max(.1,(rect?.width??rail.length)-.18)),rail.id,scene,
+      ...(rect?.center??rail.center),rect?.yaw??rail.yaw);
   }
   for(const lawn of lotusSite.lawns) {
-    const c=Math.cos(lawn.yaw),s=Math.sin(lawn.yaw);
-    const canPlant=(x,z)=>!walkways.contains(lawn.center[0]+x*c+z*s,lawn.center[1]-x*s+z*c);
-    place(createPondLawn(lawn.width,lawn.depth,lawn.seed,canPlant),lawn.id,scene,...lawn.center,lawn.yaw);
+    const rect=featureRect(map,lawn.id,lawn),c=Math.cos(rect.yaw),s=Math.sin(rect.yaw);
+    const canPlant=(x,z)=>!walkways.contains(rect.center[0]+x*c+z*s,rect.center[1]-x*s+z*c);
+    place(createPondLawn(rect.width,rect.depth,lawn.seed,canPlant),lawn.id,scene,...rect.center,rect.yaw);
   }
   const pondProps=new Map();
   for(const prop of lotusSite.props){
@@ -155,8 +183,11 @@ export function* drawVillageStages(scene,map,assets) {
     wellSite.center[0]-4,wellSite.center[1]-5.5);
   for(const [gardenIndex,garden] of neighborhoodGardens.entries()){
     for(const [index,fence] of garden.fences.entries()){
-      const model=createVillageFence(fence.length,fence.style,31+gardenIndex*100+index);
-      place(model,fence.id,scene,...fence.center,fence.yaw);
+      const rect=featureRect(map,fence.id,{
+        ...fence,width:fence.length+.2,depth:villageFenceDepth[fence.style]
+      });
+      const model=createVillageFence(Math.max(.2,rect.width-.2),fence.style,31+gardenIndex*100+index);
+      place(model,fence.id,scene,...rect.center,rect.yaw);
     }
     for(const sign of garden.signs){
       place(createVillageSign(sign.kind,sign.label),sign.id,scene,...sign.center,sign.yaw);
@@ -164,13 +195,17 @@ export function* drawVillageStages(scene,map,assets) {
     for(const tree of garden.trees){
       const model=tree.kind==='bamboo'?createBamboo(tree.height):createGardenTree(tree.species,tree.height,tree.seed);
       model.userData.confidence=tree.confidence;
-      place(model,tree.id,scene,...tree.position,tree.yaw);
+      placeTree(model,map,tree,tree.kind==='bamboo'?1.25:.9*tree.height/8,scene);
     }
   }
   yield 'Lối Giếng Cốc tới nhà cụ Nguyễn Sinh Sắc';
-  place(createBanyanV2(),'model/cay-da',scene,...stadiumSite.banyan,.35);
+  const banyan=map.features.find(feature=>feature.id==='model/cay-da'),circle=readRingCircle(banyan?.points[0]??[]);
+  const banyanModel=createBanyanV2(),banyanScale=(circle?.radius??stadiumSite.banyanRadius)/stadiumSite.banyanRadius;
+  banyanModel.scale.set(banyanScale,1,banyanScale);
+  place(banyanModel,'model/cay-da',scene,...(circle?.center??stadiumSite.banyan),.35);
   const {pitch}=stadiumSite;
-  place(createPitch(pitch.length,pitch.width),pitch.id,scene,...pitch.center,pitch.yaw);
+  const pitchRect=featureRect(map,pitch.id,{...pitch,width:pitch.length,depth:pitch.width});
+  place(createPitch(pitchRect.width,pitchRect.depth),pitch.id,scene,...pitchRect.center,pitchRect.yaw);
   const pond=map.features.find(f=>f.id===fountainSite.pond), [a,b,c,d]=pond.points[0];
   const width=Math.hypot(b[0]-a[0],b[1]-a[1]), depth=Math.hypot(c[0]-b[0],c[1]-b[1]);
   const center=[(a[0]+b[0]+c[0]+d[0])/4,(a[1]+b[1]+c[1]+d[1])/4];
@@ -185,16 +220,22 @@ export function* drawVillageStages(scene,map,assets) {
     if (!treeModels.has(key)) treeModels.set(key,createGardenTree(tree.species,8,tree.seed));
     const model=treeModels.get(key).clone(true);
     model.scale.multiplyScalar(tree.height/8);
-    place(model,tree.id,scene,...tree.position,tree.yaw);
+    placeTree(model,map,tree,.9*tree.height/8,scene);
   }
   yield 'Biển dẫn và cây cảnh lối vào';
   for (const [i,plant] of gardenPlants.entries()) {
+    const id=`model/garden-trunk/${i}`,feature=map.features.find(item=>item.id===id),rect=feature&&readRingRectangle(feature.points[0]);
+    const position=rect?.center??plant.position;
     if (map.features.some(f=>['building','water','barrier'].includes(f.kind)
-      &&f.id!==`model/garden-trunk/${i}`&&inside(plant.position,f.points[0]))) {
+      &&f.id!==id&&inside(position,f.points[0]))) {
       throw new Error(`Cây minh họa ${i} nằm trong nhà, ao hoặc vật cản khác.`);
     }
     const model=plant.kind==='palm'?createPalm(plant.height):createBamboo(plant.height);
-    place(model,`garden/${plant.kind}-${i}`,scene,...plant.position,i*1.7);
+    if(rect) {
+      const base=plant.kind==='bamboo'?1.2:.44,factor=(rect.width+rect.depth)/2/base;
+      model.scale.x*=factor;model.scale.z*=factor;
+    }
+    place(model,id,scene,...position,i*1.7);
   }
   place(createSign('LÀNG SEN\nLối tham quan · minh họa',2.4),'village/wayfinding',scene,-36,125,-Math.PI/2);
   return walkways;

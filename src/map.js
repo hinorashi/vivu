@@ -73,12 +73,12 @@ export function readMap(data, { edits } = {}) {
   }
   for(const [i,plant] of gardenPlants.entries()) {
     const diameter=plant.kind==='bamboo'?1.2:.44;
-    features.push({id:`model/garden-trunk/${i}`,kind:'barrier',
+    features.push({id:`model/garden-trunk/${i}`,kind:'barrier',landscapeShape:'rect',
       collisionHeight:plant.height,points:[rect(plant.position,0,diameter,diameter)]});
   }
   for (const tree of fountainSite.trees.concat(entranceGarden.trees,memorialGarden.trees,lotusSite.trees)) {
     const diameter=.9*tree.height/8;
-    features.push({id:tree.id,kind:'barrier',collisionHeight:tree.height,
+    features.push({id:tree.id,kind:'barrier',collisionHeight:tree.height,landscapeShape:'rect',
       points:[rect(tree.position,0,diameter,diameter)]});
   }
   for (const prop of entranceGarden.props) {
@@ -87,18 +87,22 @@ export function readMap(data, { edits } = {}) {
   }
   for(const site of parkingSites){
     for(const lawn of site.lawns) {
-      features.push({id:lawn.id,kind:'garden',
+      features.push({id:lawn.id,kind:'garden',landscapeShape:'rect',
         points:[rect(lawn.center,lawn.yaw,lawn.width,lawn.depth)]});
     }
     for(const vehicle of site.parked) {
       const [width,depth]=vehicleSizes[vehicle.variant];
-      features.push({id:vehicle.id,kind:'barrier',
+      features.push({id:vehicle.id,kind:'barrier',landscapeShape:'rect',
         points:[rect(vehicle.center,vehicle.yaw,width+.8,depth+.4)]});
     }
     for(const tree of site.trees) {
-      features.push({id:tree.id,kind:'barrier',collisionHeight:tree.height,
+      features.push({id:tree.id,kind:'barrier',collisionHeight:tree.height,landscapeShape:'rect',
         points:[rect(tree.position,0,.9,.9)]});
     }
+  }
+  for(const lawn of lotusSite.lawns) {
+    features.push({id:lawn.id,kind:'lawn',landscapeShape:'rect',
+      points:[rect(lawn.center,lawn.yaw,lawn.width,lawn.depth)]});
   }
   for(const prop of lotusSite.props){
     const [width,depth]=prop.kind==='bin'?litterBinSize:entrancePropSizes[prop.kind];
@@ -106,7 +110,7 @@ export function readMap(data, { edits } = {}) {
   }
   for(const garden of neighborhoodGardens){
     for(const fence of garden.fences){
-      features.push({id:fence.id,kind:'barrier',points:[
+      features.push({id:fence.id,kind:'barrier',landscapeShape:'rect',points:[
         rect(fence.center,fence.yaw,fence.length+.2,villageFenceDepth[fence.style])
       ]});
     }
@@ -117,7 +121,7 @@ export function readMap(data, { edits } = {}) {
     }
     for(const tree of garden.trees){
       const diameter=tree.kind==='bamboo'?1.25:.9*tree.height/8;
-      features.push({id:tree.id,kind:'barrier',collisionHeight:tree.height,points:[
+      features.push({id:tree.id,kind:'barrier',collisionHeight:tree.height,landscapeShape:'rect',points:[
         rect(tree.position,0,diameter,diameter)
       ]});
     }
@@ -127,7 +131,7 @@ export function readMap(data, { edits } = {}) {
   for(const [i,a] of lotusPond.points[0].slice(0,-1).entries()){
     const b=lotusPond.points[0][i+1],length=Math.hypot(b[0]-a[0],b[1]-a[1]);
     const center=[(a[0]+b[0])/2,(a[1]+b[1])/2],yaw=Math.atan2(a[1]-b[1],b[0]-a[0]);
-    features.push({id:`model/lotus-rail/${i}`,kind:'barrier',length,center,yaw,
+    features.push({id:`model/lotus-rail/${i}`,kind:'barrier',length,center,yaw,landscapeShape:'rect',
       points:[rect(center,yaw,length+.18,pondRailDepth)]});
   }
   for (const prop of memorialGarden.props) {
@@ -142,13 +146,13 @@ export function readMap(data, { edits } = {}) {
     features.push({id:detail.id,kind:'barrier',points:[rect(detail.center,detail.yaw,width,depth)]});
   }
   for (const fence of memorialGarden.fences) {
-    features.push({id:fence.id,kind:'barrier',points:[rect(fence.center,fence.yaw,fence.length,memorialFenceDepth)]});
+    features.push({id:fence.id,kind:'barrier',landscapeShape:'rect',points:[rect(fence.center,fence.yaw,fence.length,memorialFenceDepth)]});
   }
   for (const id of memorialGarden.beds) {
     const bed=features.find(f=>f.id===id);
     if (!bed) throw new Error(`Thiếu bồn cây sân chính ${id}.`);
     if (id===courtyardBanyan.bedId) {
-      features.push({id:courtyardBanyan.id,kind:'barrier',
+      features.push({id:courtyardBanyan.id,kind:'barrier',landscapeShape:'rect',
         points:[rect(courtyardBanyan.center,courtyardBanyan.yaw,courtyardBanyan.size,courtyardBanyan.size)]});
       continue;
     }
@@ -165,7 +169,10 @@ export function readMap(data, { edits } = {}) {
     return [stadiumSite.banyan[0]+Math.cos(a)*stadiumSite.banyanRadius,
       stadiumSite.banyan[1]+Math.sin(a)*stadiumSite.banyanRadius];
   });
-  features.push({id:'model/cay-da/trunk',kind:'barrier',collisionHeight:16,points:[banyanRing]});
+  features.push({id:'model/cay-da',kind:'barrier',collisionHeight:16,landscapeShape:'circle',points:[banyanRing]});
+  const pitch=stadiumSite.pitch;
+  features.push({id:pitch.id,kind:'plaza',landscapeShape:'rect',
+    points:[rect(pitch.center,pitch.yaw,pitch.length,pitch.width)]});
   const {gate,flowerBed}=centerSite;
   memorialGateBlocks.forEach(([x,z,w,d],i)=>features.push({id:`${gate.id}/block-${i}`,kind:'barrier',points:[rect(gate.center,gate.yaw,w,d,[x,z])]}));
   features.push({id:flowerBed.id,kind:'barrier',points:[rect(flowerBed.center,flowerBed.yaw,flowerBed.width,flowerBed.depth)]});

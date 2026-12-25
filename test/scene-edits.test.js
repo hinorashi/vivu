@@ -11,7 +11,7 @@ import { readPlaces } from '../src/places.js';
 import { readArrival } from '../src/arrival.js';
 import {
   applySceneEditsToFeatures, emptySceneEdits, inverseTransformPoint, landscapeTreeHideId, moverPose, nextEditId, normalizeSceneEdits,
-  parseSceneEditsSource, retransformPose, routeTrack, serializeSceneEdits, transformPoint
+  parseSceneEditsSource, readRingCircle, readRingRectangle, retransformPose, routeTrack, serializeSceneEdits, transformPoint
 } from '../src/scene-edits-domain.js';
 import { readLandscapeTrees } from '../src/landscape-trees.js';
 import * as T from 'three';
@@ -184,6 +184,42 @@ test('nhận hình và kéo cạnh/đỉnh giữ footprint hộp hoặc tròn c�
   const scaled = rotateScaleRing(circle, [5, 3], Math.PI / 2, 1.5);
   assert.ok(Math.abs(scaled[0][0] - 5) < 1e-6);
   assert.ok(Math.abs(scaled[0][1] - 9) < 1e-6);
+});
+
+test('readMap đánh dấu đúng các layout root editable trong Cảnh quan', () => {
+  const map = readMap(data);
+  const expected = [
+    ['model/lotus-lawn/0', 'lawn', 'rect'],
+    ['model/west-parking/coach-29-a', 'barrier', 'rect'],
+    ['model/sac-garden/fence/front-west', 'barrier', 'rect'],
+    ['model/cay-da', 'barrier', 'circle'],
+    ['model/san-van-dong', 'plaza', 'rect']
+  ];
+  for (const [id, kind, shape] of expected) {
+    const feature = map.features.find(item => item.id === id);
+    assert.ok(feature, `thiếu layout feature ${id}`);
+    assert.equal(feature.kind, kind);
+    assert.equal(feature.landscapeShape, shape);
+  }
+  assert.equal(readRingRectangle(map.features.find(feature => feature.id === 'model/san-van-dong').points[0]).width, 56);
+  assert.ok(Math.abs(readRingCircle(map.features.find(feature => feature.id === 'model/cay-da').points[0]).radius - 5.4) < 1e-6);
+});
+
+test('shapes sửa footprint layout root trước khi dựng lại mô hình', () => {
+  const lawnId = 'model/lotus-lawn/0', vehicleId = 'model/west-parking/coach-29-a';
+  const lawn = readMap(data).features.find(feature => feature.id === lawnId);
+  const original = structuredClone(lawn.points);
+  const newLawn = [[-190, -80], [-170, -80], [-170, -40], [-190, -40]];
+  const edits = { ...emptySceneEdits(), shapes: {
+    [lawnId]: { points: newLawn },
+    [vehicleId]: { points: [[0, 0], [4, 0], [4, 10], [0, 10]] }
+  } };
+  const edited = readMap(data, { edits });
+  assert.deepEqual(edited.features.find(feature => feature.id === lawnId).points[0].slice(0, -1), newLawn);
+  assert.deepEqual(readRingRectangle(edited.features.find(feature => feature.id === vehicleId).points[0]), {
+    center: [2, 5], width: 4, depth: 10, yaw: 0
+  });
+  assert.deepEqual(lawn.points, original, 'bản đồ gốc không bị biến đổi');
 });
 
 test('transformPoint xoay cùng chiều rotation.y của Three.js', () => {

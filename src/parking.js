@@ -3,6 +3,7 @@ import { makePath,onPath } from './arrival.js';
 import { avoidanceTiming, createAvoidance } from './avoidance.js';
 import { createVehicle, vehicleSizes } from './models/vehicles.js';
 import { parkingSites, westParkingSite } from './village-layout.js';
+import { readRingRectangle } from './scene-edits-domain.js';
 
 export function readParkingPath(map,site=westParkingSite) {
   let points=site.traffic.path;
@@ -68,14 +69,22 @@ export function createParkingTraffic(scene,map,site=westParkingSite,assets) {
       priority:width*depth,yielding:false
     };
   });
-  const parked=site.parked.map(vehicle=>({
-    id:vehicle.id,variant:vehicle.variant,x:vehicle.center[0],z:vehicle.center[1],yaw:vehicle.yaw
+  const parked=site.parked.map(vehicle=>{
+    const feature=map.features.find(item=>item.id===vehicle.id),rect=feature&&readRingRectangle(feature.points[0]);
+    return {
+      id:vehicle.id,variant:vehicle.variant,
+      x:rect?.center[0]??vehicle.center[0],z:rect?.center[1]??vehicle.center[1],yaw:rect?.yaw??vehicle.yaw
+    };
+  });
+  const scenery=site.lawns.map(lawn=>{
+    const feature=map.features.find(item=>item.id===lawn.id),rect=feature&&readRingRectangle(feature.points[0]);
+    return {id:lawn.id,x:rect?.center[0]??lawn.center[0],z:rect?.center[1]??lawn.center[1],
+      yaw:rect?.yaw??lawn.yaw,width:rect?.width??lawn.width,depth:rect?.depth??lawn.depth};
+  }).concat(site.trees.map(tree=>{
+    const feature=map.features.find(item=>item.id===tree.id),rect=feature&&readRingRectangle(feature.points[0]);
+    return {id:tree.id,x:rect?.center[0]??tree.position[0],z:rect?.center[1]??tree.position[1],
+      yaw:0,width:rect?.width??.9,depth:rect?.depth??.9};
   }));
-  const scenery=site.lawns.map(lawn=>({
-    id:lawn.id,x:lawn.center[0],z:lawn.center[1],yaw:lawn.yaw,width:lawn.width,depth:lawn.depth
-  })).concat(site.trees.map(tree=>({
-    id:tree.id,x:tree.position[0],z:tree.position[1],yaw:0,width:.9,depth:.9
-  })));
   const wrap=distance=>(distance%path.length+path.length)%path.length;
   const state=(vehicle,distance,laneOffset=0)=>{
     const p=onPath(path,wrap(distance)),[width,depth]=vehicleSizes[vehicle.variant];
