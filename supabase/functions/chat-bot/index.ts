@@ -13,8 +13,10 @@ import {
   mergeSources,
   normalizeBotPlace,
   parseBotAnswer,
+  parseLocalFactRewrite,
   parseMarkedAnswer,
   prioritizePlaceArticles,
+  rewriteLocalFactInstructions,
   searchSuggestions,
   searchTerms,
   uniqueSources
@@ -96,7 +98,7 @@ async function postJson(base: string, key: string, path: string, body: unknown, 
 }
 
 // deno-lint-ignore no-explicit-any
-type Meter = { db: any; kind: 'answer' | 'embedding' | 'check' };
+type Meter = { db: any; kind: 'answer' | 'embedding' | 'check' | 'rewrite' };
 
 // Every provider call is counted, failures included; a broken usage log must never break an answer.
 async function meteredPost(
@@ -170,6 +172,78 @@ async function generate(meter: Meter, input: string): Promise<string | undefined
 async function embed(db: any, question: string) {
   const data = await embedTexts({ db, kind: 'embedding' }, question);
   return JSON.stringify(data.data[0].embedding);
+}
+
+const rewriteSchema = {
+  type: 'object',
+  additionalProperties: false,
+  required: ['rewrite'],
+  properties: {
+    rewrite: { type: 'string' }
+  }
+};
+const geminiRewriteSchema = {
+  type: 'object',
+  required: ['rewrite'],
+  properties: {
+    rewrite: { type: 'string' }
+  }
+};
+
+// deno-lint-ignore no-explicit-any
+async function rewriteLocalFact(db: any, original: string, previous: string) {
+  const instruction = previous
+    ? `${rewriteLocalFactInstructions}\n- Phương án trước bị từ chối; hãy viết khác hẳn cách diễn đạt nhưng giữ nguyên nội dung.`
+    : rewriteLocalFactInstructions;
+  const input = [
+    `CÂU GỐC:\n${original}`,
+    previous ? `PHƯƠNG ÁN TRƯỚC KHÔNG ĐƯỢC CHỌN:\n${previous}` : ''
+  ].filter(Boolean).join('\n\n');
+  let text: string | undefined;
+  if (geminiReady) {
+    // deno-lint-ignore no-explicit-any
+    const data: any = await meteredPost({ db, kind: 'rewrite' }, geminiBase, `models/${model}:generateContent`, {
+      systemInstruction: { parts: [{ text: instruction }] },
+      contents: [{ role: 'user', parts: [{ text: input }] }],
+      generationConfig: {
+        maxOutputTokens: 300,
+        responseMimeType: 'application/json',
+        responseSchema: geminiRewriteSchema
+      }
+    }, { model, headers: { 'x-goog-api-key': llmKey! } });
+    text = (data.candidates?.[0]?.content?.parts ?? [])
+      .filter((part: { thought?: boolean; text?: string }) => !part.thought && typeof part.text === 'string')
+      .map((part: { text: string }) => part.text)
+      .join('');
+  } else if (llmIsOpenAi) {
+    // deno-lint-ignore no-explicit-any
+    const data: any = await meteredPost({ db, kind: 'rewrite' }, llmBase, 'responses', {
+      model,
+      store: false,
+      instructions: instruction,
+      input,
+      max_output_tokens: 300,
+      text: { format: { type: 'json_schema', name: 'local_fact_rewrite', strict: true, schema: rewriteSchema } }
+    });
+    text = data.output
+      ?.flatMap((item: { content?: { type: string; text?: string }[] }) => item.content ?? [])
+      .find((part: { type: string }) => part.type === 'output_text')?.text;
+  } else {
+    // deno-lint-ignore no-explicit-any
+    const data: any = await meteredPost({ db, kind: 'rewrite' }, llmBase, 'chat/completions', {
+      model,
+      messages: [{ role: 'system', content: instruction }, { role: 'user', content: input }],
+      max_tokens: 300,
+      response_format: { type: 'json_schema', json_schema: { name: 'local_fact_rewrite', strict: true, schema: rewriteSchema } }
+    });
+    text = data.choices?.[0]?.message?.content;
+  }
+  const rewrite = parseLocalFactRewrite(text);
+  if (!rewrite) throw new Error('LLM không trả đúng một câu JSON 5–500 ký tự.');
+  if (rewrite === original || rewrite === previous) {
+    throw new Error('LLM trả lại phương án giống câu đã gửi.');
+  }
+  return rewrite;
 }
 
 // Articles approved or edited on the admin page lose their embedding; fill a few per question.
@@ -444,14 +518,28 @@ export default {
     if (!userId || ctx.jwtClaims?.is_anonymous) {
       return Response.json({ error: 'Hãy đăng nhập để hỏi Sen nhé.' }, { status: 403 });
     }
-    const { message_id: messageId, place: rawPlace, action } = await req.json().catch(() => ({}));
+    const request = await req.json().catch(() => ({}));
+    const { message_id: messageId, place: rawPlace, action } = request;
     const db = ctx.supabaseAdmin.schema('vivu');
-    if (action === 'llm-check') {
+    if (action === 'llm-check' || action === 'rewrite-local-fact') {
       const { data: admin, error: adminError } = await db
         .from('admins').select('user_id').eq('user_id', userId).maybeSingle();
       if (adminError) throw adminError;
-      if (!admin) return Response.json({ error: 'Chỉ admin mới kiểm tra được kết nối LLM.' }, { status: 403 });
-      return Response.json(await checkLlm(db));
+      if (!admin) return Response.json({ error: 'Chỉ admin mới dùng được công cụ LLM này.' }, { status: 403 });
+      if (action === 'llm-check') return Response.json(await checkLlm(db));
+      const original = String(request.body ?? '').trim();
+      const previous = String(request.previous ?? '').trim();
+      if ([...original].length < 5 || [...original].length > 500 || /[\r\n]/.test(original)
+        || [...previous].length > 500 || /[\r\n]/.test(previous)) {
+        return Response.json({ error: 'Câu cần viết lại phải dài 5–500 ký tự và không xuống dòng.' }, { status: 400 });
+      }
+      if (!llmReady) return Response.json({ error: 'Chưa cấu hình LLM để viết lại câu.' }, { status: 503 });
+      try {
+        return Response.json({ rewrite: await rewriteLocalFact(db, original, previous) });
+      } catch (error) {
+        console.error('Local fact rewrite failed', error);
+        return Response.json({ error: describeError(error) }, { status: 502 });
+      }
     }
     if (!Number.isSafeInteger(messageId)) {
       return Response.json({ error: 'Thiếu tin nhắn cần trả lời.' }, { status: 400 });

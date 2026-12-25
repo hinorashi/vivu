@@ -1077,7 +1077,12 @@ function renderSenQuestionDashboard() {
   </div>`;
 }
 
-const llmKindLabels = { answer: 'Trả lời @Sen', embedding: 'Embedding', check: 'Kiểm tra kết nối' };
+const llmKindLabels = {
+  answer: 'Trả lời @Sen',
+  embedding: 'Embedding',
+  check: 'Kiểm tra kết nối',
+  rewrite: 'Viết lại tư liệu'
+};
 const vietnamToday = () => new Intl.DateTimeFormat('en-CA', { timeZone: 'Asia/Ho_Chi_Minh' }).format(new Date());
 
 function renderLlmUsageDashboard() {
